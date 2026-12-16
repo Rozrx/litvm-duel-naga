@@ -445,6 +445,84 @@ button:focus-visible{outline:2px solid #38e1ff;outline-offset:2px}
 .resultbox .rt{animation:resultglow 1.8s ease-in-out infinite}
 @keyframes resultglow{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
 @media(min-width:700px){.pack .plate .pl{font-size:20px}.pack .plate .pd{font-size:13px}.pack .plate .pf{font-size:12.5px}}
+
+/* ================= SHOP V2 (game shop) ================= */
+#scr-shop .scroll{padding-top:2px}
+.shopwrap{max-width:1020px;margin:0 auto;padding:0 12px}
+.shophero{position:relative;overflow:hidden;border-radius:20px;border:1.5px solid rgba(255,210,130,.65);min-height:196px;display:flex;align-items:center;box-shadow:0 18px 44px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.25);animation:risein .6s var(--spring) both}
+.shophero .herobg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 30%}
+.shophero::after{content:"";position:absolute;inset:0;background:linear-gradient(92deg,rgba(2,6,22,.94) 8%,rgba(2,6,22,.72) 46%,rgba(2,6,22,.12) 82%),linear-gradient(0deg,rgba(2,6,22,.75),transparent 45%)}
+.shophero .heroinfo{position:relative;z-index:2;flex:1;min-width:0;padding:16px 6px 16px 18px}
+.shophero .shopkicker{font-weight:800;letter-spacing:2.2px;font-size:10.5px;white-space:nowrap;color:#ffd28a;text-shadow:0 1px 6px #000}
+.shophero .shopname{font-family:Cinzel,serif;font-weight:900;font-style:italic;font-size:clamp(27px,7.4vw,44px);line-height:1.02;color:#fff;text-shadow:0 3px 0 rgba(0,20,60,.7),0 6px 24px rgba(0,0,0,.85);margin:3px 0 5px}
+.shophero .shopdesc{font-weight:600;color:#cfe6ff;font-size:14.5px;line-height:1.3;text-shadow:0 1px 6px #000;max-width:340px}
+.shophero .ratechips{justify-content:flex-start;padding:11px 0 0}
+.shophero .ratechips span{font-size:12.5px;padding:4px 11px}
+.herocard{position:relative;z-index:2;flex:none;width:104px;margin:14px 16px 14px 4px;transform:rotate(5deg);animation:herofloat 3.2s ease-in-out infinite;filter:drop-shadow(0 16px 26px rgba(0,0,0,.7)) drop-shadow(0 0 22px rgba(255,200,80,.5))}
+.herocard .card{width:100%}
+.herocard .chase{position:absolute;z-index:3;left:50%;bottom:-11px;transform:translateX(-50%) rotate(-5deg);background:linear-gradient(180deg,#ffe27a,#e08a00);color:#4a2600;font-weight:900;font-size:10.5px;letter-spacing:1px;border-radius:999px;padding:2px 10px;white-space:nowrap;box-shadow:0 5px 16px rgba(255,180,40,.6)}
+@keyframes herofloat{0%,100%{transform:rotate(5deg) translateY(0)}50%{transform:rotate(3.4deg) translateY(-8px)}}
+.shopsec{display:flex;align-items:center;gap:10px;margin:20px 2px 11px;font-family:Cinzel,serif;font-weight:900;letter-spacing:1.6px;font-size:17px;color:#ffe9b8;text-shadow:0 2px 10px #000}
+.shopsec::before,.shopsec::after{content:"";height:1.5px;flex:1;background:linear-gradient(90deg,transparent,rgba(255,210,130,.75))}
+.shopsec::after{background:linear-gradient(90deg,rgba(255,210,130,.75),transparent)}
+#scr-shop .packrow{padding:2px 0 0;gap:10px}
+#scr-shop .pack{border-color:color-mix(in srgb,var(--acc,#c98d3e) 72%,#201103);animation:packfloat 3.6s ease-in-out infinite,cardin .6s var(--spring) both}
+#scr-shop .pack:nth-child(2){animation-delay:.45s,.1s}
+#scr-shop .pack:nth-child(3){animation-delay:.9s,.2s}
+@keyframes packfloat{0%,100%{translate:0 0}50%{translate:0 -6px}}
+#scr-shop .pack:hover{border-color:var(--acc)}
+#scr-shop .pack.sel{border-color:var(--acc);box-shadow:0 16px 38px rgba(0,0,0,.7),0 0 34px var(--acc)}
+#scr-shop .pack .plate .pf{color:var(--acc)}
+.buybar{position:relative;margin-top:18px;background:linear-gradient(160deg,rgba(46,30,4,.92),rgba(8,20,48,.94) 58%);border:1.5px solid rgba(255,210,130,.7);border-radius:18px;padding:14px;box-shadow:0 16px 38px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,230,170,.35);animation:risein .6s var(--spring) .2s both}
+.buybar .buyhead{display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px;color:#ffe9b8;margin-bottom:11px}
+.buybar .buyhead .bal{margin-left:auto;background:rgba(4,12,32,.85);border:1px solid #38e1ff;border-radius:999px;padding:3px 13px;color:#fff}
+.buybar .buyhead .bal .dia{color:#38e1ff}
+.buybar .rowbtns{padding:0;max-width:none}
+.buybar .bigbtn{margin:0;height:62px;font-size:19px}
+.buybar .bigbtn small{display:block;font-family:Rajdhani,sans-serif;font-weight:800;font-size:12px;letter-spacing:1.4px;opacity:.92}
+.buybar .buynote{text-align:center;color:#a9c6ee;font-weight:600;font-size:13.5px;margin:11px 0 0}
+.shopcards{display:grid;grid-template-columns:repeat(3,1fr);gap:13px 11px;padding:2px 0 4px}
+.shopcards .cell{position:relative;cursor:pointer;animation:cardin .55s var(--spring) both;transition:transform .3s var(--spring),filter .3s}
+.shopcards .cell:hover{transform:translateY(-7px) scale(1.03);filter:drop-shadow(0 14px 22px rgba(0,0,0,.65))}
+.shopcards .card{width:100%}
+.shopcards .ownbadge{top:-7px}
+#scr-shop .panel.premium{margin:18px 0 4px;max-width:none}
+@media(min-width:700px){
+ .shophero{min-height:262px}
+ .herocard{width:158px;margin-right:34px}
+ .shophero .heroinfo{padding-left:30px}
+ .shophero .shopdesc{font-size:16.5px}
+ #scr-shop .packrow{max-width:none;gap:18px}
+ .shopcards{grid-template-columns:repeat(auto-fill,minmax(142px,1fr));gap:18px 15px}
+ .buybar .bigbtn{height:70px;font-size:23px}
+}
+/* ================= SPELL FX ================= */
+#spellfx{z-index:46;overflow:hidden;background:radial-gradient(ellipse 90% 70% at 50% 46%,rgba(6,80,72,.5),rgba(1,4,14,.88) 72%)}
+#spellfx::before{content:"";position:absolute;width:150vmax;height:150vmax;left:50%;top:50%;margin:-75vmax 0 0 -75vmax;background:repeating-conic-gradient(from 0deg,rgba(64,255,205,.15) 0 6deg,transparent 6deg 15deg);-webkit-mask-image:radial-gradient(circle,#000 0,transparent 60%);mask-image:radial-gradient(circle,#000 0,transparent 60%);animation:raysspin 6s linear infinite;pointer-events:none}
+.spellstage{position:relative;display:flex;flex-direction:column;align-items:center;gap:16px}
+.magiccircle{position:absolute;left:50%;top:43%;width:min(106vw,500px);aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none}
+.magiccircle i{position:absolute;inset:0;border-radius:50%;border:2.5px dashed rgba(110,255,220,.85);box-shadow:0 0 26px rgba(50,255,200,.55),inset 0 0 26px rgba(50,255,200,.35);animation:circlespin 5.5s linear infinite}
+.magiccircle i:nth-child(2){inset:9%;border-style:solid;border-color:rgba(190,255,240,.55);animation:circlespinr 8s linear infinite}
+.magiccircle i:nth-child(3){inset:19%;border-width:2px;border-color:rgba(255,226,122,.8);box-shadow:0 0 20px rgba(255,205,80,.5);animation:circlespin 4s linear infinite}
+.magiccircle b{position:absolute;left:50%;top:-4px;transform:translateX(-50%);color:#a8ffe9;font-size:21px;text-shadow:0 0 14px #2effc8}
+@keyframes circlespin{to{transform:rotate(360deg)}}
+@keyframes circlespinr{to{transform:rotate(-360deg)}}
+.spellcard{position:relative;width:min(66vw,272px);animation:spellin .85s var(--spring)}
+.spellcard .card{width:100%;filter:drop-shadow(0 0 38px rgba(50,255,200,.8))}
+@keyframes spellin{0%{transform:translateY(110px) rotateY(88deg) scale(.6);opacity:0}58%{transform:translateY(-10px) rotateY(0) scale(1.06);opacity:1}100%{transform:none;opacity:1}}
+.spelllabel{position:relative;text-align:center;animation:spelllabelin .7s var(--spring) .18s both}
+.spelllabel .sk{font-weight:900;letter-spacing:5px;font-size:14px;color:#7dffdc;text-shadow:0 0 16px rgba(50,255,200,.9)}
+.spelllabel .sn{font-family:Cinzel,serif;font-weight:900;font-style:italic;font-size:clamp(27px,7.6vw,40px);line-height:1.05;color:#fff;text-shadow:0 0 28px rgba(50,255,200,.85),0 3px 0 rgba(0,60,50,.85)}
+@keyframes spelllabelin{from{opacity:0;transform:translateY(24px) scale(.9)}to{opacity:1;transform:none}}
+.zone.spelltgt{animation:spelltgt .85s ease-in-out infinite;cursor:pointer}
+@keyframes spelltgt{0%,100%{box-shadow:0 0 14px rgba(50,255,200,.6),inset 0 0 16px rgba(50,255,200,.45);border-color:#5fffd6;transform:scale(1)}50%{box-shadow:0 0 36px rgba(50,255,200,1),inset 0 0 28px rgba(50,255,200,.75);border-color:#baffec;transform:scale(1.05)}}
+.fx-bolt{position:absolute;z-index:26;left:50%;top:-118%;width:46%;height:150%;transform:translateX(-50%);pointer-events:none;background:linear-gradient(180deg,#fff,#b7f4ff 32%,#7a5cff 68%,#ff4fd8);clip-path:polygon(58% 0,24% 42%,46% 42%,14% 100%,76% 52%,50% 52%,88% 0);filter:drop-shadow(0 0 16px rgba(140,160,255,1)) drop-shadow(0 0 34px rgba(255,80,220,.8))}
+.fx-dome{position:absolute;z-index:24;left:50%;top:50%;width:138%;aspect-ratio:1;transform:translate(-50%,-52%);border-radius:50%;pointer-events:none;border:3px solid rgba(255,226,122,.95);background:radial-gradient(circle at 50% 34%,rgba(255,255,255,.5),rgba(255,205,80,.24) 46%,rgba(255,160,0,.05) 70%);box-shadow:0 0 38px rgba(255,205,80,.9),inset 0 0 34px rgba(255,205,80,.65)}
+.fx-runering{position:absolute;z-index:23;left:50%;top:50%;width:132%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;border:2.5px dashed rgba(140,255,225,.95);box-shadow:0 0 26px rgba(50,255,200,.75)}
+.fx-petal{position:absolute;z-index:25;width:15px;height:22px;border-radius:80% 4px 80% 4px;pointer-events:none;box-shadow:0 0 12px currentColor}
+.fx-rise{position:absolute;z-index:25;width:8px;height:8px;border-radius:50%;pointer-events:none;box-shadow:0 0 12px currentColor}
+.spellpop{position:absolute;z-index:28;left:50%;top:-16%;transform:translateX(-50%);font-family:Cinzel,serif;font-weight:900;font-size:25px;color:#ffe27a;text-shadow:0 0 16px #ff9a00,0 3px 0 #7a3c00;pointer-events:none;white-space:nowrap;animation:dmgpop 1.35s var(--spring) forwards}
+.spellpop.heal{color:#9dffc4;text-shadow:0 0 16px #12c95e,0 3px 0 #065c2a}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
 </style>
 </head>
@@ -476,9 +554,9 @@ const CARDS={
  voidtrap:{name:"Void Snare",kind:"trap",attr:"TRAP",ac:"#a02a8f",type:"Trap Card",rar:"R",img:"voidtrap",desc:"Negate an attack, switch the attacker to Defense Position, then draw 1 card.",pack:"mecha",fx:"snare"}
 };
 const PACKS={
- dragon:{name:"Stormborn Dragons",img:"voltragon",desc:"Dragons, phoenix and tide serpents."},
- mecha:{name:"Mecha Foundry",img:"aegis-mecha",desc:"Forge mechas, golems and traps."},
- arcane:{name:"Arcane Court",img:"umbra",desc:"Magicians, paladins and spells."}
+ dragon:{name:"Stormborn Dragons",img:"voltragon",acc:"#38e1ff",desc:"Dragons, phoenix and tide serpents. Chase Voltragon, the Storm Wyrm."},
+ mecha:{name:"Mecha Foundry",img:"aegis-mecha",acc:"#ff7a4d",desc:"Forge mechas, golems and traps. Chase Aegis Prime, the first knight."},
+ arcane:{name:"Arcane Court",img:"umbra",acc:"#c99aff",desc:"Magicians, paladins and spells. Chase Elisabet, the Frost Queen."}
 };
 const STARTER={emberwhelp:2,crystalwolf:2,paladin:2,seraphina:2,nerion:1,golem:1,umbra:1,frostqueen:1,cyberbeast:1,phoenix:1,thunder:1,shield:2,lotus:1,mirror:1,voidtrap:1};
 const ATTR_ICON={LIGHT:"☀",DARK:"☾",FIRE:"♨",WATER:"≈",EARTH:"◆",SPELL:"✦",TRAP:"✧"};
@@ -495,6 +573,9 @@ function sfx(kind){if(!S.sound)return;try{AC=AC||new (window.AudioContext||windo
  if(kind==="attack"){const b=AC.createBuffer(1,AC.sampleRate*.25,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);const src=AC.createBufferSource();src.buffer=b;const f=AC.createBiquadFilter();f.type="bandpass";f.frequency.setValueAtTime(2400,t);f.frequency.exponentialRampToValueAtTime(300,t+.25);const v=AC.createGain();v.gain.value=.25;src.connect(f).connect(v).connect(AC.destination);src.start()}
  if(kind==="boom"){tone(70,.6,"sine",.3);tone(45,.8,"triangle",.25,.03)}
  if(kind==="draw")tone(880,.12,"triangle",.05);
+ if(kind==="spell"){tone(523,.55,"sine",.09);tone(784,.55,"sine",.09,.09);tone(1046,.65,"sine",.1,.18);tone(1568,.8,"sine",.07,.27)}
+ if(kind==="heal"){tone(659,.5,"sine",.08);tone(880,.6,"sine",.08,.12);tone(1174,.8,"sine",.06,.24)}
+ if(kind==="lightning"){const b=AC.createBuffer(1,AC.sampleRate*.4,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,1.6);const src=AC.createBufferSource();src.buffer=b;const f=AC.createBiquadFilter();f.type="highpass";f.frequency.value=1400;const v=AC.createGain();v.gain.value=.32;src.connect(f).connect(v).connect(AC.destination);src.start();tone(65,.55,"sine",.3,.05)}
  if(kind==="pack"){tone(523,.15,"triangle",.09);tone(784,.15,"triangle",.09,.1);tone(1046,.35,"triangle",.1,.2)}
  if(kind==="win")[523,659,784,1046].forEach((f,i)=>tone(f,.4,"triangle",.11,i*.14));
  if(kind==="lose")[392,330,262,196].forEach((f,i)=>tone(f,.45,"triangle",.1,i*.16));
@@ -537,14 +618,24 @@ function buildScreens(){
    </div>
  </div></section>
  <section class="screen" id="scr-shop" style="background:radial-gradient(120% 70% at 50% 0%,#12305f,#04081a 65%)">
-   ${topbar(true)}<h2 class="screentitle">CARD SHOP</h2><p class="sub">Tear open a pack — 3 cards inside. Win duels to earn more Gems.</p>
-   <div class="ratechips"><span class="ur">★ UR · 5%</span><span class="sr">SR · 25%</span><span class="rr">R · 70%</span></div>
-   <div class="scroll"><div class="packrow" id="packrow"></div>
-   <p class="sub" id="packdesc" style="margin-top:12px;text-align:center"></p>
-   <div class="rowbtns"><button class="bigbtn" id="buy1" onclick="buyPack(1)">OPEN ×1 · ◆50</button>
-   <button class="bigbtn blue" id="buy10" onclick="buyPack(10)">OPEN ×10 · ◆500</button></div>
-   <div class="panel premium" style="margin-top:16px"><h3>◆ Duel Rewards</h3><p>Victory +300 Gems · Defeat +100 Gems. Free to play — no deposit needed. Ultra Rare cards will be mintable as NFTs on LiteForge Testnet.</p></div>
-   </div></section>
+   ${topbar(true)}
+   <div class="scroll"><div class="shopwrap">
+   <div class="shophero" id="shophero"></div>
+   <div class="shopsec">CHOOSE YOUR PACK</div>
+   <div class="packrow" id="packrow"></div>
+   <div class="buybar">
+     <div class="buyhead">✦ <span id="buypackname"></span>
+       <span class="bal"><span class="dia">◆</span> <span class="gemnum">${S.gems.toLocaleString()}</span></span></div>
+     <div class="rowbtns">
+       <button class="bigbtn" id="buy1" onclick="buyPack(1)">OPEN ×1<small>3 CARDS · ◆ 50</small></button>
+       <button class="bigbtn blue" id="buy10" onclick="buyPack(10)">OPEN ×10<small>30 CARDS · ◆ 500 · SR+</small></button>
+     </div>
+     <p class="buynote">Win duels to earn Gems — Victory +300 · Defeat +100. Free to play, no deposit.</p>
+   </div>
+   <div class="shopsec" id="shopcards-title">INSIDE THIS PACK</div>
+   <div class="shopcards" id="shopcards"></div>
+   <div class="panel premium"><h3>★ Ultra Rare Chase</h3><p>Ultra Rare cards will be mintable as NFTs on LiteForge Testnet. Pull one now, own it on-chain later.</p></div>
+   </div></div></section>
  <section class="screen" id="scr-collection" style="background:radial-gradient(120% 70% at 50% 0%,#12305f,#04081a 65%)">
    ${topbar(true)}<h2 class="screentitle">COLLECTION</h2><p class="sub" id="colsub"></p>
    <div class="tabs" id="colfilter">${[["all","All"],["monster","Monsters"],["spell","Spells"],["trap","Traps"]].map(([k,l])=>`<button data-f="${k}" class="${S.filter===k?"on":""}" onclick="S.filter='${k}';renderCollection()">${l}</button>`).join("")}</div>
@@ -561,6 +652,7 @@ function buildScreens(){
  <div class="overlay" id="packopen"><div class="detailwrap" style="width:100%">
    <div id="packstage"></div><div class="actrow" id="packacts"></div></div></div>
  <div class="overlay" id="summonfx" style="background:rgba(1,4,14,.55)"><div class="detailwrap"><div id="summoncard"></div></div></div>
+ <div class="overlay" id="spellfx"><div class="spellstage" id="spellstage"></div></div>
  <div class="overlay" id="result"></div>`;
  $("#detail").addEventListener("click",e=>{if(e.target.id==="detail")closeDetail()});
 }
@@ -572,16 +664,36 @@ function showDetail(id,acts){
 function closeDetail(){$("#detail").classList.remove("on")}
 /* shop */
 function renderShop(){
- $("#packrow").innerHTML=Object.entries(PACKS).map(([k,p])=>{
+ const p=PACKS[S.pack];
+ const chaseId=Object.keys(CARDS).find(id=>CARDS[id].pack===S.pack&&CARDS[id].rar==="UR")
+   ||Object.keys(CARDS).find(id=>CARDS[id].pack===S.pack&&CARDS[id].rar==="SR");
+ $("#shophero").innerHTML=`
+  <img class="herobg" src="${A}${p.img}.webp" alt="">
+  <div class="heroinfo">
+    <div class="shopkicker">✦ CARD SHOP · NEW PACKS</div>
+    <div class="shopname">${p.name}</div>
+    <div class="shopdesc">${p.desc}</div>
+    <div class="ratechips"><span class="ur">★ UR · 5%</span><span class="sr">SR · 25%</span><span class="rr">R · 70%</span></div>
+  </div>
+  ${chaseId?`<div class="herocard" onclick="sfx('click');showDetail('${chaseId}')">${cardHTML(chaseId)}<span class="chase">★ CHASE ${CARDS[chaseId].rar}</span></div>`:""}`;
+ $("#packrow").innerHTML=Object.entries(PACKS).map(([k,pk])=>{
   const ur=Object.values(CARDS).find(c=>c.pack===k&&c.rar==="UR")||Object.values(CARDS).find(c=>c.pack===k&&c.rar==="SR");
   return `
-  <button class="pack ${S.pack===k?"sel":""}" onclick="S.pack='${k}';sfx('click');renderShop()">
-  <img src="${A}${p.img}.webp" alt="${p.name}"><span class="pbadge">3 CARDS</span><span class="pp">◆ 50</span>
+  <button class="pack ${S.pack===k?"sel":""}" style="--acc:${pk.acc}" onclick="S.pack='${k}';sfx('click');renderShop()">
+  <img src="${A}${pk.img}.webp" alt="${pk.name}"><span class="pbadge">3 CARDS</span><span class="pp">◆ 50</span>
   ${S.pack===k?`<span class="selcheck">✓ SELECTED</span>`:""}
-  <span class="plate"><span class="pl">${p.name}</span>
+  <span class="plate"><span class="pl">${pk.name}</span>
   ${ur?`<span class="pf">★ ${ur.rar} · ${ur.name.split(",")[0]}</span>`:""}</span></button>`}).join("");
- $("#packdesc").textContent=PACKS[S.pack].desc+" Chase the featured rare inside.";
- $("#buy1").disabled=S.gems<50;$("#buy10").disabled=S.gems<500;syncGems();
+ $("#buypackname").textContent=p.name;
+ $("#buy1").disabled=S.gems<50;$("#buy10").disabled=S.gems<500;
+ const order={UR:0,SR:1,R:2};
+ const inside=Object.keys(CARDS).filter(id=>CARDS[id].pack===S.pack)
+   .sort((a,b)=>order[CARDS[a].rar]-order[CARDS[b].rar]);
+ $("#shopcards-title").textContent="INSIDE · "+p.name.toUpperCase();
+ $("#shopcards").innerHTML=inside.map((id,i)=>`
+  <div class="cell" style="animation-delay:${(i*0.06).toFixed(2)}s" onclick="sfx('click');showDetail('${id}')">
+   ${S.owned[id]?`<span class="ownbadge">×${S.owned[id]}</span>`:""}${cardHTML(id)}</div>`).join("");
+ syncGems();
 }
 function rollCard(pack,guaranteeSR){
  const pool=Object.keys(CARDS).filter(id=>CARDS[id].pack===pack);
@@ -725,7 +837,7 @@ function zoneHTML(side,i){
  if(!m)return `<div class="zone ${side==="ai"?"opp":""}"><span class="diamond">✦</span><span class="zonelabel">MONSTER<br>ZONE</span></div>`;
  const c=CARDS[m.id];
  if(!m.faceup)return `<div class="zone occupied ${side==="ai"?"opp":""} defpos ${targetable?"targetable":""}" data-zone="${side}-${i}" onclick="zoneTap('${side}',${i})"><div class="setcard cardback"><span>LF</span></div></div>`;
- return `<div class="zone occupied ${side==="ai"?"opp":""} ${m.pos==="def"?"defpos":""} ${targetable||pendingTarget?"targetable":""} ${side==="me"&&D.attacker===i?"attacker":""} ${D.justSummoned&&D.justSummoned.side===side&&D.justSummoned.i===i?"justsummoned":""} ${m.atkMod>0?"boosted":""}" data-zone="${side}-${i}" onclick="zoneTap('${side}',${i})">
+ return `<div class="zone occupied ${side==="ai"?"opp":""} ${m.pos==="def"?"defpos":""} ${pendingTarget?"spelltgt":targetable?"targetable":""} ${side==="me"&&D.attacker===i?"attacker":""} ${D.justSummoned&&D.justSummoned.side===side&&D.justSummoned.i===i?"justsummoned":""} ${m.atkMod>0?"boosted":""}" data-zone="${side}-${i}" onclick="zoneTap('${side}',${i})">
   <div class="mini">${cardHTML(m.id)}</div>
   <div class="holo"><img src="${A}${c.img}.webp" alt=""><i class="ring"></i></div>
   <div class="nameplate"><span class="a">ATK ${atkOf(m)}</span> · <span class="d">DEF ${c.def}</span></div></div>`;
@@ -762,6 +874,7 @@ function renderDuel(){
  const phaseBtn=!D.myTurn?`<button class="phasebtn" disabled>OPPONENT TURN</button>`
   :D.phase==="main"?(D.turn===1?`<button class="phasebtn" onclick="endMyTurn()">END TURN ›</button>`:`<button class="phasebtn battle" onclick="toBattle()">BATTLE ›</button><button class="phasebtn" onclick="endMyTurn()">END TURN</button>`)
   :`<button class="phasebtn" onclick="endMyTurn()">END TURN ›</button>`;
+ const cancelBtn=D.pending?`<button class="phasebtn" onclick="cancelSpell()">CANCEL SPELL</button>`:"";
  const directBtn=D.myTurn&&D.phase==="battle"&&D.attacker!==null&&!D.ai.monsters.some(Boolean)
   ?`<button class="phasebtn battle" onclick="directTap()">DIRECT ATTACK!</button>`:"";
  const hint=D.pending?"Tap a glowing monster to target it."
@@ -781,7 +894,7 @@ function renderDuel(){
   ${hudHTML("me")}
   <div class="handrow" style="--n:${Math.max(1,D.me.hand.length)}">${D.me.hand.map((h,i)=>`<div class="handcard" style="transform:rotate(${(i-(D.me.hand.length-1)/2)*2.4}deg)" onclick="handTap(${i})">${cardHTML(h.id)}</div>`).join("")}</div>
   <div class="actionbar"><button class="quitbtn" onclick="quitDuel()" aria-label="Quit duel">✕</button>
-   <div class="hint"><span class="logline">${D.log}</span><span class="hintline">${D.myTurn?hint:"Veyra is making her move…"}</span></div>${directBtn}${phaseBtn}</div>
+   <div class="hint"><span class="logline">${D.log}</span><span class="hintline">${D.myTurn?hint:"Veyra is making her move…"}</span></div>${cancelBtn}${directBtn}${phaseBtn}</div>
  </div>`;
  if(D.pendingPops&&D.pendingPops.length){const pops=D.pendingPops;D.pendingPops=[];
   requestAnimationFrame(()=>pops.forEach(p=>hudPop(p.side,p.txt,p.heal)))}
@@ -812,6 +925,95 @@ function handTap(i){
  showDetail(h.id,acts);
 }
 async function summonFx(id){$("#summoncard").innerHTML=cardHTML(id);$("#summonfx").classList.add("on");sfx("summon");await sleep(950);$("#summonfx").classList.remove("on")}
+/* ---- SPELL activation showcase + targeted spell effects ---- */
+async function spellCastFx(id){
+ const c=CARDS[id];
+ $("#spellstage").innerHTML=`
+  <div class="magiccircle"><i></i><i></i><i></i><b>✦</b></div>
+  <div class="spellcard">${cardHTML(id)}</div>
+  <div class="spelllabel"><div class="sk">✦ SPELL ACTIVATED ✦</div><div class="sn">${c.name}</div></div>`;
+ $("#spellfx").classList.add("on");sfx("spell");
+ await sleep(reducedMotion()?250:1180);
+ $("#spellfx").classList.remove("on");
+}
+function fxRise(el,colors,n,petals){
+ if(!el||reducedMotion())return;
+ const r=el.getBoundingClientRect();
+ for(let k=0;k<(n||16);k++){
+  const p=document.createElement("span");
+  p.className=petals?"fx-petal":"fx-rise";
+  const col=colors[k%colors.length];
+  p.style.background=col;p.style.color=col;
+  p.style.left=(8+Math.random()*84)+"%";p.style.bottom="-4%";
+  if(!petals){const sz=5+Math.random()*7;p.style.width=sz+"px";p.style.height=sz+"px"}
+  el.appendChild(p);
+  const drift=(Math.random()*70-35),h=r.height*(0.9+Math.random()*0.7);
+  p.animate([
+   {transform:"translate(0,0) rotate(0deg) scale(.6)",opacity:0},
+   {opacity:1,offset:.22},
+   {transform:`translate(${drift}px,${-h}px) rotate(${petals?260+Math.random()*220:0}deg) scale(1.05)`,opacity:0}
+  ],{duration:820+Math.random()*520,easing:"cubic-bezier(.17,.84,.44,1)",delay:Math.random()*260}).onfinish=()=>p.remove();
+ }
+}
+function fxRuneRing(el,color){
+ if(!el||reducedMotion())return;
+ const ring=document.createElement("span");ring.className="fx-runering";
+ if(color){ring.style.borderColor=color;ring.style.boxShadow=`0 0 26px ${color}`}
+ el.appendChild(ring);
+ ring.animate([
+  {opacity:0,transform:"translate(-50%,-50%) scale(.45) rotate(0deg)"},
+  {opacity:1,transform:"translate(-50%,-50%) scale(1) rotate(70deg)",offset:.45},
+  {opacity:0,transform:"translate(-50%,-50%) scale(1.18) rotate(130deg)"}
+ ],{duration:860,easing:"cubic-bezier(.17,.84,.44,1)"}).onfinish=()=>ring.remove();
+}
+async function lightningFx(el){
+ if(!el){await sleep(200);return}
+ sfx("lightning");fxShake(true);
+ if(!reducedMotion()){
+  for(let k=0;k<3;k++){
+   const bolt=document.createElement("span");bolt.className="fx-bolt";
+   bolt.style.left=(38+k*13)+"%";bolt.style.width=(k===1?52:34)+"%";
+   el.appendChild(bolt);
+   bolt.animate([
+    {opacity:0,transform:"translateX(-50%) scaleY(.25)"},
+    {opacity:1,transform:"translateX(-50%) scaleY(1)",offset:.18},
+    {opacity:.25,offset:.38},{opacity:1,offset:.55},
+    {opacity:0,transform:"translateX(-50%) scaleY(1.04)"}
+   ],{duration:640,easing:"ease-out",delay:k*95}).onfinish=()=>bolt.remove();
+  }
+  fxImpact(el,"#9fd8ff");fxParticles(el,"#b79aff",24,96);fxRuneRing(el,"rgba(150,180,255,.95)");
+ }
+ const pop=document.createElement("div");pop.className="spellpop";pop.textContent="⚡ CHAIN LIGHTNING";el.appendChild(pop);
+ setTimeout(()=>pop.remove(),1400);
+ await sleep(reducedMotion()?200:720);
+}
+async function shieldFx(el){
+ if(!el){await sleep(200);return}
+ sfx("heal");
+ if(!reducedMotion()){
+  const dome=document.createElement("span");dome.className="fx-dome";el.appendChild(dome);
+  dome.animate([
+   {opacity:0,transform:"translate(-50%,-52%) scale(.45)"},
+   {opacity:1,transform:"translate(-50%,-52%) scale(1.06)",offset:.4},
+   {opacity:1,transform:"translate(-50%,-52%) scale(1)",offset:.7},
+   {opacity:0,transform:"translate(-50%,-52%) scale(1.12)"}
+  ],{duration:980,easing:"cubic-bezier(.22,1,.36,1)"}).onfinish=()=>dome.remove();
+  fxRuneRing(el,"rgba(255,226,122,.95)");
+  fxRise(el,["#ffe27a","#fff3c4","#ffb340"],20,false);
+  fxParticles(el,"#ffe27a",16,72);
+ }
+ const pop=document.createElement("div");pop.className="spellpop";pop.textContent="+700 ATK";el.appendChild(pop);
+ setTimeout(()=>pop.remove(),1400);
+ await sleep(reducedMotion()?200:820);
+}
+async function petalFx(side){
+ const el=hudEl(side);sfx("heal");
+ if(el&&!reducedMotion()){
+  fxRise(el,["#ffb7d9","#9dffc4","#fff0f7","#5fffd6"],22,true);
+  fxParticles(el,"#9dffc4",16,66);
+ }
+ await sleep(reducedMotion()?200:760);
+}
 function placeMonster(p,id,pos){
  const i=p.monsters.findIndex(m=>!m);if(i<0)return -1;
  p.monsters[i]={id,pos,faceup:pos==="atk",atkMod:0,attacked:false};return i;
@@ -844,24 +1046,37 @@ function setTrap(i){
  setTimeout(()=>{if(D&&D.justSet&&D.justSet.side==="me"){D.justSet=null;if(!D.busy)renderDuel()}},1000);
 }
 async function activateSpell(i){
+ if(!D||D.busy)return;
  const h=D.me.hand[i],c=CARDS[h.id];
  if(c.fx==="destroy"&&!D.ai.monsters.some(Boolean)){toast("No enemy monster to destroy");return}
  if(c.fx==="boost"&&!D.me.monsters.some(m=>m&&m.faceup)){toast("You need a face-up monster first");return}
- closeDetail();
- if(c.fx==="healspell"){D.me.hand.splice(i,1);D.me.grave++;D.me.lp+=700;queuePop("me","+700",true);D.log="Lotus of Renewal: +700 LP.";sfx("summon");renderDuel();return}
- D.pending={handIndex:i,fx:c.fx};D.log=`${c.name}: choose a target.`;renderDuel();
+ closeDetail();D.busy=true;renderDuel();
+ await spellCastFx(h.id);
+ if(c.fx==="healspell"){
+  D.me.hand.splice(i,1);D.me.grave++;D.me.lp+=700;
+  D.log="Lotus of Renewal blooms: +700 LP.";renderDuel();
+  await petalFx("me");hudPop("me","+700",true);
+  D.busy=false;renderDuel();return;
+ }
+ D.busy=false;
+ D.pending={handIndex:i,fx:c.fx,id:h.id};
+ D.log=`${c.name}: tap a glowing monster to unleash it.`;
+ renderDuel();
 }
+function cancelSpell(){if(!D||D.busy)return;D.pending=null;D.log="Spell cancelled — card returned to hand.";sfx("click");renderDuel()}
 async function zoneTap(side,i){
  if(!D||D.busy||D.over||!D.myTurn)return;
  if(D.pending){
   const p=D.pending;
   if(p.fx==="destroy"&&side==="ai"&&D.ai.monsters[i]){
-   const h=D.me.hand.splice(p.handIndex,1)[0];D.me.grave++;D.pending=null;
-   await destroyMonster("ai",i,"Chain Lightning strikes!");renderDuel();checkEnd();return}
+   D.me.hand.splice(p.handIndex,1);D.me.grave++;D.pending=null;D.busy=true;renderDuel();
+   await lightningFx(zoneEl("ai",i));
+   await destroyMonster("ai",i,"Chain Lightning strikes!");D.busy=false;renderDuel();checkEnd();return}
   if(p.fx==="boost"&&side==="me"&&D.me.monsters[i]){
-   const h=D.me.hand.splice(p.handIndex,1)[0];D.me.grave++;D.pending=null;
-   D.me.monsters[i].atkMod+=700;D.log=`${CARDS[D.me.monsters[i].id].name} gains 700 ATK!`;sfx("summon");renderDuel();
-   fxImpact(zoneEl("me",i),"#ffe27a");return}
+   D.me.hand.splice(p.handIndex,1);D.me.grave++;D.pending=null;D.busy=true;renderDuel();
+   await shieldFx(zoneEl("me",i));
+   D.me.monsters[i].atkMod+=700;D.log=`Aegis Blessing: ${CARDS[D.me.monsters[i].id].name} gains 700 ATK!`;
+   D.busy=false;renderDuel();return}
   return;
  }
  if(D.phase==="battle"){
@@ -954,11 +1169,12 @@ async function aiTurn(){
  let si=D.ai.hand.findIndex(h=>h.id==="thunder");
  const strong=D.me.monsters.map((m,i)=>m&&m.faceup?i:-1).filter(i=>i>=0).sort((a,b)=>atkOf(D.me.monsters[b])-atkOf(D.me.monsters[a]))[0];
  if(si>=0&&strong!==undefined&&atkOf(D.me.monsters[strong])>=1900){
-  D.ai.hand.splice(si,1);D.ai.grave++;await summonFx("thunder");
+  D.ai.hand.splice(si,1);D.ai.grave++;renderDuel();await spellCastFx("thunder");
+  await lightningFx(zoneEl("me",strong));
   await destroyMonster("me",strong,"Veyra's Chain Lightning destroys your monster!");renderDuel();if(checkEnd())return;await sleep(500)}
  /* lotus if hurt */
  si=D.ai.hand.findIndex(h=>h.id==="lotus");
- if(si>=0&&D.ai.lp<=2600){D.ai.hand.splice(si,1);D.ai.grave++;D.ai.lp+=700;queuePop("ai","+700",true);D.log="Veyra gains 700 LP.";renderDuel();await sleep(600)}
+ if(si>=0&&D.ai.lp<=2600){D.ai.hand.splice(si,1);D.ai.grave++;renderDuel();await spellCastFx("lotus");D.ai.lp+=700;D.log="Veyra's Lotus of Renewal: +700 LP.";renderDuel();await petalFx("ai");hudPop("ai","+700",true);await sleep(350)}
  /* summon best */
  const mons=D.ai.hand.map((h,i)=>({h,i,c:CARDS[h.id]})).filter(x=>x.c.kind==="monster").sort((a,b)=>b.c.atk-a.c.atk);
  let summoned=false;
@@ -983,8 +1199,10 @@ async function aiTurn(){
  si=D.ai.hand.findIndex(h=>h.id==="shield");
  const myBest=D.ai.monsters.map((m,i)=>m&&m.faceup&&m.pos==="atk"?i:-1).filter(i=>i>=0).sort((a,b)=>atkOf(D.ai.monsters[b])-atkOf(D.ai.monsters[a]))[0];
  if(si>=0&&myBest!==undefined&&D.me.monsters.some(Boolean)){
-  D.ai.hand.splice(si,1);D.ai.grave++;D.ai.monsters[myBest].atkMod+=700;
-  D.log=`Aegis Blessing: ${CARDS[D.ai.monsters[myBest].id].name} +700 ATK!`;sfx("summon");renderDuel();fxImpact(zoneEl("ai",myBest),"#ffe27a");await sleep(650)}
+  D.ai.hand.splice(si,1);D.ai.grave++;renderDuel();await spellCastFx("shield");
+  await shieldFx(zoneEl("ai",myBest));
+  D.ai.monsters[myBest].atkMod+=700;
+  D.log=`Aegis Blessing: ${CARDS[D.ai.monsters[myBest].id].name} +700 ATK!`;renderDuel();await sleep(500)}
  /* battle */
  D.phase="battle";D.log="Veyra enters the Battle Phase!";renderDuel();await sleep(700);
  for(let i=0;i<3;i++){
