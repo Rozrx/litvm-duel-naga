@@ -809,7 +809,11 @@ function buyPack(pid){
       <div class="revealedrow" id="revealedRow"></div>
       <div class="packhint" id="packHint">Ketuk tumpukan kartu untuk membuka (0/3)</div><div id="packBtns"></div>`;
     const refreshStack=()=>{
-      $$(".stackcard").forEach((el,i)=>{
+      /* pakai data-i asli kartu, bukan urutan DOM: kartu yang sudah
+         terbuka dihapus dari tumpukan, urutan DOM ikut bergeser dan
+         kartu ke-2/ke-3 jadi terkunci (bug gacha) */
+      $$(".stackcard").forEach(el=>{
+        const i=+el.dataset.i;
         const top=i===packState.revealed;
         el.classList.toggle("top",top);
         el.style.pointerEvents=top?"auto":"none";
@@ -844,6 +848,13 @@ function buyPack(pid){
         $("#packBack").onclick=()=>{$("#ov-pack").classList.remove("on");showScreen("shop")};
       }
     });
+    /* ketuk di mana saja di area tumpukan tetap membuka kartu teratas,
+       jaga-jaga bila ketukan meleset dari badan kartu */
+    $("#stackWrap").onclick=e=>{
+      if(e.target.closest(".stackcard")||packState.busy)return;
+      const top=$$(".stackcard").find(el=>+el.dataset.i===packState.revealed);
+      if(top)top.click();
+    };
   };
 }
 function toastShop(t){const b=$("#claimBtn");const old=b.textContent;b.textContent=t;setTimeout(()=>b.textContent=old,2400)}
