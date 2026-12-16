@@ -1518,6 +1518,143 @@ button:active{transform:scale(.985)}
 .holo::before{inset:-2% -6% 4%}
 /* melayang halus saja, posisi tidak bergeser jauh */
 @keyframes holofloat{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-3px)}}
+/* ================= UI V5 · PROFESSIONAL PANEL SYSTEM =================
+   Satu bahasa desain untuk semua panel: kaca navy gelap, garis
+   rambut terang di atas, border hairline, radius & bayangan sama.
+   Box dan pack ecer: panggung sama tinggi, kemasan satu keluarga,
+   tombol harga sama persis. */
+:root{
+ --pn-bg:linear-gradient(168deg,rgba(16,34,78,.94),rgba(6,12,34,.97) 58%,rgba(4,8,24,.98));
+ --pn-line:rgba(140,195,255,.30);
+ --pn-gold:rgba(255,210,130,.55);
+ --pn-shadow:0 14px 34px rgba(0,0,0,.52),inset 0 1px 0 rgba(210,235,255,.16);
+ --pn-radius:18px;
+}
+/* ---- semua panel ---- */
+.panel,.statgrid div,.deckrow,.histrow,.shopfoot,.tile{
+ background:var(--pn-bg);border:1px solid var(--pn-line);border-radius:var(--pn-radius);
+ box-shadow:var(--pn-shadow)}
+.panel{padding:17px 18px}
+.panel h3{font-size:18px;letter-spacing:.6px;color:#fff}
+.panel p{color:#b9d2f5}
+.panel.premium,#scr-shop .panel.premium{
+ background:linear-gradient(168deg,rgba(52,36,8,.92),rgba(14,22,52,.96) 55%,rgba(5,9,26,.98));
+ border:1px solid var(--pn-gold);
+ box-shadow:0 14px 34px rgba(0,0,0,.52),0 0 26px rgba(255,180,60,.14),inset 0 1px 0 rgba(255,236,190,.28)}
+.panel.premium h3{color:#ffe27a}
+.statgrid div{padding:14px 4px 12px}
+.statgrid b{color:#fff}
+.deckrow{padding:9px 12px}
+.deckrow img{border:1px solid var(--pn-gold);border-radius:11px}
+.tile{border-radius:16px}
+.tabs button{background:rgba(8,20,48,.9);border:1px solid var(--pn-line);box-shadow:inset 0 1px 0 rgba(210,235,255,.12)}
+.pill,.iconbtn{border:1px solid var(--pn-line);box-shadow:var(--pn-shadow)}
+.stepper button{background:linear-gradient(180deg,#1a3c7d,#0c2150);border:1px solid var(--pn-line);border-radius:11px;box-shadow:inset 0 1px 0 rgba(210,235,255,.2)}
+/* ---- kerangka shop ---- */
+.shopbar{background:linear-gradient(180deg,rgba(8,16,44,.98),rgba(5,10,30,.94));border-bottom:1px solid var(--pn-line);box-shadow:0 12px 30px rgba(0,0,0,.5)}
+.shopback{border:1px solid var(--pn-line);border-radius:13px;background:linear-gradient(168deg,rgba(30,58,128,.95),rgba(9,20,52,.97));box-shadow:inset 0 1px 0 rgba(210,235,255,.25),0 8px 20px rgba(0,0,0,.45)}
+.currencypill{border:1px solid rgba(190,150,255,.6);background:linear-gradient(180deg,rgba(16,12,44,.96),rgba(6,8,28,.97));box-shadow:var(--pn-shadow)}
+.shopnav{background:linear-gradient(180deg,rgba(6,12,36,.97),rgba(3,6,20,.99));border-right:1px solid rgba(140,195,255,.2)}
+.navtab{margin:0 3px;border-radius:14px;padding:13px 1px;letter-spacing:0}
+.navtab.on{background:linear-gradient(168deg,#ffe9a8,#ffb340 60%,#f59a12);clip-path:none;border-radius:14px;box-shadow:0 10px 24px rgba(255,170,40,.4),inset 0 1px 0 rgba(255,255,255,.65)}
+/* ---- banner hero ---- */
+.herobanner{border-radius:20px;clip-path:none;border:1px solid var(--pn-gold);
+ box-shadow:0 20px 46px rgba(0,0,0,.62),0 0 34px color-mix(in srgb,var(--acc) 26%,transparent),inset 0 1px 0 rgba(255,255,255,.22)}
+.hb-btn{border-radius:999px;clip-path:none;padding:11px 26px;background:linear-gradient(180deg,#b45cff,#7a24e0);border:1px solid rgba(230,200,255,.65);box-shadow:0 12px 26px rgba(140,60,255,.45),inset 0 1px 0 rgba(255,255,255,.4)}
+/* ---- judul bagian ---- */
+.shopsec2{margin:26px 0 0;padding:13px 16px;border-radius:var(--pn-radius);clip-path:none;
+ background:var(--pn-bg);border:1px solid var(--pn-line);box-shadow:var(--pn-shadow)}
+.secic{border-radius:13px;border:1px solid var(--pn-gold);background:linear-gradient(168deg,rgba(96,60,6,.95),rgba(34,20,3,.97));box-shadow:inset 0 1px 0 rgba(255,236,190,.35),0 8px 18px rgba(0,0,0,.45)}
+.secname{font-size:clamp(20px,5.6vw,30px);white-space:nowrap}
+.secsub{font-size:12.5px}
+.ribbon{clip-path:none;transform:none;border-radius:999px;padding:7px 15px;border:1px solid rgba(255,200,200,.55);box-shadow:0 8px 20px rgba(232,31,63,.42),inset 0 1px 0 rgba(255,255,255,.4)}
+.urchance{padding:7px 13px;border-radius:999px;background:rgba(52,36,8,.85);border:1px solid var(--pn-gold)}
+/* ---- kartu produk: box & ecer identik strukturnya ---- */
+.products{gap:13px;margin-top:14px;align-items:stretch}
+.product{padding:16px 12px 14px;border-radius:20px;overflow:hidden;
+ background:linear-gradient(172deg,color-mix(in srgb,var(--acc) 13%,rgba(14,30,72,.96)),rgba(5,10,30,.98) 56%);
+ border:1px solid color-mix(in srgb,var(--acc) 46%,rgba(140,195,255,.3));
+ box-shadow:0 18px 40px rgba(0,0,0,.58),inset 0 1px 0 rgba(220,240,255,.18)}
+.product::before{content:"";position:absolute;inset:0;pointer-events:none;
+ background:radial-gradient(88% 46% at 50% 0%,color-mix(in srgb,var(--acc) 22%,transparent),transparent 70%)}
+.badgerow{position:relative;z-index:5;width:100%;display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px}
+.prodbadge,.savebadge2{font-weight:900;font-size:10.5px;letter-spacing:1px;
+ padding:4px 10px;border-radius:999px;white-space:nowrap}
+.prodbadge{color:#dff0ff;background:rgba(4,12,32,.82);border:1px solid rgba(160,210,255,.55)}
+.savebadge2{color:#4a2600;background:linear-gradient(180deg,#ffe9a8,#f5a612);border:1px solid rgba(255,240,200,.8);box-shadow:0 6px 16px rgba(255,180,40,.45)}
+.savebadge2.ghost{color:#ffe27a;background:rgba(52,36,8,.85);border-color:var(--pn-gold);box-shadow:none}
+/* panggung sama tinggi untuk box dan pack: alas sejajar */
+.stage{position:relative;z-index:1;width:100%;height:178px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:12px}
+.stage::before{content:"";position:absolute;left:50%;bottom:2px;transform:translateX(-50%);width:86%;height:30px;border-radius:50%;
+ background:radial-gradient(ellipse at center,color-mix(in srgb,var(--acc) 42%,transparent),transparent 68%);filter:blur(2px)}
+.stage::after{content:"";position:absolute;left:50%;bottom:8px;transform:translateX(-50%);width:72%;height:16px;border-radius:50%;
+ border:1.5px solid color-mix(in srgb,var(--acc) 62%,transparent);
+ background:radial-gradient(ellipse at center,color-mix(in srgb,var(--acc) 26%,transparent),transparent 72%);
+ box-shadow:0 0 20px color-mix(in srgb,var(--acc) 45%,transparent)}
+.stage .boosterbox{width:min(108%,208px)}
+.stage .foilpack{height:100%;width:auto;max-width:92%}
+.nameplate2{position:relative;z-index:1;margin-top:2px;padding:0;width:100%;background:none;border:none;clip-path:none;
+ font-size:clamp(16px,4.6vw,21px);color:#fff}
+.nameplate2 small{margin-top:2px;font-size:11px;letter-spacing:2.6px;color:var(--acc)}
+.metachips{position:relative;z-index:1;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:11px 0 13px}
+.metachips span{font-weight:800;font-size:11.5px;letter-spacing:.4px;color:#cfe6ff;padding:4px 11px;border-radius:999px;
+ background:rgba(6,16,42,.85);border:1px solid rgba(140,195,255,.38);white-space:nowrap}
+.metachips span.hot{color:#ffe27a;border-color:var(--pn-gold);background:rgba(52,36,8,.8)}
+/* tombol harga: satu gaya untuk semua produk */
+.pricebtn{position:relative;z-index:1;height:52px;border-radius:14px;font-size:23px;
+ border:1px solid rgba(255,240,200,.85);
+ box-shadow:0 14px 28px rgba(0,0,0,.5),0 6px 18px rgba(255,160,30,.32),inset 0 2px 0 rgba(255,255,255,.65),inset 0 -3px 0 rgba(150,85,0,.45)}
+.pricebtn.gold{background:linear-gradient(180deg,#ffeeb4,#ffb340 52%,#ee8f00)}
+.pricebtn:disabled{filter:grayscale(.85) brightness(.68)}
+/* ---- kemasan satu keluarga: box & pack ---- */
+.bb-front,.foilpack{border:1.5px solid color-mix(in srgb,var(--acc,#ffc94d) 78%,#201103);
+ box-shadow:inset 0 0 0 1px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.28)}
+.foilpack{border-radius:10px;animation:none}
+.foilpack::before,.foilpack::after{height:7.5%;
+ background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--acc) 52%,#0a1430) 0 4px,#0a1430 4px 8px)}
+.bb-series,.fp-series{left:50%;right:auto;transform:translateX(-50%);white-space:nowrap;
+ padding:3px 11px;border-radius:999px;background:rgba(3,8,24,.78);
+ border:1px solid color-mix(in srgb,var(--acc,#ffc94d) 70%,transparent);color:#fff}
+.bb-series{top:9px}.fp-series{top:10.5%}
+.bb-name,.fp-name{text-shadow:0 2px 0 rgba(0,20,60,.8),0 5px 18px #000}
+.bb-sub,.fp-sub{color:#ffe9b8;text-align:center}
+.bb-side{background:linear-gradient(180deg,color-mix(in srgb,var(--acc,#ffc94d) 38%,#0a1430),#050a1e 80%)}
+.bb-packs{bottom:82%;height:19%}
+.bb-packs i{background-size:cover;background-position:center 18%;
+ box-shadow:inset 0 3px 0 rgba(255,255,255,.45),inset 0 -10px 14px rgba(0,0,0,.55),inset 0 0 0 1px rgba(0,0,0,.4)}
+.bb-top{height:10%}
+/* ---- riwayat, kaki, isi pack ---- */
+.histrow{border-radius:16px}
+.shopfoot{border:1px solid rgba(190,150,255,.5)}
+.shopsec{margin-top:30px}
+.shopcards .cell{border-radius:12px}
+/* pack dibuka: kemasan sama dengan pack ecer di shop */
+.packtear{border:1.5px solid color-mix(in srgb,var(--acc,#ffc94d) 78%,#201103);border-radius:14px;
+ box-shadow:0 24px 56px rgba(0,0,0,.78),0 0 38px color-mix(in srgb,var(--acc,#ffc94d) 38%,transparent)}
+.packtear .fp-series{top:12%}
+.packtear .fp-sub{bottom:52px;font-size:11px}
+.packtear .packname{bottom:72px}
+@media(min-width:700px){
+ .stage{height:268px;padding-bottom:16px}
+ .stage .boosterbox{width:262px}
+ .product{padding:20px 18px 18px}
+ .navtab{margin:0 10px}
+ .shopsec2{padding:15px 20px}
+}
+@media(max-width:420px){
+ .stage{height:154px}
+ .product{padding:13px 9px 12px}
+ .prodbadge,.savebadge2{font-size:9px;letter-spacing:.6px;padding:3px 7px}
+ .bb-side span{display:none}
+ .ribbon{font-size:11px;padding:6px 11px}
+ .secic{width:40px;height:40px;font-size:22px}
+ .shopsec2{gap:9px;padding:12px 13px}
+ .metachips span{font-size:10.5px;padding:3px 8px}
+ .pricebtn{height:48px;font-size:21px}
+}
+@media(prefers-reduced-motion:reduce){
+ .foilpack,.boosterbox,.packtear{animation:none!important}
+}
 </style>
 </head>
 <body>
@@ -1719,29 +1856,31 @@ function renderShop(){
  }else{
   const bp=PACKS[S.banner];
   const boxProd=([k,pk])=>`<div class="product boxprod" style="--acc:${pk.acc}">
-       <div class="boosterbox" onclick="buyPack('${k}',10)" role="button" aria-label="Open ${pk.name} booster box">
-         <div class="bb-packs"><i></i><i></i><i></i><i></i></div>
+       <div class="badgerow"><span class="prodbadge">10 PACKS</span><span class="savebadge2">SAVE 10%</span></div>
+       <div class="stage"><div class="boosterbox" onclick="buyPack('${k}',10)" role="button" aria-label="Open ${pk.name} booster box">
+         <div class="bb-packs">${[0,1,2,3].map(()=>`<i style="background-image:url(${A}${pk.img}.webp)"></i>`).join("")}</div>
          <div class="bb-top"></div>
          <div class="bb-front"><img src="${A}${pk.img}.webp" alt="${pk.name} booster box">
            <span class="bb-series">${pk.tag.split("·")[0].trim()}</span>
            <span class="bb-name">${pk.name}</span>
            <span class="bb-sub">BOOSTER BOX</span></div>
          <div class="bb-side"><span>${pk.name}</span></div>
-       </div>
+       </div></div>
        <div class="nameplate2">${pk.name}<small>Booster Box</small></div>
-       <div class="prodmeta">10 Packs · 30 Cards · SR+ Guaranteed</div>
+       <div class="metachips"><span>30 Cards</span><span class="hot">SR+ Guaranteed</span></div>
        <button class="pricebtn gold" ${S.gems<450?"disabled":""} onclick="buyPack('${k}',10)"><span class="coin">◆</span>450</button>
      </div>`;
   const packProd=([k,pk])=>`<div class="product packprod" style="--acc:${pk.acc}">
-       <div class="foilpack" onclick="buyPack('${k}',1)" role="button" aria-label="Open ${pk.name} single pack">
+       <div class="badgerow"><span class="prodbadge">1 PACK</span><span class="savebadge2 ghost">UR 5%</span></div>
+       <div class="stage"><div class="foilpack" onclick="buyPack('${k}',1)" role="button" aria-label="Open ${pk.name} single pack">
          <img src="${A}${pk.img}.webp" alt="${pk.name} booster pack"><span class="shine"></span>
          <span class="fp-series">${pk.tag.split("·")[0].trim()}</span>
          <span class="fp-name">${pk.name}</span>
          <span class="fp-sub">BOOSTER PACK</span>
-       </div>
+       </div></div>
        <div class="nameplate2">${pk.name}<small>Single Pack</small></div>
-       <div class="prodmeta">3 Cards per Pack</div>
-       <button class="pricebtn ${k==="gods"?"gold":"violet"}" ${S.gems<50?"disabled":""} onclick="buyPack('${k}',1)"><span class="coin">◆</span>50</button>
+       <div class="metachips"><span>3 Cards</span><span class="hot">UR 5% Chance</span></div>
+       <button class="pricebtn gold" ${S.gems<50?"disabled":""} onclick="buyPack('${k}',1)"><span class="coin">◆</span>50</button>
      </div>`;
   body=`
   <div class="herobanner" style="--acc:${bp.acc}">
@@ -1803,9 +1942,10 @@ function buyPack(pack,n){
        <span class="bb-sub">BOOSTER BOX · 10 PACKS · 30 CARDS</span></div>
      <div class="bb-side"><span>${p.name}</span></div>
      <div class="taptear">TAP TO OPEN THE BOX</div></div>`
-  :`<div class="packtear" id="packtear" onclick="tearPack()">
+  :`<div class="packtear" id="packtear" style="--acc:${p.acc}" onclick="tearPack()">
      <img src="${A}${p.img}.webp" alt="${p.name}"><div class="tearline"></div>
-     <div class="packname">${p.name}</div><div class="taptear">TAP TO TEAR OPEN</div></div>`;
+     <span class="fp-series">${p.tag.split("·")[0].trim()}</span>
+     <div class="packname">${p.name}</div><div class="fp-sub">BOOSTER PACK</div><div class="taptear">TAP TO TEAR OPEN</div></div>`;
  $("#packacts").innerHTML="";
  $("#packopen").classList.add("on");renderShop();
 }
