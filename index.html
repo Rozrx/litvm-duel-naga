@@ -311,7 +311,6 @@ function syncGems(){document.querySelectorAll(".gemnum").forEach(e=>e.textConten
 function go(name){sfx("click");document.querySelectorAll(".screen").forEach(e=>e.classList.remove("on"));
  const el=$("#scr-"+name);if(el)el.classList.add("on");
  if(name==="collection")renderCollection();if(name==="deck")renderDeck();if(name==="profile")renderProfile();if(name==="shop")renderShop();syncGems()}
-function navTabs(active){return `<div class="tabs">${[["home","Home"],["shop","Shop"],["collection","Collection"],["deck","Deck"],["profile","Profile"]].map(([k,l])=>`<button class="${k===active?"on":""}" onclick="go('${k}')">${l}</button>`).join("")}</div>`}
 function buildScreens(){
  app.innerHTML=`
  <section class="screen on" id="scr-home"><div id="home" style="position:absolute;inset:0;display:flex;flex-direction:column">
@@ -327,22 +326,22 @@ function buildScreens(){
  </div></section>
  <section class="screen" id="scr-shop" style="background:radial-gradient(120% 70% at 50% 0%,#12305f,#04081a 65%)">
    ${topbar(true)}<h2 class="screentitle">CARD SHOP</h2><p class="sub">Tear open a pack — 3 cards inside. UR 5% · SR 25% · R 70%. Win duels to earn more Gems.</p>
-   ${navTabs("shop")}<div class="scroll"><div class="packrow" id="packrow"></div>
+   <div class="scroll"><div class="packrow" id="packrow"></div>
    <p class="sub" id="packdesc" style="margin-top:12px;text-align:center"></p>
    <div class="rowbtns"><button class="bigbtn" id="buy1" onclick="buyPack(1)">OPEN ×1 · ◆50</button>
    <button class="bigbtn blue" id="buy10" onclick="buyPack(10)">OPEN ×10 · ◆500</button></div>
    <div class="panel" style="margin-top:16px"><h3>◆ Duel Rewards</h3><p>Victory +300 Gems · Defeat +100 Gems. Free to play — no deposit needed. Ultra Rare cards will be mintable as NFTs on LiteForge Testnet.</p></div>
    </div></section>
  <section class="screen" id="scr-collection" style="background:radial-gradient(120% 70% at 50% 0%,#12305f,#04081a 65%)">
-   ${topbar(true)}<h2 class="screentitle">COLLECTION</h2><p class="sub" id="colsub"></p>${navTabs("collection")}
+   ${topbar(true)}<h2 class="screentitle">COLLECTION</h2><p class="sub" id="colsub"></p>
    <div class="tabs" id="colfilter">${[["all","All"],["monster","Monsters"],["spell","Spells"],["trap","Traps"]].map(([k,l])=>`<button data-f="${k}" class="${S.filter===k?"on":""}" onclick="S.filter='${k}';renderCollection()">${l}</button>`).join("")}</div>
    <div class="scroll"><div class="gridcards" id="colgrid"></div></div></section>
  <section class="screen" id="scr-deck" style="background:radial-gradient(120% 70% at 50% 0%,#12305f,#04081a 65%)">
-   ${topbar(true)}<h2 class="screentitle">MY DECK</h2><p class="sub" id="decksub"></p>${navTabs("deck")}
+   ${topbar(true)}<h2 class="screentitle">MY DECK</h2><p class="sub" id="decksub"></p>
    <div class="scroll"><div id="decklist"></div>
    <button class="bigbtn" onclick="startDuel()">DUEL WITH THIS DECK</button></div></section>
  <section class="screen" id="scr-profile" style="background:radial-gradient(120% 70% at 50% 0%,#12305f,#04081a 65%)">
-   ${topbar(true)}<h2 class="screentitle">PROFILE</h2>${navTabs("profile")}
+   ${topbar(true)}<h2 class="screentitle">PROFILE</h2>
    <div class="scroll" id="profilebody"></div></section>
  <section class="screen" id="scr-duel"></section>
  <div class="overlay" id="detail"><div class="detailwrap"><div id="detailcard"></div><div class="actrow" id="detailacts"></div></div></div>
