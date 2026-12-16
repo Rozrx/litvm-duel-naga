@@ -1203,6 +1203,55 @@ button{font-family:inherit;cursor:pointer;border:0;min-height:40px}
 .directfloat.show{display:block}
 @keyframes directPulse{from{transform:scale(1)}to{transform:scale(1.06)}}
 .toast{top:74px}
+/* ===== ANIMASI KECIL & BERSIH (permintaan Bos) =====
+   Monster tetap berdiri di zonanya tapi tidak meluber ke zona tetangga,
+   kartu jebakan/tertutup duduk PAS di dalam zona (tidak ngambang di atas),
+   semua gerakan diperkecil: melayang tipis, summon & serangan ringkas. */
+.fieldmon:before{width:92%;bottom:2%;opacity:.26;filter:blur(6px)}
+.fieldmon .mart{left:3%;right:3%;top:-40%;bottom:26px;
+ filter:drop-shadow(0 8px 10px #000b) drop-shadow(0 0 10px var(--aura,#2fb9ff))}
+#enemyMonRow .fieldmon .mart{left:5%;right:5%;top:-32%;bottom:24px}
+.fieldmon.ready .mart{filter:drop-shadow(0 8px 10px #000b) drop-shadow(0 0 16px #ffdf7e)}
+.monname{max-width:112%;font-size:8.5px;padding:2px 7px;bottom:12px}
+.statbadge{font-size:10px;padding:2px 9px}
+/* kartu jebakan & monster tertutup: di dalam zona, diam, tanpa melayang */
+.fieldst .cardback{left:50%;top:4%;width:auto;height:92%;aspect-ratio:.68;
+ transform:translateX(-50%);animation:none;border-radius:5px;
+ box-shadow:0 8px 18px #000b,0 0 12px #2fb9ff66}
+.fieldmon.down .cardback{left:50%;top:3%;width:auto;height:94%;aspect-ratio:.68;
+ transform:translateX(-50%);animation:none;border-radius:5px;
+ box-shadow:0 8px 18px #000b,0 0 12px #2fb9ff66}
+/* gerakan monster diperkecil */
+@keyframes dragonFloat{0%,100%{transform:translateY(0) rotate(-.4deg) scale(1)}
+ 50%{transform:translateY(-4px) rotate(.4deg) scale(1.012)}}
+@keyframes dragonGuard{0%,100%{transform:rotate(-4deg) scale(.96)}50%{transform:rotate(-3deg) scale(.98) translateY(-2px)}}
+@keyframes dragonReady{from{transform:translateY(-3px) scale(1.03)}to{transform:translateY(-7px) scale(1.06)}}
+@keyframes spawnIn{0%{transform:translateY(18px) scale(.72);opacity:0;filter:blur(3px) brightness(1.7)}
+ 60%{transform:translateY(-5px) scale(1.04);opacity:1;filter:blur(0) brightness(1.2)}
+ 100%{transform:none;opacity:1;filter:none}}
+.fieldmon.fresh{animation-duration:.55s}
+@keyframes lungeUp{0%{transform:none}35%{transform:translateY(7px) scale(.97)}
+ 62%{transform:translateY(-42px) scale(1.09)}100%{transform:translateY(-30px) scale(1.04)}}
+@keyframes lungeDown{0%{transform:none}35%{transform:translateY(-7px) scale(.97)}
+ 62%{transform:translateY(42px) scale(1.09)}100%{transform:translateY(30px) scale(1.04)}}
+.fieldmon.lunge-up,.fieldmon.lunge-down{animation-duration:.5s}
+@keyframes knocked{0%{transform:translateY(-18px) scale(1.04)}50%{transform:translateY(7px) scale(.96);filter:brightness(1.6)}100%{transform:none}}
+@keyframes hitShake{0%{transform:none;filter:brightness(1.9)}25%{transform:translateX(-5px)}50%{transform:translateX(4px)}75%{transform:translateX(-2px)}100%{transform:none;filter:none}}
+@keyframes aurapulse{0%,100%{opacity:.18;transform:translateX(-50%) scale(.94)}50%{opacity:.3;transform:translateX(-50%) scale(1.02)}}
+@keyframes zpulse{from{filter:brightness(1)}to{filter:brightness(1.22)}}
+@keyframes arenaShake{0%,100%{transform:none}30%{transform:translate(-2px,1px)}65%{transform:translate(2px,-1px)}}
+/* summon & serangan lebih kecil */
+.summon-card{width:104px;filter:drop-shadow(0 14px 22px #000b) drop-shadow(0 0 14px var(--aura,#2fb9ff))}
+.summon-burst{width:118px;animation-delay:.82s}
+.summon-burst.r2{width:84px;animation-delay:.88s}
+.summon-name{font-size:clamp(18px,5.2vw,26px);padding:6px 12px;animation-delay:.8s}
+@keyframes nameSlam{from{transform:scale(1.45);opacity:0}to{transform:scale(1);opacity:1}}
+.slash{height:8px}.slash.s2{height:6px}.slash.s3{height:5px}
+.impact-ring{width:42px;height:42px;border-width:3.5px}
+.dmgnum{font-size:clamp(40px,12vw,62px)}
+.hand .card:hover,.hand .card.lift{transform:translateY(-18px) rotate(0deg) scale(1.04)!important}
+@media (prefers-reduced-motion:reduce){
+ .fieldmon .mart,.fieldmon:before,.hand .card{animation:none!important;transition:none}}
 </style>
 </head>
 <body>
@@ -1956,9 +2005,8 @@ function myStTap(i){
   const c=byId(s.cid);
   toast(`Jebakanmu: ${c.name} — ${c.desc}`,3600);
 }
-/* Card flight: the card leaves the hand, flips open mid-air (face-up
-   summons), then lands in its zone; the monster then emerges there
-   with no box behind it. Face-down sets stay back-up the whole way. */
+/* Card flight: the FRONT detail card leaves the hand and lands in its
+   zone; face-down sets flip to the card back only as they settle. */
 async function summonFx(c,opts={}){
   const ov=$("#fx-summon"),app=$("#app");
   const side=opts.side||"me",faceUp=opts.faceUp!==false;
@@ -1966,41 +2014,41 @@ async function summonFx(c,opts={}){
   const card=$("#summonCard");
   card.innerHTML=`<div class="sc-face"><div class="cardback"></div></div><div class="sc-face front">${cardHTML(c)}</div>`;
   const nameEl=$("#summonName");
-  nameEl.textContent=faceUp?c.name.toUpperCase()+"!":"";
-  nameEl.style.display=faceUp?"":"none";
+  nameEl.textContent=c.name.toUpperCase()+"!";
+  nameEl.style.display="";
   const appRect=app.getBoundingClientRect(),scale=appRect.width/420||1;
   const stageH=appRect.height/scale;
   const rowEl=$(side==="ai"?(opts.row==="st"?"#enemyStRow":"#enemyMonRow"):(opts.row==="st"?"#myStRow":"#myMonRow"));
   const zoneEl=rowEl&&opts.z!=null?rowEl.children[opts.z]:null;
-  let tx=210,ty=stageH*0.45,tScale=0.7;
+  const W=104,H=W/0.59;
+  let tx=210,ty=stageH*0.45,tScale=0.62;
   if(zoneEl){const r=zoneEl.getBoundingClientRect();
     tx=(r.left+r.width/2-appRect.left)/scale;ty=(r.top+r.height/2-appRect.top)/scale;
-    tScale=Math.max(0.42,(r.width/scale)*0.92/132);}
+    /* mendarat pas sebesar kartu di dalam zona (muat lebar DAN tinggi),
+       jadi tidak ada lompatan ukuran saat kartu menetap di zona */
+    tScale=Math.max(0.34,Math.min((r.width/scale)*0.9/W,(r.height/scale)*0.94/H));}
   const sx=210,sy=side==="ai"?86:stageH-96;
   const cx=210,cy=stageH*0.44;
-  const W=132,H=W/0.59;
   const T=(x,y,rot,flip,sc)=>`translate(${x-W/2}px,${y-H/2}px) rotate(${rot}deg) rotateY(${flip}deg) scale(${sc})`;
-  const flip=faceUp?180:0;
+  /* animasi pasang kartu = kartu DEPAN detail yang terbang (bukan belakang);
+     kartu tertutup/jebakan baru berbalik jadi belakang tepat saat menetap di zona */
+  const flipStart=180,flipEnd=faceUp?180:360;
   ["#summonBurst","#summonBurst2"].forEach(sel=>{const b=$(sel);b.style.left=tx+"px";b.style.top=ty+"px"});
   const sparks=$("#summonSparks");sparks.style.left=tx+"px";sparks.style.top=ty+"px";
-  sparks.innerHTML=Array.from({length:18},()=>{
-    const a=Math.random()*Math.PI*2,d=54+Math.random()*86;
-    return `<i style="--sx:${Math.cos(a)*d}px;--sy:${Math.sin(a)*d}px;animation-delay:${(1.04+Math.random()*0.14).toFixed(2)}s"></i>`;
+  sparks.innerHTML=Array.from({length:12},()=>{
+    const a=Math.random()*Math.PI*2,d=34+Math.random()*52;
+    return `<i style="--sx:${Math.cos(a)*d}px;--sy:${Math.sin(a)*d}px;animation-delay:${(0.82+Math.random()*0.1).toFixed(2)}s"></i>`;
   }).join("");
-  ov.classList.remove("on");void ov.offsetWidth;ov.classList.add("on");sfx(faceUp?"summon":"flip");
-  /* kartu terbang TERTUTUP (belakang LitVM), mendarat di zona,
-     baru berbalik belakang -> depan tepat di zona itu */
+  ov.classList.remove("on");void ov.offsetWidth;ov.classList.add("on");sfx("summon");
   const anim=card.animate([
-    {transform:T(sx,sy,side==="ai"?7:-7,0,0.56),opacity:0,offset:0},
-    {transform:T(sx,sy+(side==="ai"?30:-30),side==="ai"?4:-4,0,0.66),opacity:1,offset:0.13},
-    {transform:T(cx,cy,0,0,1.02),opacity:1,offset:0.38},
-    {transform:T(tx,ty-(side==="ai"?-26:26),0,0,tScale*1.12),opacity:1,offset:0.58},
-    {transform:T(tx,ty,0,0,tScale),opacity:1,offset:0.68},
-    {transform:T(tx,ty,0,0,tScale*0.94),opacity:1,offset:0.74},
-    {transform:T(tx,ty-8,0,flip,tScale*1.22),opacity:1,offset:0.9},
-    {transform:T(tx,ty,0,flip,tScale*1.1),opacity:1,offset:0.96},
-    {transform:T(tx,ty,0,flip,tScale*1.05),opacity:0,offset:1}
-  ],{duration:1520,easing:"cubic-bezier(.3,.7,.3,1)",fill:"both"});
+    {transform:T(sx,sy,side==="ai"?5:-5,flipStart,0.5),opacity:0,offset:0},
+    {transform:T(sx,sy+(side==="ai"?20:-20),side==="ai"?3:-3,flipStart,0.58),opacity:1,offset:0.14},
+    {transform:T(cx,cy,0,flipStart,0.86),opacity:1,offset:0.4},
+    {transform:T(tx,ty-(side==="ai"?-16:16),0,flipStart,tScale*1.08),opacity:1,offset:0.6},
+    {transform:T(tx,ty,0,flipStart,tScale),opacity:1,offset:0.7},
+    {transform:T(tx,ty-5,0,flipEnd,tScale*1.1),opacity:1,offset:0.9},
+    {transform:T(tx,ty,0,flipEnd,tScale),opacity:0,offset:1}
+  ],{duration:1180,easing:"cubic-bezier(.3,.7,.3,1)",fill:"both"});
   try{await anim.finished}catch(e){}
   ov.classList.remove("on");
 }
