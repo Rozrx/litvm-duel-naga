@@ -235,7 +235,7 @@ h2.screentitle{font-family:Cinzel,serif;font-size:26px;letter-spacing:2px;margin
 .hud .phases span{padding:3px 0;width:27px;text-align:center;border-radius:6px;background:rgba(4,16,44,.88);border:1px solid rgba(90,150,230,.55);font-weight:800;font-size:11px;letter-spacing:.6px;color:#9fc6f5}
 .hud .phases span.on{background:linear-gradient(180deg,#ffb340,#f25400);border-color:#ffd28a;color:#fff;box-shadow:0 0 16px rgba(255,140,0,.75);text-shadow:0 1px 2px rgba(120,40,0,.7)}
 .opp-hand{display:flex;gap:2px;flex:none;align-items:center}
-.opp-hand .cardback{width:13px;border-radius:2px}
+.opp-hand .cardback{width:20px;padding:0;border-width:1px;border-radius:2px}
 /* hologram rising off the card on the mat */
 .holo{position:absolute;top:-25%;left:50%;width:min(130cqw,93cqh);aspect-ratio:1;transform:translateX(-50%);z-index:5;pointer-events:none;animation:holofloat 2.8s ease-in-out infinite}
 .holo img{width:100%;height:100%;object-fit:cover;object-position:center 42%;
@@ -316,7 +316,7 @@ h2.screentitle{font-family:Cinzel,serif;font-size:26px;letter-spacing:2px;margin
  .pile .pilelabel{font-size:9.5px}
  .hud .lp small{display:inline}
  .hud .phases span{width:40px;font-size:13px;padding:4px 0}
- .opp-hand .cardback{width:16px}
+ .opp-hand .cardback{width:22px}
  .handcard{width:min(112px,calc((min(100vw,820px) - 16px)/var(--n,4) + 9px))}
  .nameplate{font-size:14px}
 }
@@ -325,7 +325,7 @@ h2.screentitle{font-family:Cinzel,serif;font-size:26px;letter-spacing:2px;margin
  #decklist .deckrow{margin-left:0;margin-right:0}
 }
 @media(max-height:760px){.handcard{width:min(78px,calc((100vw - 14px)/var(--n,4) + 9px))}.hud .hava{width:30px;height:30px}}
-@media(max-height:700px){.handcard{width:min(72px,calc((100vw - 16px)/var(--n,4) + 9px))}.hud .lp b{font-size:21px}.hud .hava{width:32px;height:32px}.hud .hsub{display:none}.opp-hand .cardback{width:11px}.hud .phases span{width:26px;font-size:10px}}
+@media(max-height:700px){.handcard{width:min(72px,calc((100vw - 16px)/var(--n,4) + 9px))}.hud .lp b{font-size:21px}.hud .hava{width:32px;height:32px}.hud .hsub{display:none}.opp-hand .cardback{width:17px}.hud .phases span{width:26px;font-size:10px}}
 /* ================= SMOOTH UI + BATTLE FX ================= */
 :root{--spring:cubic-bezier(.22,1.36,.36,1);--ease:cubic-bezier(.4,0,.2,1)}
 button{transition:transform .22s var(--spring),box-shadow .3s var(--ease),filter .25s var(--ease),background .3s var(--ease),border-color .3s var(--ease)}
@@ -1086,19 +1086,167 @@ button:active{transform:scale(.985)}
  .board{padding:5px 5px 4px;gap:7px}
  .zrow{gap:7px}
 }
-/* ================= HOLOGRAM RAPI, TIDAK MENUMPUK =================
-   dulu hologram 184% lebar zona: monster sebelah saling menimpa dan
-   menutupi kolom + baris di atasnya. Sekarang lebarnya pas selebar
-   kolomnya (zona + celah), kakinya berhenti di tepi atas kartu,
-   glow/beam dipersempit mengikuti badan monster, dan plat nama
-   dibatasi selebar zona supaya tidak menimpa plat sebelah. */
-.holo{top:-64%;width:min(112cqw,87cqh)}
-.zone.defpos .holo{top:-54%;width:min(98cqw,76cqh)}
-.holo::before{inset:-7% -8% -4%}
-.holo .beam{width:72%}
-.nameplate{max-width:calc(100% + 7px);overflow:hidden}
-.nameplate .npname{max-width:100%;overflow:hidden;text-overflow:ellipsis}
-.nameplate .npstats{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+/* ================= SEMUA DISORTIR: HOLOGRAM PAS KOLOMNYA =================
+   Masalah lama: hologram 112% lebar zona dan naik 64% tinggi zona ke
+   baris atasnya, jadi monster menimpa monster sebelah, menutupi zona
+   lawan + plat namanya, dan tiap gambar monster beda isi framenya
+   (ada yang melayang, ada yang geser dari tengah) sehingga barisan
+   monster terlihat menumpuk tidak rapi.
+   Sekarang, satu aturan untuk semua:
+   1. Badan hologram selebar jarak antar-kolom (112% zona = zona +
+      celah), naik 38% di atas zona supaya jelas terlihat berdiri di
+      atas kartunya, tapi tidak masuk area monster sebelah dan
+      lapisnya di bawah plat/zona baris atasnya.
+   2. Tiap gambar dinormalkan (HOLO_FIT di JS): tinggi visual sama,
+      kaki sejajar di garis yang sama, badan tepat di tengah kolom,
+      lebar visual tidak pernah lewat lebar hologramnya.
+   3. Glow, beam, dan percik dikurung di dalam kotak hologram.
+   4. Plat nama/plat set dibatasi selebar zona + celah, tulisannya
+      mengecil mengikuti lebar zona (cqw) jadi ATK/DEF tidak kepotong
+      dan plat sebelah tidak saling menimpa.
+   5. Urutan lapis baris disortir dari atas: baris atas selalu di
+      depan baris bawahnya (plat lawan di depan hologram kita, plat
+      kita di depan zona spell kita), kecuali monster yang sedang
+      menyerang/mati — barisnya naik paling depan sesaat.
+   6. Label + hitungan deck/grave masuk ke dalam tumpukannya, tidak
+      lagi menimpa label tumpukan di baris sebelahnya. */
+.holo{top:-38%;width:min(112cqw,87cqh)}
+.zone.defpos .holo{top:-32%;width:min(104cqw,81cqh)}
+.holo img{transform-origin:50% 100%}
+.holo::before{inset:-3% -2% -2%}
+.holo .beam{width:64%;height:84%;bottom:-2%}
+.holo .spark.s1{left:26%}.holo .spark.s2{left:40%}
+.holo .spark.s3{left:59%}.holo .spark.s4{left:73%}
+@keyframes sparkrise{
+ 0%{opacity:0;transform:translate3d(0,0,0) scale(.6)}
+ 25%{opacity:.55}
+ 70%{opacity:.4}
+ 100%{opacity:0;transform:translate3d(2px,-36cqh,0) scale(1)}}
+/* plat: selebar zona + celah, tulisan ikut lebar zona */
+.nameplate{bottom:-9px;max-width:calc(100% + 7px);overflow:hidden;padding:2px 2px}
+.nameplate .npstars{font-size:min(8px,9.5cqw);letter-spacing:1px;line-height:1.1}
+.nameplate .npname{max-width:100%;overflow:hidden;text-overflow:ellipsis;
+ font-size:min(11px,11cqw);line-height:1.15;transform:scaleX(.92)}
+.nameplate .npstats{display:flex;flex-direction:column;align-items:center;
+ font-family:"Barlow Condensed",Rajdhani,sans-serif;font-weight:700;
+ font-size:min(12px,13.5cqw);letter-spacing:.04em;line-height:1.08}
+.stplate{bottom:-6px;max-width:calc(100% + 6px);font-size:min(11px,13.5cqw);padding:0 5px}
+/* urutan lapis: baris atas di depan baris bawahnya */
+.board .zrow.st.opp{z-index:5}
+.board .zrow.opp:not(.st){z-index:4}
+.board .zrow:not(.opp):not(.st){z-index:3}
+.board .zrow.st:not(.opp){z-index:2}
+.board .zrow:has(.lunge-up,.lunge-down,.charging,.dying,.hit){z-index:9}
+/* deck/grave: label + hitungan di dalam tumpukan, tidak menimpa tetangga */
+.pile .pilelabel{top:3px}
+.pile .pilecount{right:3px;bottom:3px;font-size:11px;padding:0 6px}
+/* tangan: kartu tidak lagi saling menimpa tulisan kartu sebelahnya */
+.handcard{width:min(72px,calc((100vw - 16px)/var(--n,4) + 4px));margin:0 -2px}
+@media(min-width:700px){
+ .handcard{width:min(92px,calc((min(100vw,980px) - 16px)/var(--n,4) + 4px))}
+}
+@media(max-height:700px){
+ .handcard{width:min(62px,calc((100vw - 16px)/var(--n,4) + 4px))}
+ .nameplate{bottom:-8px}
+}
+/* ================= MODE LANDSCAPE (HP diputar) =================
+   Portrait tetap seperti sebelumnya. Saat landscape (layar lebar,
+   tinggi pendek): arena mengambil seluruh tinggi layar di kiri —
+   zona dan monster tetap sebesar portrait, kolomnya renggang seperti
+   gambar patokan Bos — sedangkan HUD lawan, HUD kita, kartu tangan,
+   dan tombol pindah ke panel kanan. Layar lain (home, shop,
+   collection, detail, summon, matchmaking, hasil) ikut diringkas
+   supaya tidak ada yang kepotong di tinggi landscape. */
+@media(orientation:landscape) and (max-height:600px){
+ /* ---- duel: arena kiri penuh, panel kanan ---- */
+ .duelwrap{display:grid;width:100%;margin:0;
+  grid-template-columns:minmax(0,1fr) 198px;
+  grid-template-rows:auto auto minmax(0,1fr) auto;
+  column-gap:7px;row-gap:5px;
+  padding:5px calc(6px + env(safe-area-inset-right,0px)) calc(5px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))) calc(6px + env(safe-area-inset-left,0px))}
+ .board{grid-column:1;grid-row:1/5;margin:0;padding:6px 10px;gap:7px}
+ .zrow{grid-template-columns:.7fr 1fr 1fr 1fr .7fr;gap:12px}
+ .zone,.pile,.fieldzone,.sidegap{width:min(100%,82cqh)}
+ .hud{grid-column:2;margin:0;flex-wrap:wrap;row-gap:2px;padding:3px 7px 4px 3px}
+ .hud:first-child{grid-row:1}
+ .hud.me{grid-row:2;margin-top:0}
+ .hud .hava{width:26px;height:26px}
+ .hud .hid{flex:1 1 52px}
+ .hud .hname{font-size:13.5px}
+ .hud .hsub{display:none}
+ .hud .lp small{display:none}
+ .hud .lp b{font-size:19px}
+ .lpbar{width:46px}
+ .hud .phases{order:3;flex:1 1 100%;justify-content:center}
+ .hud .phases span{width:38px;font-size:12px;padding:2px 0}
+ .opp-hand{order:3;flex:1 1 100%;justify-content:center;min-width:0;overflow:hidden}
+ .opp-hand .cardback{width:15px;min-width:15px;max-width:15px;flex:0 0 15px}
+ .handrow{grid-column:2;grid-row:3;flex-wrap:wrap;align-content:center;
+  justify-content:center;gap:5px;padding:2px 0;background:none;min-height:0}
+ .handcard{width:min(48px,calc((100% - 12px)/3));margin:0;min-width:0}
+ .handcard:hover,.handcard.sel{transform:translateY(-6px) scale(1.04)!important}
+ .actionbar{grid-column:2;grid-row:4;padding:0;row-gap:5px;gap:5px;background:none}
+ .actionbar .hint{min-height:30px;padding:3px 8px}
+ .actionbar .hint .logline{font-size:12px}
+ .actionbar .hint .hintline{font-size:11px}
+ .actionbar .phasebtn{padding:8px 2px;font-size:12.5px;letter-spacing:0}
+ .quitbtn{width:36px;height:36px}
+ .banner div{font-size:clamp(28px,7vh,40px)}
+ /* ---- home ringkas ---- */
+ .topbar{padding:6px 12px}
+ .pill{font-size:15px;padding:4px 11px 4px 5px}
+ .pill .ava{width:28px;height:28px}
+ .iconbtn{width:36px;height:36px}
+ .logo{margin-top:0}
+ .logo .lite{font-size:42px}
+ .logo .arena{font-size:24px;letter-spacing:7px}
+ .logo .tag{margin-top:5px;padding:2px 12px;font-size:10px}
+ .home-spacer{min-height:4px}
+ .duelnow{height:62px;width:min(460px,72vw);margin:0 auto}
+ .duelnow .play{width:40px;height:40px;font-size:19px}
+ .duelnow .t{font-size:25px}
+ .duelnow .t br{display:none}
+ .hometiles{width:min(640px,82vw);margin:9px auto calc(9px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+ .tile{padding:9px 4px 7px;font-size:15px}
+ .tile .ic{font-size:22px}
+ /* ---- layar menu ---- */
+ h2.screentitle{font-size:21px;margin-bottom:3px}
+ .sub{margin-bottom:6px;font-size:13.5px}
+ .tabs{padding-bottom:7px}
+ .tabs button{padding:5px 13px;font-size:14px}
+ .gridcards{grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}
+ .packrow{max-width:600px}
+ .ratechips{padding-bottom:8px}
+ .bigbtn{height:47px;margin:10px auto;font-size:18px}
+ .rowbtns{max-width:600px;margin:0 auto}
+ .rowbtns .bigbtn{margin-top:10px}
+ .panel{padding:10px 13px}
+ .profilehead{margin-bottom:9px}
+ .profilehead img{width:62px;height:62px}
+ .profilehead .pn{font-size:24px}
+ /* ---- overlay: kartu tidak lebih tinggi dari layar ---- */
+ .overlay{padding:10px}
+ .detailwrap{flex-direction:row;gap:18px}
+ .detailwrap .card{width:min(280px,64dvh)}
+ .actrow{flex-direction:column;max-width:230px}
+ #summoncard{width:min(232px,56dvh)}
+ .spellcard{width:min(222px,54dvh)}
+ .magiccircle{width:min(392px,82dvh)}
+ .spelllabel .sn{font-size:clamp(20px,6vh,30px)}
+ .matchbox{gap:8px}
+ .matchtitle{font-size:26px}
+ .radar{width:102px;height:102px}
+ .matchvs{gap:12px}
+ .matchvs img{width:50px;height:50px;border-radius:12px}
+ .matchvs .vs{font-size:21px}
+ .matchstatus{font-size:15px;min-height:20px}
+ .matchcancel{padding:8px 24px}
+ .resultbox .rt{font-size:34px}
+ .resultbox p{font-size:15px;margin:4px 0}
+ .resultbox .card{width:88px;margin:5px auto}
+ .reveal{width:min(260px,58dvh)}
+ .packtear{width:min(280px,58dvh)}
+}
 </style>
 </head>
 <body>
@@ -1462,6 +1610,12 @@ function summonLanded(side,i,color){
  setTimeout(()=>{if(D)D.justSummoned=null;const e=zoneEl(side,i);if(e)e.classList.remove("justsummoned")},820);
 }
 function atkOf(m){return CARDS[m.id].atk+(m.atkMod||0)}
+/* Normalisasi gambar hologram: [skala, geserX%, geserY%] per monster,
+   dihitung dari kotak isi (alpha) tiap berkas holo/*.webp supaya semua
+   monster sama tinggi visualnya, kakinya sejajar, badannya tepat di
+   tengah kolom, dan lebarnya tidak lewat kotak hologramnya. */
+const HOLO_FIT={"aegis-mecha":[1,0,0],"archon":[1.009,5.9,0],"aurelion":[.973,0,.3],"aurorawing":[.97,1.4,0],"beequeen":[.97,0,0],"clockowl":[.97,1,0],"coralempress":[.97,-13.3,0],"crystalwolf":[1.012,3.3,1.8],"cyberbeast":[.97,0,0],"dunefang":[1.39,21.9,35.8],"emberwhelp":[1.018,4.8,4.8],"frostqueen":[.97,0,0],"golem":[.97,-.5,0],"hivedrones":[1.001,.3,0],"kitsune":[1.094,-1.3,4.8],"kraken":[.978,-.9,0],"nerion":[1.046,-1.2,7.6],"nocturne":[.97,0,0],"paladin":[1.032,-5.8,0],"phoenix":[.97,0,0],"prismslime":[1.449,.2,29.4],"railgunner":[1,0,13.5],"ronin":[1,0,0],"scrapgoblin":[1.073,-.6,39.9],"selene":[1.018,5.8,0],"seraphina":[.97,0,0],"shroomsage":[1.179,2.1,7.7],"solgriffin":[1,0,7],"tempesttortoise":[1.107,5.3,12.4],"thornwyrm":[1.023,-.8,5.3],"titanforge":[.97,0,0],"umbra":[.97,0,0],"voidragon":[.97,0,0],"voltragon":[.97,7.1,0]};
+function holoFit(img){const f=HOLO_FIT[img];return f?` style="transform:translate(${f[1]}%,${f[2]}%) scale(${f[0]})"`:""}
 function zoneHTML(side,i){
  const p=D[side],m=p.monsters[i];
  const targetable=D.myTurn&&D.phase==="battle"&&D.attacker!==null&&side==="ai"&&m;
@@ -1471,8 +1625,8 @@ function zoneHTML(side,i){
  if(!m.faceup)return `<div class="zone occupied ${side==="ai"?"opp":""} defpos ${targetable?"targetable":""}" data-zone="${side}-${i}" onclick="zoneTap('${side}',${i})">${backHTML("setcard")}</div>`;
  return `<div class="zone occupied ${side==="ai"?"opp":""} ${m.pos==="def"?"defpos":""} ${pendingTarget?"spelltgt":targetable?"targetable":""} ${side==="me"&&D.attacker===i?"attacker":""} ${D.justSummoned&&D.justSummoned.side===side&&D.justSummoned.i===i?"justsummoned":""} ${m.atkMod>0?"boosted":""}" data-zone="${side}-${i}" onclick="zoneTap('${side}',${i})">
   <div class="mini">${cardHTML(m.id)}</div>
-  <div class="holo"><i class="beam"></i><img src="${A}holo/${c.img}.webp" alt="" decoding="async"><i class="spark s1"></i><i class="spark s2"></i><i class="spark s3"></i><i class="spark s4"></i></div>
-  <div class="nameplate"><span class="npname"><span class="npstars">${"★".repeat(c.lv)}</span> ${c.name.split(",")[0]}</span><span class="npstats"><span class="a">ATK/${atkOf(m)}</span> <span class="d">DEF/${c.def}</span></span></div></div>`;
+  <div class="holo"><i class="beam"></i><img src="${A}holo/${c.img}.webp" alt="" decoding="async"${holoFit(c.img)}><i class="spark s1"></i><i class="spark s2"></i><i class="spark s3"></i><i class="spark s4"></i></div>
+  <div class="nameplate"><span class="npstars">${"★".repeat(c.lv)}</span><span class="npname">${c.name.split(",")[0]}</span><span class="npstats"><span class="a">ATK/${atkOf(m)}</span> <span class="d">DEF/${c.def}</span></span></div></div>`;
 }
 function stHTML(side,i){
  const s=D[side].st[i];
