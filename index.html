@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="data:,">
-<title>LitVM Duel Arena</title>
+<title>LiteForge Duel Arena — LitVM</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
@@ -519,12 +519,344 @@ body.selecting #app{display:none}
   .collgrid{grid-template-columns:repeat(3,1fr)}
   .gcard .gfront .card{--hw:104px}
 }
+/* ================= HOLOGRAM MONSTERS =================
+   The monster itself rises out of its card as a living hologram:
+   masked artwork, screen blend, scanlines, light beam, rising sparks. */
+.holobeam{position:absolute;left:50%;bottom:26%;width:66%;height:62%;z-index:3;pointer-events:none;
+  transform:translateX(-50%);transform-origin:50% 100%;
+  clip-path:polygon(37% 100%,63% 100%,100% 0,0 0);
+  background:linear-gradient(0deg,color-mix(in srgb,var(--glow) 62%,transparent),color-mix(in srgb,var(--glow) 16%,transparent) 62%,transparent 92%);
+  opacity:.55;filter:blur(2px);animation:beamPulse 2.8s ease-in-out infinite}
+@keyframes beamPulse{50%{opacity:.85;transform:translateX(-50%) scaleX(1.14)}}
+.basering::before{content:"";position:absolute;inset:-7px;border:1.5px dashed var(--glow);
+  border-radius:50%;opacity:.65;animation:ringPulse2 2.8s ease-in-out infinite}
+@keyframes ringPulse2{50%{opacity:.25;transform:scale(1.1)}}
+.hologram{position:absolute;left:50%;bottom:52%;width:116%;aspect-ratio:1.08;z-index:6;
+  transform:translateX(-50%);pointer-events:none;transition:width .25s ease}
+.holo-float{position:absolute;inset:0;animation:holoBob 3s ease-in-out infinite;animation-delay:var(--d,0s);
+  filter:drop-shadow(0 0 13px color-mix(in srgb,var(--glow) 78%,transparent)) drop-shadow(0 10px 14px rgba(0,0,0,.45))}
+@keyframes holoBob{0%,100%{transform:translateY(0) rotate(-.7deg) scale(1)}
+  50%{transform:translateY(-8px) rotate(.9deg) scale(1.028)}}
+.hologram img,.summon-holo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+  object-position:50% 12%;display:block;mix-blend-mode:screen;
+  filter:saturate(1.34) brightness(1.08) contrast(1.06);
+  -webkit-mask-image:radial-gradient(ellipse 72% 66% at 50% 42%,#000 44%,transparent 72%);
+          mask-image:radial-gradient(ellipse 72% 66% at 50% 42%,#000 44%,transparent 72%);
+  animation:holoFlicker 4.4s linear infinite;animation-delay:var(--d,0s)}
+@keyframes holoFlicker{0%,91%,94.5%,97%,100%{opacity:1}92.5%{opacity:.5}95.8%{opacity:.72}}
+.holo-scan{position:absolute;inset:0;pointer-events:none;opacity:.24;mix-blend-mode:screen;
+  background:repeating-linear-gradient(180deg,rgba(205,248,255,.95) 0 1px,transparent 1px 5px);
+  background-size:100% 20px;animation:scanMove .9s linear infinite;
+  -webkit-mask-image:radial-gradient(ellipse 72% 66% at 50% 42%,#000 44%,transparent 72%);
+          mask-image:radial-gradient(ellipse 72% 66% at 50% 42%,#000 44%,transparent 72%)}
+@keyframes scanMove{to{background-position:0 20px}}
+.holo-shine{position:absolute;inset:0;pointer-events:none;opacity:.4;mix-blend-mode:screen;
+  background:linear-gradient(112deg,transparent 38%,rgba(255,255,255,.75) 49%,color-mix(in srgb,var(--glow) 65%,transparent) 54%,transparent 66%);
+  background-size:260% 100%;background-position:130% 0;animation:holoShine 3.8s ease-in-out infinite;
+  animation-delay:var(--d,0s);
+  -webkit-mask-image:radial-gradient(ellipse 72% 66% at 50% 42%,#000 44%,transparent 72%);
+          mask-image:radial-gradient(ellipse 72% 66% at 50% 42%,#000 44%,transparent 72%)}
+@keyframes holoShine{0%,55%{background-position:130% 0}88%,100%{background-position:-60% 0}}
+.holo-sparks{position:absolute;inset:0;pointer-events:none;z-index:7}
+.holo-sparks i{position:absolute;bottom:4%;width:4px;height:4px;border-radius:50%;
+  background:var(--glow);box-shadow:0 0 8px var(--glow),0 0 3px #fff;opacity:0;
+  animation:sparkRise 2.7s ease-out infinite}
+.holo-sparks i:nth-child(1){left:26%;animation-delay:0s}
+.holo-sparks i:nth-child(2){left:42%;animation-delay:.55s;width:3px;height:3px}
+.holo-sparks i:nth-child(3){left:56%;animation-delay:1.1s}
+.holo-sparks i:nth-child(4){left:68%;animation-delay:1.65s;width:3px;height:3px}
+.holo-sparks i:nth-child(5){left:48%;animation-delay:2.15s}
+@keyframes sparkRise{0%{transform:translate(0,0) scale(1);opacity:0}
+  14%{opacity:1}70%{opacity:.85}
+  100%{transform:translate(7px,var(--rise,calc(var(--mz)*-.95))) scale(.35);opacity:0}}
+.zone.guard .hologram{width:103%;bottom:49%}
+.zone.guard .holo-float::after{content:"";position:absolute;inset:1% 7%;border:2px dashed rgba(125,243,255,.85);
+  border-radius:50%;box-shadow:0 0 16px rgba(63,227,255,.55),inset 0 0 18px rgba(63,227,255,.3);
+  animation:shieldSpin 9s linear infinite}
+@keyframes shieldSpin{to{transform:rotate(360deg)}}
+.zone.spent .hologram{opacity:.55}
+.zone.spent .holo-float{filter:grayscale(.65) brightness(.72) drop-shadow(0 0 5px var(--glow))}
+.zone.attacker .hologram{width:130%}
+.zone.attacker .holo-float{animation-duration:1.35s;
+  filter:drop-shadow(0 0 20px rgba(255,214,90,.95)) drop-shadow(0 0 13px var(--glow))}
+.zone.foe-target .holo-float{filter:drop-shadow(0 0 18px rgba(255,80,80,.95)) drop-shadow(0 0 10px var(--glow))}
+.zone.lunge-up .hologram{animation:lungeHoloUp .62s cubic-bezier(.3,.7,.3,1)}
+.zone.lunge-down .hologram{animation:lungeHoloDown .62s cubic-bezier(.3,.7,.3,1)}
+@keyframes lungeHoloUp{32%{transform:translate(-50%,-62px) scale(1.15) rotate(-2.4deg)}
+  56%{transform:translate(-50%,-54px) scale(1.12) rotate(-1.4deg)}}
+@keyframes lungeHoloDown{32%{transform:translate(-50%,62px) scale(1.15) rotate(2.4deg)}
+  56%{transform:translate(-50%,54px) scale(1.12) rotate(1.4deg)}}
+.zone.lunge-up .holobeam,.zone.lunge-down .holobeam{opacity:.95}
+.zone.rising .hologram{animation:holoMaterialize .95s cubic-bezier(.2,.9,.3,1.12)}
+@keyframes holoMaterialize{
+  0%{opacity:0;clip-path:inset(100% 0 0 0);transform:translate(-50%,36px) scale(.52)}
+  45%{opacity:1;clip-path:inset(38% 0 0 0)}
+  72%{clip-path:inset(0 0 0 0);transform:translate(-50%,-7px) scale(1.07)}
+  100%{opacity:1;clip-path:inset(0 0 0 0);transform:translate(-50%,0) scale(1)}}
+.zone.rising .holobeam{animation:beamFlash .95s ease}
+@keyframes beamFlash{0%{opacity:0;transform:translateX(-50%) scaleX(.35)}
+  38%{opacity:1;transform:translateX(-50%) scaleX(1.55)}
+  100%{opacity:.55;transform:translateX(-50%) scaleX(1)}}
+.zone.dying .hologram{animation:holoDie .55s ease forwards}
+@keyframes holoDie{
+  14%{transform:translate(-53%,2px) skewX(7deg);filter:hue-rotate(90deg) brightness(1.8)}
+  32%{transform:translate(-46%,-4px) skewX(-9deg);opacity:.72;filter:hue-rotate(-70deg)}
+  58%{transform:translate(-51%,-9px) scale(1.07,.9);opacity:.42;filter:blur(1px) brightness(2)}
+  100%{transform:translate(-50%,-22px) scale(.78,1.18);opacity:0;filter:blur(3px)}}
+.zone.dying .fieldcard{animation:cardDie .55s ease forwards}
+@keyframes cardDie{to{opacity:.12;filter:grayscale(1) brightness(.5)}}
+.zone.dying .holobeam{opacity:0;transition:opacity .3s}
+/* ---- big hologram summon scene ---- */
+#summonInner.holo-mode #summonCard{width:min(94vw,470px);aspect-ratio:auto;filter:none}
+.summon-scene{position:relative;height:min(71dvh,590px);perspective:800px;--rise:-44dvh}
+.summon-beam{position:absolute;left:50%;bottom:7%;width:58%;height:76%;z-index:1;pointer-events:none;
+  transform:translateX(-50%);transform-origin:50% 100%;
+  clip-path:polygon(40% 100%,60% 100%,100% 0,0 0);
+  background:linear-gradient(0deg,color-mix(in srgb,var(--glow) 68%,transparent),color-mix(in srgb,var(--glow) 20%,transparent) 58%,transparent 94%);
+  filter:blur(3px);animation:beamPulse 1.7s ease-in-out infinite}
+.summon-rings i{position:absolute;left:50%;bottom:8.5%;width:min(56vw,250px);height:52px;z-index:2;
+  border:2.5px solid var(--glow);border-radius:50%;pointer-events:none;
+  box-shadow:0 0 20px var(--glow),inset 0 0 16px var(--glow);
+  transform:translateX(-50%) scale(.4);opacity:0;animation:ringExpand 1.7s ease-out infinite}
+.summon-rings i:nth-child(2){animation-delay:.55s}
+.summon-rings i:nth-child(3){animation-delay:1.1s}
+@keyframes ringExpand{0%{transform:translateX(-50%) scale(.38);opacity:.95}
+  100%{transform:translateX(-50%) scale(1.55);opacity:0}}
+.summon-holo{position:absolute;left:50%;bottom:15%;width:min(84vw,400px);aspect-ratio:.86;z-index:4;
+  transform:translateX(-50%);pointer-events:none;
+  filter:drop-shadow(0 0 26px color-mix(in srgb,var(--glow) 82%,transparent));
+  animation:summonFloat 3s ease-in-out 1s infinite}
+@keyframes summonFloat{0%,100%{transform:translateX(-50%) translateY(0) rotate(-.7deg)}
+  50%{transform:translateX(-50%) translateY(-13px) rotate(.9deg)}}
+.summon-holo img{animation:materializeBig 1s cubic-bezier(.2,.9,.3,1.1) both,holoFlicker 4.4s linear 1.1s infinite}
+@keyframes materializeBig{
+  0%{opacity:0;clip-path:inset(100% 0 0 0);transform:translateY(46px) scale(.72);filter:saturate(2.4) brightness(2.6)}
+  48%{opacity:1;clip-path:inset(34% 0 0 0)}
+  76%{clip-path:inset(0 0 0 0);transform:translateY(-9px) scale(1.045)}
+  100%{opacity:1;clip-path:inset(0 0 0 0);transform:none;filter:saturate(1.34) brightness(1.08) contrast(1.06)}}
+.summon-scene .holo-scan{opacity:.3}
+.summon-shield{position:absolute;inset:0 5%;border:3px dashed rgba(125,243,255,.9);border-radius:50%;
+  box-shadow:0 0 30px rgba(63,227,255,.65),inset 0 0 34px rgba(63,227,255,.35);
+  animation:shieldSpin 7s linear infinite}
+.summon-scene .holo-sparks{z-index:5}
+.summon-scene .holo-sparks i{bottom:12%;width:6px;height:6px}
+.summon-cardmini{position:absolute;left:50%;bottom:8.5%;width:96px;aspect-ratio:63/88;z-index:6;
+  --hw:96px;transform:translateX(-50%) rotateX(26deg);transform-origin:50% 100%;
+  filter:drop-shadow(0 0 18px var(--glow));animation:miniCardIn .7s cubic-bezier(.2,.9,.3,1.25) both}
+@keyframes miniCardIn{from{opacity:0;transform:translateX(-50%) translateY(56px) rotateX(64deg) scale(.7)}
+  to{opacity:1;transform:translateX(-50%) rotateX(26deg)}}
+.summon-name{position:absolute;left:50%;bottom:0;transform:translateX(-50%);z-index:7;white-space:nowrap;
+  max-width:96vw;overflow:hidden;text-overflow:ellipsis;
+  font-family:Cinzel,serif;font-weight:800;font-size:clamp(16px,4.6vw,24px);letter-spacing:.04em;color:#fff;
+  background:linear-gradient(180deg,rgba(6,20,48,.94),rgba(3,8,26,.94));
+  border:1.5px solid var(--glow);border-radius:10px;padding:5px 16px 6px;
+  box-shadow:0 0 22px color-mix(in srgb,var(--glow) 65%,transparent);
+  animation:namePlateIn .55s ease .62s both}
+@keyframes namePlateIn{from{opacity:0;transform:translate(-50%,18px)}to{opacity:1;transform:translate(-50%,0)}}
+.summon-name .sn-stars{color:#ff9a3c;font-size:.72em;letter-spacing:.14em}
+.summon-name .sn-stats{display:block;font-family:Rajdhani,sans-serif;font-size:15px;font-weight:700;
+  letter-spacing:.14em;color:#8feaff;line-height:1.15}
+/* pack aces float as holograms too, visible from the first screen */
+.packcard .packart{position:relative;animation:packHoloFloat 3.2s ease-in-out infinite}
+.packgrid .packcard:nth-child(2) .packart{animation-delay:-1.1s}
+.packgrid .packcard:nth-child(3) .packart{animation-delay:-2.2s}
+@keyframes packHoloFloat{0%,100%{transform:translateY(0) rotate(-.8deg)}
+  50%{transform:translateY(-9px) rotate(.9deg)}}
+.packcard .packart::before{content:"";position:absolute;left:8%;right:8%;bottom:-11px;height:17px;z-index:-1;
+  border:2px solid var(--pc3);border-radius:50%;opacity:.8;
+  box-shadow:0 0 15px var(--pc3),inset 0 0 11px var(--pc3);animation:ringPulse 3.2s ease-in-out infinite}
+.packcard .packart::after{content:"";position:absolute;inset:0;border-radius:12px;pointer-events:none;
+  opacity:.26;mix-blend-mode:screen;
+  background:repeating-linear-gradient(180deg,rgba(205,248,255,.95) 0 1px,transparent 1px 5px);
+  background-size:100% 20px;animation:scanMove .9s linear infinite}
+@media (prefers-reduced-motion:reduce){
+  .holo-float,.holobeam,.hologram img,.holo-scan,.holo-shine,.holo-sparks i,
+  .summon-holo,.summon-beam,.summon-rings i,.packcard .packart,.packcard .packart::after{animation:none}
+}
+/* ================= LITEFORGE ARENA (reference layout) ================= */
+:root{--mz:clamp(48px,min(24vw,7.9dvh),118px);--hw:clamp(54px,min(17.5vw,8.1dvh),92px)}
+#stage{gap:5px;padding-top:6px}
+#topbar{text-align:center;padding:7px 10px 6px;position:relative;
+  background:linear-gradient(180deg,#0d2138,#081426);
+  clip-path:polygon(0 0,100% 0,97% 100%,3% 100%);
+  box-shadow:inset 0 -2px 0 rgba(63,227,255,.75)}
+.tb-title{font-family:Rajdhani,sans-serif;font-weight:700;letter-spacing:.14em;
+  font-size:clamp(20px,5.6vw,30px);line-height:1;color:#bfeaff;
+  text-shadow:0 0 16px rgba(63,227,255,.8)}
+.tb-title span{color:#fff}
+#subbar{display:flex;align-items:center;gap:8px}
+.iconbtns{display:flex;gap:6px;flex:1}
+.iconbtn{width:40px;height:36px;border:1.5px solid rgba(125,243,255,.65);border-radius:8px;
+  background:linear-gradient(180deg,#12304f,#0a1c33);color:#bfeaff;font-size:15px;font-weight:700;
+  box-shadow:0 0 10px rgba(63,227,255,.25)}
+.chainpill{display:flex;align-items:center;gap:8px;padding:3px 16px 3px 6px;
+  background:linear-gradient(180deg,#14406e,#0a2547);color:#dff4ff;
+  clip-path:polygon(8% 0,100% 0,92% 100%,0 100%);border:0}
+.chain-ico{width:27px;height:27px;border-radius:50%;display:grid;place-items:center;
+  background:radial-gradient(circle at 35% 30%,#9fdcff,#1f6fe0 78%);color:#fff;font-weight:800;font-size:16px}
+.chain-txt{font-size:10.5px;font-weight:700;letter-spacing:.16em;line-height:1.05;text-align:left}
+.chain-txt b{display:block;font-size:16px;letter-spacing:.22em}
+.gemspill.small{font-size:14px;padding:5px 12px;flex:0 0 auto}
+/* LP panels: red opponent / blue duelist, angled, hexagon avatar */
+.bar{border:0;border-radius:0;padding:6px 12px 7px;backdrop-filter:none;
+  clip-path:polygon(0 0,100% 0,100% 78%,96% 100%,0 100%)}
+.bar.opp{background:linear-gradient(100deg,rgba(40,8,14,.92),#7a1220 55%,#a81c2c);
+  filter:drop-shadow(0 3px 10px rgba(255,60,80,.35))}
+.bar.me{background:linear-gradient(100deg,rgba(4,18,40,.94),#0d3a6e 55%,#1463a8);
+  clip-path:polygon(0 22%,4% 0,100% 0,100% 100%,0 100%);
+  filter:drop-shadow(0 -3px 10px rgba(63,180,255,.35))}
+.bar .who{text-align:right}
+.bar .name{font-family:Rajdhani,sans-serif;font-size:16px;letter-spacing:.12em}
+.bar .name .tag{color:#ffd9a8}
+.bar.me .name .tag{color:#9fdcff}
+.bar .lprow{flex-direction:row-reverse}
+.bar .lp{font-size:27px;font-style:normal;letter-spacing:.04em}
+.bar .lp small{font-size:14px;color:#fff;opacity:.85}
+.lptrack{height:8px;transform:none;border-radius:2px}
+.bar.opp .lpfill{background:repeating-linear-gradient(115deg,#ff5d5d 0 12px,#ffb0a0 12px 20px)}
+.avatar{width:54px;height:54px;flex-basis:54px;border:0;border-radius:0;
+  clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);
+  background:#f6c453;padding:2px}
+.avatar img{clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}
+.counts{border-color:rgba(255,255,255,.35);color:#e8f4ff}
+/* steel arena board with side light strips */
+#arena{border:2px solid #3d5a78;border-radius:22px;padding:12px 12px 10px;
+  background:
+    radial-gradient(460px 340px at 50% 46%,rgba(63,160,255,.20),transparent 66%),
+    linear-gradient(rgba(110,190,255,.06) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(110,190,255,.06) 1px,transparent 1px),
+    linear-gradient(180deg,#1a2f47 0%,#101f33 48%,#0b1828 100%);
+  background-size:auto,38px 38px,38px 38px,auto;
+  box-shadow:inset 0 0 0 3px rgba(10,22,38,.85),inset 0 0 46px rgba(20,90,180,.28),0 10px 30px rgba(0,0,0,.5)}
+#arena::before,#arena::after{content:"";position:absolute;top:16%;bottom:16%;width:5px;border-radius:3px;z-index:0}
+#arena::before{left:5px;background:repeating-linear-gradient(180deg,#ffb46b 0 46px,transparent 46px 62px);
+  box-shadow:0 0 12px rgba(255,160,60,.85)}
+#arena::after{right:5px;background:repeating-linear-gradient(180deg,#54e6ff 0 46px,transparent 46px 62px);
+  box-shadow:0 0 12px rgba(63,227,255,.85)}
+.row,.centerline{position:relative;z-index:1}
+.zone{border:1.5px solid #54779c;border-radius:8px;
+  background:linear-gradient(180deg,rgba(38,66,98,.55),rgba(14,30,50,.55));
+  box-shadow:inset 0 0 16px rgba(0,0,0,.45),inset 0 1px 0 rgba(180,225,255,.25)}
+.zone.st{border-color:#7a5c34}
+.zone.mon{background:linear-gradient(180deg,rgba(30,58,90,.42),rgba(10,24,44,.42))}
+/* vortex card backs, orange for opponent, teal for duelist */
+.cardback{border:1.5px solid #c98a3c;
+  background:
+    radial-gradient(circle at 50% 50%,#050505 0 16%,rgba(0,0,0,.55) 30%,transparent 52%),
+    conic-gradient(from 24deg,#8a4a16,#2a1406,#c97a24,#1c0d04,#8a4a16,#331a08,#b0621c,#2a1406,#8a4a16)}
+#myST .cardback{border-color:#2fbfae;
+  background:
+    radial-gradient(circle at 50% 50%,#02120f 0 16%,rgba(0,20,16,.55) 30%,transparent 52%),
+    conic-gradient(from 24deg,#0e6e5e,#04231e,#1fae9e,#03201a,#0e6e5e,#06332b,#2fbfae,#04231e,#0e6e5e)}
+.cardback .gem{border-color:rgba(255,220,170,.9);color:#ffe9b0;background:rgba(0,0,0,.35)}
+.cardback .cbname{font-size:calc(var(--sz)*.13)}
+#oppHand .back{background:conic-gradient(from 24deg,#8a4a16,#2a1406,#c97a24,#1c0d04,#8a4a16);
+  border-color:#c98a3c;color:#ffe9b0}
+/* BIG hologram standing over its small base card, like the reference */
+.fieldcard{left:19%;right:19%;top:auto;bottom:11%;aspect-ratio:63/88;--hw:calc(var(--mz)*.62)}
+.hologram{width:148%;bottom:29%;aspect-ratio:.82}
+.zone.guard .hologram{width:126%;bottom:28%}
+.zone.attacker .hologram{width:162%}
+.holobeam{bottom:14%;height:74%;width:74%}
+.basering{bottom:7%;width:96%}
+.plate{border-radius:3px;clip-path:polygon(6% 0,100% 0,94% 100%,0 100%);padding:2px 12px 3px;z-index:8}
+.zone[data-side="opp"] .plate{border-color:#ff9a5c;background:linear-gradient(180deg,rgba(64,22,6,.95),rgba(30,10,4,.95))}
+.zone[data-side="me"] .plate{border-color:#54e6ff}
+.plate .pname{font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;max-width:calc(var(--mz)*2.05)}
+.plate .pstats{font-size:11px}
+/* phase strip + four action buttons */
+.phases{display:flex;align-items:center;justify-content:center;gap:2px;border:0;background:transparent;
+  padding:2px 0;overflow:visible}
+.phases span{flex:0 1 auto;padding:2px 3px;font-size:clamp(9px,2.55vw,13px);letter-spacing:.05em;
+  color:#8fb6d4;background:none;white-space:nowrap}
+.phases span.on{background:none;color:#fff;text-shadow:0 0 12px rgba(63,227,255,.95)}
+.phases span.on::before{content:"[ "}
+.phases span.on::after{content:" ]"}
+.phases .sep{color:#5f87ad;font-style:normal;font-weight:800}
+#actionRow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.actbtn{min-height:52px;border:2px solid;font-family:Rajdhani,sans-serif;font-weight:700;
+  font-size:clamp(13px,3.8vw,18px);letter-spacing:.08em;color:#fff;line-height:1.05;
+  clip-path:polygon(9% 0,100% 0,91% 100%,0 100%);padding:6px 4px;
+  transition:filter .15s ease,transform .15s ease}
+.actbtn small{display:block;font-size:.72em;letter-spacing:.22em}
+.actbtn:active{transform:scale(.96)}
+.actbtn:disabled{opacity:.34;filter:grayscale(.6);cursor:not-allowed}
+.actbtn.gold{background:linear-gradient(180deg,#8a6410,#5e4308);border-color:#ffd968;
+  box-shadow:0 0 16px rgba(246,196,83,.55);text-shadow:0 0 10px rgba(255,217,104,.9)}
+.actbtn.blue{background:linear-gradient(180deg,#144a8a,#0a2c5e);border-color:#54b6ff;
+  box-shadow:0 0 16px rgba(84,182,255,.55);text-shadow:0 0 10px rgba(125,200,255,.9)}
+.actbtn.orange{background:linear-gradient(180deg,#9e4a10,#642a06);border-color:#ff9a3c;
+  box-shadow:0 0 16px rgba(255,140,50,.6);text-shadow:0 0 10px rgba(255,170,90,.95)}
+.actbtn.cyan{background:linear-gradient(180deg,#0e5e6e,#063a4a);border-color:#3fe3ff;
+  box-shadow:0 0 16px rgba(63,227,255,.55);text-shadow:0 0 10px rgba(125,243,255,.95)}
+#skillBtn{display:none}
+#hintRow{min-height:24px}
+#handHint{font-size:12.5px}
+/* fanned hand cards */
+#hand{min-height:calc(var(--hw)*1.4 + 2px);padding-top:8px}
+#oppHand{height:19px}
+#oppHand .back{width:18px;height:25px}
+.handcard{margin:0 -7px;transform:rotate(var(--rot,0deg)) translateY(var(--lift,0px));
+  transform-origin:50% 110%}
+.handcard:hover,.handcard.sel{transform:translateY(-17px) rotate(0deg) scale(1.08);z-index:6}
+/* shop */
+.earnrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin:4px 0 6px}
+.earnchip{border:1px solid rgba(246,196,83,.55);border-radius:999px;padding:5px 13px;
+  font-weight:700;font-size:14px;color:#ffe9b0;background:rgba(60,40,4,.45)}
+.earnchip b{color:#fff}
+#bonusBtn{border:2px solid #ff9de2;border-radius:999px;padding:7px 18px;font-weight:800;font-size:15px;
+  color:#fff;background:linear-gradient(120deg,#8b2fd6,#d62f9e 60%,#f2703c);
+  box-shadow:0 0 16px rgba(214,47,158,.55)}
+#bonusBtn:disabled{opacity:.4;box-shadow:none;cursor:not-allowed}
+.shopgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.shopbox{position:relative;border:1.5px solid var(--pc3);border-radius:14px;overflow:hidden;
+  background:linear-gradient(165deg,var(--pc2),var(--pc1) 62%,#040b24);padding:10px 8px 12px;
+  box-shadow:0 10px 24px rgba(0,0,0,.5)}
+.shopbox .shopart{height:104px;border-radius:10px;overflow:hidden;position:relative;
+  border:1.5px solid var(--pc3);animation:packHoloFloat 3.2s ease-in-out infinite}
+.shopbox .shopart img{width:100%;height:100%;object-fit:cover;object-position:50% 22%;display:block}
+.shopbox .shopart::after{content:"";position:absolute;inset:0;opacity:.26;mix-blend-mode:screen;
+  background:repeating-linear-gradient(180deg,rgba(205,248,255,.95) 0 1px,transparent 1px 5px);
+  background-size:100% 20px;animation:scanMove .9s linear infinite}
+.shopbox .shopname{font-family:Cinzel,serif;font-weight:800;font-size:14px;line-height:1.15;margin:9px 0 2px}
+.shopbox .shopace{font-size:12px;color:#ffe9b0;font-weight:700;line-height:1.25;min-height:30px}
+.shopbuy{display:block;width:100%;margin-top:7px;border:2px solid var(--gold);border-radius:10px;
+  padding:8px 4px;font-weight:800;font-size:14.5px;color:#2c1c00;
+  background:linear-gradient(180deg,#ffe08a,#f2b63c);box-shadow:0 4px 14px rgba(0,0,0,.45)}
+.shopbuy.ten{background:linear-gradient(120deg,#ffd968,#ff9de2);border-color:#ff9de2}
+.shopbuy:disabled{opacity:.38;cursor:not-allowed}
+.shopbuy small{display:block;font-size:11px;letter-spacing:.08em}
+.collrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:26px}
+.collrow .collhead{margin:0}
+#sellDupes{border:1.5px solid var(--cyan);border-radius:999px;padding:7px 16px;font-weight:800;
+  font-size:14px;color:#c9f6ff;background:rgba(8,40,80,.8)}
+#sellDupes:disabled{opacity:.38;cursor:not-allowed}
+@media (min-width:1020px){:root{--mz:clamp(64px,9.4dvh,118px)}}
+@media (max-width:640px){
+  .bar .name{font-size:13.5px;letter-spacing:.06em}
+  .bar .name .tag{display:inline;font-size:8.5px;letter-spacing:.08em}
+  .avatar{width:46px;height:46px;flex-basis:46px}
+  .bar .lp{font-size:22px;min-width:0}
+  .counts{font-size:10.5px}
+  .shopbox .shopart{height:82px}
+  .shopbox .shopname{font-size:12px}
+}
 </style>
 </head>
 <body>
 <div id="app">
   <main id="stage">
-    <section class="bar" id="oppBar"></section>
+    <header id="topbar"><div class="tb-title">LITEFORGE <span>DUEL ARENA</span></div></header>
+    <div id="subbar">
+      <div class="iconbtns">
+        <button id="rulesBtn" class="iconbtn" title="How to play" aria-label="How to play">❚❚</button>
+        <button id="soundBtn" class="iconbtn" title="Sound on/off" aria-label="Toggle sound">♪</button>
+        <button id="shopBtn" class="iconbtn" title="Shop and gacha" aria-label="Open shop and gacha">◆</button>
+      </div>
+      <div class="chainpill"><span class="chain-ico">Ł</span><span class="chain-txt">TESTNET CHAIN<b>4441</b></span></div>
+      <div class="gemspill small">◆ <span class="gemsVal">1000</span></div>
+    </div>
+    <section class="bar opp" id="oppBar"></section>
     <div id="oppHand" aria-label="Opponent hand"></div>
 
     <section id="arena" aria-label="Duel arena">
@@ -538,17 +870,19 @@ body.selecting #app{display:none}
     <div id="pendingBar"><span id="pendingText"></span>
       <button class="btn ghost" id="pendingCancel">Cancel</button></div>
 
-    <section class="bar" id="myBar"></section>
+    <section class="bar me" id="myBar"></section>
 
-    <div id="controls">
-      <div class="phases" id="phases">
-        <span data-ph="draw">DP<br>Draw</span><span data-ph="main">MP<br>Main</span>
-        <span data-ph="battle">BP<br>Battle</span><span data-ph="end">EP<br>End</span>
-      </div>
-      <button class="btn danger" id="battleBtn">⚔ Battle</button>
-      <button class="btn" id="endBtn">End Turn</button>
-      <button class="btn ghost" id="soundBtn" title="Sound on/off" aria-label="Toggle sound">♪</button>
-      <button class="btn ghost" id="rulesBtn" title="How to play" aria-label="How to play">?</button>
+    <div class="phases" id="phases">
+      <span data-ph="draw">DRAW PHASE</span><i class="sep">›</i>
+      <span data-ph="main">MAIN PHASE</span><i class="sep">›</i>
+      <span data-ph="battle">BATTLE PHASE</span><i class="sep">›</i>
+      <span data-ph="end">END PHASE</span>
+    </div>
+    <div id="actionRow">
+      <button class="actbtn gold" id="summonBtn">SUMMON</button>
+      <button class="actbtn blue" id="activateBtn">ACTIVATE<small>EFFECT</small></button>
+      <button class="actbtn orange" id="battleBtn">ATTACK!</button>
+      <button class="actbtn cyan" id="endBtn">END TURN</button>
     </div>
 
     <div id="handWrap">
@@ -579,13 +913,13 @@ body.selecting #app{display:none}
   <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
     <button class="btn" id="againBtn" style="font-size:17px;padding:12px 24px">Rematch</button>
     <button class="btn ghost" id="changePackBtn" style="font-size:17px;padding:12px 24px">Change Pack</button>
-    <button class="btn" id="goGachaBtn" style="font-size:17px;padding:12px 24px">✦ Gacha</button>
+    <button class="btn" id="goGachaBtn" style="font-size:17px;padding:12px 24px">◆ Shop · Gacha</button>
   </div>
 </div></div>
 <div id="packSelect"><div class="packwrap">
-  <div class="packtop"><div class="gemspill">◆ <span class="gemsVal">1000</span> Gems</div><button id="gachaBtn">✦ GACHA ✦</button></div>
-  <h2>CHOOSE YOUR PACK</h2>
-  <div class="packsub">SPEED DUEL · LP 4000 · 3 ZONES · ORIGINAL LitVM CARDS</div>
+  <div class="packtop"><div class="gemspill">◆ <span class="gemsVal">1000</span> Gems</div><button id="gachaBtn">◆ SHOP · GACHA ◆</button></div>
+  <h2>LITEFORGE DUEL ARENA</h2>
+  <div class="packsub">CHOOSE YOUR PACK · LITEFORGE LitVM TESTNET · CHAIN 4441 · PLAY TO EARN</div>
   <div id="packGrid" class="packgrid"></div>
   <div id="packDetail" class="packdetail"></div>
 </div></div>
@@ -595,30 +929,43 @@ body.selecting #app{display:none}
       <button class="btn ghost" id="gachaClose">← Back</button>
       <div class="gemspill">◆ <span class="gemsVal">0</span> Gems</div>
     </div>
-    <h2>✦ LitVM GACHA ✦</h2>
-    <div class="gachasub">BOOSTER PACK · ALL 3 PACKS · DUEL WINS EARN GEMS</div>
+    <h2>◆ LITEFORGE SHOP ◆</h2>
+    <div class="gachasub">PLAY TO EARN · WIN DUELS, EARN GEMS, PULL BOOSTERS · LitVM TESTNET CHAIN 4441</div>
+    <div class="earnrow">
+      <span class="earnchip">🏆 Victory <b>◆ +300</b></span>
+      <span class="earnchip">⚔ Defeat <b>◆ +100</b></span>
+      <span class="earnchip">♻ Duplicate card <b>◆ +30</b></span>
+      <button id="bonusBtn">🎁 Claim Duelist Bonus ◆ +200</button>
+    </div>
+    <div class="collhead">BOOSTER SHOP — PICK YOUR PACK</div>
+    <div id="shopGrid" class="shopgrid"></div>
+    <div class="collhead">GACHA — ALL-PACKS BOOSTER</div>
     <div class="gachabar">
       <span class="rates"><b class="ur">UR 5%</b> · <b class="sr">SR 25%</b> · <b class="r">R 70%</b></span>
       <span class="rates" id="pityText"></span>
     </div>
     <div id="gachaStage"></div>
     <div id="gachaMsg"></div>
-    <div class="collhead" id="collHead">COLLECTION</div>
+    <div class="collrow">
+      <div class="collhead" id="collHead">COLLECTION</div>
+      <button id="sellDupes">♻ Convert duplicates</button>
+    </div>
     <div class="collgrid" id="collGrid"></div>
   </div>
 </div>
 <div id="rules"><div class="box">
-  <h2>HOW TO DUEL</h2>
+  <h2>LITEFORGE — HOW TO DUEL</h2>
   <ul>
-    <li>Pick one of <b>3 packs</b> — each pack has its own monsters, spells, traps and character Skill. Veyra duels with a different pack.</li>
+    <li>Pick one of <b>3 packs</b> — each pack has its own monsters, spells, traps and character Skill. Veyra, the LitBot AI, duels with a different pack.</li>
     <li>Reduce <b>Veyra's LP from 4000 to 0</b> before she does the same to you.</li>
-    <li>Your <b>✦ Skill</b> button can be used once per duel. Veyra has a Skill too.</li>
+    <li>The <b>ACTIVATE EFFECT</b> button fires your character Skill once per duel (or activates a selected spell). Veyra has a Skill too.</li>
     <li>Each turn you draw 1 card. In the <b>Main Phase</b> you may summon <b>1 monster</b>, set traps, and cast spells.</li>
     <li>Tap a hand card, read its full detail, then choose <b>Summon</b> (attack position) or <b>Guard</b> (defense position), and tap a glowing zone.</li>
-    <li>Press <b>Battle</b>, tap your monster, then tap an enemy monster. Higher ATK wins; the loser is destroyed and its owner takes the difference as LP damage.</li>
+    <li>Press <b>ATTACK!</b>, tap your monster, then tap an enemy monster. Higher ATK wins; the loser is destroyed and its owner takes the difference as LP damage.</li>
     <li>Attacking a <b>Guard</b> monster compares ATK vs DEF. If the enemy field is empty, attack Veyra directly.</li>
     <li><b>Traps</b> are set face-down and trigger automatically when the opponent attacks.</li>
     <li>No attacks on the very first turn. If your deck runs out, you lose.</li>
+    <li><b>Play to earn:</b> victory pays ◆300 Gems, defeat ◆100. Spend Gems in the <b>Shop · Gacha</b> on booster packs, and convert duplicate cards back into Gems.</li>
   </ul>
   <button class="btn" id="rulesClose" style="width:100%">Got it</button>
 </div></div>
@@ -1114,19 +1461,19 @@ function cardHTML(id, mode){
   </div>`;
 }
 function cardBackHTML(){
-  return `<div class="cardback"><div class="gem">◆</div><div class="cbname">LitVM</div><div class="cbsub">DUEL ARENA</div></div>`;
+  return `<div class="cardback"><div class="gem">Ł</div><div class="cbname">LITEFORGE</div><div class="cbsub">DUEL ARENA</div></div>`;
 }
 function renderBar(el, side){
   const p = S[side], me = side==="me";
   el.style.position = "relative";
   el.innerHTML = `
-    <div class="avatar"><img src="assets/art/${me?"voltaris":"aeliana"}.jpg" alt="${me?"ROZRX":"Veyra"} avatar" draggable="false"></div>
+    <div class="counts">Deck <b>${p.deck.length}</b><br>Grave <b>${p.grave}</b></div>
     <div class="who">
-      <div class="name">${me?"ROZRX_LitVM":"VEYRA"}<span class="tag">${me?"DRAGON DUELIST":"EASY"}</span></div>
+      <div class="name">${me?"ROZRX":"VEYRA · LITBOT AI"}<span class="tag">${me?"DUELIST 0x4441":"OPPONENT"}</span></div>
       <div class="lprow"><div class="lp"><small>LP</small>${Math.max(0,p.lp)}</div>
       <div class="lptrack"><div class="lpfill${p.lp<=1200?" low":""}" style="width:${Math.max(0,Math.min(100,p.lp/40))}%"></div></div></div>
     </div>
-    <div class="counts">Deck <b>${p.deck.length}</b><br>Grave <b>${p.grave}</b></div>`;
+    <div class="avatar"><img src="assets/art/${me?"voltaris":"aeliana"}.jpg" alt="${me?"ROZRX":"Veyra, LitBot AI"} avatar" draggable="false"></div>`;
   el.classList.toggle("targetable", !me && attacker!==null && S.opp.mon.every(m=>!m) && !busy);
 }
 function monZoneHTML(side, i){
@@ -1147,7 +1494,15 @@ function monZoneHTML(side, i){
   return `<div class="${cls}" data-zone="mon" data-side="${side}" data-i="${i}" style="--glow:${glow}" role="button"
     aria-label="${c.name}, ATK ${effAtk(inst)}, DEF ${effDef(inst)}">
     <div class="basering"></div>
+    <div class="holobeam"></div>
     <div class="fieldcard">${cardHTML(inst.id,"hand")}</div>
+    <div class="hologram" style="--d:-${((inst.uid||0)%9)*0.37}s" aria-hidden="true">
+      <div class="holo-float">
+        <img src="${artFile(inst.id)}" alt="" draggable="false">
+        <div class="holo-scan"></div><div class="holo-shine"></div>
+      </div>
+      <div class="holo-sparks"><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
     ${inst.pos==="def"?`<div class="guardbadge">🛡 GUARD</div>`:""}
     <div class="plate"><span class="pname"><span class="st">${"★".repeat(c.level)}</span> ${c.name.split(",")[0]}</span>
     <span class="pstats">ATK/${effAtk(inst)}${bonus} · DEF/${effDef(inst)}</span></div>
@@ -1178,15 +1533,30 @@ function renderAll(){
     sp.classList.toggle("on", sp.dataset.ph===S.phase);
   });
   const myTurn = S.phase==="main" || S.phase==="battle";
-  $("#battleBtn").disabled = busy || S.over || S.phase!=="main" || S.turn===1 || !S.me.mon.some(m=>m && !m.attacked);
-  $("#battleBtn").title = S.turn===1 ? "No attacks on the first turn" : "Enter the Battle Phase";
+  const canAttack = S.me.mon.some(m=>m && !m.attacked && m.pos==="atk");
+  $("#battleBtn").disabled = busy || S.over || !myTurn || S.turn===1 || !canAttack;
+  $("#battleBtn").title = S.turn===1 ? "No attacks on the first turn" :
+    S.phase==="battle" ? "Select your attacking monster" : "Enter the Battle Phase and attack";
   $("#endBtn").disabled = busy || S.over || !myTurn;
   const sk = PACKS[S.myPack].skill;
   $("#skillBtn").textContent = S.skillUsed.me ? "✦ Skill used" : "✦ " + sk.name;
   $("#skillBtn").title = sk.name + ": " + sk.desc + " (once per duel)";
   $("#skillBtn").disabled = busy || S.over || S.skillUsed.me || !myTurn;
-  $("#hand").innerHTML = S.me.hand.map((id,i)=>
-    `<div class="handcard${selHand===i?" sel":""}" data-hand="${i}" role="button" aria-label="${CARDS[id].name}">${cardHTML(id,"hand")}</div>`).join("");
+  const handMons = S.me.hand.some(id=>CARDS[id].kind==="monster");
+  $("#summonBtn").disabled = busy || S.over || S.phase!=="main" || S.summoned || !handMons || !S.me.mon.some(m=>!m);
+  $("#summonBtn").title = S.summoned ? "You already summoned this turn" : "Summon a monster from your hand";
+  const handSpell = S.me.hand.some(id=>CARDS[id].kind==="spell");
+  $("#activateBtn").disabled = busy || S.over || !myTurn || (S.skillUsed.me && !handSpell);
+  $("#activateBtn").innerHTML = S.skillUsed.me && handSpell
+    ? "ACTIVATE<small>SPELL</small>" : "ACTIVATE<small>EFFECT</small>";
+  $("#activateBtn").title = sk.name + ": " + sk.desc + " (once per duel)";
+  const hn = S.me.hand.length;
+  $("#hand").innerHTML = S.me.hand.map((id,i)=>{
+    const off = i - (hn-1)/2;
+    return `<div class="handcard${selHand===i?" sel":""}" data-hand="${i}" role="button"
+      style="--rot:${(off*4.5).toFixed(1)}deg;--lift:${Math.round(Math.abs(off)*5)}px"
+      aria-label="${CARDS[id].name}">${cardHTML(id,"hand")}</div>`;
+  }).join("");
   const pb = $("#pendingBar");
   if(pending){ pb.classList.add("show"); $("#pendingText").textContent = pending.hint; }
   else pb.classList.remove("show");
@@ -1228,12 +1598,29 @@ function banner(text){
 }
 /* front-of-card reveal overlay — always the FRONT, full detail */
 let overlayResolve = null;
-function showReveal(html, bannerText, ms){
+function summonSceneHTML(id, pos){
+  const c = CARDS[id];
+  return `<div class="summon-scene${pos==="def"?" guard":""}" style="--glow:${c.colors[2]}">
+    <div class="summon-beam"></div>
+    <div class="summon-rings"><i></i><i></i><i></i></div>
+    <div class="summon-holo">
+      <img src="${artFile(id)}" alt="${c.name} hologram" draggable="false">
+      <div class="holo-scan"></div><div class="holo-shine"></div>
+      ${pos==="def"?'<div class="summon-shield"></div>':""}
+    </div>
+    <div class="holo-sparks"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="summon-cardmini">${cardHTML(id,"hand")}</div>
+    <div class="summon-name"><span class="sn-stars">${"★".repeat(c.level)}</span> ${c.name}
+      <span class="sn-stats">ATK/${c.atk} · DEF/${c.def}</span></div>
+  </div>`;
+}
+function showReveal(html, bannerText, ms, holoMode){
   return new Promise(res=>{
     overlayResolve = res;
     $("#summonBanner").textContent = bannerText;
     $("#summonCard").innerHTML = html;
     const inner = $("#summonInner");
+    inner.classList.toggle("holo-mode", !!holoMode);
     inner.classList.remove("leaving");
     void inner.offsetWidth;
     $("#summonOverlay").classList.add("show");
@@ -1419,7 +1806,7 @@ async function doSummon(side, handIdx, zoneIdx, pos){
   if(side==="me") S.summoned = true;
   renderAll();
   sfx.summon();
-  await showReveal(cardHTML(id), pos==="def" ? "GUARD SUMMON!" : "SUMMON!", 1300);
+  await showReveal(summonSceneHTML(id, pos), pos==="def" ? "GUARD SUMMON!" : "SUMMON!", 1950, true);
   renderAll();
   const el = zoneEl(side, zoneIdx);
   if(el) el.classList.add("rising");
@@ -1456,8 +1843,10 @@ async function doSpell(side, handIdx, targetZone){
   await showReveal(cardHTML(id), "SPELL!", 1200);
   if(c.fx==="destroy" && targetZone!==null && S[foe].mon[targetZone]){
     const victim = S[foe].mon[targetZone];
-    slashOn(zoneEl(foe,targetZone)); sfx.hit();
-    await sleep(420);
+    slashOn(zoneEl(foe,targetZone));
+    const vEl = zoneEl(foe,targetZone); if(vEl) vEl.classList.add("dying");
+    sfx.hit();
+    await sleep(540);
     S[foe].mon[targetZone] = null; S[foe].grave++;
     renderAll(); floatText(zoneEl(foe,targetZone), "DESTROYED");
     toast(`${c.name} destroys ${CARDS[victim.id].name.split(",")[0]}!`);
@@ -1510,7 +1899,9 @@ async function doAttack(attSide, attZone, defSide, defZone){
       toast(`${CARDS[trap.id].name} negates the attack — ${sideName(attSide)} takes 500 damage!`);
       log(`${defSide==="me"?"Your":"Veyra's"} ${CARDS[trap.id].name} negated the attack and dealt 500 damage.`);
     } else {
-      slashOn(zoneEl(attSide,attZone)); sfx.hit(); await sleep(420);
+      slashOn(zoneEl(attSide,attZone));
+      const aEl2 = zoneEl(attSide,attZone); if(aEl2) aEl2.classList.add("dying");
+      sfx.hit(); await sleep(540);
       S[attSide].mon[attZone] = null; S[attSide].grave++;
       renderAll(); floatText(zoneEl(attSide,attZone), "DESTROYED");
       toast(`${CARDS[trap.id].name} destroys ${attCard.name.split(",")[0]}!`);
@@ -1565,8 +1956,9 @@ async function doAttack(attSide, attZone, defSide, defZone){
     }
     slashOn(zoneEl(defSide,defZone));
     const dEl = zoneEl(defSide,defZone); if(dEl) dEl.classList.add("shake");
+    destroyed.forEach(([s2,z2])=>{ const e2 = zoneEl(s2,z2); if(e2) e2.classList.add("dying"); });
     sfx.hit();
-    await sleep(480);
+    await sleep(560);
     destroyed.forEach(([s2,z2])=>{ S[s2].mon[z2] = null; S[s2].grave++; });
     renderAll();
     if(dmgText) floatText(dmgSide==="me"?$("#myBar"):$("#oppBar"), dmgText);
@@ -1773,10 +2165,39 @@ document.addEventListener("click", async e=>{
 });
 $("#pendingCancel").addEventListener("click", ()=>{ pending=null; renderAll(); });
 $("#battleBtn").addEventListener("click", ()=>{
-  if(busy || S.phase!=="main") return;
+  if(busy || S.over) return;
+  if(S.phase==="battle"){
+    const i = S.me.mon.findIndex(m=>m && !m.attacked && m.pos==="atk");
+    if(i>=0){ attacker = i; closeDetail(true); renderAll();
+      toast(S.opp.mon.some(m=>m) ? "Tap an enemy monster to attack it"
+        : "Tap Veyra's LP panel for a direct attack!"); }
+    return;
+  }
+  if(S.phase!=="main") return;
   S.phase = "battle"; pending = null; closeDetail(true); renderAll();
   banner("BATTLE PHASE");
   toast("Tap your monster, then tap its target");
+});
+$("#summonBtn").addEventListener("click", ()=>{
+  if(busy || S.over) return;
+  if(S.phase!=="main"){ toast("Monsters can only be summoned in the Main Phase"); return; }
+  if(S.summoned){ toast("You already summoned a monster this turn"); return; }
+  let i = (selHand!==null && CARDS[S.me.hand[selHand]] && CARDS[S.me.hand[selHand]].kind==="monster")
+    ? selHand : S.me.hand.findIndex(id=>CARDS[id].kind==="monster");
+  if(i<0){ toast("No monster in your hand to summon"); return; }
+  openHandDetail(i);
+  toast("Choose Summon or Guard for " + CARDS[S.me.hand[i]].name.split(",")[0]);
+});
+$("#activateBtn").addEventListener("click", async ()=>{
+  if(busy || S.over) return;
+  if(S.phase!=="main" && S.phase!=="battle") return;
+  if(selHand!==null && CARDS[S.me.hand[selHand]] && CARDS[S.me.hand[selHand]].kind==="spell"){
+    openHandDetail(selHand); return;
+  }
+  if(!S.skillUsed.me){ await useSkill("me"); return; }
+  const i = S.me.hand.findIndex(id=>CARDS[id].kind==="spell");
+  if(i>=0) openHandDetail(i);
+  else toast("Skill already used this duel");
 });
 $("#endBtn").addEventListener("click", endMyTurn);
 $("#soundBtn").addEventListener("click", ()=>{
@@ -1805,7 +2226,7 @@ function showPackSelect(){
       style="--pc1:${pk.colors[0]};--pc2:${pk.colors[1]};--pc3:${pk.colors[2]}">
       <div class="packart">${artImg(pk.ace)}</div>
       <div class="packinfo">
-        <div class="packbrand">LitVM · BOOSTER PACK</div>
+        <div class="packbrand">LITEFORGE · LitVM BOOSTER PACK</div>
         <div class="packname">${pk.name}</div>
         <div class="packtag">${pk.tag} · 5 monsters · 2 spells · 2 traps</div>
         <div class="packace">★ Ace: ${ace.name} (ATK/${ace.atk})</div>
@@ -1854,19 +2275,29 @@ showPackSelect();
 "use strict";
 /* ================= gacha ================= */
 (function(){
-let gems=1000, pitySR=0, pityUR=0;
+let gems=1000, pitySR=0, pityUR=0, bonusClaimed=false;
+function packCardIds(packId){ const pk=PACKS[packId];
+  return [...pk.monsters, ...pk.spells, ...pk.traps]; }
+function dupeValue(){ return Object.keys(owned).reduce((t,id)=>t+Math.max(0,(owned[id]||0)-1),0)*30; }
 const owned={};
 const $g=s=>document.querySelector(s);
 function syncGems(){ document.querySelectorAll(".gemsVal").forEach(e=>e.textContent=gems);
   const pb=$g("#pull1"),pt=$g("#pull10");
   if(pb) pb.disabled=gems<100; if(pt) pt.disabled=gems<900;
+  document.querySelectorAll(".shopbuy").forEach(b=>{ b.disabled = gems < (+b.dataset.cost); });
+  const bb=$g("#bonusBtn");
+  if(bb){ bb.disabled=bonusClaimed;
+    bb.textContent = bonusClaimed ? "🎁 Duelist Bonus claimed ◆" : "🎁 Claim Duelist Bonus ◆ +200"; }
+  const sd=$g("#sellDupes"), dv=dupeValue();
+  if(sd){ sd.disabled = dv<=0;
+    sd.textContent = dv>0 ? "♻ Convert duplicates ◆ +"+dv : "♻ No duplicates yet"; }
   $g("#pityText").textContent="Pity: SR+ in "+(10-pitySR)+" pulls · UR in "+(50-pityUR)+" pulls";
 }
 window.__gachaReward=function(won){
   const v=won?300:100; gems+=v; syncGems();
-  setTimeout(()=>toast("◆ +"+v+" Gems — spend them in the Gacha!"),900);
+  setTimeout(()=>toast("◆ +"+v+" Gems earned — spend them in the Shop · Gacha!"),900);
 };
-function rollOne(){
+function rollOne(packId){
   pitySR++; pityUR++;
   let rarity;
   const r=Math.random()*100;
@@ -1875,13 +2306,16 @@ function rollOne(){
   else rarity="R";
   if(rarity==="UR"){ pityUR=0; pitySR=0; }
   else if(rarity==="SR") pitySR=0;
-  const pool=Object.keys(CARDS).filter(id=>CARDS[id].rarity===rarity);
+  let pool=Object.keys(CARDS).filter(id=>CARDS[id].rarity===rarity);
+  if(packId){ const inPack=packCardIds(packId);
+    const sub=pool.filter(id=>inPack.includes(id));
+    if(sub.length) pool=sub; }
   return pool[Math.floor(Math.random()*pool.length)];
 }
 function stageIdle(){
   $g("#gachaStage").innerHTML=`
     <div class="foilpack" id="foilPack" role="button" aria-label="Booster pack">
-      <div class="fpbrand">LitVM</div><div class="fpgem">◆</div>
+      <div class="fpbrand">LITEFORGE</div><div class="fpgem">◆</div>
       <div class="fpname">DUEL<br>BOOSTER</div>
       <div class="fptap">TAP TO PULL ×1</div>
     </div>
@@ -1895,7 +2329,7 @@ function stageIdle(){
   syncGems();
 }
 let revealState=null;
-async function pull(n){
+async function pull(n, packId){
   const cost=n===10?900:100;
   if(gems<cost){ $g("#gachaMsg").textContent="Not enough Gems — win duels to earn more ◆";
     beep(196,.25,"square"); return; }
@@ -1903,9 +2337,11 @@ async function pull(n){
   const pack=$g("#foilPack");
   if(pack){ pack.classList.add("tearing"); sfx.spell(); await sleep(560); }
   const results=[];
-  for(let i=0;i<n;i++) results.push(rollOne());
+  for(let i=0;i<n;i++) results.push(rollOne(packId));
   if(n===10&&!results.some(id=>CARDS[id].rarity!=="R")){
-    results[9]=(()=>{ const pool=Object.keys(CARDS).filter(id=>CARDS[id].rarity==="SR");
+    results[9]=(()=>{ let pool=Object.keys(CARDS).filter(id=>CARDS[id].rarity==="SR");
+      if(packId){ const inPack=packCardIds(packId);
+        const sub=pool.filter(id=>inPack.includes(id)); if(sub.length) pool=sub; }
       return pool[Math.floor(Math.random()*pool.length)]; })();
     pitySR=0;
   }
@@ -1933,9 +2369,10 @@ async function pull(n){
     const cards=[...document.querySelectorAll(".gcard:not(.flipped)")];
     for(const el of cards){ revealCard(el); await sleep(190); }
   });
-  $g("#pullAgain").addEventListener("click",()=>{ stageIdle(); pull(n); });
+  $g("#pullAgain").addEventListener("click",()=>pull(n, packId));
   $g("#gachaDone").addEventListener("click",()=>{ $g("#gachaMsg").textContent=""; stageIdle(); });
   renderCollection(); syncGems();
+  $g("#gachaStage").scrollIntoView({behavior:"smooth",block:"center"});
   if(n===1) setTimeout(()=>{ const el=document.querySelector(".gcard"); if(el) revealCard(el); },350);
 }
 function revealCard(el){
@@ -1976,18 +2413,45 @@ function renderCollection(){
         (owned[id]?"OWNED ×"+owned[id]:"NOT OWNED YET")+" · "+CARDS[id].rarity,1600);
     }));
 }
+function renderShop(){
+  $g("#shopGrid").innerHTML = Object.keys(PACKS).map(id=>{
+    const pk=PACKS[id], ace=CARDS[pk.ace];
+    return `<div class="shopbox" style="--pc1:${pk.colors[0]};--pc2:${pk.colors[1]};--pc3:${pk.colors[2]}">
+      <div class="shopart">${artImg(pk.ace)}</div>
+      <div class="shopname">${pk.name}</div>
+      <div class="shopace">★ Ace: ${ace.name}<br>ATK/${ace.atk} · ${ace.rarity}</div>
+      <button class="shopbuy" data-pack="${id}" data-n="1" data-cost="100">Buy ×1<small>◆ 100 GEMS</small></button>
+      <button class="shopbuy ten" data-pack="${id}" data-n="10" data-cost="900">Buy ×10<small>◆ 900 GEMS · SR+ GUARANTEED</small></button>
+    </div>`;
+  }).join("");
+  document.querySelectorAll(".shopbuy").forEach(b=>
+    b.addEventListener("click",()=>pull(+b.dataset.n, b.dataset.pack)));
+  syncGems();
+}
 function openGacha(){
   $g("#gacha").classList.add("show");
   $g("#gacha").scrollTop=0;
   $g("#gachaMsg").textContent="";
-  stageIdle(); renderCollection(); syncGems();
+  renderShop(); stageIdle(); renderCollection(); syncGems();
 }
 $g("#gachaBtn").addEventListener("click",openGacha);
+const shopBtn=$g("#shopBtn"); if(shopBtn) shopBtn.addEventListener("click",openGacha);
+$g("#bonusBtn").addEventListener("click",()=>{
+  if(bonusClaimed) return;
+  bonusClaimed=true; gems+=200; syncGems(); beep(880,.25,"triangle");
+  $g("#gachaMsg").textContent="🎁 Duelist Bonus claimed: ◆ +200 Gems. Win duels to earn more!";
+});
+$g("#sellDupes").addEventListener("click",()=>{
+  const v=dupeValue(); if(v<=0) return;
+  Object.keys(owned).forEach(id=>{ if(owned[id]>1) owned[id]=1; });
+  gems+=v; renderCollection(); syncGems(); beep(784,.25,"triangle");
+  $g("#gachaMsg").textContent="♻ Duplicates converted: ◆ +"+v+" Gems.";
+});
 $g("#gachaClose").addEventListener("click",()=>$g("#gacha").classList.remove("show"));
 const goBtn=$g("#goGachaBtn");
 if(goBtn) goBtn.addEventListener("click",()=>{
   $g("#gameOver").classList.remove("show"); showPackSelect(); openGacha(); });
-syncGems();
+renderShop(); syncGems();
 })();
 </script>
 </body>
