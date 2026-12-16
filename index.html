@@ -1247,6 +1247,90 @@ button:active{transform:scale(.985)}
  .reveal{width:min(260px,58dvh)}
  .packtear{width:min(280px,58dvh)}
 }
+/* ================= HOLOGRAM MONSTER JELAS =================
+   Diagnosis kenapa hologram sebelumnya tidak jelas:
+   1. Baris di atasnya berlapis di depan, jadi kepala monster yang naik
+      ke baris spell/lawan tertutup zona di atasnya — tinggal sliver.
+   2. Badan hologram menimpa gambar kartu yang sama persis di bawahnya,
+      jadi menyatu dengan kartu dan tidak terbaca sebagai hologram.
+   3. Monster dibuat transparan (.87) dengan sinar/aura sangat tipis.
+   4. Ukurannya hanya 112% zona dan naik 38%, jadi hampir seluruh badan
+      berada di dalam kotak kartu.
+   Perbaikan: baris monster diberi ruang kepala (baris lebih tinggi,
+   zona menempel di bawah barisnya), hologram diperbesar dan dinaikkan
+   jelas di atas kartu, lapis baris monster di depan baris spell,
+   kartu di bawahnya diredupkan + dikecilkan jadi alas proyektor,
+   monsternya solid penuh dengan cahaya tepi tegas dan cincin alas
+   di kakinya. Lebar tetap terkurung di kolomnya supaya tidak
+   menumpuk monster sebelah. */
+.board{grid-template-rows:minmax(0,.8fr) minmax(0,1.2fr) minmax(0,1.2fr) minmax(0,.8fr);gap:6px}
+.zrow:not(.st)>.zone,.zrow:not(.st)>.pile,.zrow:not(.st)>.fieldzone{align-self:end}
+.zrow.st>.zone,.zrow.st>.pile,.zrow.st>.sidegap{align-self:center}
+/* lebar zona monster dibatasi tinggi barisnya: selalu ada ruang kepala
+   di atas zona untuk hologram, termasuk di layar lebar */
+.zrow:not(.st) .zone,.zrow:not(.st) .pile,.zrow:not(.st) .fieldzone{width:min(100%,56cqh)}
+/* lapis: monster di depan spell; monster kita paling depan */
+.board .zrow.st.opp{z-index:2}
+.board .zrow.st:not(.opp){z-index:3}
+.board .zrow.opp:not(.st){z-index:5}
+.board .zrow:not(.opp):not(.st){z-index:6}
+.board .zrow:has(.lunge-up,.lunge-down,.charging,.dying,.hit){z-index:9}
+/* zona terisi: alas menyala, kartu jadi alas proyektor yang redup */
+.zone.occupied{background:radial-gradient(ellipse 88% 62% at 50% 88%,rgba(var(--hr),var(--hg),var(--hb),.34),rgba(4,14,44,.42) 72%);
+ border-color:rgba(var(--hr),var(--hg),var(--hb),.85);
+ box-shadow:0 0 22px rgba(var(--hr),var(--hg),var(--hb),.45),inset 0 0 20px rgba(var(--hr),var(--hg),var(--hb),.28),0 6px 18px rgba(0,0,0,.5)}
+.zone.occupied .mini{opacity:.3;filter:saturate(.55) brightness(.7);
+ transform:scale(.84);transform-origin:50% 100%}
+.zone.occupied.defpos .mini{transform:rotate(90deg) scale(.58);opacity:.38}
+/* hologram: lebih besar, naik jelas di atas kartu, solid penuh */
+.holo{top:-56%;width:min(138cqw,108cqh);z-index:5}
+.zone.defpos .holo{top:-46%;width:min(122cqw,95cqh);opacity:.96}
+.holo img{opacity:1;
+ filter:contrast(1.08) saturate(1.28) brightness(1.08)
+  drop-shadow(0 0 7px rgba(var(--hr),var(--hg),var(--hb),.95))
+  drop-shadow(0 0 22px rgba(var(--hr),var(--hg),var(--hb),.55))}
+.zone.opp .holo img,.zone.attacker .holo img{
+ filter:contrast(1.08) saturate(1.28) brightness(1.08)
+  drop-shadow(0 0 7px rgba(var(--hr),var(--hg),var(--hb),.95))
+  drop-shadow(0 0 22px rgba(var(--hr),var(--hg),var(--hb),.55))}
+.zone.charging .holo img{opacity:1;
+ filter:contrast(1.1) saturate(1.4) brightness(1.16)
+  drop-shadow(0 0 9px rgba(255,230,150,1))
+  drop-shadow(0 0 28px rgba(255,190,60,.8))}
+/* aura + sinar dikurung di kotak hologram, cukup tegas tapi tidak
+   mencuci monster sebelah */
+.holo::before{inset:-5% -9% -3%;filter:blur(6px);
+ background:radial-gradient(ellipse 48% 42% at 50% 55%,rgba(var(--hr),var(--hg),var(--hb),.5),rgba(var(--hr),var(--hg),var(--hb),.2) 54%,transparent 76%)}
+.holo .beam{width:72%;height:88%;bottom:-3%;filter:blur(3px);
+ background:linear-gradient(180deg,transparent 0%,rgba(var(--hr),var(--hg),var(--hb),.16) 34%,rgba(var(--hr),var(--hg),var(--hb),.42) 72%,rgba(var(--hr),var(--hg),var(--hb),.66) 96%,transparent 100%)}
+/* cincin alas di kaki monster, di atas kartu */
+.holo::after{display:block;content:"";position:absolute;z-index:2;
+ left:16%;right:16%;bottom:-2%;height:11%;border-radius:50%;
+ border:2px solid rgba(var(--hr),var(--hg),var(--hb),.9);
+ background:radial-gradient(ellipse at center,rgba(var(--hr),var(--hg),var(--hb),.55),transparent 68%);
+ box-shadow:0 0 18px rgba(var(--hr),var(--hg),var(--hb),.8),inset 0 0 14px rgba(var(--hr),var(--hg),var(--hb),.6);
+ pointer-events:none}
+/* melayang tegak, tidak miring; percik tidak naik melewati kepala */
+@keyframes holofloat{
+ from{transform:translate3d(-50%,0,0)}
+ to{transform:translate3d(-50%,-5px,0)}}
+@keyframes sparkrise{
+ 0%{opacity:0;transform:translate3d(0,0,0) scale(.55)}
+ 22%{opacity:.8}
+ 70%{opacity:.55}
+ 100%{opacity:0;transform:translate3d(4px,-56cqh,0) scale(1.05)}}
+/* plat masuk ke dalam zona: tidak lagi menjorok ke baris sebelah */
+.nameplate{bottom:2px;max-width:calc(100% + 10px);z-index:8}
+.stplate{bottom:2px}
+@media(max-height:700px){.nameplate{bottom:2px}}
+/* landscape: baris monster dapat porsi lebih besar, hologram sama
+   besar dan sama jelasnya seperti portrait */
+@media(orientation:landscape) and (max-height:600px){
+ .board{grid-template-rows:minmax(0,.68fr) minmax(0,1.32fr) minmax(0,1.32fr) minmax(0,.68fr);gap:5px}
+ .zrow:not(.st) .zone,.zrow:not(.st) .pile,.zrow:not(.st) .fieldzone{width:min(100%,54cqh)}
+ .holo{top:-58%;width:min(140cqw,109cqh)}
+ .zone.defpos .holo{top:-48%;width:min(124cqw,97cqh)}
+}
 </style>
 </head>
 <body>
