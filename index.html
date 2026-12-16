@@ -1067,6 +1067,25 @@ button:active{transform:scale(.985)}
 .radar .sweep{animation-duration:2.3s}
 .radar .blip{width:8px;height:8px}
 .matchtitle{font-size:clamp(25px,7vw,36px)}
+/* ================= KOLOM ARENA LEBIH LEGA =================
+   dulu celah antar-kolom cuma 2px dan tepi papan 1px, zona nyaris
+   saling menempel. Sekarang: celah kolom 9px, celah baris 9px, tepi
+   papan 6px. Supaya arena tidak mengecil, kolom sisi (field/deck/
+   grave) dibuat sedikit lebih ramping (.85fr) dan zona sedikit lebih
+   ramping (67/86) — tinggi zona tetap sama, lebarnya hanya berkurang
+   sedikit, tapi antar-kolom sekarang ada napas yang jelas. */
+.board{padding:7px 6px 6px;gap:9px}
+.zrow{grid-template-columns:.85fr 1fr 1fr 1fr .85fr;gap:9px}
+.zone,.pile,.fieldzone,.sidegap{width:min(100%,78cqh);aspect-ratio:67/86}
+.nameplate{padding:1px 7px 2px}
+@media(min-width:700px){
+ .board{padding:9px 10px 8px;gap:10px}
+ .zrow{gap:14px}
+}
+@media(max-height:700px){
+ .board{padding:5px 5px 4px;gap:7px}
+ .zrow{gap:7px}
+}
 </style>
 </head>
 <body>
