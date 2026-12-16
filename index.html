@@ -1086,6 +1086,19 @@ button:active{transform:scale(.985)}
  .board{padding:5px 5px 4px;gap:7px}
  .zrow{gap:7px}
 }
+/* ================= HOLOGRAM RAPI, TIDAK MENUMPUK =================
+   dulu hologram 184% lebar zona: monster sebelah saling menimpa dan
+   menutupi kolom + baris di atasnya. Sekarang lebarnya pas selebar
+   kolomnya (zona + celah), kakinya berhenti di tepi atas kartu,
+   glow/beam dipersempit mengikuti badan monster, dan plat nama
+   dibatasi selebar zona supaya tidak menimpa plat sebelah. */
+.holo{top:-64%;width:min(112cqw,87cqh)}
+.zone.defpos .holo{top:-54%;width:min(98cqw,76cqh)}
+.holo::before{inset:-7% -8% -4%}
+.holo .beam{width:72%}
+.nameplate{max-width:calc(100% + 7px);overflow:hidden}
+.nameplate .npname{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.nameplate .npstats{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
