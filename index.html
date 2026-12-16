@@ -471,6 +471,49 @@ body.selecting #app{display:none}
 .collcell.unowned{filter:grayscale(1) brightness(.45)}
 .collcell .count{position:absolute;bottom:-7px;right:-5px;z-index:3;background:#0a2456;color:#bdefff;
   border:1.5px solid var(--cyan);border-radius:999px;font-weight:800;font-size:12px;padding:1px 8px}
+/* ---- classic duel-deck card face ---- */
+.card .cart img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 26%;display:block}
+.card{border-radius:5%/3.8%}
+.card .cnamebar{background:linear-gradient(180deg,#fdf6dd,#ecd9a8);border-color:#5e3c10}
+.card.spell .cnamebar,.card.trap .cnamebar{background:linear-gradient(180deg,#fdf6dd,#ecd9a8)}
+.card .cstars{display:flex;justify-content:flex-end;gap:2px}
+.card .cstars .st{display:inline-grid;place-items:center;width:1.5em;height:1.5em;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#ffc46b,#e0521c 78%);color:#fff3d0;font-size:.68em;
+  border:1px solid #7a2b00;box-shadow:0 1px 2px rgba(0,0,0,.55);letter-spacing:0}
+.card .ccode{font-size:calc(var(--hw)*.05);color:#6a4a16;font-weight:700;letter-spacing:.08em}
+.card .cfoot{display:flex;align-items:flex-end;justify-content:space-between;gap:6px;
+  border-top:1px solid rgba(70,42,8,.55);padding-top:2%;margin-top:2%}
+.card .cfoot .cstats{border-top:0;padding-top:0;margin-top:0}
+.card.foil::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:3;
+  background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.28) 46%,rgba(160,220,255,.18) 52%,transparent 66%);
+  mix-blend-mode:screen}
+.card.handface .cstats{white-space:nowrap;font-size:7.7px;letter-spacing:-.02em}
+.card .cart{min-height:36%}
+.card .ceffectbox{flex:0 1 auto}
+.card .cfoot .ccode{white-space:nowrap}
+.card .cfoot .cstats{font-size:calc(var(--hw)*.066)}
+.cardback{background:radial-gradient(circle at 50% 46%,#8a5a24 0%,#5e3c10 34%,#33200a 68%,#1c1004 100%)}
+.cardback .gem{color:#f6c453;border:2px solid rgba(246,196,83,.8);border-radius:50%;
+  width:calc(var(--sz)*.52);height:calc(var(--sz)*.52);display:grid;place-items:center;font-size:calc(var(--sz)*.26)}
+/* monster on the field = its real card standing in the zone, Duel-Links style */
+.fieldcard{position:absolute;left:4%;right:4%;top:2%;bottom:13%;z-index:2;--hw:calc(var(--mz)*.92);
+  filter:drop-shadow(0 8px 14px rgba(0,0,0,.6)) drop-shadow(0 0 10px var(--glow));
+  animation:fieldBob 2.8s ease-in-out infinite}
+.fieldcard .card{width:100%;height:100%}
+.zone.guard .fieldcard .card{transform:rotate(90deg) scale(.72)}
+@keyframes fieldBob{50%{transform:translateY(-4px)}}
+.zone.spent .fieldcard{filter:grayscale(.55) brightness(.72) drop-shadow(0 4px 8px rgba(0,0,0,.6))}
+.zone.lunge-up .fieldcard{animation:lungeUp2 .55s ease}
+.zone.lunge-down .fieldcard{animation:lungeDown2 .55s ease}
+@keyframes lungeUp2{35%{transform:translateY(-30px) scale(1.08)}}
+@keyframes lungeDown2{35%{transform:translateY(30px) scale(1.08)}}
+.zone.rising .fieldcard{animation:riseIn2 .8s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes riseIn2{0%{transform:translateY(30px) scale(.55);opacity:0}60%{opacity:1}100%{transform:none}}
+.plate .pname .st{color:#ff9a3c}
+.packcard .packart img{width:100%;height:100%;object-fit:cover;object-position:50% 24%;border-radius:12px;
+  border:1.5px solid var(--pc3);display:block}
+.avatar img{width:100%;height:100%;object-fit:cover;object-position:50% 16%;display:block}
+@media (prefers-reduced-motion:reduce){.fieldcard{animation:none}}
 @media (max-width:640px){
   .ggrid{grid-template-columns:repeat(3,1fr)}
   .collgrid{grid-template-columns:repeat(3,1fr)}
@@ -657,6 +700,15 @@ const PACKS = {
     spells:["dragonlight","soultithe"], traps:["snare","mirror"],
     skill:{name:"Arcane Renewal", desc:"Restore 600 LP and draw 1 card.", fx:"renew"} }
 };
+const CARD_TYPE = {voltaris:"Dragon",nerion:"Sea Serpent",zephyra:"Dragon",umbra:"Dragon",raijin:"Beast",
+  ferrum:"Machine",magmarok:"Rock",terradon:"Reptile",glacior:"Beast",aqualis:"Fish",
+  aeliana:"Spellcaster",pyrallis:"Winged Beast",solmere:"Winged Beast",nyxara:"Aqua",vesper:"Zombie"};
+const ART_HUE = {emberfall:150,soultithe:55,tempestmirror:95,galesnare:85,ashenmirror:-25,
+  radiantsnare:0,mirror:0,snare:235,aegis:135,dragonlight:0,lightning:0,starfall:0};
+function artFile(id){ const c=CARDS[id]; return "assets/art/"+(c.kind==="monster"?id:c.art)+".jpg"; }
+function artImg(id){ const c=CARDS[id], h=ART_HUE[id]||0;
+  return `<img src="${artFile(id)}" alt="${c.name} artwork" draggable="false"${h?` style="filter:hue-rotate(${h}deg)"`:""}>`; }
+function starsHTML(level){ return Array.from({length:level},()=>`<span class="st">★</span>`).join(""); }
 function deckForPack(packId){
   const pk = PACKS[packId], deck = [];
   pk.monsters.forEach(id=>{ deck.push(id,id); });
@@ -1036,27 +1088,28 @@ function cardHTML(id, mode){
     ICE:"❄",LIGHT:"☀",VOID:"◎",ARCANE:"✦",STORM:"ϟ",THUNDER:"ϟ",MAGMA:"♨",DUSK:"☾",
     SPELL:"✦",TRAP:"⬢"}[c.element] || "◆";
   if(mode==="hand"){
-    const stars = c.kind==="monster" ? "★".repeat(c.level) : "◆ "+c.kind.toUpperCase()+" CARD";
-    const stats = c.kind==="monster" ? `ATK/${c.atk}<br>DEF/${c.def}` : c.kind.toUpperCase();
-    return `<div class="card handface ${c.kind}" style="--artbg1:${c.colors[0]};--artbg2:${c.colors[1]};--accent:${c.colors[1]}">
+    const stars = c.kind==="monster" ? starsHTML(c.level) : "◆ "+c.kind.toUpperCase()+" CARD";
+    const stats = c.kind==="monster" ? `ATK/${c.atk} DEF/${c.def}` : c.kind.toUpperCase();
+    return `<div class="card handface ${c.kind}${c.rarity!=="R"?" foil":""}" style="--artbg1:${c.colors[0]};--artbg2:${c.colors[1]};--accent:${c.colors[1]}">
       <div class="cnamebar"><div class="cname">${c.name}</div><div class="attr" title="${c.element}">${attrIcon}</div></div>
       <div class="cstars">${stars}</div>
-      <div class="cart">${artSVG(c.art, c.colors)}<span class="rarity ${c.rarity.toLowerCase()}">${c.rarity}</span></div>
+      <div class="cart">${artImg(id)}<span class="rarity ${c.rarity.toLowerCase()}">${c.rarity}</span></div>
       <div class="cstats">${stats}</div>
     </div>`;
   }
-  const stars = c.kind==="monster" ? "★".repeat(c.level) : (c.kind==="spell" ? "◆ SPELL CARD ◆" : "◆ TRAP CARD ◆");
-  const typeLine = `[${c.element} / ${c.kind==="monster" ? "Effect" : c.kind==="spell" ? "Spell" : "Trap"}]`;
+  const stars = c.kind==="monster" ? starsHTML(c.level) : (c.kind==="spell" ? "◆ SPELL CARD ◆" : "◆ TRAP CARD ◆");
+  const typeLine = c.kind==="monster" ? `[${CARD_TYPE[id]||"Monster"} / Effect]` : `[${c.element} / ${c.kind==="spell" ? "Spell" : "Trap"}]`;
   const stats = c.kind==="monster" ? `ATK/${c.atk}&nbsp;&nbsp;DEF/${c.def}` : c.kind.toUpperCase();
-  return `<div class="card ${c.kind}" style="--artbg1:${c.colors[0]};--artbg2:${c.colors[1]};--accent:${c.colors[1]}">
+  const code = "LitVM-" + id.slice(0,3).toUpperCase() + String(c.level||1).padStart(3,"0");
+  return `<div class="card ${c.kind}${c.rarity!=="R"?" foil":""}" style="--artbg1:${c.colors[0]};--artbg2:${c.colors[1]};--accent:${c.colors[1]}">
     <div class="cnamebar"><div class="cname">${c.name}</div><div class="attr" title="${c.element}">${attrIcon}</div></div>
     <div class="cstars">${stars}</div>
-    <div class="cart">${artSVG(c.art, c.colors)}<span class="rarity ${c.rarity.toLowerCase()}">${c.rarity}</span></div>
+    <div class="cart">${artImg(id)}<span class="rarity ${c.rarity.toLowerCase()}">${c.rarity}</span></div>
     <div class="ceffectbox">
       <div class="ctype">${typeLine} · ${(CHARACTER[id]||{}).trait||""}</div>
       <div class="ceffect">${c.effect}</div>
       <div class="cquote">${(CHARACTER[id]||{}).quote||""}</div>
-      <div class="cstats">${stats}</div>
+      <div class="cfoot"><span class="ccode">${code}</span><span class="cstats">${stats}</span></div>
     </div>
   </div>`;
 }
@@ -1067,7 +1120,7 @@ function renderBar(el, side){
   const p = S[side], me = side==="me";
   el.style.position = "relative";
   el.innerHTML = `
-    <div class="avatar">${avatarSVG(me?"me":"veyra")}</div>
+    <div class="avatar"><img src="assets/art/${me?"voltaris":"aeliana"}.jpg" alt="${me?"ROZRX":"Veyra"} avatar" draggable="false"></div>
     <div class="who">
       <div class="name">${me?"ROZRX_LitVM":"VEYRA"}<span class="tag">${me?"DRAGON DUELIST":"EASY"}</span></div>
       <div class="lprow"><div class="lp"><small>LP</small>${Math.max(0,p.lp)}</div>
@@ -1085,6 +1138,7 @@ function monZoneHTML(side, i){
   if(attacker!==null && side==="opp" && inst) cls += " foe-target";
   if(attacker===i && side==="me") cls += " attacker";
   if(inst && inst.attacked) cls += " spent";
+  if(inst && inst.pos==="def") cls += " guard";
   if(!inst) return `<div class="${cls}" data-zone="mon" data-side="${side}" data-i="${i}" role="button"
     aria-label="${side==="me"?"Your":"Veyra's"} monster zone ${i+1}, empty">
     <div class="diamond">◆</div><div class="zlabel">MONSTER</div></div>`;
@@ -1093,11 +1147,9 @@ function monZoneHTML(side, i){
   return `<div class="${cls}" data-zone="mon" data-side="${side}" data-i="${i}" style="--glow:${glow}" role="button"
     aria-label="${c.name}, ATK ${effAtk(inst)}, DEF ${effDef(inst)}">
     <div class="basering"></div>
-    <div class="tablecard"><div class="art" style="background:radial-gradient(circle at 50% 82%,${c.colors[1]},transparent 65%),radial-gradient(circle at 50% 42%,${c.colors[0]},#040b24 88%)">${artSVG(c.art,c.colors)}</div></div>
-    <div class="scan"></div>
-    <div class="holo">${artSVG(c.art,c.colors)}</div>
+    <div class="fieldcard">${cardHTML(inst.id,"hand")}</div>
     ${inst.pos==="def"?`<div class="guardbadge">🛡 GUARD</div>`:""}
-    <div class="plate"><span class="pname">${"★".repeat(c.level)} ${c.name.split(",")[0]}</span>
+    <div class="plate"><span class="pname"><span class="st">${"★".repeat(c.level)}</span> ${c.name.split(",")[0]}</span>
     <span class="pstats">ATK/${effAtk(inst)}${bonus} · DEF/${effDef(inst)}</span></div>
   </div>`;
 }
@@ -1751,7 +1803,7 @@ function showPackSelect(){
     const pk = PACKS[id], ace = CARDS[pk.ace];
     return `<button class="packcard" data-pack="${id}"
       style="--pc1:${pk.colors[0]};--pc2:${pk.colors[1]};--pc3:${pk.colors[2]}">
-      <div class="packart">${artSVG(ace.art, ace.colors)}</div>
+      <div class="packart">${artImg(pk.ace)}</div>
       <div class="packinfo">
         <div class="packbrand">LitVM · BOOSTER PACK</div>
         <div class="packname">${pk.name}</div>
