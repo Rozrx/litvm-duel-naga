@@ -1829,6 +1829,131 @@ img{image-rendering:auto}
  .packtear.tornbody,.boxtear.tornbody,.reveal{animation-duration:.01s!important}
  .tearburst,.tearflap,.tearspark{display:none!important}
 }
+/* ================= V7 · PLAT KECIL + SHOP RAPI =================
+   Plat di bawah monster: dulu 4 baris bertumpuk (bintang, nama,
+   ATK, DEF) selebar zona+10px, menutupi separuh bawah zona.
+   Sekarang 2 baris ramping di dalam zona: bintang+nama, lalu
+   ATK/DEF sejajar. Monsternya juga dikecilkan & diangkat supaya
+   kakinya di atas plat dan sayapnya tidak masuk kolom sebelah.
+   Shop: satu skala jarak & tipografi — judul, label, chip, dan
+   tombol harga sejajar rapi di semua panel, tidak ada teks
+   yang membengkak atau bertabrakan di layar HP. */
+/* ---- hologram + plat ---- */
+.holo{bottom:36%;width:min(176cqw,128cqh)}
+.zone.defpos .holo{bottom:36%;width:min(154cqw,112cqh)}
+.nameplate{bottom:3px;width:calc(100% + 16px);max-width:calc(100% + 16px);
+ padding:3px 4px 4px;border-radius:7px;gap:1px;
+ background:linear-gradient(180deg,rgba(8,24,64,.88),rgba(3,10,30,.9));
+ border:1px solid rgba(140,218,255,.5);
+ box-shadow:0 3px 10px rgba(0,0,0,.5),inset 0 1px 0 rgba(210,235,255,.18)}
+.zone.opp .nameplate{border-color:rgba(255,150,182,.55)}
+.nameplate .npstars{font-size:min(7.5px,9.5cqw);letter-spacing:.5px;line-height:1}
+.nameplate .npname{font-size:min(10px,12.5cqw);line-height:1.12;transform:none;letter-spacing:.1px}
+.nameplate .npstats{flex-direction:row;gap:4px;font-size:min(10px,11.5cqw);line-height:1.1;letter-spacing:.02em}
+.stplate{bottom:3px;max-width:calc(100% + 8px);padding:1px 5px;border-radius:6px;
+ font-size:min(9.5px,11.5cqw);line-height:1.25}
+@media(orientation:landscape) and (max-height:600px){
+ .holo{bottom:36%;width:min(176cqw,128cqh)}
+ .zone.defpos .holo{width:min(134cqw,99cqh)}
+}
+/* ---- kerangka shop ---- */
+.shopbar{padding:8px 10px;gap:8px}
+.shopback{width:40px;height:40px;font-size:26px;border-radius:11px}
+.shopback.home{font-size:19px}
+.shoptitle{font-size:clamp(24px,6vw,34px);letter-spacing:.2px}
+.currencypill{font-size:16px;padding:4px 5px 4px 13px;gap:6px}
+.plusbtn{width:27px;height:27px;font-size:18px}
+.shopnav{width:58px;padding:10px 0}
+.navtab{padding:11px 1px;font-size:11px;letter-spacing:0;gap:3px;border-radius:12px}
+.navtab .nic{font-size:20px}
+.shopwrap{padding:12px 11px 24px}
+/* ---- banner ---- */
+.herobanner{min-height:172px;border-radius:16px}
+.hb-info{padding:16px 2px 28px 16px}
+.hb-title{font-size:clamp(29px,7.6vw,46px);line-height:1.02}
+.hb-sub{font-size:14.5px;margin:5px 0 11px;white-space:normal}
+.hb-btn{font-size:15px;padding:9px 20px;border-radius:11px}
+.hb-cards{width:84px;margin:12px 14px 24px 2px}
+.hb-dots{bottom:8px;gap:7px}
+.hb-dots button{width:9px;height:9px}
+/* ---- judul bagian ---- */
+.shopsec2{margin-top:18px;padding:11px 13px;gap:10px;border-radius:14px}
+.secic{width:40px;height:40px;font-size:21px;border-radius:11px}
+.secname{font-size:clamp(18px,5vw,26px);line-height:1.05}
+.secsub{font-size:12px;line-height:1.3;margin-top:1px}
+.ribbon{font-size:11px;letter-spacing:.3px;padding:6px 12px}
+.urchance{font-size:10.5px;line-height:1.25;padding:6px 11px}
+/* ---- kartu produk ---- */
+.products{gap:11px;margin-top:11px}
+.product{padding:13px 10px 12px;border-radius:16px}
+.badgerow{margin-bottom:6px;gap:5px}
+.prodbadge,.savebadge2{font-size:9.5px;letter-spacing:.7px;padding:3px 8px}
+.stage{height:152px;padding-bottom:10px}
+.stage::before{width:88%;height:28px}
+.nameplate2{font-size:clamp(15.5px,4.4vw,20px);line-height:1.12;min-height:2.24em;
+ display:flex;flex-direction:column;justify-content:center}
+.nameplate2 small{font-size:10px;letter-spacing:2.4px;margin-top:3px}
+.nameplate2::after{width:44px;margin-top:7px}
+.metachips{margin:10px 0 11px;gap:5px;flex-wrap:wrap;min-height:48px;align-content:center}
+.metachips span{font-size:10.5px;padding:3px 8px;letter-spacing:.2px}
+.pricebtn{height:48px;font-size:21px;border-radius:12px;gap:7px}
+.pricebtn .coin{width:28px;height:28px;font-size:14px}
+.bb-name{font-size:clamp(15px,4.4vw,22px);bottom:28px}
+.fp-name{font-size:clamp(14.5px,4.2vw,20px)}
+.bb-series,.fp-series{font-size:8.5px;letter-spacing:1.3px;padding:2px 8px}
+.bb-sub,.fp-sub{font-size:9.5px;letter-spacing:2px}
+/* ---- isi pack, panel, riwayat, kaki ---- */
+.shopsec{margin:20px 0 10px;padding:10px 13px;font-size:13px;letter-spacing:.7px;
+ line-height:1.35;border-radius:14px;text-align:left}
+.shopcards{gap:11px 9px}
+.shopcards .ownbadge{font-size:11px;padding:0 7px;top:-6px;right:-2px}
+#scr-shop .panel{margin-top:12px;padding:15px 16px;border-radius:16px}
+.panel h3{font-size:17px;line-height:1.3}
+.panel p{font-size:14.5px;line-height:1.5}
+.histrow{padding:10px 12px;border-radius:14px;gap:10px}
+.histrow img{width:42px;height:42px;border-radius:9px}
+.histrow .hn b{font-size:15px;line-height:1.3}
+.histrow .hn small{font-size:12.5px}
+.hprice{font-size:16px}
+.shopfoot{margin-top:20px;padding:14px 15px;gap:11px;border-radius:16px}
+.footic{font-size:26px}
+.foottext{font-size:14.5px;line-height:1.35}
+.footbrand{font-size:19px;line-height:1.15}
+.footbrand small{font-size:10.5px;letter-spacing:1.2px}
+@media(min-width:700px){
+ .shopnav{width:140px}
+ .navtab{font-size:15px;padding:13px 18px}
+ .herobanner{min-height:232px}
+ .hb-info{padding-left:28px}
+ .hb-cards{width:128px;margin-right:28px}
+ .stage{height:240px}
+ .product{padding:18px 16px 16px}
+ .shopsec2{padding:13px 18px}
+}
+@media(max-width:380px){
+ .shopnav{width:52px}
+ .hb-cards{width:72px;margin-right:10px}
+ .stage{height:138px}
+ .metachips span{font-size:9.5px;padding:3px 6px}
+ .ribbon,.urchance{display:none}
+}
+
+/* ================= V8 · SOBEK + KARTU KELUAR GAYA MFL =================
+   Urutan: pack bergetar, strip atas robek terbang, cahaya meledak
+   dari celah, tiga kartu meluncur KELUAR dari dalam pack sambil
+   mengipas, badan pack jatuh, lalu kartu pertama naik + berputar
+   menghadap pemain. */
+.packtear.tornbody,.boxtear.tornbody{animation:tornbody 1.05s cubic-bezier(.37,0,.63,1) .62s forwards}
+.emergecard{position:absolute;z-index:6;width:47%;aspect-ratio:59/86;pointer-events:none;
+ border-radius:8px;box-shadow:0 18px 38px rgba(0,0,0,.7),0 0 26px rgba(255,205,110,.55);
+ will-change:transform,opacity}
+.emergecard .cardback{width:100%;height:100%}
+.reveal{animation:revealrise .78s cubic-bezier(.22,1.18,.36,1)}
+@keyframes revealrise{
+ 0%{opacity:0;transform:translateY(96px) rotateY(84deg) scale(.78)}
+ 55%{opacity:1;transform:translateY(-12px) rotateY(-8deg) scale(1.035)}
+ 100%{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.emergecard{display:none!important}}
 </style>
 </head>
 <body>
@@ -2149,6 +2274,23 @@ function tearPack(){
   {transform:"translate(-50%,-50%) scale(.72) rotate(14deg)",opacity:1,offset:.32},
   {transform:"translate(-50%,-50%) scale(1.28) rotate(34deg)",opacity:0,offset:1}
  ],{duration:820,delay:210,easing:"cubic-bezier(.22,1,.36,1)",fill:"forwards"});
+ /* kartu meluncur keluar dari celah robekan, mengipas seperti MFL */
+ const pw=el.offsetWidth,ph=el.offsetHeight;
+ [-17,0,17].forEach((rot,i)=>{
+  const ec=document.createElement("div");ec.className="emergecard";
+  ec.innerHTML=backHTML("");
+  ec.style.left=(el.offsetLeft+pw*.265)+"px";
+  ec.style.top=(el.offsetTop+ph*.30)+"px";
+  ec.style.width=(pw*.47)+"px";
+  stage.appendChild(ec);
+  ec.animate([
+   {transform:"translateY(38%) rotate(0deg) scale(.72)",opacity:0,offset:0},
+   {transform:"translateY(6%) rotate("+(rot*.4)+"deg) scale(.9)",opacity:1,offset:.34},
+   {transform:"translate("+(rot*1.7)+"px,-72%) rotate("+rot+"deg) scale(1.02)",opacity:1,offset:.72},
+   {transform:"translate("+(rot*2.1)+"px,-88%) rotate("+(rot*1.15)+"deg) scale(1.05)",opacity:0,offset:1}
+  ],{duration:1250,delay:300+i*130,easing:"cubic-bezier(.22,1,.36,1)",fill:"forwards"});
+ });
+ setTimeout(()=>sfx("draw"),620);setTimeout(()=>sfx("spell"),980);
  const cx=el.offsetLeft+el.offsetWidth/2,cy=el.offsetTop+el.offsetHeight*.15;
  for(let k=0;k<22;k++){
   const s=document.createElement("span");s.className="tearspark";
@@ -2159,7 +2301,7 @@ function tearPack(){
    {transform:`translate(calc(-50% + ${Math.cos(ang)*dist}px),calc(-50% + ${Math.sin(ang)*dist-34}px)) scale(.25)`,opacity:0}
   ],{duration:640+Math.random()*380,delay:230,easing:"cubic-bezier(.17,.84,.44,1)",fill:"forwards"});
  }
- setTimeout(showPackCard,1080);
+ setTimeout(showPackCard,1720);
 }
 function showPackCard(){
  if(packIdx>=packQueue.length){closePack();return}
