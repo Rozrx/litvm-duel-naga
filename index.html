@@ -949,6 +949,124 @@ h2.screentitle::after{content:"";display:block;width:64px;height:3px;margin-top:
  .hud .hava{width:24px;height:24px}
  .actionbar .hint{min-height:21px}
 }
+/* ================= ANIMASI LEBIH KECIL & HALUS =================
+   amplitudo gerakan dipangkas ±separuh, overshoot/bounce dibuang,
+   easing panjang cubic-bezier(.22,1,.36,1) — tidak ada lompatan kasar.
+   Ukuran arena & monster tidak berubah, hanya gerakannya. */
+:root{--spring:cubic-bezier(.22,1,.36,1);--soft:cubic-bezier(.37,0,.63,1)}
+button:active{transform:scale(.985)}
+.screen.on{animation:screenin .42s var(--spring)}
+@keyframes screenin{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+@keyframes risein{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes cardin{from{opacity:0;transform:translateY(14px) scale(.975)}to{opacity:1;transform:none}}
+@keyframes popin{from{opacity:0;transform:translateY(12px) scale(.965)}to{opacity:1;transform:none}}
+@keyframes logoin{from{opacity:0;transform:translateY(-10px) scale(.98)}to{opacity:1;transform:none}}
+.duelnow:hover{transform:translateY(-2px)}
+.tile:hover{transform:translateY(-2px)}
+.bigbtn:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.05)}
+.gridcards .cell:hover,.shopcards .cell:hover{transform:translateY(-3px) scale(1.012)}
+.deckrow:hover{transform:translateX(2px)}
+.stepper button:hover:not(:disabled){transform:scale(1.05)}
+.tabs button:hover{transform:translateY(-1px)}
+#scr-shop .pack:hover{transform:translateY(-4px) scale(1.015)}
+#scr-shop .pack:hover img{transform:scale(1.04)}
+@keyframes packfloat{0%,100%{translate:0 0}50%{translate:0 -3px}}
+@keyframes herofloat{0%,100%{transform:rotate(5deg) translateY(0)}50%{transform:rotate(4.2deg) translateY(-4px)}}
+@keyframes packshake{0%,100%{transform:rotate(-.6deg)}50%{transform:rotate(.6deg) translateY(-2px)}}
+.packtear.torn{animation:tearanim .6s var(--spring) forwards}
+@keyframes tearanim{30%{transform:scale(1.03) rotate(1deg)}100%{transform:scale(1.1);opacity:0;filter:brightness(1.7)}}
+.reveal{width:min(62vw,260px);animation:revealflip .5s var(--spring)}
+@keyframes revealflip{from{transform:rotateY(55deg) scale(.92);opacity:0}to{transform:none;opacity:1}}
+.sparkle{width:5px;height:5px;animation-duration:1s}
+@keyframes sparklefly{0%{opacity:0;transform:translateY(8px) scale(.5)}30%{opacity:.9}100%{opacity:0;transform:translateY(-40px) scale(1)}}
+.holo{animation:holofloat 5.4s var(--soft) infinite alternate}
+.zone.attacker .holo{animation:holofloat 3.4s var(--soft) infinite alternate}
+@keyframes holofloat{
+ from{transform:translate3d(-50%,0,0) rotate(-.15deg) scale(1)}
+ to{transform:translate3d(-50%,-3.5px,0) rotate(.15deg) scale(1.006)}}
+.holo::before{animation:holobreath 5.6s var(--soft) infinite alternate}
+@keyframes holobreath{from{opacity:.6;transform:scale(.985)}to{opacity:.82;transform:scale(1.015)}}
+.holo .beam{animation:beampulse 5s var(--soft) infinite alternate}
+@keyframes beampulse{from{opacity:.55;transform:translateX(-50%) scaleX(.97)}to{opacity:.78;transform:translateX(-50%) scaleX(1.02)}}
+.holo .beam::after{animation-duration:3.4s}
+.holo .spark{width:4px;height:4px;box-shadow:0 0 7px 1px rgba(var(--hr),var(--hg),var(--hb),.4);animation-duration:4.2s}
+.holo .spark.s2{width:2.6px;height:2.6px;animation-duration:3.6s}
+.holo .spark.s3{width:3px;height:3px;animation-duration:4.8s}
+.holo .spark.s4{animation-duration:4s}
+@keyframes sparkrise{
+ 0%{opacity:0;transform:translate3d(0,0,0) scale(.6)}
+ 25%{opacity:.55}
+ 70%{opacity:.4}
+ 100%{opacity:0;transform:translate3d(3px,-52cqh,0) scale(1)}}
+.zone.justsummoned{animation:summonland .62s var(--spring)}
+@keyframes summonland{0%{transform:translateY(-11px) scale(1.035);filter:brightness(1.28)}100%{transform:none;filter:none}}
+.zone.justsummoned .holo{
+ animation:holoraise .8s var(--spring) both,holofloat 5.4s var(--soft) .8s infinite alternate}
+@keyframes holoraise{
+ 0%{opacity:0;transform:translate3d(-50%,13%,0) scale(.95)}
+ 55%{opacity:1}
+ 100%{opacity:1;transform:translate3d(-50%,0,0) scale(1)}}
+.zone.st.justset .setcard{animation:setdrop .5s var(--spring)}
+@keyframes setdrop{from{transform:translateY(-13px) scale(1.07);filter:brightness(1.35)}to{transform:none;filter:none}}
+.zone.st.traptrigger .setcard{animation:trapflip .55s var(--spring)}
+@keyframes trapflip{40%{transform:rotateY(70deg) scale(1.05);filter:brightness(1.45)}}
+.zone.charging{transform:scale(1.02)}
+.zone.lunge-up{animation:lungeup .52s var(--spring)}
+.zone.lunge-down{animation:lungedown .52s var(--spring)}
+@keyframes lungeup{30%{transform:translateY(5px) scale(.99)}62%{transform:translateY(-27px) scale(1.04)}100%{transform:none}}
+@keyframes lungedown{30%{transform:translateY(-5px) scale(.99)}62%{transform:translateY(27px) scale(1.04)}100%{transform:none}}
+.zone.hit{animation:hitshake .48s var(--spring)}
+@keyframes hitshake{25%{transform:translateX(-3px);filter:brightness(1.4)}55%{transform:translateX(2.5px)}80%{transform:translateX(-1.5px)}100%{transform:none;filter:none}}
+.zone.dying{animation:dying .68s var(--spring) forwards}
+@keyframes dying{30%{filter:brightness(1.7);transform:scale(1.02)}100%{opacity:0;transform:scale(.84) translateY(4px);filter:brightness(1.9) blur(2px)}}
+.duelwrap.shake{animation:boardshake .42s var(--spring)}
+.duelwrap.shake-big{animation:boardshakebig .5s var(--spring)}
+@keyframes boardshake{30%{transform:translate(-2px,1px)}65%{transform:translate(2px,-1px)}100%{transform:none}}
+@keyframes boardshakebig{30%{transform:translate(-3px,1.5px)}65%{transform:translate(3px,-1.5px)}100%{transform:none}}
+.hud.lphit{animation:lphit .48s var(--spring)}
+@keyframes lphit{30%{transform:translateX(-2px);filter:brightness(1.3)}65%{transform:translateX(2px)}100%{transform:none;filter:none}}
+@keyframes targetpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.016)}}
+@keyframes spelltgt{0%,100%{transform:scale(1)}50%{transform:scale(1.018)}}
+.dmgpop{font-size:21px;animation:dmgpop 1.15s var(--spring) forwards}
+.hudpop{font-size:19px;animation:dmgpop 1.15s var(--spring) forwards}
+.spellpop{font-size:18px;animation:dmgpop 1.2s var(--spring) forwards}
+@keyframes dmgpop{0%{opacity:0;transform:translate(-50%,8px) scale(.88)}28%{opacity:1;transform:translate(-50%,0) scale(1.04)}100%{opacity:0;transform:translate(-50%,-24px) scale(1)}}
+.banner div{font-size:clamp(29px,8.5vw,44px);letter-spacing:2px;animation:bannerin 1.45s var(--spring) forwards}
+.banner::before{height:82px}
+@keyframes bannerin{0%{opacity:0;transform:scale(1.16)}26%{opacity:1;transform:scale(1)}78%{opacity:1}100%{opacity:0;transform:scale(.97)}}
+@keyframes bannerbar{0%{opacity:0;transform:translateY(-50%) scaleX(.7)}26%,78%{opacity:1;transform:translateY(-50%) scaleX(1)}100%{opacity:0;transform:translateY(-50%) scaleX(1.01)}}
+#summoncard{width:min(56vw,232px);animation:summonin .68s var(--spring)}
+#summoncard .card{filter:drop-shadow(0 0 22px rgba(255,200,80,.6))}
+#summonfx::before,#spellfx::before{opacity:.5;animation-duration:11s}
+@keyframes summonin{0%{transform:translateY(34px) rotateY(38deg) scale(.9);opacity:0}100%{transform:none;opacity:1}}
+.spellcard{width:min(54vw,222px);animation:spellin .68s var(--spring)}
+.spellcard .card{filter:drop-shadow(0 0 24px rgba(50,255,200,.55))}
+@keyframes spellin{0%{transform:translateY(40px) rotateY(38deg) scale(.9);opacity:0}100%{transform:none;opacity:1}}
+.magiccircle{width:min(84vw,392px)}
+.magiccircle i{animation-duration:9s}
+.magiccircle i:nth-child(2){animation-duration:13s}
+.magiccircle i:nth-child(3){animation-duration:7s}
+.spelllabel .sn{font-size:clamp(23px,6.4vw,34px)}
+@keyframes spelllabelin{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:none}}
+.resultbox .rt{font-size:44px}
+@keyframes resultglow{0%,100%{transform:scale(1)}50%{transform:scale(1.018)}}
+.fx-particle{width:5px;height:5px;box-shadow:0 0 6px currentColor}
+.fx-slash{width:104%;height:4px;box-shadow:0 0 13px rgba(255,210,120,.75)}
+.fx-ring{width:18px;height:18px;border-width:2px}
+.fx-flash{inset:-4%;background:radial-gradient(circle,rgba(255,255,255,.72),rgba(255,190,80,.34) 42%,transparent 70%)}
+.fx-bolt{top:-92%;width:32%;height:118%;filter:drop-shadow(0 0 10px rgba(140,160,255,.8)) drop-shadow(0 0 20px rgba(255,80,220,.5))}
+.fx-dome{width:108%;border-width:2px;box-shadow:0 0 24px rgba(255,205,80,.65),inset 0 0 22px rgba(255,205,80,.45)}
+.fx-runering{width:104%;border-width:2px;box-shadow:0 0 17px rgba(50,255,200,.55)}
+.fx-petal{width:10px;height:15px}
+.fx-rise{width:5px;height:5px}
+.handcard{transition:transform .32s var(--spring)}
+.handcard:hover,.handcard.sel{transform:translateY(-8px) scale(1.032) rotate(0deg)!important}
+.phasebtn:hover:not(:disabled){transform:translateY(-1px) scale(1.012)}
+.quitbtn:hover{transform:none}
+.radar{width:158px;height:158px}
+.radar .sweep{animation-duration:2.3s}
+.radar .blip{width:8px;height:8px}
+.matchtitle{font-size:clamp(25px,7vw,36px)}
 </style>
 </head>
 <body>
@@ -1264,32 +1382,32 @@ function hudEl(side){return document.querySelector(side==="me"?".hud.me":".hud:n
 function fxParticles(el,color,n,power){
  if(!el||reducedMotion())return;
  const r=el.getBoundingClientRect();
- for(let k=0;k<Math.round((n||16)*FXQ);k++){
+ for(let k=0;k<Math.max(4,Math.round((n||16)*.55*FXQ));k++){
   const p=document.createElement("span");p.className="fx-particle";
   p.style.background=color;p.style.color=color;
   p.style.left=(r.width/2)+"px";p.style.top=(r.height/2)+"px";
-  const s=4+Math.random()*7;p.style.width=s+"px";p.style.height=s+"px";
+  const s=3+Math.random()*4;p.style.width=s+"px";p.style.height=s+"px";
   el.appendChild(p);
-  const ang=Math.random()*Math.PI*2,dist=(power||70)*(0.45+Math.random()*0.85);
+  const ang=Math.random()*Math.PI*2,dist=(power||70)*0.55*(0.4+Math.random()*0.7);
   p.animate([
-   {transform:"translate(-50%,-50%) scale(1)",opacity:1},
-   {transform:`translate(calc(-50% + ${Math.cos(ang)*dist}px),calc(-50% + ${Math.sin(ang)*dist-26}px)) scale(.15)`,opacity:0}
-  ],{duration:560+Math.random()*420,easing:"cubic-bezier(.17,.84,.44,1)"}).onfinish=()=>p.remove();
+   {transform:"translate(-50%,-50%) scale(1)",opacity:.9},
+   {transform:`translate(calc(-50% + ${Math.cos(ang)*dist}px),calc(-50% + ${Math.sin(ang)*dist-14}px)) scale(.3)`,opacity:0}
+  ],{duration:680+Math.random()*360,easing:"cubic-bezier(.17,.84,.44,1)"}).onfinish=()=>p.remove();
  }
 }
 function fxImpact(el,color){
  if(!el||reducedMotion())return;
  const flash=document.createElement("span");flash.className="fx-flash";el.appendChild(flash);
- flash.animate([{opacity:1,transform:"scale(.55)"},{opacity:0,transform:"scale(1.5)"}],{duration:460,easing:"ease-out"}).onfinish=()=>flash.remove();
+ flash.animate([{opacity:.8,transform:"scale(.78)"},{opacity:0,transform:"scale(1.14)"}],{duration:520,easing:"cubic-bezier(.22,1,.36,1)"}).onfinish=()=>flash.remove();
  const ring=document.createElement("span");ring.className="fx-ring";ring.style.borderColor=color||"#ffd28a";el.appendChild(ring);
- ring.animate([{opacity:1,transform:"translate(-50%,-50%) scale(.5)"},{opacity:0,transform:"translate(-50%,-50%) scale(4.6)"}],{duration:620,easing:"cubic-bezier(.17,.84,.44,1)"}).onfinish=()=>ring.remove();
+ ring.animate([{opacity:.85,transform:"translate(-50%,-50%) scale(.7)"},{opacity:0,transform:"translate(-50%,-50%) scale(2.6)"}],{duration:720,easing:"cubic-bezier(.22,1,.36,1)"}).onfinish=()=>ring.remove();
  const slash=document.createElement("span");slash.className="fx-slash";el.appendChild(slash);
  slash.animate([
-  {opacity:0,transform:"translate(-50%,-50%) rotate(-32deg) scaleX(.1)"},
-  {opacity:1,transform:"translate(-50%,-50%) rotate(-32deg) scaleX(1)",offset:.32},
-  {opacity:0,transform:"translate(-50%,-50%) rotate(-32deg) scaleX(1.12)"}
- ],{duration:480,easing:"cubic-bezier(.22,1,.36,1)"}).onfinish=()=>slash.remove();
- fxParticles(el,color||"#ffd28a",18,82);
+  {opacity:0,transform:"translate(-50%,-50%) rotate(-32deg) scaleX(.3)"},
+  {opacity:.9,transform:"translate(-50%,-50%) rotate(-32deg) scaleX(.92)",offset:.38},
+  {opacity:0,transform:"translate(-50%,-50%) rotate(-32deg) scaleX(1)"}
+ ],{duration:540,easing:"cubic-bezier(.22,1,.36,1)"}).onfinish=()=>slash.remove();
+ fxParticles(el,color||"#ffd28a",12,52);
 }
 function fxShake(big){
  if(reducedMotion())return;
@@ -1306,9 +1424,9 @@ function hudPop(side,txt,heal){
 }
 function queuePop(side,txt,heal){if(D){D.pendingPops=D.pendingPops||[];D.pendingPops.push({side,txt,heal})}}
 function summonLanded(side,i,color){
- const el=zoneEl(side,i);if(el){fxParticles(el,color||"#8fe3ff",20,76);
+ const el=zoneEl(side,i);if(el){fxParticles(el,color||"#8fe3ff",13,48);
   const ring=document.createElement("span");ring.className="fx-ring";ring.style.borderColor=color||"#8fe3ff";el.appendChild(ring);
-  ring.animate([{opacity:1,transform:"translate(-50%,-50%) scale(.6)"},{opacity:0,transform:"translate(-50%,-50%) scale(4.2)"}],{duration:700,easing:"cubic-bezier(.17,.84,.44,1)"}).onfinish=()=>ring.remove();}
+  ring.animate([{opacity:.8,transform:"translate(-50%,-50%) scale(.75)"},{opacity:0,transform:"translate(-50%,-50%) scale(2.4)"}],{duration:780,easing:"cubic-bezier(.22,1,.36,1)"}).onfinish=()=>ring.remove();}
  setTimeout(()=>{if(D)D.justSummoned=null;const e=zoneEl(side,i);if(e)e.classList.remove("justsummoned")},820);
 }
 function atkOf(m){return CARDS[m.id].atk+(m.atkMod||0)}
@@ -1431,20 +1549,20 @@ async function spellCastFx(id){
 function fxRise(el,colors,n,petals){
  if(!el||reducedMotion())return;
  const r=el.getBoundingClientRect();
- for(let k=0;k<Math.round((n||16)*FXQ);k++){
+ for(let k=0;k<Math.max(4,Math.round((n||16)*.6*FXQ));k++){
   const p=document.createElement("span");
   p.className=petals?"fx-petal":"fx-rise";
   const col=colors[k%colors.length];
   p.style.background=col;p.style.color=col;
   p.style.left=(8+Math.random()*84)+"%";p.style.bottom="-4%";
-  if(!petals){const sz=5+Math.random()*7;p.style.width=sz+"px";p.style.height=sz+"px"}
+  if(!petals){const sz=3.5+Math.random()*4;p.style.width=sz+"px";p.style.height=sz+"px"}
   el.appendChild(p);
-  const drift=(Math.random()*70-35),h=r.height*(0.9+Math.random()*0.7);
+  const drift=(Math.random()*36-18),h=r.height*(0.55+Math.random()*0.4);
   p.animate([
-   {transform:"translate(0,0) rotate(0deg) scale(.6)",opacity:0},
-   {opacity:1,offset:.22},
-   {transform:`translate(${drift}px,${-h}px) rotate(${petals?260+Math.random()*220:0}deg) scale(1.05)`,opacity:0}
-  ],{duration:820+Math.random()*520,easing:"cubic-bezier(.17,.84,.44,1)",delay:Math.random()*260}).onfinish=()=>p.remove();
+   {transform:"translate(0,0) rotate(0deg) scale(.75)",opacity:0},
+   {opacity:.85,offset:.25},
+   {transform:`translate(${drift}px,${-h}px) rotate(${petals?120+Math.random()*90:0}deg) scale(1)`,opacity:0}
+  ],{duration:980+Math.random()*440,easing:"cubic-bezier(.17,.84,.44,1)",delay:Math.random()*260}).onfinish=()=>p.remove();
  }
 }
 function fxRuneRing(el,color){
@@ -1453,27 +1571,27 @@ function fxRuneRing(el,color){
  if(color){ring.style.borderColor=color;ring.style.boxShadow=`0 0 26px ${color}`}
  el.appendChild(ring);
  ring.animate([
-  {opacity:0,transform:"translate(-50%,-50%) scale(.45) rotate(0deg)"},
-  {opacity:1,transform:"translate(-50%,-50%) scale(1) rotate(70deg)",offset:.45},
-  {opacity:0,transform:"translate(-50%,-50%) scale(1.18) rotate(130deg)"}
- ],{duration:860,easing:"cubic-bezier(.17,.84,.44,1)"}).onfinish=()=>ring.remove();
+  {opacity:0,transform:"translate(-50%,-50%) scale(.72) rotate(0deg)"},
+  {opacity:.85,transform:"translate(-50%,-50%) scale(1) rotate(38deg)",offset:.45},
+  {opacity:0,transform:"translate(-50%,-50%) scale(1.07) rotate(68deg)"}
+ ],{duration:940,easing:"cubic-bezier(.22,1,.36,1)"}).onfinish=()=>ring.remove();
 }
 async function lightningFx(el){
  if(!el){await sleep(200);return}
- sfx("lightning");fxShake(true);
+ sfx("lightning");fxShake(false);
  if(!reducedMotion()){
   for(let k=0;k<3;k++){
    const bolt=document.createElement("span");bolt.className="fx-bolt";
-   bolt.style.left=(38+k*13)+"%";bolt.style.width=(k===1?52:34)+"%";
+   bolt.style.left=(41+k*9)+"%";bolt.style.width=(k===1?36:24)+"%";
    el.appendChild(bolt);
    bolt.animate([
-    {opacity:0,transform:"translateX(-50%) scaleY(.25)"},
+    {opacity:0,transform:"translateX(-50%) scaleY(.55)"},
     {opacity:1,transform:"translateX(-50%) scaleY(1)",offset:.18},
-    {opacity:.25,offset:.38},{opacity:1,offset:.55},
-    {opacity:0,transform:"translateX(-50%) scaleY(1.04)"}
+    {opacity:.45,offset:.38},{opacity:.9,offset:.55},
+    {opacity:0,transform:"translateX(-50%) scaleY(1.02)"}
    ],{duration:640,easing:"ease-out",delay:k*95}).onfinish=()=>bolt.remove();
   }
-  fxImpact(el,"#9fd8ff");fxParticles(el,"#b79aff",24,96);fxRuneRing(el,"rgba(150,180,255,.95)");
+  fxImpact(el,"#9fd8ff");fxParticles(el,"#b79aff",14,58);fxRuneRing(el,"rgba(150,180,255,.95)");
  }
  const pop=document.createElement("div");pop.className="spellpop";pop.textContent="⚡ CHAIN LIGHTNING";el.appendChild(pop);
  setTimeout(()=>pop.remove(),1400);
@@ -1485,14 +1603,14 @@ async function shieldFx(el){
  if(!reducedMotion()){
   const dome=document.createElement("span");dome.className="fx-dome";el.appendChild(dome);
   dome.animate([
-   {opacity:0,transform:"translate(-50%,-52%) scale(.45)"},
-   {opacity:1,transform:"translate(-50%,-52%) scale(1.06)",offset:.4},
-   {opacity:1,transform:"translate(-50%,-52%) scale(1)",offset:.7},
-   {opacity:0,transform:"translate(-50%,-52%) scale(1.12)"}
+   {opacity:0,transform:"translate(-50%,-52%) scale(.74)"},
+   {opacity:.9,transform:"translate(-50%,-52%) scale(1.02)",offset:.4},
+   {opacity:.9,transform:"translate(-50%,-52%) scale(1)",offset:.7},
+   {opacity:0,transform:"translate(-50%,-52%) scale(1.05)"}
   ],{duration:980,easing:"cubic-bezier(.22,1,.36,1)"}).onfinish=()=>dome.remove();
   fxRuneRing(el,"rgba(255,226,122,.95)");
-  fxRise(el,["#ffe27a","#fff3c4","#ffb340"],20,false);
-  fxParticles(el,"#ffe27a",16,72);
+  fxRise(el,["#ffe27a","#fff3c4","#ffb340"],13,false);
+  fxParticles(el,"#ffe27a",10,46);
  }
  const pop=document.createElement("div");pop.className="spellpop";pop.textContent="+700 ATK";el.appendChild(pop);
  setTimeout(()=>pop.remove(),1400);
@@ -1501,8 +1619,8 @@ async function shieldFx(el){
 async function petalFx(side){
  const el=hudEl(side);sfx("heal");
  if(el&&!reducedMotion()){
-  fxRise(el,["#ffb7d9","#9dffc4","#fff0f7","#5fffd6"],22,true);
-  fxParticles(el,"#9dffc4",16,66);
+  fxRise(el,["#ffb7d9","#9dffc4","#fff0f7","#5fffd6"],14,true);
+  fxParticles(el,"#9dffc4",10,42);
  }
  await sleep(reducedMotion()?200:760);
 }
@@ -1678,7 +1796,7 @@ async function resolveAttack(attSide,attIdx,defIdx){
  sfx("attack");await sleep(360);
  if(defIdx===null){
   B.lp-=atkOf(att);D.log=`${CARDS[att.id].name} attacks directly for ${atkOf(att)}!`;
-  renderDuel();fxImpact(hudEl(defSide),"#ff8a5a");fxShake(true);hudPop(defSide,"-"+atkOf(att));
+  renderDuel();fxImpact(hudEl(defSide),"#ff8a5a");fxShake(false);hudPop(defSide,"-"+atkOf(att));
   sfx("boom");await sleep(720);
  }else{
   const def=B.monsters[defIdx];const wasFacedown=!def.faceup;def.faceup=true;
