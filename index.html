@@ -3249,7 +3249,7 @@ function buildScreens(){
  <section class="screen" id="scr-deck" style="background:radial-gradient(120% 70% at 50% 0%,#12305f,#04081a 65%)">
    ${topbar(true)}<h2 class="screentitle">MY DECK</h2><p class="sub" id="decksub"></p>
    <div class="scroll"><div id="decklist"></div>
-   <button class="bigbtn" onclick="startDuel()">DUEL WITH THIS DECK</button></div></section>
+   <button class="bigbtn" onclick="autoDeck()">AUTO BUILD DECK</button><button class="bigbtn" onclick="startDuel()">DUEL WITH THIS DECK</button></div></section>
  <section class="screen" id="scr-profile" style="background:radial-gradient(120% 70% at 50% 0%,#12305f,#04081a 65%)">
    ${topbar(true)}<h2 class="screentitle">PROFILE</h2>
    <div class="scroll" id="profilebody"></div></section>
@@ -3591,7 +3591,7 @@ function expandDeck(obj){const a=[];Object.entries(obj).forEach(([id,n])=>{for(l
 const AI_DECK={harpy:1,pegasus:1,griffin:1,minotaur:1,medusa:1,cerberus:1,hydra:1,athena:1,ares:1,artemis:1,anubis:1,poseidon:1,hades:1,odin:1,ritepantheon:1,divinethunderbolt:1,banishomen:1,blessingathena:1,mirroraegis:1,decreefate:1};
 function newPlayer(deckObj,lp){return{lp:lp||4000,deck:expandDeck(deckObj),hand:[],grave:0,monsters:[null,null,null],st:[null,null,null]}}
 let matchTimers=[];
-function startDuel(){
+function autoDeck(){S.deck={};let n=0;for(const id in S.collection){let c=Math.min(3,S.collection[id]);while(c-->0&&n<24){S.deck[id]=(S.deck[id]||0)+1;n++}}save();renderDeck();toast("Deck ready: "+n+" cards")}function startDuel(){
  closeDetail();$("#result").classList.remove("on");
  const fx=$("#matchfx"),st=$("#matchstatus"),fill=$("#matchfill"),vs=$("#matchvs"),foe=$("#matchfoe"),cancel=$("#matchcancel"),foeImg=$("#matchfoeimg"),title=$("#matchtitle");
  vs.classList.remove("found");foe.textContent="???";cancel.style.display="";
