@@ -732,7 +732,7 @@ async function settleNftSale(db, listing) {
     return { error: "This listing is not awaiting settlement.", status: 409 };
   try {
     const rel = await escrowStep(db, listing, "release_tx_hash", {
-      to: listing.contract_address, valueWei: 0n, gasLimit: 150000,
+      to: listing.contract_address, valueWei: 0n, gasLimit: 200000,
       data: transferFromData(esc.address, listing.buyer_wallet, listing.token_id) });
     if (rel.pending) return { pending: true, listing,
       error: "NFT release is mining — tap again in a few seconds. Do not pay again." };
@@ -740,7 +740,7 @@ async function settleNftSale(db, listing) {
     if (listing.currency === "zkltc") {
       const pay = await escrowStep(db, listing, "payout_tx_hash", {
         to: listing.seller_wallet, valueWei: BigInt(listing.seller_net_wei),
-        data: "0x", gasLimit: 21000 });
+        data: "0x", gasLimit: 100000 });
       if (pay.pending) return { pending: true, listing,
         error: "Seller payout is mining — tap again in a few seconds." };
       if (pay.failed) return { error: "Seller payout failed on-chain — tap again to retry.", status: 502 };
@@ -4354,7 +4354,7 @@ export async function onRequest(context) {
         let step;
         try {
           step = await escrowStep(db, listing, "return_tx_hash", {
-            to: listing.contract_address, valueWei: 0n, gasLimit: 150000,
+            to: listing.contract_address, valueWei: 0n, gasLimit: 200000,
             data: transferFromData(esc.address, listing.seller_wallet, listing.token_id) });
         } catch (e) {
           return json({ error: "Return could not reach the chain — tap Cancel again shortly. Your NFT stays in escrow until it is back." }, 502);
