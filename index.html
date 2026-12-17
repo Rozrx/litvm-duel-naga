@@ -7550,12 +7550,15 @@ function renderCollection(){
  if(tn)tn.classList.toggle("on",S.colTab==="nft");
  if(cnt)cnt.textContent=S.nfts.length?"· "+S.nfts.length:"";
  const kindOk=id=>S.filter==="all"||(S.filter==="ritual"?CARDS[id].ritual:CARDS[id].kind===S.filter);
+ /* Filter Monsters/Ritual/Spells/Traps hanya untuk Coin Cards.
+    Tab NFT Foil selalu menampilkan semua NFT milik pemain. */
+ const cf=$("#colfilter");if(cf)cf.style.display=S.colTab==="nft"?"none":"";
  if(S.colTab==="nft"){
-  const mine=S.nfts.filter(n=>kindOk(n.id));
+  const mine=S.nfts;
   $("#colsub").textContent=S.nfts.length
    ?`${S.nfts.length} NFT foil card${S.nfts.length>1?"s":""} in your LitVM wallet · burn any NFT for 10,000 AEGIS (in-game)`
    :"NFT foil cards live here, separate from coin cards";
-  $("#colgrid").innerHTML=combineHTML()+(mine.length?mine.map(n=>`<div class="cell" onclick="sfx('click');showNftDetail(${n.token},'${n.contract||""}')">
+  $("#colgrid").innerHTML=(mine.length?mine.map(n=>`<div class="cell" onclick="sfx('click');showNftDetail(${n.token},'${n.contract||""}')">
     <span class="ownbadge">#${String(n.token).padStart(4,"0")}</span>${cardHTML(n.id,{nft:true,token:n.token})}${nftMetaHTML(n)}${burnBtnHTML(n)}${sellBtnHTML(n)}</div>`).join("")
    :`<div class="nftempty"><h3>◈ No NFT foil cards yet</h3>
      <p>NFT is UR tier only — 3 per series. Booster Box (${NFT_BOX_PRICE} zkLTC) is 100% NFT, Single Pack only ${NFT_PACK_ODDS}%, direct buy ${NFT_DIRECT_PRICE} zkLTC (50% of box) at ${NFT_DIRECT_ODDS}% rate.</p>
@@ -7565,7 +7568,7 @@ function renderCollection(){
  const ids=Object.keys(CARDS).filter(kindOk);
  const ownedCount=Object.keys(CARDS).filter(id=>S.owned[id]>0).length;
  $("#colsub").textContent=`${ownedCount} / ${Object.keys(CARDS).length} coin cards discovered · Gems cards for dueling · tap to inspect`;
- $("#colgrid").innerHTML=ids.map(id=>`<div class="cell ${S.owned[id]?"":"unowned"}" onclick="sfx('click');showDetail('${id}')">
+ $("#colgrid").innerHTML=combineHTML()+ids.map(id=>`<div class="cell ${S.owned[id]?"":"unowned"}" onclick="sfx('click');showDetail('${id}')">
    ${S.owned[id]?`<span class="ownbadge">×${S.owned[id]}</span>`:""}${cardHTML(id)}</div>`).join("");
 }
 /* ================= DECK BUILDER (Duel Links style) =================
