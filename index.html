@@ -5350,7 +5350,7 @@ function go(name){
  try{sfx("click");setBgm("menu")}catch(e){}
  /* state tab divalidasi supaya layar tidak pernah kosong */
  if(!["overview","nft","progress","settings"].includes(S.profTab))S.profTab="overview";
- if(!["market","duel"].includes(S.predTab))S.predTab="market";
+ if(!["market","duel","player"].includes(S.predTab))S.predTab="market";
  if(!["shop","nft","item","resource","special","history"].includes(S.shopTab))S.shopTab="shop";
  const render={collection:renderCollection,deck:renderDeck,market:renderMarket,
   profile:renderProfile,wallet:renderWallet,shop:renderShop,missions:renderMissions,rank:renderRank,
@@ -9250,13 +9250,15 @@ async function pvpShowResult(view){
    Semua pemain bisa masuk. Reward beda: tanpa NFT stake Coin
    (keputusan Bos 2026-12-17), holder NFT stake token $AEGIS,
    menang token + Coin 2x stake. Posisi Gems lama settle Gems. */
+/* AI fighters for the AI Duel SIMULATION (not real players/esports).
+   Names are fictional AI personas; odds are the simulation odds. */
 const PRED_FIGHTERS=[
- {name:"ZeusPrime",img:"zeus",rp:2840,wr:68,odds:1.6},
- {name:"HadesReaper",img:"hades",rp:2610,wr:63,odds:2.3},
- {name:"AthenaGG",img:"athena",rp:3120,wr:71,odds:1.55},
- {name:"FenrirFang",img:"fenrir",rp:2975,wr:66,odds:2.4},
- {name:"MedusaQueen",img:"medusa",rp:2405,wr:61,odds:1.7},
- {name:"PoseidonX",img:"poseidon",rp:2280,wr:58,odds:2.15}];
+ {name:"ZeusPrime",img:"zeus",odds:1.6},
+ {name:"HadesReaper",img:"hades",odds:2.3},
+ {name:"AthenaGG",img:"athena",odds:1.55},
+ {name:"FenrirFang",img:"fenrir",odds:2.4},
+ {name:"MedusaQueen",img:"medusa",odds:1.7},
+ {name:"PoseidonX",img:"poseidon",odds:2.15}];
 /* Polymarket-style GLOBAL event markets: BTC, ETH, stocks, football.
    Real timers: each market ends at its real-world deadline (daily close,
    US market close, end of week, next match weekend, season end).
@@ -9329,7 +9331,7 @@ function fmtEnd(ts){
 const PRED={round:1,eventIdx:0,filter:"all",open:56,
  hist:[52,54,53,55,54,56,55,54,56,57,55,56,58,56,55,56,57,56,55,56],poolUp:56,
  bets:{},lastMkt:null,selM:"up",selD:"a",duelBet:null,lastDuel:null,timer:null,
- duel:{a:0,b:1,hpA:100,hpB:100,phase:"open",log:"Pick the winner of this ranked duel, then place your prediction."}};
+ duel:{a:0,b:1,hpA:100,hpB:100,phase:"open",log:"Pick the winner of this AI simulation, then place your prediction."}};
 function predIsHolder(){return Array.isArray(S.nfts)&&S.nfts.some(n=>n&&n.onchain)}
 function grantHolderAegis(){/* server grants holder AEGIS once on mint confirm, from the finite ecosystem pool */}
 function predStakeAmt(){return predIsHolder()?S.predTokenStake:S.predStake}
@@ -9338,7 +9340,7 @@ function predWinText(stake,mult){
  const p=predProfit(stake,mult);
  return predIsHolder()?"WIN ◈ "+(stake+p)+" $AEGIS + "+(stake*2)+" Coin (2x)":"WIN +"+p+" Coin";
 }
-function predTab(k){S.predTab=["market","duel"].includes(k)?k:"market";sfx("click");renderPredict();
+function predTab(k){S.predTab=["market","duel","player"].includes(k)?k:"market";sfx("click");if(S.predTab==="player")pdFetch(true);renderPredict();
  const w=$("#scr-predict .scroll");if(w)w.scrollTop=0}
 function predFilter(k){PRED.filter=k;sfx("click");renderPredict()}
 function predPickEvent(i){
@@ -9364,6 +9366,7 @@ function predTick(){
  PRED_EVENTS.forEach((ev,i)=>{if(Date.now()>=predEnds(ev))settleEvent(i)});
  if(PRED.duel.phase==="fighting")duelStep();
  if(predOnScreen()&&S.predTab==="market")lmFetch(false);
+ if(predOnScreen()&&S.predTab==="player")pdFetch(false);
  if(predOnScreen())predPaint();
 }
 function predChartPoints(){
@@ -9454,8 +9457,8 @@ function settleEvent(i){
 }
 async function placeDuelBet(side){
  const d=PRED.duel;
- if(d.phase!=="open"){toast("A duel is already running — wait for the next one");return}
- if(PRED.duelBet){toast("Your Duel prediction is already placed");return}
+ if(d.phase!=="open"){toast("A simulation is already running — wait for the next one");return}
+ if(PRED.duelBet){toast("Your AI Duel prediction is already placed");return}
  const holder=predIsHolder(),stake=predStakeAmt();
  if(holder?S.token<stake:S.coin<stake){
   toast(holder?"Not enough $AEGIS — win predictions to earn more token":"Not enough Coin — win duels, claim missions, or exchange Gems");
@@ -9464,10 +9467,10 @@ async function placeDuelBet(side){
  catch(e){toast(e.message);sfx("error");return}
  syncGems();sfx("confirm");
  const f=PRED_FIGHTERS[side==="a"?d.a:d.b];
- PRED.duelBet={side,stake,holder:r.holder,currency:r.currency||(r.holder?"aegis":"coin"),odds:r.mult,name:f.name,betId:r.betId,settleAfter:r.settleAfter};
+ PRED.duelBet={side,stake,holder:r.holder,currency:r.currency||(r.holder?"aegis":"coin"),odds:r.mult,name:f.name,betId:r.betId,settleAfter:r.settleAfter,winnerSide:r.winnerSide||null};
  PRED.lastDuel=null;d.phase="fighting";
- d.log="Duel started! "+PRED_FIGHTERS[d.a].name+" vs "+PRED_FIGHTERS[d.b].name+" — your pick: "+f.name;
- toast("Duel prediction placed: "+f.name+" "+(r.holder?"◈ ":"")+stake+(r.holder?" $AEGIS":" Coin"));
+ d.log="Simulation running: "+PRED_FIGHTERS[d.a].name+" vs "+PRED_FIGHTERS[d.b].name+" — your pick: "+f.name;
+ toast("AI Duel prediction placed: "+f.name+" "+(r.holder?"◈ ":"")+stake+(r.holder?" $AEGIS":" Coin"));
  renderPredict();
 }
 async function predSettleServer(bet,onDone){
@@ -9482,7 +9485,14 @@ async function predSettleServer(bet,onDone){
 }
 function duelStep(){
  const d=PRED.duel,A=PRED_FIGHTERS[d.a],B=PRED_FIGHTERS[d.b];
- const hitA=Math.random()<.52;
+ /* The server decided the winner at bet time; the animation plays
+    toward that exact winner so screen and payout always agree. */
+ const winSide=PRED.duelBet&&PRED.duelBet.winnerSide;
+ let hitA;
+ if(winSide==="a"||winSide==="b"){
+  const winnerHp=winSide==="a"?d.hpA:d.hpB;
+  hitA=winnerHp<=30?(winSide==="a"):(Math.random()<.78)===(winSide==="a");
+ }else hitA=Math.random()<.52;
  const dmg=9+Math.round(Math.random()*17);
  if(hitA){d.hpB=Math.max(0,d.hpB-dmg);d.log=A.name+" attacks! "+B.name+" takes −"+dmg+" HP";}
  else{d.hpA=Math.max(0,d.hpA-dmg);d.log=B.name+" strikes back! "+A.name+" takes −"+dmg+" HP";}
@@ -9499,20 +9509,20 @@ function duelStep(){
    PRED.lastDuel=won
     ?{win:true,text:"Server resolution: your pick was RIGHT — payout "+((((d2||{}).payout||{}).coin)?d2.payout.coin+" Coin":"◆ "+(((d2||{}).payout||{}).gems||0)+" Gems")+((((d2||{}).payout||{}).token)?" + ◈ "+d2.payout.token+" $AEGIS":"")}
     :{win:false,text:"Server resolution: your pick "+bet.name+" missed. "+(bet.holder?"◈ ":"")+bet.stake+(bet.holder?" $AEGIS":bet.currency==="gems"?" Gems":" Coin")+" lost."};
-   S.predHist.unshift({kind:"⚔ Duel",pick:bet.name,stake:bet.stake,unit:bet.holder?"◈":bet.currency==="gems"?"◆":"Coin",win:won,res:PRED.lastDuel.text});
+   S.predHist.unshift({kind:"⚔ AI Duel",pick:bet.name,stake:bet.stake,unit:bet.holder?"◈":bet.currency==="gems"?"◆":"Coin",win:won,res:PRED.lastDuel.text});
    syncGems();
    if(predOnScreen()){sfx(won?"pack":"error");renderPredict()}
-   toast(won?"Duel prediction WON! Check Predictions":"Duel prediction lost — see Predictions");
+   toast(won?"AI Duel prediction WON! Check Predictions":"AI Duel prediction lost — see Predictions");
   });
  }
- d.log="★ "+wf.name+" won the duel!";
+ d.log="★ "+wf.name+" won the AI simulation!";
  if(predOnScreen())renderPredict();
 }
 function nextPredDuel(){
  const d=PRED.duel;
  let a=Math.floor(Math.random()*PRED_FIGHTERS.length),b=a;
  while(b===a)b=Math.floor(Math.random()*PRED_FIGHTERS.length);
- PRED.duel={a,b,hpA:100,hpB:100,phase:"open",log:"Pick the winner of this ranked duel, then place your prediction."};
+ PRED.duel={a,b,hpA:100,hpB:100,phase:"open",log:"Pick the winner of this AI simulation, then place your prediction."};
  PRED.lastDuel=null;sfx("click");renderPredict();
 }
 function stakeRowHTML(){
@@ -9665,6 +9675,90 @@ function lmMainHTML(){
   ${doneMs.length?`<div class="pm-sec"><h4>Recently resolved</h4><div class="lm-grid">${doneMs.map(lmCardHTML).join("")}</div></div>`:""}
  </div>`;
 }
+
+/* ================= PLAYER-DUEL PREDICTION (real ranked PvP) =================
+   Spectators bet Coin on real ranked duels between two human players.
+   Server enforces: participants cannot bet, betting only in the first
+   two turns / 5 minutes / both LP > 2000, pari-mutuel pool, 5% fee,
+   result from server duel state, early surrender/timeout voids+refunds.
+   Bot duels are never listed here. */
+PRED.player={duels:[],recent:[],queueCount:0,at:0,loading:false,err:"",sel:{},stake:25};
+async function pdFetch(force){
+ if(PRED.player.loading)return;
+ if(!force&&Date.now()-PRED.player.at<4000)return;
+ PRED.player.loading=true;
+ try{
+  const r=await fetch("/api/pred/player-duels",{headers:{"accept":"application/json"}});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.error||"Player duels unavailable");
+  PRED.player.duels=d.duels||[];PRED.player.recent=d.recent||[];
+  PRED.player.queueCount=d.queueCount||0;PRED.player.at=Date.now();PRED.player.err="";
+ }catch(e){PRED.player.err=e.message}
+ PRED.player.loading=false;
+ if(predOnScreen()&&S.predTab==="player"){
+  const w=$("#scr-predict .scroll"),top=w?w.scrollTop:0;
+  renderPredict();const w2=$("#scr-predict .scroll");if(w2)w2.scrollTop=top;
+ }
+}
+function pdSel(matchId,side){PRED.player.sel[matchId]=side;sfx("click");renderPredict()}
+function pdStake(v){PRED.player.stake=v;sfx("click");renderPredict()}
+async function pdBet(matchId){
+ const side=PRED.player.sel[matchId]||"p1",stake=PRED.player.stake;
+ if(S.coin<stake){toast("Not enough Coin — win duels or exchange Gems");sfx("error");return}
+ try{
+  const d=await lfEcon("/api/pred/player-duel-bet",{matchId,pick:side,stake});
+  syncGems();sfx("confirm");
+  const name=d.duel?(side==="p1"?d.duel.p1Name:d.duel.p2Name):side;
+  toast("Player-duel prediction placed: "+name+" "+stake+" Coin");
+ }catch(e){toast(e.message);sfx("error")}
+ pdFetch(true);
+}
+function pdCardHTML(d){
+ const sel=PRED.player.sel[d.matchId]||"p1";
+ const stake=PRED.player.stake;
+ const mine=d.myPosition;
+ const finished=d.status==="finished";
+ const status=finished
+   ?(d.result==="void"?"Void — stakes refunded (early surrender/timeout)"
+     :"Finished — "+(d.winnerName||"")+" won"+(mine?(mine.payoutCoin>0?" · your payout "+mine.payoutCoin+" Coin":" · your stake lost"):""))
+   :d.bettingOpen?"● Betting open — closes after turn 2"
+   :"Betting closed — duel underway";
+ const side=(key,name,lp,pct,poolCoin)=>`<div class="pm-outcome ${key==="p2"?"foe":""}">
+    <div class="on2"><b>${esc(name)}</b><small>Real player · ${lp.toLocaleString()} LP · pool ${poolCoin.toLocaleString()} Coin</small>
+     <div class="hpmini"><i style="width:${Math.max(0,Math.min(100,lp/40))}%"></i></div></div>
+    <span class="pct">${pct}%</span>
+    <button class="pm-yesbtn ${sel===key?"sel":""}" ${!d.bettingOpen||mine||d.isParticipant?"disabled":""}
+     onclick="pdSel('${d.matchId}','${key}')">Yes ${pct}¢</button></div>`;
+ return `<div class="pm-card">
+  <div class="pm-crumb"><span class="tag">Player Duel</span><span class="tag">Ranked PvP · real players</span>
+   <span class="ends">${status}</span></div>
+  <div class="pm-q"><div><h3>${esc(d.p1Name)} vs ${esc(d.p2Name)} — who wins?</h3>
+   <p>Turn ${d.turnCount}${finished?"":" · "+esc(d.turnName||"")+" to move"} · pari-mutuel Coin pool · 5% fee to pool. Participants cannot bet on their own duel.</p></div>
+   <div class="pm-chance">${pmChanceRing(d.yesPct,"#e8a51c")}</div></div>
+  <div class="pm-outcomes">${side("p1",d.p1Name,d.lp1,d.yesPct,d.pool.coinP1)}${side("p2",d.p2Name,d.lp2,d.noPct,d.pool.coinP2)}</div>
+  ${mine?`<div class="pm-position">Your position: <b>${esc(mine.pick==="p1"?d.p1Name:d.p2Name)}</b> ${mine.stake} Coin · ${mine.status}${finished&&mine.payoutCoin>0?" · payout "+mine.payoutCoin+" Coin":""}</div>`:""}
+  ${d.isParticipant&&!finished?`<div class="pm-position">This is your duel — betting on your own duel is not allowed.</div>`:""}
+  ${d.bettingOpen&&!mine&&!d.isParticipant?`
+   <div class="pm-chips">${[10,25,50,100,250].map(v=>
+    `<button class="${stake===v?"on":""}" ${v>S.coin?"disabled":""} onclick="pdStake(${v})"><span class="coinic">C</span> ${v}</button>`).join("")}</div>
+   <button class="pm-cta" ${S.coin<stake?"disabled":""} onclick="pdBet('${d.matchId}')">Place prediction · ${esc(sel==="p1"?d.p1Name:d.p2Name)} · ${stake} Coin</button>`:""}
+ </div>`;
+}
+function pdMainHTML(){
+ pdFetch(false);
+ const P=PRED.player;
+ if(P.err&&!P.duels.length&&!P.recent.length)
+  return `<div class="pm-card"><h3>Player duels unavailable</h3><p>${esc(P.err)}</p></div>`;
+ if(!P.at)
+  return `<div class="pm-card"><h3>Loading real player duels…</h3><p>Checking the ranked PvP server.</p></div>`;
+ const live=P.duels.length?P.duels.map(pdCardHTML).join("")
+  :`<div class="pm-card"><h3>No live player duels right now</h3>
+    <p>${P.queueCount>0?P.queueCount+" player"+(P.queueCount===1?" is":"s are")+" in the ranked queue — a duel will appear here as soon as two players are matched."
+      :"Nobody is in the ranked queue yet. When two real players start a ranked duel, it appears here for predictions. Bot duels are never listed."}</p>
+    <button class="pm-cta" onclick="go('pvp')">Play ranked PvP ›</button></div>`;
+ const recent=P.recent.length?`<div class="pm-sec"><h4>Recently finished player duels</h4>${P.recent.map(pdCardHTML).join("")}</div>`:"";
+ return `<div class="pm-main" style="display:block">${live}${recent}</div>`;
+}
 function renderPredict(){
  predStart();
  const holder=predIsHolder();
@@ -9679,7 +9773,8 @@ function renderPredict(){
  const top=`<div class="pm-top">
   <div class="pm-cats" role="tablist" aria-label="Prediction category">
    <button class="${S.predTab==="market"?"on":""}" onclick="predTab('market')"><span class="live-dot"></span>Global Events</button>
-   <button class="${S.predTab==="duel"?"on":""}" onclick="predTab('duel')">Duel / Esports</button>
+   <button class="${S.predTab==="duel"?"on":""}" onclick="predTab('duel')">AI Duel</button>
+   <button class="${S.predTab==="player"?"on":""}" onclick="predTab('player')"><span class="live-dot"></span>Player Duels</button>
   </div>
   <span class="pm-vol">Real timers · ${Object.keys(PRED.bets).length} open position${Object.keys(PRED.bets).length===1?"":"s"}</span></div>`;
  const openPos=Object.entries(PRED.bets).map(([i,b])=>{
@@ -9737,12 +9832,14 @@ function renderPredict(){
     cta:myBet?"Position open on this market":bal<10?(holder?"Not enough $AEGIS":"Not enough Coin — win duels or exchange Gems"):"Place prediction",
     ctaFn:"placeMarketBet(PRED.selM)",disabled:!!myBet||bal<10,position:pos})}
   </div>`;
+ }else if(S.predTab==="player"){
+  main=pdMainHTML();
  }else{
-  const pos=PRED.duelBet?`<div class="pm-position">Open position: <b>${PRED.duelBet.name}</b> ${PRED.duelBet.holder?"◈":""} ${PRED.duelBet.stake}${PRED.duelBet.holder?" $AEGIS":PRED.duelBet.currency==="gems"?" Gems":" Coin"} · odds ${PRED.duelBet.odds.toFixed(2)}× — duel in progress…</div>`
+  const pos=PRED.duelBet?`<div class="pm-position">Open position: <b>${PRED.duelBet.name}</b> ${PRED.duelBet.holder?"◈":""} ${PRED.duelBet.stake}${PRED.duelBet.holder?" $AEGIS":PRED.duelBet.currency==="gems"?" Gems":" Coin"} · odds ${PRED.duelBet.odds.toFixed(2)}× — simulation running…</div>`
    :PRED.lastDuel?`<div class="pm-position ${PRED.lastDuel.win?"win":"lose"}">${PRED.lastDuel.win?"★ WON — ":"✕ LOST — "}${PRED.lastDuel.text}</div>`:"";
   const out=(f,side,hp,pct)=>`<div class="pm-outcome ${side==="b"?"foe":""}">
     <img src="assets/${f.img}.webp" alt="${f.name}">
-    <div class="on2"><b>${f.name}</b><small>${f.rp.toLocaleString()} RP · Win rate ${f.wr}% · odds ${f.odds.toFixed(2)}×</small>
+    <div class="on2"><b>${f.name}</b><small>AI fighter · odds ${f.odds.toFixed(2)}×</small>
      <div class="hpmini"><i id="hp-${side}" style="width:${hp}%"></i></div></div>
     <span class="pct">${pct}%</span>
     <button class="pm-yesbtn ${PRED.selD===side?"sel":""}" ${d.phase!=="open"?"disabled":""}
@@ -9750,21 +9847,21 @@ function renderPredict(){
   const selF=PRED.selD==="a"?A:B;
   main=`<div class="pm-main"><div>
    <div class="pm-card">
-    <div class="pm-crumb"><span class="tag">Duel / Esports</span><span class="tag">Ranked Arena</span>
-     <span class="ends">${d.phase==="open"?"● Predictions open":d.phase==="fighting"?"● LIVE — duel in progress" :"Duel finished"}</span></div>
+    <div class="pm-crumb"><span class="tag">AI Duel</span><span class="tag">AI Simulation</span>
+     <span class="ends">${d.phase==="open"?"● Predictions open":d.phase==="fighting"?"● Simulation running" :"Simulation finished"}</span></div>
     <div class="pm-q"><img class="qic" src="assets/${A.img}.webp" alt="">
      <div><h3>${A.name} vs ${B.name} — who wins?</h3>
-     <p>Pick Yes on your duelist, set the amount, then Place prediction. The duel starts right away.</p></div>
+     <p>AI vs AI simulation — not real players. Pick Yes on your AI fighter, set the amount, then Place prediction. The simulation starts right away.</p></div>
      <div class="pm-chance">${pmChanceRing(chanceA,"#2e5cff")}</div></div>
     <div class="pm-outcomes">${out(A,"a",d.hpA,chanceA)}${out(B,"b",d.hpB,100-chanceA)}</div>
     <div class="pm-duellog" id="duel-log">${d.log}</div>
-    ${d.phase==="done"?`<button class="pm-cta" onclick="nextPredDuel()">Next duel ›</button>`:""}
+    ${d.phase==="done"?`<button class="pm-cta" onclick="nextPredDuel()">Next simulation ›</button>`:""}
    </div>
    ${pmBookHTML(chanceA)}
   </div>
   ${pmTradeHTML({yesLabel:"Yes · "+A.name,noLabel:"Yes · "+B.name,yesC:chanceA,noC:100-chanceA,
     sel:PRED.selD==="a"?"yes":"no",selFn:"predSelD2",mult:selF.odds,
-    cta:d.phase==="fighting"?"Duel running — wait for the result":d.phase==="done"?"Duel finished — tap Next duel":bal<10?(holder?"Not enough $AEGIS":"Not enough Coin — win duels or exchange Gems"):"Place prediction · "+selF.name,
+    cta:d.phase==="fighting"?"Simulation running — wait for the result":d.phase==="done"?"Simulation finished — tap Next simulation":bal<10?(holder?"Not enough $AEGIS":"Not enough Coin — win duels or exchange Gems"):"Place prediction · "+selF.name,
     ctaFn:"placeDuelBet(PRED.selD)",disabled:d.phase!=="open"||!!PRED.duelBet||bal<10,position:pos})}
   </div>`;
  }
@@ -9786,10 +9883,10 @@ function renderPredict(){
   <div class="pm-grid">${evCards}
   <button class="pm-mcard" onclick="predTab('duel')">
    <span class="mq"><img src="assets/${A.img}.webp" alt="">
-    <b>${A.name} vs ${B.name} — who wins the ranked duel?</b>
+    <b>${A.name} vs ${B.name} — who wins the AI simulation?</b>
     <span class="mchance"><b>${chanceA}%</b><small>CHANCE</small></span></span>
    <span class="myn"><span class="y">${A.name} ${chanceA}\u00a2</span><span class="n">${B.name} ${100-chanceA}\u00a2</span></span>
-   <span class="mmeta"><span>\u25c6 10,000 Pool</span><span>${d.phase==="open"?"Predictions open":d.phase==="fighting"?"LIVE":"Finished"}</span><span>Duel</span></span>
+   <span class="mmeta"><span>AI Simulation</span><span>${d.phase==="open"?"Predictions open":d.phase==="fighting"?"Simulation running":"Finished"}</span><span>AI Duel</span></span>
   </button>
  </div></div>`;
  const reward=`<div class="pm-reward">
@@ -9805,7 +9902,7 @@ function renderPredict(){
    <span class="res ${h.win?"win":"lose"}">${h.win?"★ Won":"✕ Lost"}</span></div>`).join("")}
  </div></div>`:"";
  if(S.predTab==="market"){main=lmMainHTML();}
- $("#predwrap").innerHTML=`<div class="pm-wrap">${top}${S.predTab==="market"?"":openPos}${port}${main}${S.predTab==="market"?"":cards}${reward}${hist}</div>`;
+ $("#predwrap").innerHTML=`<div class="pm-wrap">${top}${S.predTab==="duel"?openPos:""}${port}${main}${S.predTab==="duel"?cards:""}${reward}${hist}</div>`;
 }
 function predSelM2(s){predSelM(s==="yes"?"up":"down")}
 function predSelD2(s){predSelD(s==="yes"?"a":"b")}
@@ -10187,7 +10284,7 @@ function applySave(data,name){
   PRED.duelBet=db||null;PRED.lastMkt=null;PRED.lastDuel=null;
   if(db&&du&&PRED_FIGHTERS[du.a]&&PRED_FIGHTERS[du.b])
    PRED.duel={a:du.a,b:du.b,hpA:100,hpB:100,phase:"fighting",
-    log:"Duel resumed — your prediction is live."};
+    log:"Simulation resumed — your prediction is open."};
  }catch(e){}
 }
 let lastSaveJSON="";
@@ -10775,7 +10872,7 @@ function lfApply(data){
  if(!Array.isArray(S.history))S.history=[];
  ["gems","coin","token","rp","wins","losses","story","predStake","predTokenStake"].forEach(k=>{
   const n=+S[k];S[k]=isFinite(n)&&n>=0?n:d[k]});
- if(!["market","duel"].includes(S.predTab))S.predTab="market";
+ if(!["market","duel","player"].includes(S.predTab))S.predTab="market";
  if(!S.name)S.name=data.username;
  lfAuthed=true;lfUsername=data.username;lfLastSaved=JSON.stringify(S);
  document.body.classList.remove("lf-boot");

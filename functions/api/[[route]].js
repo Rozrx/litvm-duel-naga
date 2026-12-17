@@ -2356,7 +2356,12 @@ async function pvpPersist(db, match, state) {
   match.state = JSON.stringify(state);
   match.status = finished ? "finished" : "active";
   match.winner = state.winner;
-  if (finished) await pvpPayRewards(db, match, state);
+  if (finished) {
+    await pvpPayRewards(db, match, state);
+    // Player-duel prediction market settles from this same server
+    // state the moment the duel ends (never a client claim).
+    await settlePvpDuelMarket(db, match).catch(() => {});
+  }
   return true;
 }
 async function pvpPayRewards(db, match, state) {
@@ -2920,6 +2925,139 @@ function pvpInviteCode() {
   return out;
 }
 const pvpSleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/* ---------- PLAYER-DUEL PREDICTION (owner order 2026-12-17 21:58) ----
+   Spectators bet Coin on REAL ranked PvP duels between two human
+   players. Anti-cheat design:
+   - Only ranked human-vs-human matches are listed; bot/private duels
+     NEVER appear here and can never be bet on as "real players".
+   - Participants cannot bet on their own duel (403).
+   - Betting is open only at the very start: first two turns, within
+     5 minutes of match start, both LP above 2000. After that the
+     market locks — nobody bets with the outcome already visible.
+   - Pari-mutuel Coin pool, same limits as other Coin markets
+     (10-250), 5% fee stays in the pool (settleMarketPositions).
+   - Result comes from the server duel state (pvp_matches.winner),
+     settled the moment the duel finishes and lazily on listing.
+   - Early surrender/timeout (before turn 4) VOIDS the market and
+     refunds every stake, so a rigged quick surrender cannot pay out.
+   Reuses pred_markets/pred_positions: kind 'pvp_duel', pick 'yes' =
+   p1 wins, 'no' = p2 wins. No schema migration needed. */
+const PRED_PVP_BET_WINDOW_MS = 5 * 60 * 1000;
+const PRED_PVP_MAX_TURNCOUNT = 2;
+const PRED_PVP_MIN_LP = 2000;
+const PRED_PVP_VOID_TURNCOUNT = 4;
+function pvpDuelMarketId(matchId) { return "pvpduel-" + matchId; }
+function pvpDuelBettingState(match, state) {
+  if (!match || match.p1 <= 0 || match.p2 <= 0 || (state.mode || "ranked") !== "ranked")
+    return { open: false, reason: "not-ranked-human" };
+  if (match.status !== "active" || state.winner)
+    return { open: false, reason: "finished" };
+  if ((state.turnCount || 1) > PRED_PVP_MAX_TURNCOUNT)
+    return { open: false, reason: "duel-underway" };
+  if (Date.now() - match.created_at > PRED_PVP_BET_WINDOW_MS)
+    return { open: false, reason: "window-closed" };
+  const lp1 = state.players[match.p1] ? state.players[match.p1].lp : 0;
+  const lp2 = state.players[match.p2] ? state.players[match.p2].lp : 0;
+  if (lp1 <= PRED_PVP_MIN_LP || lp2 <= PRED_PVP_MIN_LP)
+    return { open: false, reason: "duel-underway" };
+  return { open: true, reason: null };
+}
+async function ensurePvpDuelMarket(db, match, state) {
+  if (match.p1 <= 0 || match.p2 <= 0 || (state.mode || "ranked") !== "ranked")
+    return null;
+  const id = pvpDuelMarketId(match.id);
+  const existing = await db.prepare("SELECT * FROM pred_markets WHERE id = ?")
+    .bind(id).first();
+  if (existing) return existing;
+  const p1Name = state.names[match.p1] || "Player 1";
+  const p2Name = state.names[match.p2] || "Player 2";
+  const meta = { label: "Player Duel", matchId: match.id,
+    p1: match.p1, p2: match.p2, p1Name, p2Name, mode: "ranked" };
+  await db.prepare(`INSERT OR IGNORE INTO pred_markets
+    (id, kind, asset, question, strike, open_price, open_at, close_at,
+     status, source, meta, created_at)
+    VALUES (?, 'pvp_duel', 'PVP', ?, NULL, NULL, ?, ?, 'open',
+            'LiteForge PvP server', ?, ?)`)
+    .bind(id, `Will ${p1Name} beat ${p2Name}?`, match.created_at,
+      match.created_at + PRED_PVP_BET_WINDOW_MS,
+      JSON.stringify(meta), Date.now()).run();
+  return db.prepare("SELECT * FROM pred_markets WHERE id = ?").bind(id).first();
+}
+async function settlePvpDuelMarket(db, match) {
+  if (!match || match.status !== "finished" || !match.winner) return;
+  const market = await db.prepare("SELECT * FROM pred_markets WHERE id = ?")
+    .bind(pvpDuelMarketId(match.id)).first();
+  if (!market || market.status === "resolved") return;
+  const state = JSON.parse(match.state);
+  const earlyQuit = (state.endReason === "surrender" || state.endReason === "timeout") &&
+    (state.turnCount || 1) < PRED_PVP_VOID_TURNCOUNT;
+  if (earlyQuit) {
+    const upd = await db.prepare(`UPDATE pred_markets SET status = 'resolved',
+      result = 'void', resolved_at = ? WHERE id = ? AND status != 'resolved'`)
+      .bind(Date.now(), market.id).run();
+    if (!upd.meta || upd.meta.changes !== 1) return;
+    const rows = await db.prepare(
+      "SELECT * FROM pred_positions WHERE market_id = ? AND status = 'open'")
+      .bind(market.id).all();
+    for (const p of rows.results || []) {
+      const u = await db.prepare(`UPDATE pred_positions SET status = 'settled',
+        settled_at = ?, payout_coin = ? WHERE id = ? AND status = 'open'`)
+        .bind(Date.now(), p.stake, p.id).run();
+      if (!u.meta || u.meta.changes !== 1) continue;
+      await adjustBalance(db, p.user_id, "coin", p.stake);
+      await ledger(db, p.user_id, "pred_pvp_void_refund",
+        { marketId: market.id, matchId: match.id, stake: p.stake,
+          reason: "early-" + state.endReason });
+    }
+    return;
+  }
+  const result = match.winner === match.p1 ? "yes" : "no";
+  const upd = await db.prepare(`UPDATE pred_markets SET status = 'resolved',
+    result = ?, resolved_at = ? WHERE id = ? AND status != 'resolved'`)
+    .bind(result, Date.now(), market.id).run();
+  if (upd.meta && upd.meta.changes === 1)
+    await settleMarketPositions(db, { ...market, result });
+}
+async function pvpDuelPublic(db, match, userId) {
+  const state = JSON.parse(match.state);
+  const market = await ensurePvpDuelMarket(db, match, state);
+  if (!market) return null;
+  const pool = await marketPools(db, market.id);
+  const coinYes = pool.coinYes || 0, coinNo = pool.coinNo || 0;
+  const yesPct = coinYes + coinNo > 0
+    ? Math.round(coinYes / (coinYes + coinNo) * 100) : 50;
+  let myPosition = null;
+  if (userId) {
+    const mine = await db.prepare(
+      "SELECT * FROM pred_positions WHERE user_id = ? AND market_id = ?")
+      .bind(userId, market.id).first();
+    if (mine) myPosition = { pick: mine.pick === "yes" ? "p1" : "p2",
+      stake: mine.stake, status: mine.status,
+      payoutCoin: mine.payout_coin || 0 };
+  }
+  const betting = pvpDuelBettingState(match, state);
+  return {
+    matchId: match.id, marketId: market.id,
+    p1Name: state.names[match.p1], p2Name: state.names[match.p2],
+    lp1: state.players[match.p1] ? state.players[match.p1].lp : 0,
+    lp2: state.players[match.p2] ? state.players[match.p2].lp : 0,
+    turnCount: state.turnCount || 1,
+    turnName: state.names[state.turnUser] || null,
+    status: match.status, bettingOpen: betting.open,
+    closeReason: betting.reason,
+    betClosesAt: match.created_at + PRED_PVP_BET_WINDOW_MS,
+    startedAt: match.created_at, finishedAt: match.finished_at || null,
+    winnerName: match.winner ? state.names[match.winner] : null,
+    endReason: state.endReason || null,
+    marketStatus: market.status, result: market.result,
+    pool: { coinP1: coinYes, coinP2: coinNo, bettors: pool.bettors },
+    yesPct, noPct: 100 - yesPct,
+    isParticipant: userId === match.p1 || userId === match.p2,
+    myPosition,
+  };
+}
+
 async function pvpRoute(db, request, route, method) {
   if (!route.startsWith("pvp/")) return null;
   const user = await currentUser(db, request);
@@ -4064,7 +4202,8 @@ export async function onRequest(context) {
       }
       // Recently resolved markets stay visible for proof/history.
       const resolved = await db.prepare(`SELECT * FROM pred_markets
-        WHERE status = 'resolved' ORDER BY resolved_at DESC LIMIT 6`).all();
+        WHERE status = 'resolved' AND kind != 'pvp_duel'
+        ORDER BY resolved_at DESC LIMIT 6`).all();
       const all = [...markets, ...(resolved.results || [])];
       const user = await currentUser(db, request);
       const myPos = {};
@@ -4170,6 +4309,102 @@ export async function onRequest(context) {
       return json({ ok: true, positionId: ins.meta.last_row_id, holder,
                     currency: holder ? "aegis" : "coin", stake, pick,
                     state: await syncMirror(db, user) });
+    }
+
+    /* ---------- PLAYER-DUEL PREDICTION (real ranked PvP) ---------- */
+    if (route === "pred/player-duels" && method === "GET") {
+      const user = await currentUser(db, request);
+      if (!user) return json({ error: "Not logged in." }, 401);
+      // Settle any finished human ranked duel whose market is still
+      // open (e.g. finished before this feature deployed).
+      const finished = await db.prepare(`SELECT m.* FROM pvp_matches m
+        JOIN pred_markets pm ON pm.id = 'pvpduel-' || m.id
+        WHERE m.status = 'finished' AND pm.status != 'resolved'
+        ORDER BY m.finished_at DESC LIMIT 20`).all();
+      for (const m of finished.results || [])
+        await settlePvpDuelMarket(db, m).catch(() => {});
+      const active = await db.prepare(`SELECT * FROM pvp_matches
+        WHERE status = 'active' AND p1 > 0 AND p2 > 0
+        ORDER BY created_at DESC LIMIT 20`).all();
+      const duels = [];
+      for (const m0 of active.results || []) {
+        const m = await pvpApplyTimeout(db, m0);
+        const pub = await pvpDuelPublic(db, m, user.id);
+        if (pub) duels.push(pub);
+      }
+      const recentRows = await db.prepare(`SELECT m.* FROM pvp_matches m
+        JOIN pred_markets pm ON pm.id = 'pvpduel-' || m.id
+        WHERE m.status = 'finished' AND pm.status = 'resolved'
+        ORDER BY m.finished_at DESC LIMIT 6`).all();
+      const recent = [];
+      for (const m of recentRows.results || []) {
+        const pub = await pvpDuelPublic(db, m, user.id);
+        if (pub) recent.push(pub);
+      }
+      const queueRow = await db.prepare(
+        "SELECT COUNT(*) AS n FROM pvp_queue WHERE last_seen > ?")
+        .bind(Date.now() - PVP_QUEUE_FRESH_MS).first();
+      return json({ ok: true, duels, recent,
+        queueCount: queueRow ? queueRow.n : 0,
+        stakeMin: PRED_STAKE_MIN, stakeMax: PRED_COIN_STAKE_MAX,
+        feePct: PRED_FEE_PCT, serverTime: Date.now() });
+    }
+
+    if (route === "pred/player-duel-bet" && method === "POST") {
+      const user = await currentUser(db, request);
+      if (!user) return json({ error: "Not logged in." }, 401);
+      await ensureEconomy(db, user);
+      const rateKey = `predpvp|${ip}|${user.id}`;
+      if (await rateLimited(db, rateKey))
+        return json({ error: "Too many predictions. Try again in a few minutes." }, 429);
+      const body = await request.json().catch(() => ({}));
+      const matchId = String(body.matchId || "");
+      const pickSide = body.pick === "p2" ? "p2" : body.pick === "p1" ? "p1" : null;
+      const stake = clampInt(body.stake, 0, PRED_COIN_STAKE_MAX);
+      if (!matchId || !pickSide || stake < PRED_STAKE_MIN)
+        return json({ error: `Coin stake must be ${PRED_STAKE_MIN}-${PRED_COIN_STAKE_MAX}.` }, 400);
+      let match = await db.prepare("SELECT * FROM pvp_matches WHERE id = ?")
+        .bind(matchId).first();
+      if (!match) return json({ error: "Duel not found." }, 404);
+      match = await pvpApplyTimeout(db, match);
+      const state = JSON.parse(match.state);
+      if (match.p1 <= 0 || match.p2 <= 0 || (state.mode || "ranked") !== "ranked")
+        return json({ error: "Only ranked duels between two real players can be predicted. Bot duels are not listed." }, 400);
+      if (user.id === match.p1 || user.id === match.p2)
+        return json({ error: "You cannot bet on your own duel." }, 403);
+      const betting = pvpDuelBettingState(match, state);
+      if (!betting.open)
+        return json({ error: betting.reason === "finished"
+          ? "This duel already finished."
+          : "Betting is closed — this duel is already underway." }, 409);
+      const market = await ensurePvpDuelMarket(db, match, state);
+      const existing = await db.prepare(
+        "SELECT id FROM pred_positions WHERE user_id = ? AND market_id = ?")
+        .bind(user.id, market.id).first();
+      if (existing)
+        return json({ error: "You already have a position on this duel." }, 409);
+      if (!(await adjustBalance(db, user.id, "coin", -stake)))
+        return json({ error: "Not enough Coin." }, 400);
+      let ins;
+      try {
+        ins = await db.prepare(`INSERT INTO pred_positions
+          (user_id, market_id, pick, stake, holder, currency, bonus_currency,
+           status, created_at)
+          VALUES (?, ?, ?, ?, 0, 'coin', 'coin', 'open', ?)`)
+          .bind(user.id, market.id, pickSide === "p1" ? "yes" : "no",
+            stake, Date.now()).run();
+      } catch (e) {
+        await adjustBalance(db, user.id, "coin", stake); // refund race
+        return json({ error: "You already have a position on this duel." }, 409);
+      }
+      await ledger(db, user.id, "pred_pvp_bet",
+        { positionId: ins.meta.last_row_id, marketId: market.id,
+          matchId: match.id, pick: pickSide,
+          pickName: pickSide === "p1" ? state.names[match.p1] : state.names[match.p2],
+          stake, currency: "coin", feePct: PRED_FEE_PCT });
+      return json({ ok: true, positionId: ins.meta.last_row_id,
+        duel: await pvpDuelPublic(db, match, user.id),
+        state: await syncMirror(db, user) });
     }
 
     if (route === "pred/positions" && method === "GET") {
@@ -4971,17 +5206,24 @@ export async function onRequest(context) {
         } else if (!(await adjustBalance(db, user.id, "coin", -stake))) {
           return json({ error: "Not enough Coin." }, 400);
         }
+        // AI-duel simulation outcome is decided NOW by the server and
+        // stored, so the client animation can play toward the exact
+        // winner that settlement will pay (no animation/result split).
+        const simWon = kind === "duel" ? (rand01() * 100 < chance) : null;
         const ins = await db.prepare(`INSERT INTO pred_bets
           (user_id, kind, event_idx, pick, stake, holder, mult, chance, status,
-           settle_after, created_at, currency, bonus_currency)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, 'coin')`)
+           settle_after, created_at, currency, bonus_currency, result)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, 'coin', ?)`)
           .bind(user.id, kind, eventIdx, pick, stake, holder ? 1 : 0, mult,
-            chance, settleAfter, Date.now(), holder ? "aegis" : "coin").run();
+            chance, settleAfter, Date.now(), holder ? "aegis" : "coin",
+            simWon === null ? null : (simWon ? "win" : "lose")).run();
         await ledger(db, user.id, "pred_bet",
           { betId: ins.meta.last_row_id, kind, eventIdx, pick, stake, holder, mult,
             currency: holder ? "aegis" : "coin" });
         return json({ ok: true, betId: ins.meta.last_row_id, holder, stake, mult,
                       currency: holder ? "aegis" : "coin",
+                      winnerSide: simWon === null ? null
+                        : (simWon ? pick : (pick === "a" ? "b" : "a")),
                       settleAfter, state: await syncMirror(db, user) });
       }
 
@@ -4998,9 +5240,12 @@ export async function onRequest(context) {
                         state: await syncMirror(db, user) });
         if (Date.now() < bet.settle_after)
           return json({ error: "Prediction has not ended yet.", settleAfter: bet.settle_after }, 409);
-        // Server decides the outcome (simulation feed for now; the bet,
-        // stake and payout are real server economy either way).
-        const won = rand01() * 100 < bet.chance;
+        // Outcome was decided by the server at bet time and stored in
+        // bet.result (AI-duel simulation); legacy open bets without a
+        // stored result roll here exactly as before.
+        const won = bet.result === "win" ? true
+          : bet.result === "lose" ? false
+          : rand01() * 100 < bet.chance;
         const upd = await db.prepare(`UPDATE pred_bets SET status = 'settled',
           settled_at = ?, result = ? WHERE id = ? AND status = 'open'`)
           .bind(Date.now(), won ? "win" : "lose", betId).run();
