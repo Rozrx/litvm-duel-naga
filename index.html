@@ -8346,7 +8346,9 @@ function showAuth(tab,closable){
  AUTH.tab=tab||AUTH.tab;AUTH.closable=!!closable;
  hideAuth();
  const lf=document.getElementById("lfauth");
- if(lf){lf.style.display="flex";if(typeof lfMode==="function")lfMode(AUTH.tab==="register"?"register":"login")}
+ if(lf){lf.style.display="flex";const cb=document.getElementById("lf-close");
+  if(cb)cb.style.display=AUTH.closable?"block":"none";
+  if(typeof lfMode==="function")lfMode(AUTH.tab==="register"?"register":"login")}
  return;
  let el=document.getElementById("auth");
  if(!el){el=document.createElement("div");el.id="auth";document.body.appendChild(el)}
@@ -8439,6 +8441,7 @@ async function authSubmit(){
  }finally{AUTH.busy=false}
 }
 function playGuest(){
+ const lf=document.getElementById("lfauth");if(lf)lf.style.display="none";
  const read=readVaultMerged();
  AUTH.user=null;AUTH.guest=true;AUTH.hash=null;AUTH.provider=null;AUTH.email=null;AUTH.notice="";
  AUTH.baseRev=read.vault.guest?+read.vault.guest.rev||0:0;
@@ -8600,9 +8603,10 @@ function initAccount(){
     "\" on this device. Tap Restore and pick your Backup file — your session was kept.";
    applySave(null,"Guest")}
  }else if(ses&&ses.guest){
-  AUTH.guest=true;AUTH.baseRev=vault.guest?+vault.guest.rev||0:0;
-  applySave(vault.guest?cloneJSON(vault.guest.save):null,"Guest");
-  requestPersistentStorage();
+  /* Guest is explicit-only: never auto-enter on reload. Progress stays
+     in the vault; the auth page offers Register/Login (import) or
+     Play as Guest to continue it. */
+  AUTH.pendingGuest=true;applySave(null,"Guest");
  }else applySave(null,"Guest");
  buildScreens();updateHomeBadges();syncProfile();syncGems();
  if(!AUTH.user&&!AUTH.guest)
@@ -8631,8 +8635,9 @@ initAccount();
 if(window.requestIdleCallback)requestIdleCallback(preloadArt,{timeout:2500});
 else setTimeout(preloadArt,1200);
 </script>
-#lfauth{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;
- background:radial-gradient(120% 90% at 50% 0%,#2a1408 0%,#12060a 55%,#050308 100%);padding:18px}
+<style>
+#lfauth{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;overflow-y:auto;
+ background:radial-gradient(120% 90% at 50% 0%,#2a1408 0%,#12060a 55%,#050308 100%);padding:18px;box-sizing:border-box}
 #lfauth.on{display:flex}
 #lfauth .box{width:min(92vw,400px);text-align:center;color:#f5e9d5;font-family:inherit}
 #lfauth img{width:min(80vw,340px);max-height:36vh;object-fit:contain;filter:drop-shadow(0 12px 30px rgba(0,0,0,.7))}
@@ -8644,21 +8649,29 @@ else setTimeout(preloadArt,1200);
 #lfauth .go:disabled{opacity:.55}
 #lfauth .err{min-height:20px;color:#ff9d8a;font-size:14px;margin:8px 0 0}
 #lfauth .note{color:#b9a583;font-size:13px;line-height:1.5;margin-top:12px}
+#lfauth .guest{width:100%;padding:13px;margin-top:10px;border-radius:14px;border:1px solid #8a5a2b;background:transparent;color:#e8cf9f;font-size:15px;font-weight:800;letter-spacing:.05em;cursor:pointer}
+#lfauth .guest:active{transform:scale(.98)}
+#lfauth .close{position:absolute;top:14px;right:16px;width:40px;height:40px;border-radius:50%;border:1px solid #8a5a2b;background:#1c0f14;color:#e8cf9f;font-size:18px;cursor:pointer;display:none}
+#lfauth .box{position:relative;padding:8px 0}
 </style>
 <!-- LiteForge build 2026-12-17 update-safety test deploy -->
-<div id="lfauth"><div class="box"><h1 style="color:#f0dfb8;font-size:30px;letter-spacing:2px;margin:0 0 6px">LITEFORGE</h1><div style="letter-spacing:5px;color:#d8be8c;margin-bottom:18px">DUEL ARENA · LitVM</div>
+<div id="lfauth"><button class="close" id="lf-close" onclick="lfCloseAuth()" aria-label="Close">✕</button><div class="box"><h1 style="color:#f0dfb8;font-size:30px;letter-spacing:2px;margin:0 0 6px">LITEFORGE</h1><div style="letter-spacing:5px;color:#d8be8c;margin-bottom:18px">DUEL ARENA · LitVM</div>
  
- <div class="tabs"><button id="lf-tab-login" class="on" onclick="lfMode('login')">LOGIN</button>
- <button id="lf-tab-register" onclick="lfMode('register')">REGISTER</button></div>
+ <div class="tabs"><button id="lf-tab-login" onclick="lfMode('login')">LOGIN</button>
+ <button id="lf-tab-register" class="on" onclick="lfMode('register')">REGISTER</button></div>
+ <p class="note" id="lf-notice" style="display:none;color:#ffd9a0"></p>
  <input id="lf-user" autocomplete="username" maxlength="16" placeholder="Username (3-16 letters / numbers / _)">
  <input id="lf-pass" type="password" autocomplete="current-password" placeholder="Password (min. 6 characters)">
- <button class="go" id="lf-go" onclick="lfSubmit()">LOGIN</button>
+ <button class="go" id="lf-go" onclick="lfSubmit()">CREATE ACCOUNT</button>
+ <button class="guest" id="lf-guest" onclick="lfPlayGuest()">PLAY AS GUEST</button>
  <p class="err" id="lf-err"></p>
  <p class="note">Played before on this device? Login or Register here, then your old cards and Gems on this device will be offered for one-time import into your server account. Backup file from another device: Profile → Restore after login.</p>
  <p class="note">New account starts empty: no cards, no history. You get ◆ 1,000 welcome Gems to open packs in the Shop, then build a 20-30 card deck to duel. Progress is saved on the server.</p>
 </div></div>
 <script>
-let lfAuthed=false,lfLastSaved="",lfModeName="login",lfUsername=null,lfImportChecked=false;
+let lfAuthed=false,lfLastSaved="",lfModeName="register",lfUsername=null,lfImportChecked=false;
+function lfPlayGuest(){document.getElementById("lfauth").style.display="none";playGuest()}
+function lfCloseAuth(){if(AUTH.closable)document.getElementById("lfauth").style.display="none"}
 function lfMode(m){lfModeName=m;
  document.getElementById("lf-tab-login").classList.toggle("on",m==="login");
  document.getElementById("lf-tab-register").classList.toggle("on",m==="register");
@@ -8732,6 +8745,7 @@ async function lfMaybeImportLegacy(force){
 async function lfLogout(){
  await lfSave(true);
  try{await fetch("/api/logout",{method:"POST"})}catch(e){}
+ try{localStorage.removeItem(LS_SES);localStorage.removeItem(LS_SES2)}catch(e){}
  lfAuthed=false;location.reload();}
 async function lfSave(force){
  if(!lfAuthed)return;
@@ -8754,6 +8768,18 @@ document.getElementById("lf-pass").addEventListener("keydown",e=>{if(e.key==="En
   const r=await fetch("/api/me");
   if(r.ok){lfApply(await r.json());return}
  }catch(e){}
+ /* Not logged in: Register/Login page first. Guest only via the
+    explicit PLAY AS GUEST button. */
+ let returning=false,guestProgress=false;
+ try{const read=readVaultMerged(),vault=read.vault;
+  returning=Object.keys(vault.accounts||{}).length>0||!!AUTH.pendingUser;
+  const gs=vault.guest&&vault.guest.save;
+  guestProgress=!!AUTH.pendingGuest||!!(gs&&(Object.keys(gs.owned||{}).length||(+gs.wins||0)>0||(+gs.gems||0)>1000));
+ }catch(e){}
+ lfMode(returning?"login":"register");
+ if(guestProgress){const n=document.getElementById("lf-notice");
+  if(n){n.style.display="block";
+   n.textContent="Guest progress found on this device. Register or Login to save it into your server account, or tap PLAY AS GUEST to continue as Guest."}}
  document.getElementById("lfauth").style.display="flex";
 })();
 </script></body>
