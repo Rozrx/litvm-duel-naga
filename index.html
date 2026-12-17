@@ -2226,6 +2226,8 @@ img{image-rendering:auto}
 .atkfx-dmg.small{font-size:21px;color:#fff;text-shadow:0 0 12px var(--atk),0 2px 0 #1a0b33}
 .atkfx-shard{width:9px;height:9px;background:var(--atk)}
 .zone.atkfx-dim .holo{opacity:.12}
+#spellfx:not(.on) .magiccircle i,#summonfx:not(.on)::before,
+#spellfx:not(.on)::before,.overlay:not(.on) .foil{animation:none!important}
 body.fx-low .cine .cine-rays{animation:none;opacity:.28}
 body.fx-low .cine.rise .cine-rays{opacity:.28}
 @media (prefers-reduced-motion:reduce){.atkfx>*{will-change:auto}}
@@ -8317,7 +8319,34 @@ function beginDuel(cfg){toastClear();
  renderDuel();banner("YOUR TURN");sfx("bong");setBgm("duel");
 }
 function drawCard(p){if(p.deck.length)p.hand.push({uid:uidC++,id:p.deck.pop()})}
-function banner(txt,enemy){const b=document.createElement("div");b.className="banner"+(enemy?" enemy":"");b.innerHTML=`<div>${txt}</div>`;$("#scr-duel").appendChild(b);setTimeout(()=>b.remove(),1550)}
+function banner(txt,enemy){document.querySelectorAll(".banner").forEach(x=>x.remove());
+ const b=document.createElement("div");b.className="banner"+(enemy?" enemy":"");b.innerHTML=`<div>${txt}</div>`;
+ document.body.appendChild(b);setTimeout(()=>b.remove(),1520)}
+/* fade-out overlay FX: konten ditahan selama fade supaya tidak hilang
+   mendadak; token menjaga clear lama tidak menghapus FX berikutnya */
+function lfFadeClear(fx,host){if(!fx)return;fx.classList.remove("on","cine-on");
+ if(!host)return;const tok=host._lfTok=(host._lfTok||0)+1;
+ setTimeout(()=>{if(host._lfTok===tok)host.innerHTML=""},320)}
+/* LP menghitung halus (easeOutCubic) untuk semua sumber perubahan LP,
+   bukan hanya attackFx: burn/heal/spell/PvP poll tidak lompat lagi */
+function lfAnimateLp(side,from,to){
+ const h=hudEl(side);if(!h||from===to||from==null)return;
+ const b=h.querySelector(".lp b"),bar=h.querySelector(".lpbar i");if(!b)return;
+ const max=(D&&D[side]&&D[side].maxLp)||4000;
+ const tok=b._lfLp=(b._lfLp||0)+1;
+ if(reducedMotion()){b.textContent=Math.max(0,to);return}
+ b.textContent=Math.max(0,from);
+ if(bar){bar.style.transition="none";
+  bar.style.width=Math.max(0,Math.min(100,from/max*100))+"%";
+  requestAnimationFrame(()=>{if(b._lfLp!==tok)return;
+   bar.style.transition="width .62s cubic-bezier(.22,1,.36,1)";
+   bar.style.width=Math.max(0,Math.min(100,to/max*100))+"%"})}
+ const t0=performance.now(),dur=620;
+ const step=t=>{if(b._lfLp!==tok||!b.isConnected)return;
+  const k=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-k,3);
+  b.textContent=Math.max(0,Math.round(from+(to-from)*e));
+  if(k<1)requestAnimationFrame(step)};
+ requestAnimationFrame(step)}
 /* ---- battle FX helpers (transform/opacity only, WAAPI) ---- */
 const reducedMotion=()=>window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const FXQ=((navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory&&navigator.deviceMemory<=3))?0.5:1;
@@ -8469,6 +8498,15 @@ function renderDuel(){
  /* anti glitch: simpan node hologram lama per zona+kartu, pasang lagi
     sesudah render — animasi float tidak restart dari nol dan gambar
     tidak decode ulang tiap renderDuel (penyebab kedap-kedip/kejang) */
+ const _oldLp={};
+ document.querySelectorAll("#scr-duel .hud").forEach(h=>{
+  const b=h.querySelector(".lp b");if(!b)return;
+  _oldLp[h.classList.contains("me")?"me":"ai"]=parseInt(b.textContent,10)});
+ const _oldHand={},_handSeen={};
+ document.querySelectorAll("#scr-duel .handcard").forEach(hc=>{
+  const img=hc.querySelector("img");if(!img)return;
+  const src=img.getAttribute("src");_handSeen[src]=(_handSeen[src]||0)+1;
+  _oldHand[src+"|"+_handSeen[src]]=hc});
  const _oldHolo={};
  document.querySelectorAll("#scr-duel .zone[data-zone] .holo").forEach(h=>{
   const z=h.closest(".zone"),img=h.querySelector("img");
@@ -8500,6 +8538,17 @@ function renderDuel(){
       supaya float lanjut mulus, tidak kejang ke posisi awal */
    rec.h.getAnimations({subtree:true}).forEach((a,i)=>{
     if(rec.t[i]!=null)try{a.currentTime=rec.t[i]}catch(e){}})}});
+ /* pakai lagi node kartu tangan lama: gambar tidak decode ulang /
+    berkedip tiap renderDuel (penyebab patah-patah di HP) */
+ const _handSeen2={};
+ document.querySelectorAll("#scr-duel .handcard").forEach(hc=>{
+  const img=hc.querySelector("img");if(!img)return;
+  const src=img.getAttribute("src");_handSeen2[src]=(_handSeen2[src]||0)+1;
+  const old=_oldHand[src+"|"+_handSeen2[src]];
+  if(old&&old!==hc){old.setAttribute("onclick",hc.getAttribute("onclick")||"");
+   old.style.cssText=hc.style.cssText;hc.replaceWith(old)}});
+ for(const side of["me","ai"])if(_oldLp[side]!=null&&D[side])
+  lfAnimateLp(side,_oldLp[side],Math.max(0,D[side].lp));
  if(D.pendingPops&&D.pendingPops.length){const pops=D.pendingPops;D.pendingPops=[];
   requestAnimationFrame(()=>pops.forEach(p=>hudPop(p.side,p.txt,p.heal)))}
 }
@@ -8565,8 +8614,9 @@ async function summonFx(id,side){
    S.nfts.find(n=>n.id===id):null;
  const big=c&&c.kind==="monster"&&(c.rar==="UR"||c.ritual||nft);
  const fx=$("#summonfx"),host=$("#summoncard");
+ host._lfTok=(host._lfTok||0)+1;
  if(!big){host.innerHTML=cardHTML(id);fx.classList.add("on");sfx("summon");
-  await sleep(950);fx.classList.remove("on");host.innerHTML="";return}
+  await sleep(reducedMotion()?220:880);lfFadeClear(fx,host);return}
  const th=cineTheme(c);
  const parts=Array.from({length:Math.round(16*FXQ)},(_,i)=>
   `<i class="cine-p" style="--x:${8+Math.random()*84}%;--d:${(Math.random()*.7).toFixed(2)}s;--drift:${Math.round(Math.random()*90-45)}px"></i>`).join("");
@@ -8596,7 +8646,7 @@ async function summonFx(id,side){
   await wait(430);
  }finally{
   document.removeEventListener("pointerdown",onTap);
-  fx.classList.remove("on","cine-on");host.innerHTML="";
+  lfFadeClear(fx,host);
  }
 }
 /* ---- SPELL activation showcase + targeted spell effects ---- */
@@ -8606,9 +8656,10 @@ async function spellCastFx(id,ms){
   <div class="magiccircle"><i></i><i></i><i></i><b>✦</b></div>
   <div class="spellcard">${cardHTML(id)}</div>
   <div class="spelllabel"><div class="sk">${c.kind==="trap"?"⚡ TRAP ACTIVATED ⚡":"✦ SPELL ACTIVATED ✦"}</div><div class="sn">${c.name}</div></div>`;
+ const stage=$("#spellstage");stage._lfTok=(stage._lfTok||0)+1;
  $("#spellfx").classList.add("on");sfx("spell");
- await sleep(reducedMotion()?250:(ms||1180));
- $("#spellfx").classList.remove("on");
+ await sleep(reducedMotion()?220:Math.max(420,(ms||1180)-160));
+ lfFadeClear($("#spellfx"),stage);
 }
 function fxRise(el,colors,n,petals){
  if(!el||reducedMotion())return;
@@ -9014,8 +9065,10 @@ async function attackFx(o){
   {transform:"translate(0,0) scale(1.05)",opacity:1,offset:.16},
   {transform:`translate(${dx*reach}px,${dy*reach}px) scale(1.3) rotate(${rot}deg)`,opacity:1,offset:.44},
   {transform:`translate(${dx*reach*0.9}px,${dy*reach*0.9}px) scale(1.12) rotate(${rot*0.6}deg)`,opacity:attDestroyed?.85:1,offset:.58},
-  {...endKf,offset:1}
- ],{duration:dur*0.92,easing:"cubic-bezier(.3,.7,.3,1)",fill:"both"});
+  attDestroyed?{...endKf,offset:1}
+   :{transform:`translate(${dx*reach*0.38}px,${dy*reach*0.38}px) scale(1.04) rotate(${rot*0.25}deg)`,opacity:1,offset:.8},
+  ...(attDestroyed?[]:[{...endKf,offset:1}])
+ ],{duration:dur*0.92,easing:"cubic-bezier(.25,.75,.25,1)",fill:"both"});
  aura.animate([
   {transform:`translate(${-dx*0.07}px,${-dy*0.07}px) scale(.8)`,opacity:.55,offset:0},
   {transform:"translate(0,0) scale(1.05)",opacity:.9,offset:.16},
@@ -9090,11 +9143,11 @@ async function attackFx(o){
    const e=lpEls[side],t0=performance.now();
    if(e.bar&&e.from>0)e.bar.animate(
     [{transform:"scaleX(1)"},{transform:`scaleX(${Math.max(0,e.to)/e.from})`}],
-    {duration:460,easing:"cubic-bezier(.22,1,.36,1)",fill:"forwards"});
+    {duration:620,easing:"cubic-bezier(.22,1,.36,1)",fill:"forwards"});
    const step=t=>{
     if(!ov.isConnected)return;
-    const k=Math.min(1,(t-t0)/460);
-    if(e.b)e.b.textContent=Math.max(0,Math.round(e.from+(e.to-e.from)*k));
+    const k=Math.min(1,(t-t0)/620),ez=1-Math.pow(1-k,3);
+    if(e.b)e.b.textContent=Math.max(0,Math.round(e.from+(e.to-e.from)*ez));
     if(k<1)requestAnimationFrame(step);
    };
    requestAnimationFrame(step);
@@ -9111,12 +9164,13 @@ function quickPlayPrompt(h){
   el.innerHTML=`<h3>⚡ Quick-Play Spell?</h3><p><b>${c.name}</b> — ${c.desc}<br>Opponent's turn: activate now?</p><div class="tpbar"><i></i></div><div class="tpbtns"><button class="tpact">ACTIVATE</button><button class="tpskip">PASS</button></div>`;
   document.body.appendChild(el);sfx("trap");
   const bar=el.querySelector(".tpbar i");const t0=Date.now(),LIMIT=30000;let done=false;
-  const finish=v=>{if(done)return;done=true;el.remove();resolve(v)};
+  const finish=v=>{if(done)return;done=true;el.classList.add("leaving");
+   setTimeout(()=>el.remove(),200);resolve(v)};
   el.querySelector(".tpact").onclick=e=>{e.stopPropagation();if(Date.now()-t0<500)return;finish(true)};
   el.querySelector(".tpskip").onclick=e=>{e.stopPropagation();if(Date.now()-t0<500)return;finish(false)};
   const tick=()=>{if(done)return;const left=1-(Date.now()-t0)/LIMIT;
    if(left<=0){finish(false);return}
-   bar.style.width=(left*100)+"%";setTimeout(tick,120)};
+   bar.style.transform="scaleX("+left+")";setTimeout(tick,120)};
   setTimeout(tick,120);
  });
 }
@@ -9139,12 +9193,13 @@ function trapPrompt(cardId,attackerName,counter){
   el.innerHTML=`<h3>${counter?"⚡ Counter Trap?":"⚡ Activate Trap?"}</h3><p><b>${c.name}</b> — ${c.desc}<br>${counter?"Negate the Trap that just sprang?":attackerName+" is attacking!"}</p><div class="tpbar"><i></i></div><div class="tprow"><button class="tpact">ACTIVATE</button><button class="tpskip">SKIP</button></div>`;
   document.body.appendChild(el);sfx("trap");
   const bar=el.querySelector(".tpbar i");const t0=Date.now(),LIMIT=30000;let done=false;
-  const finish=v=>{if(done)return;done=true;el.remove();resolve(v)};
+  const finish=v=>{if(done)return;done=true;el.classList.add("leaving");
+   setTimeout(()=>el.remove(),200);resolve(v)};
   el.querySelector(".tpact").onclick=e=>{e.stopPropagation();if(Date.now()-t0<500)return;finish(true)};
   el.querySelector(".tpskip").onclick=e=>{e.stopPropagation();if(Date.now()-t0<500)return;finish(false)};
   const tick=()=>{if(done)return;const left=1-(Date.now()-t0)/LIMIT;
    if(left<=0){finish(false);return}
-   bar.style.width=(left*100)+"%";setTimeout(tick,120)};
+   bar.style.transform="scaleX("+left+")";setTimeout(tick,120)};
   setTimeout(tick,120);
  });
 }
@@ -13428,6 +13483,185 @@ body.fx-low #scr-shop .pricebtn .coin{animation-duration:7s}
  #scr-duel .nameplate .npname{font-size:min(9.5px,11cqw)}
  #scr-duel .nameplate .npstats{font-size:min(9px,10.5cqw);gap:3px}
 }
+</style>
+
+<style id="lf-duel-smooth">
+/* ===== DUEL SMOOTH 60fps (video Bos 18 Des) =====
+   Akar patah-patah: overlay display:none->flex + tutup instan,
+   banner terhapus renderDuel, float berhenti di tiap keyframe,
+   attacker ganti durasi = restart, backdrop-blur + drop-shadow
+   besar di GPU HP, LP lompat. Semua gerak transform/opacity,
+   easing cubic, tanpa layout/paint per frame. */
+:root{--lf-ease:cubic-bezier(.22,1,.36,1);--lf-soft:cubic-bezier(.37,0,.63,1)}
+
+/* --- overlay/modal: fade+scale masuk DAN keluar, tidak hilang mendadak --- */
+.overlay{display:flex!important;visibility:hidden;opacity:0;pointer-events:none;
+ transition:opacity .3s var(--lf-ease),visibility 0s linear .3s}
+.overlay.on{visibility:visible;opacity:1;pointer-events:auto;animation:none;
+ transition:opacity .3s var(--lf-ease),visibility 0s}
+#summonfx,#spellfx{pointer-events:none!important}
+.overlay .detailwrap,.overlay .storybox,.overlay .resultbox,.overlay .matchbox,
+.overlay .spellstage,.overlay #summoncard,.overlay .lfmodal{
+ opacity:0;transform:translateY(16px) scale(.955);animation:none!important;
+ transition:transform .38s var(--lf-ease),opacity .3s var(--lf-ease)}
+.overlay.on .detailwrap,.overlay.on .storybox,.overlay.on .resultbox,
+.overlay.on .matchbox,.overlay.on .spellstage,.overlay.on #summoncard,
+.overlay.on .lfmodal{opacity:1;transform:none}
+.lfmodal-ic{animation:none!important}
+/* kartu summon/spell: naik+flip tipis, bukan rotateY 88deg kasar */
+#summoncard .card,.spellcard .card{will-change:transform,opacity}
+@keyframes summonin{0%{transform:translateY(38px) rotateY(34deg) scale(.92);opacity:0}
+ 100%{transform:none;opacity:1}}
+@keyframes spellin{0%{transform:translateY(42px) rotateY(34deg) scale(.92);opacity:0}
+ 100%{transform:none;opacity:1}}
+.spellcard{animation:spellin .55s var(--lf-ease) both}
+.spelllabel{animation:spelllabelin .45s var(--lf-ease) .12s both}
+@keyframes spelllabelin{from{opacity:0;transform:translateY(14px) scale(.97)}
+ to{opacity:1;transform:none}}
+/* lingkaran sihir: putaran lambat, tanpa glow paint besar di HP */
+.magiccircle i{will-change:transform}
+
+/* --- banner giliran: slide masuk/keluar, bar menyapu, shadow ringan --- */
+.banner{position:fixed;inset:0;z-index:72}
+.banner::before{height:86px;animation:bannerbar 1.52s var(--lf-ease) forwards;
+ will-change:transform,opacity}
+.banner div{animation:bannerin 1.52s var(--lf-ease) forwards;will-change:transform,opacity;
+ text-shadow:0 0 18px rgba(56,180,255,.8),0 3px 0 rgba(0,30,80,.85)}
+.banner.enemy div{text-shadow:0 0 18px rgba(255,60,90,.8),0 3px 0 rgba(80,0,20,.85)}
+@keyframes bannerin{
+ 0%{opacity:0;transform:translateX(-52px) scale(.94)}
+ 20%{opacity:1;transform:translateX(0) scale(1)}
+ 80%{opacity:1;transform:translateX(0) scale(1)}
+ 100%{opacity:0;transform:translateX(52px) scale(.97)}}
+@keyframes bannerbar{
+ 0%{opacity:0;transform:translateY(-50%) scaleX(.25)}
+ 20%,80%{opacity:1;transform:translateY(-50%) scaleX(1)}
+ 100%{opacity:0;transform:translateY(-50%) scaleX(1.02)}}
+
+/* --- hologram float: sine halus satu lengkung, tidak berhenti
+       di keyframe tengah; attacker TIDAK ganti durasi (restart) --- */
+.holo{animation:holofloat 3.8s var(--lf-soft) infinite;will-change:transform;
+ transition:opacity .3s var(--lf-ease)}
+@keyframes holofloat{
+ 0%,100%{transform:translate3d(-50%,0,0) rotate(-.5deg) scale(1)}
+ 50%{transform:translate3d(-50%,-8px,0) rotate(.5deg) scale(1.015)}}
+.holo .ring{animation:holoring 3.8s var(--lf-soft) infinite}
+@keyframes holoring{
+ 0%,100%{transform:translateX(-50%) scale(1);opacity:.9}
+ 50%{transform:translateX(-50%) scale(.88);opacity:.65}}
+.zone.attacker .holo,.zone.attacker .holo .ring{animation-duration:3.8s}
+/* desinkron antar zona supaya tidak naik-turun serempak */
+#scr-duel .zrow .zone:nth-child(3) .holo{animation-delay:-.9s}
+#scr-duel .zrow .zone:nth-child(4) .holo{animation-delay:-1.8s}
+#scr-duel .zrow.opp .zone:nth-child(2) .holo{animation-delay:-2.4s}
+#scr-duel .zrow.opp .zone:nth-child(3) .holo{animation-delay:-.5s}
+#scr-duel .zrow.opp .zone:nth-child(4) .holo{animation-delay:-1.4s}
+.zone.justsummoned .holo{
+ animation:holoraise .8s var(--lf-ease) both,
+           holofloat 3.8s var(--lf-soft) .8s infinite}
+@keyframes holoraise{
+ 0%{opacity:0;transform:translate3d(-50%,26%,0) scale(.84)}
+ 55%{opacity:1}
+ 100%{opacity:1;transform:translate3d(-50%,0,0) scale(1)}}
+.zone.justsummoned{animation:summonland .6s var(--lf-ease)}
+@keyframes summonland{0%{transform:translateY(-9px) scale(1.03);filter:brightness(1.25)}
+ 100%{transform:none;filter:none}}
+
+/* --- hit/dying/lunge: transform saja, filter ringan --- */
+.zone.hit{animation:hitshake .5s var(--lf-ease)}
+@keyframes hitshake{0%,100%{transform:none}
+ 22%{transform:translateX(-5px) rotate(-1.2deg)}
+ 48%{transform:translateX(5px) rotate(1.2deg)}
+ 74%{transform:translateX(-2.5px)}}
+.zone.dying{animation:dying .65s var(--lf-ease) forwards}
+@keyframes dying{0%{opacity:1;transform:scale(1)}
+ 35%{opacity:.85;transform:scale(1.06)}
+ 100%{opacity:0;transform:scale(.72) translateY(10px)}}
+.hud.lphit{animation:lphit .5s var(--lf-ease)}
+@keyframes lphit{0%,100%{transform:none}
+ 28%{transform:translateX(-4px)}58%{transform:translateX(4px)}82%{transform:translateX(-2px)}}
+.duelwrap.shake{animation:boardshake .45s var(--lf-ease)}
+.duelwrap.shake-big{animation:boardshakebig .55s var(--lf-ease)}
+@keyframes boardshake{0%,100%{transform:none}
+ 30%{transform:translate(-3px,1px)}65%{transform:translate(3px,-1px)}}
+@keyframes boardshakebig{0%,100%{transform:none}
+ 25%{transform:translate(-6px,2px)}55%{transform:translate(6px,-2px)}
+ 80%{transform:translate(-3px,1px)}}
+.dmgpop,.hudpop,.spellpop{animation:dmgpop 1.15s var(--lf-ease) forwards;will-change:transform,opacity}
+@keyframes dmgpop{0%{opacity:0;transform:translate(-50%,12px) scale(.7)}
+ 26%{opacity:1;transform:translate(-50%,-4px) scale(1.12)}
+ 52%{opacity:1;transform:translate(-50%,-14px) scale(1)}
+ 100%{opacity:0;transform:translate(-50%,-42px) scale(1)}}
+.hudpop{animation-name:hudpopin}
+@keyframes hudpopin{0%{opacity:0;transform:translateY(10px) scale(.75)}
+ 26%{opacity:1;transform:translateY(-3px) scale(1.1)}
+ 55%{opacity:1;transform:translateY(-10px) scale(1)}
+ 100%{opacity:0;transform:translateY(-34px) scale(1)}}
+
+/* --- trap prompt: masuk halus, keluar fade, bar transform --- */
+.trapprompt{animation:trapin .34s var(--lf-ease) both;will-change:transform,opacity}
+@keyframes trapin{from{opacity:0;transform:translateX(-50%) translateY(20px) scale(.96)}
+ to{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}}
+.trapprompt.leaving{opacity:0;pointer-events:none;
+ transform:translateX(-50%) translateY(12px) scale(.97);
+ transition:transform .2s var(--lf-ease),opacity .2s var(--lf-ease)}
+.trapprompt .tpbar i{transform-origin:0 50%;will-change:transform}
+
+/* --- cine summon: easing tanpa overshoot patah --- */
+.cine .cine-card{transition:transform .58s var(--lf-ease),opacity .5s var(--lf-ease)}
+.cine .cine-holo{transition:transform .78s var(--lf-ease),opacity .65s var(--lf-ease)}
+.cine.out .cine-holo{transition-duration:.42s}
+.cine .cine-plate{transition:transform .42s var(--lf-ease),opacity .38s var(--lf-ease)}
+.cine .cine-ring{transition:transform .65s var(--lf-ease),opacity .6s var(--lf-ease)}
+.cine .cine-rays{animation-duration:14s}
+
+/* --- LP bar: width ditransisi cubic (node dipertahankan JS) --- */
+.lpbar i{transition:width .62s var(--lf-ease)}
+.hud .lp b{font-variant-numeric:tabular-nums}
+
+/* --- tangan + zona: transisi cubic, tanpa filter per frame --- */
+.handcard{transition:transform .3s var(--lf-ease)}
+.zone{transition:box-shadow .45s var(--lf-soft),border-color .45s var(--lf-soft),
+ transform .4s var(--lf-ease),opacity .4s var(--lf-ease)}
+.zone .mini,.zone .setcard{transition:transform .5s var(--lf-ease)}
+.zone.st.justset .setcard{animation:setdrop .5s var(--lf-ease)}
+@keyframes setdrop{from{transform:translateY(-16px) scale(1.08);opacity:.4}
+ to{transform:none;opacity:1}}
+.zone.st.traptrigger .setcard{animation:trapflip .55s var(--lf-ease)}
+@keyframes trapflip{0%{transform:rotateY(0)}48%{transform:rotateY(82deg) scale(1.06)}
+ 100%{transform:rotateY(0)}}
+#toast{transition:opacity .28s var(--lf-ease),transform .38s var(--lf-ease)}
+
+/* ===== HP: hologram LEBIH BESAR semaksimal zona + anti-lag ===== */
+@media(max-width:767px){
+ /* kotak 125cqw/97cqh (sebelumnya 120/92): badan ~110% lebar zona,
+    pusat antar-zona ~81px di 390px jadi badan terlebar tetap
+    berjarak, tidak dempetan; kaki naik sedikit di atas plat */
+ #scr-duel .holo{bottom:27%;width:min(125cqw,97cqh)}
+ #scr-duel .zone.defpos .holo{bottom:27%;width:min(112cqw,88cqh)}
+ /* blur backdrop = repaint layar penuh tiap frame di HP: matikan */
+ .overlay,.trapprompt,.lfmodal,.overlay .panel,.storybox,.resultbox,.matchbox,
+ #toast{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+ /* lapisan hologram berat tetap mati; glow radial statis saja */
+ #scr-duel .holo::before{will-change:auto;animation:none;opacity:.7}
+ #scr-duel .holo .beam,#scr-duel .holo .spark{display:none}
+ #summonfx::before,#spellfx::before{opacity:.32;animation-duration:16s}
+ .magiccircle i{box-shadow:none}
+ .cine .cine-rays{opacity:0}
+ .cine.rise .cine-rays{opacity:.32}
+ .handcard{filter:none}
+ .zone.occupied{box-shadow:0 0 18px rgba(var(--hr),var(--hg),var(--hb),.4),
+  0 4px 12px rgba(0,0,0,.45)}
+}
+#spellfx:not(.on) .magiccircle i,#summonfx:not(.on)::before,
+#spellfx:not(.on)::before,.overlay:not(.on) .foil{animation:none!important}
+body.fx-low .cine .cine-rays,body.fx-low #summonfx::before,
+body.fx-low #spellfx::before{animation:none;opacity:.22}
+body.fx-low .magiccircle i{animation-duration:9s}
+@media(prefers-reduced-motion:reduce){
+ .overlay,.overlay .detailwrap,.overlay .lfmodal,.banner div,.banner::before,
+ .trapprompt{transition-duration:.12s!important;animation-duration:.12s!important}
+ .holo,.holo .ring{animation:none!important}}
 </style>
 </body>
 </html>
