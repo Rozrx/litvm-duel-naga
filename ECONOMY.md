@@ -78,8 +78,12 @@ ignores every economy field.
   additive) + the append-only ledger; settlement steps are recorded
   and idempotent (retry can never double-pay). Mainnet should move to
   a marketplace contract with exact-token approval.
-- Paid NFT gacha: locked (503) until real payment verification exists;
-  it must never grant cards/NFT/AEGIS for free.
+- Paid NFT gacha LIVE (testnet): Box 0.10 zkLTC (100% NFT), Single
+  0.01 (5%), Direct 0.05 (20%) — owner price cut 2026-12-17 20:38 WIB,
+  all series incl. dragon, odds unchanged. Server order + exact-value
+  zkLTC transfer to treasury verified by RPC before RNG/voucher; unpaid
+  orders at an old price expire and cannot be paid. It must never grant
+  cards/NFT/AEGIS for free.
 - Welcome Gems: 1,000 (not yet owner-approved, unchanged).
 
 ## Migration

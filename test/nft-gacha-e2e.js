@@ -82,9 +82,9 @@ async function main() {
 
   let r = await call("config", "GET", undefined, false);
   ck("config nftGacha prices/odds/treasury", r.status === 200 &&
-    r.data.nftGacha.box.price === "0.50" && r.data.nftGacha.box.odds === 100 &&
-    r.data.nftGacha.single.price === "0.05" && r.data.nftGacha.single.odds === 5 &&
-    r.data.nftGacha.direct.price === "0.25" && r.data.nftGacha.direct.odds === 20 &&
+    r.data.nftGacha.box.price === "0.10" && r.data.nftGacha.box.odds === 100 &&
+    r.data.nftGacha.single.price === "0.01" && r.data.nftGacha.single.odds === 5 &&
+    r.data.nftGacha.direct.price === "0.05" && r.data.nftGacha.direct.odds === 20 &&
     r.data.nftGacha.treasury === treasury.address);
 
   r = await call("register", "POST", { username: "ujigacha_local", password: "testpass123" }, false);
@@ -101,34 +101,64 @@ async function main() {
   r = await call("wallet/link", "POST", { address: player.address, signature: sig });
   ck("wallet linked", r.status === 200);
 
+  // --- PRICE CUT 2026-12-17 20:38 WIB: unpaid OLD-price orders expire ---
+  const uid = db._sqlite.prepare("SELECT id FROM users WHERE username = ?")
+    .get("ujigacha_local").id;
+  const insOld = db._sqlite.prepare(`INSERT INTO nft_gacha_orders
+    (id, user_id, wallet, kind, series, card_id, price_wei, treasury,
+     status, created_at, expires_at)
+    VALUES (?, ?, ?, ?, ?, NULL, ?, ?, 'awaiting_payment', ?, ?)`);
+  insOld.run("goldbox", uid, player.address.toLowerCase(), "box", "myth",
+    "500000000000000000", treasury.address.toLowerCase(),
+    Date.now(), Date.now() + 1800000);
+  insOld.run("goldsingle", uid, player.address.toLowerCase(), "single", "gods",
+    "50000000000000000", treasury.address.toLowerCase(),
+    Date.now(), Date.now() + 1800000);
+  // verify on old-price order -> 409 honest expiry, never payable
+  r = await call("nft-gacha/verify", "POST",
+    { orderId: "goldsingle", txHash: "0x" + "ab".repeat(32) });
+  ck("old-price order verify rejected 409 prices changed", r.status === 409 &&
+    /prices changed/.test(r.data.error) && /0\.01/.test(r.data.error));
+  ck("old-price order marked expired", db._sqlite.prepare(
+    "SELECT status FROM nft_gacha_orders WHERE id = 'goldsingle'").get().status === "expired");
+  // creating a box order does NOT reuse the old 0.50 box order
+  r = await call("nft-gacha/order", "POST", { kind: "box", series: "myth" });
+  ck("new box order at 0.10, old 0.50 order not reused", r.status === 201 &&
+    r.data.order.id !== "goldbox" && r.data.order.price === "0.10" &&
+    r.data.pay.valueWei === "100000000000000000");
+  ck("old box order expired by new order creation", db._sqlite.prepare(
+    "SELECT status FROM nft_gacha_orders WHERE id = 'goldbox'").get().status === "expired");
+
   // dragon series LIVE since LFDRAGON deploy (order only here; the
   // full dragon mint+burn flow is covered by dragon-burn-e2e.js)
   r = await call("nft-gacha/order", "POST", { kind: "box", series: "dragon" });
   ck("dragon gacha order created (LIVE)", r.status === 201 &&
-    r.data.order.series === "dragon" && r.data.order.price === "0.50");
+    r.data.order.series === "dragon" && r.data.order.price === "0.10" &&
+    r.data.pay.valueWei === "100000000000000000");
 
   // --- SINGLE: order, wrong-value + wrong-recipient rejected, then pay ---
   r = await call("nft-gacha/order", "POST", { kind: "single", series: "myth" });
-  ck("single order created 0.05", r.status === 201 && r.data.order.price === "0.05" &&
-    r.data.pay.to === treasury.address && r.data.pay.valueWei === "50000000000000000");
+  ck("single order created 0.01", r.status === 201 && r.data.order.price === "0.01" &&
+    r.data.pay.to === treasury.address && r.data.pay.valueWei === "10000000000000000");
   const singleOrder = r.data.order.id;
   const rReuse = await call("nft-gacha/order", "POST", { kind: "single", series: "myth" });
   ck("identical open order reused", rReuse.data.order.id === singleOrder && rReuse.data.reused === true);
 
   const wrongVal = await (await player.sendTransaction(
-    { to: treasury.address, value: ethers.parseEther("0.04") })).wait();
+    { to: treasury.address, value: ethers.parseEther("0.05") })).wait();
   r = await call("nft-gacha/verify", "POST", { orderId: singleOrder, txHash: wrongVal.hash });
-  ck("underpayment rejected", r.status === 400 && /exactly 0.05/.test(r.data.error));
+  ck("OLD price 0.05 paid to new single order rejected", r.status === 400 &&
+    /exactly 0\.01/.test(r.data.error));
 
   const wrongTo = await (await player.sendTransaction(
-    { to: deployer.address, value: ethers.parseEther("0.05") })).wait();
+    { to: deployer.address, value: ethers.parseEther("0.01") })).wait();
   r = await call("nft-gacha/verify", "POST", { orderId: singleOrder, txHash: wrongTo.hash });
   ck("wrong recipient rejected", r.status === 400 && /treasury/.test(r.data.error));
 
   const ownedBefore = db._sqlite.prepare(
     "SELECT COALESCE(SUM(qty),0) n FROM cards_owned").get().n;
   const paySingle = await (await player.sendTransaction(
-    { to: treasury.address, value: ethers.parseEther("0.05") })).wait();
+    { to: treasury.address, value: ethers.parseEther("0.01") })).wait();
   r = await call("nft-gacha/verify", "POST", { orderId: singleOrder, txHash: paySingle.hash });
   ck("single paid+fulfilled", r.status === 200 && r.data.order.status === "fulfilled" &&
     r.data.order.payTxHash === paySingle.hash.toLowerCase());
@@ -154,10 +184,10 @@ async function main() {
 
   // --- BOX: 100% NFT voucher, mint it on-chain ---
   r = await call("nft-gacha/order", "POST", { kind: "box", series: "gods" });
-  ck("box order 0.50", r.status === 201 && r.data.order.price === "0.50");
+  ck("box order 0.10", r.status === 201 && r.data.order.price === "0.10");
   const boxOrder = r.data.order.id;
   const payBox = await (await player.sendTransaction(
-    { to: treasury.address, value: ethers.parseEther("0.50") })).wait();
+    { to: treasury.address, value: ethers.parseEther("0.10") })).wait();
   r = await call("nft-gacha/verify", "POST", { orderId: boxOrder, txHash: payBox.hash });
   ck("box fulfilled 100% NFT + 30 cards", r.status === 200 &&
     ["zeus", "odin", "poseidon"].includes(r.data.order.resultCardId) &&
@@ -179,7 +209,7 @@ async function main() {
     if (r.status !== 201 && !r.data.reused) { console.log("direct order err", r); break; }
     const oid = r.data.order.id;
     const pay = await (await player.sendTransaction(
-      { to: treasury.address, value: ethers.parseEther("0.25") })).wait();
+      { to: treasury.address, value: ethers.parseEther("0.05") })).wait();
     r = await call("nft-gacha/verify", "POST", { orderId: oid, txHash: pay.hash });
     if (r.status !== 200) { console.log("direct verify err", r); break; }
     if (r.data.order.resultCardId === "hydra" && r.data.voucher) directWin = r.data;
@@ -198,9 +228,9 @@ async function main() {
 
   // treasury received exact payments (single+box+directs, minus nothing)
   const treasBal = await provider.getBalance(treasury.address);
-  const expected = ethers.parseEther("0.05") + ethers.parseEther("0.50") +
-    ethers.parseEther("0.25") * BigInt(directAttempts) + ethers.parseEther("0.04");
-  ck("treasury balance = all payments incl underpay attempt", treasBal === expected);
+  const expected = ethers.parseEther("0.01") + ethers.parseEther("0.10") +
+    ethers.parseEther("0.05") * BigInt(directAttempts) + ethers.parseEther("0.05");
+  ck("treasury balance = all payments incl old-price attempt", treasBal === expected);
 
   // history + second login intact
   r = await call("nft-gacha/orders", "GET");

@@ -49,14 +49,17 @@ function isNftContract(addr) {
 }
 /* Paid NFT gacha (owner order 2026-12-17: "aku mau coba mint kok masih
    coming soon"). Real zkLTC payment, verified on-chain before anything
-   is issued. Prices/odds are exactly what the shop has always shown.
+   is issued. Prices cut by owner 2026-12-17 20:38 WIB (Box 0.50->0.10,
+   Single 0.05->0.01, Direct 0.25->0.05, all series incl. dragon);
+   odds unchanged (100/5/20). Unpaid orders at an old price are expired
+   and can no longer be paid — the player creates a fresh order.
    Treasury is the testnet test wallet; mainnet switches to the owner's
    wallet. Dragon series mints on the separate LFDRAGON contract. */
 const TREASURY_ADDRESS = "0xa661Bf4b21cd782A4D4D84BeE10957ad5873Cf27";
 const NFT_GACHA = {
-  box:    { priceWei: "500000000000000000", price: "0.50", odds: 100, cards: 30 },
-  single: { priceWei: "50000000000000000",  price: "0.05", odds: 5,   cards: 3 },
-  direct: { priceWei: "250000000000000000", price: "0.25", odds: 20,  cards: 0 },
+  box:    { priceWei: "100000000000000000", price: "0.10", odds: 100, cards: 30 },
+  single: { priceWei: "10000000000000000",  price: "0.01", odds: 5,   cards: 3 },
+  direct: { priceWei: "50000000000000000",  price: "0.05", odds: 20,  cards: 0 },
 };
 const NFT_GACHA_SERIES = {
   myth: ["hydra", "fenrir", "cerberus"],
@@ -1951,10 +1954,15 @@ async function isNftHolderOnChain(db, userId) {
 }
 
 /* ---------- PAID NFT GACHA helpers ---------- */
+function gachaPriceText(priceWei) {
+  const t = fmtScaled(priceWei, 18);
+  const [whole, frac = ""] = t.split(".");
+  return whole + "." + frac.padEnd(2, "0");
+}
 function gachaOrderPublic(o) {
   if (!o) return null;
   return { id: o.id, kind: o.kind, series: o.series, cardId: o.card_id,
-    price: NFT_GACHA[o.kind] ? NFT_GACHA[o.kind].price : null,
+    price: gachaPriceText(o.price_wei),
     priceWei: o.price_wei, treasury: o.treasury, wallet: o.wallet,
     status: o.status, payTxHash: o.pay_tx_hash, roll: o.roll,
     resultCardId: o.result_card_id,
@@ -3855,12 +3863,21 @@ export async function onRequest(context) {
       const signerRow = await db.prepare("SELECT value FROM secrets WHERE key = 'voucher_signer_key'")
         .first();
       if (!signerRow) return json({ error: "Mint signer is not configured yet." }, 503);
+      // Price changed since an old unpaid order? Expire it honestly —
+      // it can never be paid at the old price; a fresh order is issued.
+      await db.prepare(`UPDATE nft_gacha_orders SET status = 'expired'
+        WHERE user_id = ? AND status = 'awaiting_payment' AND NOT (
+          (kind = 'box' AND price_wei = ?) OR
+          (kind = 'single' AND price_wei = ?) OR
+          (kind = 'direct' AND price_wei = ?))`)
+        .bind(user.id, NFT_GACHA.box.priceWei, NFT_GACHA.single.priceWei,
+          NFT_GACHA.direct.priceWei).run();
       // Reuse an identical still-open order instead of spamming new ones.
       const open = await db.prepare(`SELECT * FROM nft_gacha_orders
         WHERE user_id = ? AND kind = ? AND series = ? AND IFNULL(card_id,'') = IFNULL(?,'')
-          AND status = 'awaiting_payment' AND expires_at > ?
+          AND status = 'awaiting_payment' AND expires_at > ? AND price_wei = ?
         ORDER BY created_at DESC LIMIT 1`)
-        .bind(user.id, kind, series, cardId, Date.now()).first();
+        .bind(user.id, kind, series, cardId, Date.now(), NFT_GACHA[kind].priceWei).first();
       if (open) return json({ order: gachaOrderPublic(open), reused: true,
         pay: { to: open.treasury, valueWei: open.price_wei,
                valueHex: "0x" + BigInt(open.price_wei).toString(16), chainId: CHAIN_ID } });
@@ -3902,6 +3919,14 @@ export async function onRequest(context) {
         return json({ ok: true, already: !!done.already, order: done.order,
                       voucher: done.voucher, state: await syncMirror(db, user) });
       }
+      if (String(order.price_wei) !== NFT_GACHA[order.kind].priceWei) {
+        await db.prepare(`UPDATE nft_gacha_orders SET status = 'expired'
+          WHERE id = ? AND status = 'awaiting_payment'`).bind(order.id).run();
+        return json({ error: "NFT Gacha prices changed — this unpaid order at " +
+          gachaPriceText(order.price_wei) + " zkLTC expired and cannot be paid. " +
+          "Create a new order at " + NFT_GACHA[order.kind].price +
+          " zkLTC. Do not pay the old amount." }, 409);
+      }
       if (!/^0x[0-9a-f]{64}$/.test(txHash))
         return json({ error: "Invalid payment transaction hash." }, 400);
       const used = await db.prepare(
@@ -3929,7 +3954,7 @@ export async function onRequest(context) {
       if ((tx.to || "").toLowerCase() !== order.treasury.toLowerCase())
         return reject("Payment recipient is not the game treasury.");
       if (BigInt(tx.value || "0x0") !== BigInt(order.price_wei))
-        return reject("Payment amount must be exactly " + NFT_GACHA[order.kind].price + " zkLTC for this order.");
+        return reject("Payment amount must be exactly " + gachaPriceText(order.price_wei) + " zkLTC for this order.");
       if (tx.input && tx.input !== "0x")
         return reject("Payment must be a plain zkLTC transfer.");
       const blockTimeMs = block && block.timestamp ? Number(BigInt(block.timestamp)) * 1000 : 0;

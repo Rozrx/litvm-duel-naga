@@ -5888,9 +5888,9 @@ function shopTab(t){if(t==="market"){go("market");return}
      verifikasi on-chain (from/to/value persis, txHash sekali pakai),
      RNG server, menang = voucher mint NFT nyata. Kalah rate =
      pembayaran tidak kembali (ditulis jelas sebelum bayar). */
-const NFT_BOX_PRICE="0.50",NFT_BOX_ODDS=100;
-const NFT_PACK_PRICE="0.05",NFT_PACK_ODDS=5;
-const NFT_DIRECT_PRICE="0.25",NFT_DIRECT_ODDS=20; /* 50% harga box, rate 20% */
+const NFT_BOX_PRICE="0.10",NFT_BOX_ODDS=100;
+const NFT_PACK_PRICE="0.01",NFT_PACK_ODDS=5;
+const NFT_DIRECT_PRICE="0.05",NFT_DIRECT_ODDS=20; /* 50% harga box, rate 20% */
 function nftPool(pack){return Object.keys(CARDS).filter(id=>CARDS[id].pack===pack&&CARDS[id].rar==="UR")}
 /* ---- Real LitVM LiteForge testnet wallet (EIP-1193) ----
    Config (combine amount, chain, contract) comes from GET /api/config:

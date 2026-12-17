@@ -134,7 +134,7 @@ async function main() {
     let o = await c.call("nft-gacha/order", "POST", { kind: "box", series });
     if (o.status !== 201) throw new Error("order " + JSON.stringify(o.data));
     const pay = await (await wallet.sendTransaction(
-      { to: treasury.address, value: ethers.parseEther("0.50") })).wait();
+      { to: treasury.address, value: BigInt(o.data.pay.valueWei) })).wait();
     const v = await c.call("nft-gacha/verify", "POST", { orderId: o.data.order.id, txHash: pay.hash });
     if (v.status !== 200 || !v.data.voucher) throw new Error("verify " + JSON.stringify(v.data));
     const voucher = v.data.voucher;
