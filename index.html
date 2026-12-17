@@ -3812,13 +3812,19 @@ button{transition:transform .3s cubic-bezier(.22,1,.36,1),background .3s ease,bo
 .wnft small{display:block;color:#c4b5fd;font-size:12px;font-weight:700;margin-top:1px}
 .wnft a{display:inline-block;margin-top:6px;color:#7dd3fc;font-size:12.5px;font-weight:800;text-decoration:none}
 .wempty{margin:12px 0 0;color:#a9c6ee;font-weight:600;font-size:14px;line-height:1.5}
-.wdbox{margin-top:14px;border-top:1px solid rgba(240,171,252,.3);padding-top:14px}
-.wdbox h4{margin:0 0 4px;font-family:Cinzel,serif;letter-spacing:.8px;font-size:16px;color:#fff}
+.wdbox{margin:0 0 14px;background:linear-gradient(165deg,rgba(120,53,15,.42),rgba(8,6,34,.94) 68%);
+ border:1.5px solid rgba(251,191,36,.65);border-radius:16px;padding:16px;
+ box-shadow:0 10px 30px rgba(245,158,11,.18)}
+.wdbox h4{margin:0 0 4px;font-family:Cinzel,serif;letter-spacing:.8px;font-size:18px;color:#fff}
 .wdbox p{margin:0 0 10px;color:#c9d9f6;font-size:13.5px;font-weight:600;line-height:1.5}
 .wdrow{display:flex;gap:9px}
 .wdrow input{flex:1;min-width:0;background:rgba(4,12,32,.85);border:1.5px solid rgba(240,171,252,.55);
  border-radius:12px;color:#fff;font-size:17px;font-weight:800;padding:11px 13px}
-.wdrow .walletbtn{flex:none}
+.wdrow .walletbtn{flex:none;padding:13px 18px;font-size:16px;
+ background:linear-gradient(100deg,#f59e0b,#f97316 60%,#db2777);
+ box-shadow:0 10px 26px rgba(249,115,22,.45)}
+.wdrow .walletbtn:disabled{filter:grayscale(.7) brightness(.75);cursor:default;transform:none}
+.wdrow input:disabled{opacity:.55}
 .wdhist{margin-top:14px}
 .wdhist h4{margin:0 0 8px;font-family:Cinzel,serif;letter-spacing:.8px;font-size:15px;color:#fff}
 .wditem{display:flex;align-items:center;gap:9px;background:rgba(4,12,32,.72);
@@ -6193,7 +6199,6 @@ function walletChainHTML(){
    :lc.loading?`<p class="wstatus">Loading on-chain balances…</p>`:""}
   <h4 style="margin:16px 0 0;font-family:Cinzel,serif;letter-spacing:.8px;color:#fff">My On-Chain NFTs${lc.nfts?` — ${lc.nfts.length}`:""}</h4>
   ${nftHTML}
-  ${withdrawHTML()}
   <div class="wrow">
    <button class="walletbtn ghost" onclick="refreshWallet()" ${lc.loading?"disabled":""}>↻ Refresh</button>
    <button class="walletbtn ghost" onclick="addAegisToWallet()">Add $AEGIS to Wallet</button>
@@ -6205,6 +6210,16 @@ function walletChainHTML(){
 function paintWalletChain(){
  const el=document.getElementById("wallet-chain");
  if(el)el.innerHTML=walletChainHTML();
+ paintWithdraw();
+}
+function paintWithdraw(){
+ const el=document.getElementById("wallet-withdraw");
+ if(!el)return;
+ const inp=document.getElementById("wd-amount");
+ const keep=inp?inp.value:"";
+ el.innerHTML=withdrawHTML();
+ const next=document.getElementById("wd-amount");
+ if(next&&keep)next.value=keep;
 }
 function copyWalletAddr(){
  const addr=S.wallet&&S.wallet.addr;if(!addr)return;
@@ -6239,14 +6254,25 @@ function withdrawHTML(){
      ${h.txHash?`· <a href="${LF_CFG.explorerUrl}/tx/${h.txHash}" target="_blank" rel="noopener">tx ↗</a>`:""}
      ${h.status==="refunded"?"· returned to your in-game balance":""}</span>${badge(h.status)}</div>`).join("")}</div>`
   :`<div class="wdhist"><h4>Withdrawal History</h4><p class="wempty">No withdrawals yet.</p></div>`;
- return `<div class="wdbox"><h4>Withdraw $AEGIS to Wallet</h4>
-  <p>Move AEGIS from your in-game balance to your linked wallet above (LiteForge testnet).
+ if(!S.wallet||!S.wallet.linked)return `<div class="wdbox"><h4>⬆ Withdraw $AEGIS to Wallet</h4>
+  <p>Move AEGIS from your in-game balance (<b>${fmtLedgerAegis(S.token)} AEGIS</b>) to your own wallet.
+   Minimum <b>${min.toLocaleString()} AEGIS</b> · daily limit <b>${cap.toLocaleString()} AEGIS</b>.
+   Connect your wallet first, then the withdraw button unlocks here.</p>
+  <div class="wdrow">
+   <input id="wd-amount" type="number" inputmode="decimal" placeholder="Amount (AEGIS)"
+    aria-label="Withdrawal amount in AEGIS" disabled>
+   <button class="walletbtn" disabled>WITHDRAW AEGIS</button>
+  </div>
+  <button class="walletbtn" style="width:100%;margin-top:10px"
+   onclick="connectWallet().then(()=>renderWallet())">CONNECT WALLET</button></div>`;
+ return `<div class="wdbox"><h4>⬆ Withdraw $AEGIS to Wallet</h4>
+  <p>Move AEGIS from your in-game balance (<b>${fmtLedgerAegis(S.token)} AEGIS</b>) to your linked wallet <b>${shortAddr(S.wallet.addr)}</b> (LiteForge testnet).
    Minimum <b>${min.toLocaleString()} AEGIS</b> · daily limit <b>${cap.toLocaleString()} AEGIS</b>${left!==null?` · <b>${fmtLedgerAegis(left)} AEGIS</b> left today`:""}.
    Network fee is paid by the game treasury — you receive the full amount.</p>
   <div class="wdrow">
    <input id="wd-amount" type="number" inputmode="decimal" min="${min}" step="0.1"
     placeholder="Amount (AEGIS)" aria-label="Withdrawal amount in AEGIS">
-   <button class="walletbtn" onclick="doWithdraw()" ${lfWithdraw.busy?"disabled":""}>${lfWithdraw.busy?"SENDING…":"WITHDRAW"}</button>
+   <button class="walletbtn" onclick="doWithdraw()" ${lfWithdraw.busy?"disabled":""}>${lfWithdraw.busy?"SENDING…":"WITHDRAW AEGIS"}</button>
   </div>
   ${lfWithdraw.error?`<p class="wstatus err">⚠ ${esc(lfWithdraw.error)}</p>`:""}
   ${histHTML}</div>`;
@@ -6327,6 +6353,7 @@ function walletInGameHTML(){
 function renderWallet(){
  const el=document.getElementById("walletbody");if(!el)return;
  el.innerHTML=`<div id="wallet-ingame">${walletInGameHTML()}</div>
+  <div id="wallet-withdraw">${withdrawHTML()}</div>
   <div id="wallet-chain">${walletChainHTML()}</div>`;
  if(S.wallet&&S.wallet.linked){loadWalletChain(false);loadWithdrawals()}
 }
