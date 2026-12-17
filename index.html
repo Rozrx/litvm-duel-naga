@@ -8487,15 +8487,17 @@ function renderDuel(){
  const phaseBtn=D.over?"":!D.myTurn?`<button class="phasebtn" disabled>OPPONENT TURN</button>`
   :D.phase==="main"?((D.pvpServer?D.firstTurn:D.turn===1)?`<button class="phasebtn" onclick="endMyTurn()">END TURN ›</button>`:`<button class="phasebtn battle" onclick="toBattle()">BATTLE ›</button><button class="phasebtn" onclick="endMyTurn()">END TURN</button>`)
   :`<button class="phasebtn" onclick="endMyTurn()">END TURN ›</button>`;
- const cancelBtn=(D.pending&&!D.over?`<button class="phasebtn" onclick="cancelSpell()">CANCEL SPELL</button>`:"")+`<button class="phasebtn" onclick="duelLogOpen()">LOG</button>`;
+ const cancelBtn=(D.pending&&!D.over?`<button class="phasebtn cancelbtn" onclick="cancelSpell()">CANCEL SPELL</button>`:"")+`<button class="phasebtn logbtn" onclick="duelLogOpen()">LOG</button>`;
+ const _shortMon=n=>{const b=n.split(",")[0].split(" of ")[0].trim();return b.length>16?b.split(" ")[0]:b};
+ const _directBtnHTML=(fn,full)=>`<button class="phasebtn battle directbtn" onclick="${fn}" aria-label="Direct attack with ${esc(full)}"><span class="db1">DIRECT ATTACK</span><span class="db2">⚔ ${esc(_shortMon(full))}</span></button>`;
  const directBtn=!D.over&&D.myTurn&&D.phase==="battle"&&D.attacker!==null&&!D.ai.monsters.some(Boolean)&&D.me.monsters[D.attacker]
-  ?`<button class="phasebtn battle" onclick="directTap()">DIRECT ATTACK · ${esc(CARDS[D.me.monsters[D.attacker].id].name)}!</button>`:"";
+  ?_directBtnHTML("directTap()",CARDS[D.me.monsters[D.attacker].id].name):"";
  const foeEmpty=!D.ai.monsters.some(Boolean);
  const canDirect=D.myTurn&&!D.over&&D.phase==="battle"&&foeEmpty&&
   D.me.monsters.some(m=>m&&m.faceup&&m.pos==="atk"&&!m.attacked);
  const _directReady=D.me.monsters.find(m=>m&&m.faceup&&m.pos==="atk"&&!m.attacked);
  const directBtn2=canDirect&&D.attacker===null&&_directReady
-  ?`<button class="phasebtn battle" onclick="directAttackPick()">DIRECT ATTACK · ${esc(CARDS[_directReady.id].name)}!</button>`:"";
+  ?_directBtnHTML("directAttackPick()",CARDS[_directReady.id].name):"";
  const hint=D.over?"Duel finished."
   :D.pending?(D.pending.fx==="stkill"?"Tap a glowing enemy Set card to destroy it."
     :D.pending.fx==="boost"?"Tap YOUR glowing monster — it gains +700 ATK."
@@ -13939,6 +13941,27 @@ requestAnimationFrame(frame);
  to{transform:translate3d(1.2%,.8%,0) scale(1.05);opacity:1}}
 body.fx-low #scr-duel::after{animation-duration:36s;opacity:.6}
 @media (prefers-reduced-motion:reduce){#scr-duel::after{animation:none}}}
+</style>
+<style id="lf-direct-btn-fit">
+/* Tombol duel bawah muat utuh di HP (Bos 18 Des 04:30): DIRECT ATTACK
+   + nama monster panjang tadinya kepotong. Sekarang dua baris ringkas
+   (DIRECT ATTACK / nama pendek), tombol lain font ikut lebar layar,
+   tinggi baris & ukuran meja tidak berubah. */
+#scr-duel .actionbar .phasebtn{min-width:0}
+#scr-duel .actionbar .directbtn{display:flex;flex-direction:column;align-items:center;
+ justify-content:center;gap:0;padding:3px 2px;line-height:1.12}
+#scr-duel .directbtn .db1{font-size:12px;letter-spacing:.2px;white-space:nowrap}
+#scr-duel .directbtn .db2{font-family:inherit;font-size:10.5px;font-weight:800;
+ letter-spacing:.2px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:767px){
+ #scr-duel .actionbar .phasebtn{flex:1 1 0;padding:9px 2px;
+  font-size:clamp(11px,3.4vw,13.5px);letter-spacing:0}
+ #scr-duel .actionbar .directbtn{flex:1.5 1 0;padding:5px 2px}
+ #scr-duel .actionbar .logbtn{flex:.7 1 0}
+ #scr-duel .actionbar .cancelbtn{flex:1.35 1 0}
+ #scr-duel .directbtn .db1{font-size:clamp(10px,3.05vw,12px)}
+ #scr-duel .directbtn .db2{font-size:clamp(9.5px,2.8vw,10.5px)}
+}
 </style>
 </body>
 </html>
