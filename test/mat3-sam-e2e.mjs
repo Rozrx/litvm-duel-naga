@@ -19,7 +19,7 @@ try {
   const html = fs.readFileSync("index.html", "utf8");
   ok("label Box jujur 15 CARDS, tanpa 10 PACKS/30 CARDS",
     html.includes("15 CARDS") && !html.includes("10 PACKS") && !html.includes("BOOSTER BOX · 15 CARDS · 30"));
-  ok("prompt trap 15 detik", (html.match(/LIMIT=15000/g) || []).length === 2);
+  ok("prompt trap 30 detik", (html.match(/LIMIT=30000/g) || []).length === 2);
   ok("clear deck + buy aegis konfirmasi",
     html.includes('lfConfirm("Clear your whole deck') && html.includes('lfConfirm("Buy 8 $AEGIS'));
   ok("casual label AI jujur", html.includes("Casual · AI opponent [BOT]") && html.includes("VEYRA [BOT]"));

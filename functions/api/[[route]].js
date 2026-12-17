@@ -18,11 +18,11 @@
 const WELCOME_GEMS = 1000;
 const WELCOME_COIN = 50;
 const STARTER_DECK = ["pegasus","pegasus","harpy","harpy","amaterasu","amaterasu",
-  "pyrewing","emberwhelp","pyrejet","emberbot","griffin","minotaur","ares","athena",
-  "cerberus","fenrir","ritelabyrinth","oracledelphi","wratholympus","shattersnare",
+  "pyrewing","pyrewing","emberwhelp","emberwhelp","pyrejet","pyrejet","emberbot","griffin","ares",
+  "cerberus","fenrir","ritelabyrinth","wratholympus","shattersnare",
   "ambrosia","mirrormedusa","sealfates","nectargods"];
-// 24 cards: 10x Lv1-4 monsters (anti-brick), 4 tribute, Cerberus,
-// Fenrir ritual pair, 7 spell/trap. Mirrors client STARTER.
+// 24 cards: 13x Lv1-4 monsters (anti-brick, Mat ronde 4), 2 tribute,
+// Cerberus, Fenrir ritual pair, 6 spell/trap. Mirrors client STARTER.
 function starterCounts() {
   const o = {};
   for (const id of STARTER_DECK) o[id] = (o[id] || 0) + 1;
@@ -1504,6 +1504,7 @@ const PRED_EVENTS_DEF = [
   { chance: 29, horizon: "season" },
 ];
 const PRED_FIGHTER_ODDS = [1.6, 2.3, 1.55, 2.4, 1.7, 2.15];
+const PRED_FIGHTER_NAMES = ["ZeusPrime", "HadesReaper", "AthenaGG", "FenrirFang", "MedusaQueen", "PoseidonX"];
 const SELL_PRICE = { UR: 350, SR: 140, R: 50 }; // matches frontend sellPrice()
 /* Exchange (owner decision 2026-12-17): free Gems->Coin must feel good
    but never beat buying/minting. 100 Gems = 25 Coin, 10% fee burned,
@@ -2439,7 +2440,23 @@ function pvpCheckEnd(state, actorId) {
   state.endReason = state.endReason || "lp";
   return true;
 }
+function pvpDiscardToLimit(state, userId) {
+  const p = state.players[userId];
+  while (p.hand.length > 6) {
+    let wi = 0, wv = Infinity;
+    p.hand.forEach((h, i) => {
+      const c = pvpCard(h.id);
+      const v = c.kind === "monster" ? c.atk : 900;
+      if (v < wv) { wv = v; wi = i; }
+    });
+    const gone = p.hand.splice(wi, 1)[0];
+    p.grave++;
+    pvpEvent(state, "discard", userId, gone.id,
+      `${state.names[userId]} discards ${pvpCard(gone.id).name} (hand limit 6).`);
+  }
+}
 function pvpEndTurn(state) {
+  pvpDiscardToLimit(state, state.turnUser);
   const cur = state.players[state.turnUser];
   cur.monsters.forEach((m) => { if (m) m.atkMod = 0; });
   const nextId = state.order.find((id) => id !== state.turnUser);
@@ -2550,6 +2567,14 @@ async function pvpApplyTimeout(db, match) {
   if (!match || match.status !== "active") return match;
   const state = JSON.parse(match.state);
   if (state.winner) return match;
+  if (state.pending) {
+    if (Date.now() <= state.pending.deadline) return match;
+    pvpResolvePending(state, false); // response window expired = pass
+    await pvpPersist(db, match, state);
+    if (!state.winner && !state.pending && state.turnUser === PVP_BOT_ID)
+      return pvpRunBotTurn(db, match);
+    return match;
+  }
   if (state.turnUser === PVP_BOT_ID) return pvpRunBotTurn(db, match);
   if (Date.now() <= state.deadline) return match;
   const idle = state.players[state.turnUser];
@@ -2584,6 +2609,13 @@ function pvpView(match, userId) {
     summonUsed: state.summonUsed, firstTurn: state.firstTurn,
     deadline: state.deadline, serverNow: Date.now(),
     log: state.log, events: state.events.map((e) => ({ ...e, mine: e.by === userId })),
+    pending: state.pending ? {
+      id: state.pending.id, stage: state.pending.stage,
+      mine: state.pending.responderId === userId,
+      deadline: state.pending.deadline,
+      trapId: state.pending.responderId === userId ? state.pending.trapId : null,
+      attackerZone: state.pending.attackerZone, target: state.pending.target,
+    } : null,
     winner: state.winner ? (state.winner === userId ? "me" : "foe") : null,
     endReason: state.endReason,
     myReward: state.rewards ? state.rewards[userId] : null,
@@ -2643,6 +2675,136 @@ function pvpRitualPlan(p, excludeUids, lv) {
   }
   return best;
 }
+const PVP_RESPONSE_MS = 30000;
+/* Resolve attack damage after any Trap/Counter window. Attacker
+   identity is re-validated: if it left the field, the attack is
+   cancelled with no damage (Sam bug: destroyed attacker still hit). */
+function pvpResolveAttackDamage(state, attackerId, ai2, di) {
+  const foeId = state.order.find((id) => id !== attackerId);
+  const me = state.players[attackerId], foe = state.players[foeId];
+  const att = me.monsters[ai2];
+  if (!att || !att.faceup || att.pos !== "atk") {
+    pvpEvent(state, "attack", attackerId, null, "The attack is cancelled — the attacker is gone.");
+    return;
+  }
+  const attName = pvpCard(att.id).name;
+  const direct = di === null || di === undefined;
+  if (direct) {
+    foe.lp -= pvpAtk(att);
+    pvpEvent(state, "attack", attackerId, att.id, `${attName} attacks directly for ${pvpAtk(att)}!`);
+  } else {
+    const def = foe.monsters[di];
+    if (!def) {
+      pvpEvent(state, "attack", attackerId, att.id, "The attack is cancelled — the target is gone.");
+      return;
+    }
+    const wasFacedown = !def.faceup;
+    def.faceup = true;
+    const defName = pvpCard(def.id).name;
+    if (def.pos === "atk") {
+      const diff = pvpAtk(att) - pvpAtk(def);
+      if (diff > 0) {
+        foe.lp -= diff; foe.monsters[di] = null; foe.grave++;
+        pvpEvent(state, "attack", attackerId, att.id, `${attName} destroys ${defName}! ${diff} damage.`);
+      } else if (diff < 0) {
+        me.lp += diff; me.monsters[ai2] = null; me.grave++;
+        pvpEvent(state, "attack", attackerId, att.id, `${defName} wins the clash against ${attName}! ${-diff} damage.`);
+      } else {
+        foe.monsters[di] = null; foe.grave++;
+        me.monsters[ai2] = null; me.grave++;
+        pvpEvent(state, "attack", attackerId, att.id, `${attName} and ${defName} destroy each other!`);
+      }
+    } else {
+      const diff = pvpAtk(att) - pvpCard(def.id).def;
+      if (diff > 0) {
+        foe.monsters[di] = null; foe.grave++;
+        pvpEvent(state, "attack", attackerId, att.id,
+          `${attName} breaks through ${wasFacedown ? "the face-down " : ""}${defName}'s defense!`);
+      } else if (diff < 0) {
+        me.lp += diff;
+        pvpEvent(state, "attack", attackerId, att.id, `${defName}'s defense holds! ${-diff} damage.`);
+      } else {
+        pvpEvent(state, "attack", attackerId, att.id, `${attName}'s attack is blocked — equal strength.`);
+      }
+    }
+  }
+  pvpCheckEnd(state, attackerId);
+}
+function pvpApplyTrapEffect(state, pend) {
+  const me = state.players[pend.attackerId], foe = state.players[pend.defenderId];
+  const att = me.monsters[pend.attackerZone];
+  const trapName = pvpCard(pend.trapId).name;
+  const fx = pvpCard(pend.trapId).fx;
+  if (!att) { pvpEvent(state, "trap", pend.defenderId, pend.trapId, `${trapName} springs, but the attacker is already gone.`); return; }
+  const attName = pvpCard(att.id).name;
+  if (fx === "mirror") {
+    me.monsters[pend.attackerZone] = null; me.grave++;
+    pvpEvent(state, "trap", pend.defenderId, pend.trapId, `${trapName} destroys ${attName}!`);
+  } else if (fx === "weaken") {
+    att.atkMod = (att.atkMod || 0) - 800;
+    pvpEvent(state, "trap", pend.defenderId, pend.trapId, `${trapName}: ${attName} loses 800 ATK!`);
+    pvpResolveAttackDamage(state, pend.attackerId, pend.attackerZone, pend.target);
+  } else { // snare
+    att.pos = "def";
+    pvpDraw(state, foe);
+    pvpEvent(state, "trap", pend.defenderId, pend.trapId,
+      `${trapName} negates the attack and switches ${attName} to Defense Position!`);
+  }
+}
+/* Continue a pending attack after the responder chose (or timed out
+   = pass). Trap stage -> maybe Counter stage -> damage. */
+function pvpResolvePending(state, activate) {
+  const pend = state.pending;
+  if (!pend) return;
+  state.pending = null;
+  state.deadline = Date.now() + Math.max(5000, pend.turnRemaining || PVP_TURN_MS);
+  const me = state.players[pend.attackerId], foe = state.players[pend.defenderId];
+  if (pend.stage === "trap") {
+    if (!activate) {
+      pvpEvent(state, "trap", pend.defenderId, null,
+        `${state.names[pend.defenderId]} holds the Trap — the attack continues!`);
+      pvpResolveAttackDamage(state, pend.attackerId, pend.attackerZone, pend.target);
+      return;
+    }
+    const trap = foe.st[pend.trapZone];
+    if (!trap || trap.id !== pend.trapId) {
+      pvpResolveAttackDamage(state, pend.attackerId, pend.attackerZone, pend.target);
+      return;
+    }
+    foe.st[pend.trapZone] = null; foe.grave++;
+    const ctrIdx = me.st.findIndex((x) => x && pvpCard(x.id).fx === "counter");
+    if (ctrIdx >= 0 && pend.attackerId !== PVP_BOT_ID) {
+      state.pending = { ...pend, stage: "counter", responderId: pend.attackerId,
+        counterZone: ctrIdx, deadline: Date.now() + PVP_RESPONSE_MS,
+        turnRemaining: Math.max(5000, state.deadline - Date.now()) };
+      state.deadline = state.pending.deadline;
+      pvpEvent(state, "trap", pend.defenderId, pend.trapId,
+        `${pvpCard(pend.trapId).name} springs! ${state.names[pend.attackerId]} may Counter…`);
+      return;
+    }
+    if (ctrIdx >= 0) { // bot attacker counters automatically
+      const ctr = me.st[ctrIdx]; me.st[ctrIdx] = null; me.grave++;
+      pvpEvent(state, "trap", pend.defenderId, pend.trapId,
+        `${pvpCard(pend.trapId).name} springs — but Counter Trap ${pvpCard(ctr.id).name} negates it! The attack continues!`);
+      pvpResolveAttackDamage(state, pend.attackerId, pend.attackerZone, pend.target);
+      return;
+    }
+    pvpApplyTrapEffect(state, pend);
+    return;
+  }
+  // counter stage
+  if (activate) {
+    const ctr = me.st[pend.counterZone];
+    if (ctr && pvpCard(ctr.id).fx === "counter") {
+      me.st[pend.counterZone] = null; me.grave++;
+      pvpEvent(state, "trap", pend.attackerId, ctr.id,
+        `Counter Trap ${pvpCard(ctr.id).name} negates ${pvpCard(pend.trapId).name}! The attack continues!`);
+      pvpResolveAttackDamage(state, pend.attackerId, pend.attackerZone, pend.target);
+      return;
+    }
+  }
+  pvpApplyTrapEffect(state, pend);
+}
 /* Validate + apply one action. Returns an error string, or null. */
 function pvpApplyAction(state, userId, action) {
   const foeId = state.order.find((id) => id !== userId);
@@ -2654,6 +2816,14 @@ function pvpApplyAction(state, userId, action) {
     pvpEvent(state, "end", userId, null, `${myName} surrendered — ${state.names[foeId]} wins!`);
     return null;
   }
+  if (type === "trapResponse") {
+    const pend = state.pending;
+    if (!pend) return "No Trap response is pending.";
+    if (pend.responderId !== userId) return "Waiting for the other player's Trap response.";
+    pvpResolvePending(state, !!action.activate);
+    return null;
+  }
+  if (state.pending) return "Waiting for a Trap response — the attack is paused.";
   if (state.turnUser !== userId) return "It is not your turn.";
   const handCard = (uid) => me.hand.find((h) => h.uid === uid);
   if (type === "summon") {
@@ -2793,68 +2963,28 @@ function pvpApplyAction(state, userId, action) {
       return "Invalid attack target.";
     att.attacked = true;
     const attName = pvpCard(att.id).name;
-    // Set traps spring on attack; Counter Traps negate them.
-    const trapIdx = foe.st.findIndex((s) => s && pvpCard(s.id).fx !== "counter");
+    // Trap response window: a human defender CHOOSES (Mat ronde 4 —
+    // the attack used to resolve instantly with no prompt). The bot
+    // defender springs its Trap automatically; a human attacker then
+    // gets the Counter window. Timeout = pass, handled on poll.
+    const trapIdx = foe.st.findIndex((x) => x && pvpCard(x.id).fx !== "counter");
     if (trapIdx >= 0) {
-      const trap = foe.st[trapIdx];
-      foe.st[trapIdx] = null; foe.grave++;
-      const ctrIdx = me.st.findIndex((s) => s && pvpCard(s.id).fx === "counter");
-      if (ctrIdx >= 0) {
-        const ctr = me.st[ctrIdx];
-        me.st[ctrIdx] = null; me.grave++;
-        pvpEvent(state, "trap", foeId, trap.id,
-          `${pvpCard(trap.id).name} springs — but Counter Trap ${pvpCard(ctr.id).name} negates it! The attack continues!`);
-      } else if (pvpCard(trap.id).fx === "mirror") {
-        me.monsters[ai2] = null; me.grave++;
-        pvpEvent(state, "trap", foeId, trap.id, `${pvpCard(trap.id).name} destroys ${attName}!`);
-        return null;
-      } else if (pvpCard(trap.id).fx === "weaken") {
-        att.atkMod = (att.atkMod || 0) - 800;
-        pvpEvent(state, "trap", foeId, trap.id, `${pvpCard(trap.id).name}: ${attName} loses 800 ATK!`);
-      } else { // snare
-        att.pos = "def";
-        pvpDraw(state, foe);
-        pvpEvent(state, "trap", foeId, trap.id,
-          `${pvpCard(trap.id).name} negates the attack and switches ${attName} to Defense Position!`);
-        return null;
-      }
+      const pend = {
+        id: (state.eventSeq || 0) + 1, stage: "trap",
+        attackerId: userId, defenderId: foeId, responderId: foeId,
+        attackerZone: ai2, target: direct ? null : di,
+        trapZone: trapIdx, trapId: foe.st[trapIdx].id,
+        deadline: Date.now() + PVP_RESPONSE_MS,
+        turnRemaining: Math.max(5000, state.deadline - Date.now()),
+      };
+      state.pending = pend;
+      state.deadline = pend.deadline;
+      pvpEvent(state, "attackDeclare", userId, att.id,
+        `${attName} attacks! ${state.names[foeId]} may respond with a Trap…`);
+      if (foeId === PVP_BOT_ID) pvpResolvePending(state, true);
+      return null;
     }
-    if (direct) {
-      foe.lp -= pvpAtk(att);
-      pvpEvent(state, "attack", userId, att.id, `${attName} attacks directly for ${pvpAtk(att)}!`);
-    } else {
-      const def = foe.monsters[di];
-      const wasFacedown = !def.faceup;
-      def.faceup = true;
-      const defName = pvpCard(def.id).name;
-      if (def.pos === "atk") {
-        const diff = pvpAtk(att) - pvpAtk(def);
-        if (diff > 0) {
-          foe.lp -= diff; foe.monsters[di] = null; foe.grave++;
-          pvpEvent(state, "attack", userId, att.id, `${attName} destroys ${defName}! ${diff} damage.`);
-        } else if (diff < 0) {
-          me.lp += diff; me.monsters[ai2] = null; me.grave++;
-          pvpEvent(state, "attack", userId, att.id, `${defName} wins the clash against ${attName}! ${-diff} damage.`);
-        } else {
-          foe.monsters[di] = null; foe.grave++;
-          me.monsters[ai2] = null; me.grave++;
-          pvpEvent(state, "attack", userId, att.id, `${attName} and ${defName} destroy each other!`);
-        }
-      } else {
-        const diff = pvpAtk(att) - pvpCard(def.id).def;
-        if (diff > 0) {
-          foe.monsters[di] = null; foe.grave++;
-          pvpEvent(state, "attack", userId, att.id,
-            `${attName} breaks through ${wasFacedown ? "the face-down " : ""}${defName}'s defense!`);
-        } else if (diff < 0) {
-          me.lp += diff;
-          pvpEvent(state, "attack", userId, att.id, `${defName}'s defense holds! ${-diff} damage.`);
-        } else {
-          pvpEvent(state, "attack", userId, att.id, `${attName}'s attack is blocked — equal strength.`);
-        }
-      }
-    }
-    pvpCheckEnd(state, userId);
+    pvpResolveAttackDamage(state, userId, ai2, direct ? null : di);
     return null;
   }
   if (type === "endTurn") {
@@ -2927,7 +3057,7 @@ function pvpBotAction(state) {
     const destroy = hand.find((h) => h.c.fx === "destroy");
     const threat = foeFace.filter((x) => x.m.pos === "atk")
       .sort((a, b) => pvpAtk(b.m) - pvpAtk(a.m))[0];
-    if (destroy && threat && pvpAtk(threat.m) >= Math.max(myBestAtk, 1900))
+    if (destroy && threat && pvpAtk(threat.m) >= Math.max(myBestAtk - 300, 1600))
       return { type: "spell", handUid: destroy.uid, cardId: destroy.id, targetZone: threat.i };
     // 3) Normal Summon: strongest affordable; tribute only for gain.
     if (!state.summonUsed) {
@@ -2939,7 +3069,7 @@ function pvpBotAction(state) {
           if (!x.need) return true;
           const weakest = [...myMons].sort((a, b) => pvpAtk(a.m) - pvpAtk(b.m))
             .slice(0, x.need).reduce((a, y) => a + pvpAtk(y.m), 0);
-          return x.h.c.atk > weakest + 200;
+          return x.h.c.atk > weakest + 100 || me.hand.length > 6;
         })
         .sort((a, b) => b.h.c.atk - a.h.c.atk);
       if (cands.length) {
@@ -2973,16 +3103,20 @@ function pvpBotAction(state) {
     }
     // 7) Heal when low; search ritual pieces when holding one half.
     const heal = hand.find((h) => h.c.fx === "healspell");
-    if (heal && me.lp <= 2200)
+    if (heal && (me.lp <= 3000 || me.hand.length > 6))
       return { type: "spell", handUid: heal.uid, cardId: heal.id };
     const search = hand.find((h) => h.c.fx === "ritualsearch");
-    if (search && (rite || ritMon) && me.deck.some((id) => pvpCard(id).ritual))
+    if (search && me.deck.some((id) => pvpCard(id).ritual))
       return { type: "spell", handUid: search.uid, cardId: search.id };
+    // 7b) Flip Defense monsters that can fight into Attack Position.
+    const flip = myMons.find((x) => x.m.faceup && x.m.pos === "def" && !x.m.attacked &&
+      pvpAtk(x.m) >= 1500);
+    if (flip) return { type: "position", zone: flip.i };
     // 8) Battle if anyone can swing favourably (or directly).
     if (!state.firstTurn) {
       const canSwing = myMons.some((x) => x.m.faceup && x.m.pos === "atk" && !x.m.attacked &&
         (!foe.monsters.some(Boolean) || foeDown.length ||
-         foeFace.some((y) => y.m.pos === "atk" ? pvpAtk(x.m) > pvpAtk(y.m)
+         foeFace.some((y) => y.m.pos === "atk" ? pvpAtk(x.m) >= pvpAtk(y.m)
                                               : pvpAtk(x.m) > pvpCard(y.m.id).def)));
       if (canSwing) return { type: "battle" };
     }
@@ -2995,10 +3129,10 @@ function pvpBotAction(state) {
     if (!foe.monsters.some(Boolean))
       return { type: "attack", attacker: a.i, target: null };
     const killable = foeFace.filter((y) => y.m.pos === "atk"
-        ? pvpAtk(a.m) > pvpAtk(y.m) : pvpAtk(a.m) > pvpCard(y.m.id).def)
+        ? pvpAtk(a.m) >= pvpAtk(y.m) : pvpAtk(a.m) > pvpCard(y.m.id).def)
       .sort((x, y) => pvpAtk(y.m) - pvpAtk(x.m))[0];
     if (killable) return { type: "attack", attacker: a.i, target: killable.i };
-    if (foeDown.length && pvpAtk(a.m) >= 1900)
+    if (foeDown.length && pvpAtk(a.m) >= 1500)
       return { type: "attack", attacker: a.i, target: foeDown[0] };
   }
   return { type: "endTurn" };
@@ -3011,7 +3145,7 @@ async function pvpRunBotTurn(db, match) {
   let state = JSON.parse(match.state);
   if (state.winner || state.turnUser !== PVP_BOT_ID) return match;
   const actions = [];
-  for (let step = 0; step < 30 && !state.winner && state.turnUser === PVP_BOT_ID; step++) {
+  for (let step = 0; step < 30 && !state.winner && !state.pending && state.turnUser === PVP_BOT_ID; step++) {
     const action = pvpBotAction(state);
     const err = pvpApplyAction(state, PVP_BOT_ID, action);
     if (err) { // never stall the duel on a bot bug: pass the turn
@@ -3022,7 +3156,7 @@ async function pvpRunBotTurn(db, match) {
     actions.push(action);
     if (action.type === "endTurn") break;
   }
-  if (!state.winner && state.turnUser === PVP_BOT_ID) {
+  if (!state.winner && !state.pending && state.turnUser === PVP_BOT_ID) {
     pvpApplyAction(state, PVP_BOT_ID, { type: "endTurn" });
     actions.push({ type: "endTurn" });
   }
@@ -3158,8 +3292,8 @@ async function pvpDuelPublic(db, match, userId) {
   const market = await ensurePvpDuelMarket(db, match, state);
   if (!market) return null;
   const pool = await marketPools(db, market.id);
-  const yesPool = pool.gemsYes + pool.coinYes + pool.aegisYes;
-  const noPool = pool.gemsNo + pool.coinNo + pool.aegisNo;
+  const yesPool = pool.gemsYes + pool.coinYes + pool.aegisYes * 10;
+  const noPool = pool.gemsNo + pool.coinNo + pool.aegisNo * 10;
   const yesPct = yesPool + noPool > 0
     ? Math.round(yesPool / (yesPool + noPool) * 100) : 50;
   let myPosition = null;
@@ -4375,8 +4509,8 @@ export async function onRequest(context) {
         if (m.kind === "price" && m.status === "open") {
           try { live = await livePrice(db, m.asset); } catch (e) { live = null; }
         }
-        const yesPool = pool.gemsYes + pool.coinYes + pool.aegisYes;
-        const noPool = pool.gemsNo + pool.coinNo + pool.aegisNo;
+        const yesPool = pool.gemsYes + pool.coinYes + pool.aegisYes * 10;
+        const noPool = pool.gemsNo + pool.coinNo + pool.aegisNo * 10;
         const yesPct = yesPool + noPool > 0
           ? Math.round(yesPool / (yesPool + noPool) * 100) : 50;
         out.push({
@@ -4468,8 +4602,8 @@ export async function onRequest(context) {
           currency: holder ? "aegis" : "gems", holder,
           strike: market.strike, closeAt: market.close_at });
       const pool = await marketPools(db, marketId);
-      const yesPool = pool.gemsYes + pool.aegisYes + pool.coinYes;
-      const noPool = pool.gemsNo + pool.aegisNo + pool.coinNo;
+      const yesPool = pool.gemsYes + pool.aegisYes * 10 + pool.coinYes;
+      const noPool = pool.gemsNo + pool.aegisNo * 10 + pool.coinNo;
       const yesPct = yesPool + noPool > 0 ? Math.round(yesPool / (yesPool + noPool) * 100) : 50;
       return json({ ok: true, positionId: ins.meta.last_row_id, holder,
                     currency: holder ? "aegis" : "gems", stake, pick, pool, yesPct,
@@ -5512,7 +5646,8 @@ export async function onRequest(context) {
           { betId, kind: bet.kind, won, stake: bet.stake, holder: !!bet.holder, payout });
         const state = await syncMirror(db, user);
         state.predHist = [{ betId, kind: bet.kind === "duel" ? "⚔ AI Duel" : "◆ Event",
-          pick: bet.kind === "duel" ? (bet.pick === "a" ? "Fighter A" : "Fighter B")
+          pick: bet.kind === "duel"
+            ? (PRED_FIGHTER_NAMES[bet.pick === "a" ? Math.floor(bet.event_idx / 10) : bet.event_idx % 10] || "AI Duel")
             : (bet.pick === "up" ? "Yes" : "No"),
           stake: bet.stake,
           unit: bet.holder ? "aegis" : (bet.currency === "coin" ? "coin" : "gems"),
