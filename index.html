@@ -4312,7 +4312,7 @@ button{transition:transform .3s cubic-bezier(.22,1,.36,1),background .3s ease,bo
 .lm-logo.aegis{background:#171208}.lm-logo.aegis img{background:transparent}
 .homecoin{display:flex;align-items:center;gap:6px;margin-left:auto;padding:7px 12px;border-radius:999px;
  background:rgba(10,16,36,.5);border:1px solid rgba(240,185,62,.5);font-weight:800}
-.combinepanel{grid-column:1/-1;text-align:left;padding:16px;border-radius:18px;
+.combinepanel{grid-column:1/-1;margin:4px 0 10px;text-align:left;padding:16px;border-radius:18px;
  background:linear-gradient(160deg,rgba(88,28,135,.5),rgba(10,6,34,.88));border:1px solid rgba(216,140,255,.6)}
 .combinepanel h3{margin:0 0 6px;font-family:Cinzel,serif;color:#fff;font-size:20px}
 .combinepanel>p{margin:0 0 12px;color:#e9d5ff;font-weight:600;line-height:1.5;font-size:14px}
@@ -5603,13 +5603,6 @@ async function claimMission(id){
  sfx("coin");syncGems();renderMissions();updateHomeBadges();
  toast("◆ +"+def.reward+" Gems · Coin +10 claimed");
 }
-async function claimAllMissions(){
- const ready=claimableMissions();if(!ready.length)return;
- let d;try{d=await lfEcon("/api/econ/mission-claim",{id:"all"})}
- catch(e){toast(e.message);sfx("error");return}
- sfx("coin");syncGems();renderMissions();updateHomeBadges();
- toast("◆ +"+d.gems+" Gems · Coin +"+d.coin+" claimed");
-}
 async function claimMissionBonus(){
  try{await lfEcon("/api/econ/mission-claim",{id:"bonus"})}
  catch(e){toast(e.message);sfx("error");return}
@@ -5642,7 +5635,7 @@ function renderMissions(){
     :bonusReady?`<button class="claimbtn" onclick="claimMissionBonus()">CLAIM ◆ ${MISSION_BONUS} + 50 COIN</button>`
     :ready?`<span class="mreward">${ready} mission${ready>1?"s":""} ready — tap CLAIM on each mission below</span>`:""}
   </div>
-  <p>Claim all ${MISSIONS.length} missions today to open the chest: <span class="mreward">◆ ${MISSION_BONUS} Gems + 50 Coin</span> · ${claimed}/${MISSIONS.length} claimed</p>
+  <p>Claim each of the ${MISSIONS.length} missions today to open the chest: <span class="mreward">◆ ${MISSION_BONUS} Gems + 50 Coin</span> · ${claimed}/${MISSIONS.length} claimed</p>
   <div class="mbar"><i style="width:${claimed/MISSIONS.length*100}%"></i></div></div>`
  +MISSIONS.map((x,i)=>{
    const prog=m.prog[x.id]||0,done=!!m.claimed[x.id],can=prog>=x.goal&&!done;
@@ -6006,7 +5999,7 @@ function buildScreens(){
       <button class="claimbtn blue" id="rankedcancel" onclick="pvpLeave()" style="display:none">CANCEL SEARCH</button>
       <button class="claimbtn blue" id="botduel" onclick="pvpPlayBot()">DUEL BOT · NO RP</button>
      </div>
-     <p class="rankednote" id="botnote">No opponent? Duel the&nbsp;<b>BOT</b> — win 150 Gems, <b>no RP</b>, max 5/day.</p>
+     <p class="rankednote" id="botnote">No opponent? Duel the&nbsp;<b>BOT</b> — win ◆ +150 Gems · Coin +8, lose ◆ +50 · Coin +3, <b>no RP</b>, max 5 rewarded/day.</p>
      <p class="rankednote">90s turns · disconnect? Resume the same duel.</p>
     </div>
     <div class="pvpsteps"><span><b>1</b>Find match</span><span><b>2</b>Paired by rank</span><span><b>3</b>Duel &amp; climb!</span></div>
@@ -6670,7 +6663,7 @@ function walletInGameHTML(){
   <b>zkLTC</b> — LiteForge testnet gas + NFT Gacha payments (in your wallet, not here). ·
   <img src="assets/aegis-token.svg" alt="AEGIS" style="width:15px;height:15px;vertical-align:-3px;border-radius:24%"> <b>$AEGIS</b> — game token: NFT holders stake it in Predictions, withdrawable to your wallet.<br>
   New account welcome (server, one time): <b>1,000 Gems + 50 Coin</b> + 24-card starter deck.
-  A duel win adds <b>+15 Coin</b> — so 50 welcome + 15 win = 65 Coin is normal, not a bug.</p></div>`;
+  A Casual/Ranked duel win adds <b>+15 Coin</b> (server BOT win +8 Coin) — so 50 welcome + 15 win = 65 Coin is normal, not a bug.</p></div>`;
 }
 function renderWallet(){
  const el=document.getElementById("walletbody");if(!el)return;
@@ -7265,7 +7258,7 @@ async function buyPack(pack,n,premium){
  if(buyPackBusy){toast("Purchase in progress — please wait");return}
  const cost=premium?(n===1?30:250):(n===1?17:150);
  if(S.coin<cost){
-  toast("Not enough Coin: need "+cost+", you have "+S.coin+". Win duels (+15 Coin), claim missions, or exchange Gems in Shop > Resource.",6000);
+  toast("Not enough Coin: need "+cost+", you have "+S.coin+". Win Casual/Ranked duels (+15 Coin; BOT +8), claim missions, or exchange Gems in Shop > Resource.",6000);
   sfx("error");return}
  if(!(await lfConfirm("Buy "+(premium?"Premium ":"")+(n===10?"Booster Box ("+(premium?"30":"15")+" cards)":"Single Pack (3 cards)")+" — "+PACKS[pack].name+" — for "+cost+" Coin?\nBalance after: "+(S.coin-cost)+" Coin.","BUY · "+cost+" COIN")))return;
  buyPackBusy=true;
@@ -7545,6 +7538,8 @@ function applyServerState(state){
  const localMis=S.missions;
  Object.assign(S,state);
  Object.assign(S,keep);
+ if(typeof packHeld!=="undefined"&&packHeld.length&&S.owned)
+  packHeld.forEach(id=>{if(S.owned[id]>0)S.owned[id]--});
  if(localDeck)S.deck=localDeck;
  /* misi: jangan sampai blob server kosong menghapus progres lokal hari sama */
  if(S.missions){normMissions(S.missions);
@@ -7668,7 +7663,7 @@ function renderCollection(){
  const ids=Object.keys(CARDS).filter(kindOk);
  const ownedCount=Object.keys(CARDS).filter(id=>S.owned[id]>0).length;
  $("#colsub").textContent=`${ownedCount} / ${Object.keys(CARDS).length} coin cards discovered · Gems cards for dueling · tap to inspect`;
- $("#colgrid").innerHTML=combineHTML()+ids.map(id=>`<div class="cell ${S.owned[id]?"":"unowned"}" onclick="sfx('click');showDetail('${id}')">
+ $("#colgrid").innerHTML=(S.filter==="all"?combineHTML():"")+ids.map(id=>`<div class="cell ${S.owned[id]?"":"unowned"}" onclick="sfx('click');showDetail('${id}')">
    ${S.owned[id]?`<span class="ownbadge">×${S.owned[id]}</span>`:""}${cardHTML(id)}</div>`).join("");
 }
 /* ================= DECK BUILDER (Duel Links style) =================
@@ -9450,11 +9445,11 @@ async function pvpLoadHistory(){
  try{
   const d=await pvpApi("/api/pvp/history");
   if(!d.history.length){el.innerHTML="";return}
-  el.innerHTML=`<h3 class="pvphisttitle">Recent duels (ranked · BOT · private)</h3>`+d.history.slice(0,5).map(h=>
+  el.innerHTML=`<h3 class="pvphisttitle">Recent duels (ranked · BOT · casual · story)</h3>`+d.history.slice(0,5).map(h=>
    `<div class="pvphistrow"><span class="${h.win?"win":"lose"}">${h.win?"VICTORY":"DEFEAT"}</span>
-    <span>vs ${esc(h.opponent)}${h.mode==="private"?" · PRIVATE":""}</span><span>${h.turns} turns</span>
+    <span>vs ${esc(h.opponent)}${h.mode==="private"?" · PRIVATE":""}</span><span>${h.turns?h.turns+" turns":""}</span>
     <span>${h.reward?rewardText(h.reward):""}</span></div>`).join("");
- }catch(e){el.innerHTML=""}
+ }catch(e){/* keep the last list on a transient fetch error */}
 }
 async function pvpCheckActive(){
  if(!lfAuthed||PVP.matchId)return;
@@ -9842,7 +9837,7 @@ async function pvpShowResult(view){
  $("#result").innerHTML=`<div class="resultbox ${win?"":"lose"}">
    <div class="rt">${win?"VICTORY!":"DEFEAT"}</div>
    <p>${reason}</p>
-   <p>${rewardText(r)}${view.mode==="bot"?"<br><span style=\"color:#ffd28a\">BOT duel — no ranked RP, max 5 rewarded BOT duels/day.</span>":view.rewardCapped?"<br><span style=\"color:#ffd28a\">Daily PvP reward cap reached — RP only.</span>":""}<br>
+   <p><b>Rewards:</b> ${rewardText(r)}${view.mode==="bot"?"<br><span style=\"color:#ffd28a\">BOT duel — no ranked RP, max 5 rewarded BOT duels/day.</span>":view.rewardCapped?"<br><span style=\"color:#ffd28a\">Daily PvP reward cap reached — RP only.</span>":""}<br>
    ${tierLogo(tierOf(S.rp),18)} ${tierOf(S.rp).name} · ${S.rp.toLocaleString()} RP · Rank #${myRankPos()}</p>
    <div class="actrow">
     <button class="actbtn" onclick="$('#result').classList.remove('on');pvpLeave();go('pvp');${view.mode==="bot"?"pvpPlayBot()":"pvpFindMatch()"}">${view.mode==="bot"?"REMATCH BOT":"PVP REMATCH"}</button>
@@ -9955,7 +9950,7 @@ function predStakeAmt(){return predIsHolder()?S.predTokenStake:S.predStake}
 function predProfit(stake,mult){return Math.floor(Math.round(stake*(mult-1))*0.95)} /* net sesudah fee 5% dari profit, sama dengan server */
 function predWinText(stake,mult){
  const p=predProfit(stake,mult);
- return predIsHolder()?"WIN "+curAmt("aegis",stake+p)+" + "+curAmt("coin",stake*2)+" (2x)":"WIN +"+curAmt("coin",p);
+ return predIsHolder()?"WIN "+curAmt("aegis",stake+p)+" + "+curAmt("gems",stake*2)+" (2x)":"WIN +"+curAmt("gems",p);
 }
 function predTab(k){S.predTab=["market","duel","player"].includes(k)?k:"market";sfx("click");if(S.predTab==="player")pdFetch(true);renderPredict();
  const w=$("#scr-predict .scroll");if(w)w.scrollTop=0}
@@ -10011,8 +10006,8 @@ function predPaint(){
  const pu=$("#pool-up"),pd=$("#pool-down");
  if(pu&&pd){pu.style.width=u+"%";pd.style.width=(100-u)+"%";}
  const set=(id,t)=>{const e=$(id);if(e)e.textContent=t};
- set("#pool-up-t","Yes Coin "+Math.round(ev.vol*u/100).toLocaleString()+" · "+u+"%");
- set("#pool-down-t","No Coin "+Math.round(ev.vol*(100-u)/100).toLocaleString()+" · "+(100-u)+"%");
+ set("#pool-up-t","Yes Gems "+Math.round(ev.vol*u/100).toLocaleString()+" · "+u+"%");
+ set("#pool-down-t","No Gems "+Math.round(ev.vol*(100-u)/100).toLocaleString()+" · "+(100-u)+"%");
  set("#lg-yes",u+"%");set("#lg-no",(100-u)+"%");
  set("#pm-chance-num",u+"%");set("#card-chance",u+"%");
  const ring=$("#pm-ring-fg");if(ring){const rc=2*Math.PI*30;
@@ -10058,6 +10053,8 @@ function settleEvent(i){
  if(bet){
   delete PRED.bets[i];
   predSettleServer(bet,d=>{
+   if(!d){PRED.lastMkt={win:null,text:"Still settling on the server — check again shortly."};
+    if(predOnScreen())renderPredict();return}
    const won=predWon(d);
    PRED.lastMkt=won
     ?{win:true,text:"Server resolution: your pick was RIGHT — payout "+(((d.payout||{}).coin)?d.payout.coin+" Coin":"◆ "+((d.payout||{}).gems||0)+" Gems")+(((d.payout||{}).token)?" + "+d.payout.token+" $AEGIS":"")}
@@ -10107,6 +10104,7 @@ async function predSettleServer(bet,onDone,tries){
     ?Math.max(300,(bet.settleAfter||Date.now())-Date.now()+300):1500;
    setTimeout(()=>predSettleServer(bet,onDone,tries+1),Math.min(wait,6000));return}
   toast("Prediction result is still settling on the server — check Predictions again shortly.",6000);
+  if(onDone)onDone(null);
  }
 }
 function predWon(d){return !!(d&&(d.won===true||d.result==="win"))}
@@ -10132,6 +10130,8 @@ function duelStep(){
  if(bet){
   PRED.duelBet=null;PRED.lastDuel={win:null,text:"Settling payout with the server…"};
   predSettleServer(bet,d2=>{
+   if(!d2){PRED.lastDuel={win:null,text:"Still settling on the server — check again shortly."};
+    if(predOnScreen())renderPredict();return}
    const won=predWon(d2);
    PRED.lastDuel=won
     ?{win:true,text:"Server resolution: your pick was RIGHT — payout "+((((d2||{}).payout||{}).coin)?d2.payout.coin+" Coin":"◆ "+(((d2||{}).payout||{}).gems||0)+" Gems")+((((d2||{}).payout||{}).token)?" + "+d2.payout.token+" $AEGIS":"")}
@@ -10485,7 +10485,7 @@ function renderPredict(){
   const ev=predEvent(),chg=PRED.poolUp-PRED.open;
   const myBet=PRED.bets[PRED.eventIdx%PRED_EVENTS.length];
   const pos=myBet?`<div class="pm-position">Open position: <b>${myBet.dir==="up"?"Yes":"No"}</b> ${curAmt(betCur(myBet),myBet.stake)} @ ${myBet.cents}¢ · ${myBet.mult.toFixed(2)}× — settles ${fmtEnd(predEnds(ev))}. You can still predict other markets below.</div>`
-   :PRED.lastMkt?`<div class="pm-position ${PRED.lastMkt.win?"win":"lose"}">${PRED.lastMkt.win?"★ WON — ":"✕ LOST — "}${PRED.lastMkt.text}</div>`:"";
+   :PRED.lastMkt?`<div class="pm-position ${PRED.lastMkt.win===true?"win":PRED.lastMkt.win===false?"lose":""}">${PRED.lastMkt.win===true?"★ WON — ":PRED.lastMkt.win===false?"✕ LOST — ":"⏳ "}${PRED.lastMkt.text}</div>`:"";
   main=`<div class="pm-main"><div>
    <div class="pm-card">
     <div class="pm-crumb"><span class="tag">Global Events</span><span class="tag">${ev.tag} · ${ev.sub}</span>
@@ -10698,7 +10698,7 @@ function renderProfile(){
    ${S.nfts.length?`<div class="nftgrid">${S.nfts.map(n=>`<div class="slot" onclick="sfx('click');showNftDetail(${n.token},'${n.contract||""}')"><span class="ownbadge">#${String(n.token).padStart(4,"0")}</span>${cardHTML(n.id,{nft:true,token:n.token})}${nftMetaHTML(n)}${burnBtnHTML(n)}</div>`).join("")}</div>`
     :`<button class="bigbtn" style="margin:14px 0 0;width:100%" onclick="openNftShop()">Gacha Box</button>`}
   </div>
-  <div class="panel"><h3>LiteForge Testnet</h3><p>${S.wallet&&S.wallet.linked?`Wallet linked: <b>${esc(S.wallet.addr)}</b> (chain 4441). Combine ${LF_CFG.combineRequired??"…"} UR copies to mint a real testnet NFT.`:"Wallet not connected yet. Connect your EVM wallet on LitVM LiteForge testnet (chain 4441) to link it and mint combine NFTs."} $AEGIS balance (in-game): <b>◈ ${S.token.toFixed(1)}</b> — earn more from Predictions, burning an NFT, or Shop &gt; Resource.</p>
+  <div class="panel"><h3>LiteForge Testnet</h3><p>${S.wallet&&S.wallet.linked?`Wallet linked: <b>${esc(S.wallet.addr)}</b> (chain 4441). Combine ${LF_CFG.combineRequired??"…"} UR copies to mint a real testnet NFT.`:"Wallet not connected yet. Connect your EVM wallet on LitVM LiteForge testnet (chain 4441) to link it and mint combine NFTs."} $AEGIS balance (in-game): <b>◈ ${S.token.toFixed(1)}</b> · net $AEGIS from Predictions: <b>◈ ${(S.predAegisEarned||0).toFixed(1)}</b>.</p>
   ${S.wallet&&S.wallet.linked?`<button class="bigbtn blue" style="margin:12px 0 0;width:100%" onclick="disconnectWallet();renderProfile()">Disconnect Wallet</button>`
   :`<button class="bigbtn blue" style="margin:12px 0 0;width:100%" onclick="connectWallet().then(()=>renderProfile())">Connect Wallet</button>`}</div>`;
  }else if(S.profTab==="progress"){
@@ -11697,6 +11697,8 @@ async function lfSaveInner(force){
    if(d&&d.state){for(const f of["gems","coin","token","owned","wins","losses","rp","story","missions","nfts"])
      S[f]=d.state[f];
     normMissions(S.missions);
+    if(typeof packHeld!=="undefined"&&packHeld.length&&S.owned)
+     packHeld.forEach(id=>{if(S.owned[id]>0)S.owned[id]--});
     if(!deckDirty&&d.state.deck)S.deck=d.state.deck;
     syncGems();updateHomeBadges();
     const ds=document.getElementById("scr-deck");

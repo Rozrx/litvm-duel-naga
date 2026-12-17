@@ -1686,6 +1686,59 @@ async function syncMirror(db, user) {
   state.owned = owned; state.wins = econ.wins; state.losses = econ.losses;
   state.rp = econ.rp; state.story = econ.story;
   state.missions = await missionsMirror(db, user.id);
+  // Net $AEGIS P/L from Predictions only (Sam: Profile source was wrong).
+  try {
+    const tx = await db.prepare(
+      `SELECT kind, detail FROM transactions WHERE user_id = ?
+       AND kind IN ('pred_settle','pred_live_settle')`).bind(user.id).all();
+    let earned = 0;
+    for (const r of tx.results || []) {
+      let d = {}; try { d = JSON.parse(r.detail || "{}"); } catch (e) {}
+      if (!d.holder && d.currency !== "aegis") continue;
+      const payout = r.kind === "pred_settle" ? ((d.payout || {}).token || 0)
+        : (d.payoutToken || 0);
+      earned += payout - (d.stake || 0);
+    }
+    state.predAegisEarned = Math.round(earned * 10) / 10;
+  } catch (e) { state.predAegisEarned = state.predAegisEarned || 0; }
+  // Backfill old Activity rows that said "Fighter A/B" (Sam).
+  try {
+    if (Array.isArray(state.predHist) && state.predHist.some((h) => /^Fighter [AB]$/.test(h.pick || ""))) {
+      for (const h of state.predHist) {
+        if (!/^Fighter [AB]$/.test(h.pick || "") || !h.betId) continue;
+        const bet = await db.prepare("SELECT event_idx, pick FROM pred_bets WHERE id = ?")
+          .bind(h.betId).first();
+        if (bet) h.pick = PRED_FIGHTER_NAMES[bet.pick === "a"
+          ? Math.floor(bet.event_idx / 10) : bet.event_idx % 10] || h.pick;
+      }
+    }
+  } catch (e) {}
+  // One-time anti-brick grant for accounts made before the new starter.
+  try {
+    const ab = await db.prepare(
+      "SELECT 1 AS x FROM claims WHERE user_id = ? AND claim_key = 'starter_antibrick_v2'")
+      .bind(user.id).first();
+    if (!ab) {
+      const ins = await db.prepare(
+        "INSERT OR IGNORE INTO claims (user_id, claim_key, created_at) VALUES (?, 'starter_antibrick_v2', ?)")
+        .bind(user.id, Date.now()).run();
+      if (ins.meta && ins.meta.changes === 1) {
+        const ownedBefore = await loadOwned(db, user.id);
+        if ((ownedBefore.pyrewing || 0) < 2) await adjustCards(db, user.id, "pyrewing", 1);
+        if ((ownedBefore.pyrejet || 0) < 2) await adjustCards(db, user.id, "pyrejet", 1);
+        state.owned = await loadOwned(db, user.id);
+        const deckTotal = Object.values(state.deck || {}).reduce((a, b) => a + b, 0);
+        if (state.deck && deckTotal <= 28) {
+          if ((ownedBefore.pyrewing || 0) < 2) state.deck.pyrewing = Math.min(3, (state.deck.pyrewing || 0) + 1);
+          if ((ownedBefore.pyrejet || 0) < 2) state.deck.pyrejet = Math.min(3, (state.deck.pyrejet || 0) + 1);
+          await db.prepare("UPDATE users SET state = ? WHERE id = ?")
+            .bind(JSON.stringify(state), user.id).run();
+          user.state = JSON.stringify(state);
+        }
+        await ledger(db, user.id, "starter_antibrick_v2", { cards: ["pyrewing", "pyrejet"] });
+      }
+    }
+  } catch (e) {}
   // Purchase history from the ledger (authoritative): every pack/box
   // and NFT gacha fulfilment, newest first. The state-blob copy raced
   // with periodic client saves and dropped entries.
@@ -1895,13 +1948,13 @@ async function ensurePriceMarket(db, asset, windowMs, label) {
 async function ensureDailyStockMarket(db, asset) {
   const now = new Date();
   let close = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 21);
-  while (close <= Date.now() || [0, 6].includes(new Date(close).getUTCDay())) close += 864e5;
+  while (close - Date.now() < 3600000 || [0, 6].includes(new Date(close).getUTCDay())) close += 864e5;
   const id = `${asset.toLowerCase()}-daily-${close}`;
   const existing = await db.prepare("SELECT * FROM pred_markets WHERE id = ?").bind(id).first();
   if (existing) return existing;
   const { price, source } = await livePrice(db, asset);
   const names = { SPX: "S&P 500", AAPL: "Apple (AAPL)" };
-  const question = `Will ${names[asset]} close above ${fmtUsd(price)} today?`;
+  const question = `Will ${names[asset]} close above ${fmtUsd(price)} at the daily close (${new Date(close).toISOString().slice(0, 10)} 21:00 UTC)?`;
   await db.prepare(`INSERT OR IGNORE INTO pred_markets
     (id, kind, asset, question, strike, open_price, open_at, close_at, status, source, meta, created_at)
     VALUES (?, 'price', ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?)`)
@@ -3294,8 +3347,10 @@ async function pvpDuelPublic(db, match, userId) {
   const pool = await marketPools(db, market.id);
   const yesPool = pool.gemsYes + pool.coinYes + pool.aegisYes * 10;
   const noPool = pool.gemsNo + pool.coinNo + pool.aegisNo * 10;
-  const yesPct = yesPool + noPool > 0
+  let yesPct = yesPool + noPool > 0
     ? Math.round(yesPool / (yesPool + noPool) * 100) : 50;
+  if (market.status === "resolved")
+    yesPct = market.result === "yes" ? 100 : market.result === "no" ? 0 : 50;
   let myPosition = null;
   if (userId) {
     const mine = await db.prepare(
@@ -3564,7 +3619,23 @@ async function pvpRoute(db, request, route, method) {
         reward: state.rewards ? state.rewards[user.id] : null,
       };
     });
-    return json({ ok: true, history });
+    try {
+      const tx = await db.prepare(
+        `SELECT detail, created_at FROM transactions WHERE user_id = ?
+         AND kind = 'duel_reward' ORDER BY id DESC LIMIT 20`).bind(user.id).all();
+      for (const r of tx.results || []) {
+        let d = {}; try { d = JSON.parse(r.detail || "{}"); } catch (e) {}
+        history.push({
+          matchId: "local-" + r.created_at,
+          opponent: d.storyIdx != null ? "Story Chapter " + (d.storyIdx + 1) : "Casual AI [BOT]",
+          mode: d.storyIdx != null ? "story" : "casual", isBot: true,
+          win: !!d.win, endReason: null, turns: null, finishedAt: r.created_at,
+          reward: { gems: d.gems || 0, coin: d.coin || 0, rp: d.rp || 0 },
+        });
+      }
+      history.sort((a, b) => (b.finishedAt || 0) - (a.finishedAt || 0));
+    } catch (e) {}
+    return json({ ok: true, history: history.slice(0, 20) });
   }
   return json({ error: "Unknown PvP route." }, 404);
 }
@@ -4511,8 +4582,10 @@ export async function onRequest(context) {
         }
         const yesPool = pool.gemsYes + pool.coinYes + pool.aegisYes * 10;
         const noPool = pool.gemsNo + pool.coinNo + pool.aegisNo * 10;
-        const yesPct = yesPool + noPool > 0
+        let yesPct = yesPool + noPool > 0
           ? Math.round(yesPool / (yesPool + noPool) * 100) : 50;
+        if (m.status === "resolved")
+          yesPct = m.result === "yes" ? 100 : m.result === "no" ? 0 : 50;
         out.push({
           id: m.id, kind: m.kind, asset: m.asset, question: m.question,
           strike: m.strike, openPrice: m.open_price, openAt: m.open_at,
@@ -5457,13 +5530,7 @@ export async function onRequest(context) {
           return def.reward;
         };
         let gems = 0, coin = 0;
-        if (body.id === "all") {
-          for (const def of MISSIONS_DEF) {
-            const g = await claimOne(def);
-            if (g) { gems += g; coin += 10; }
-          }
-          if (!gems) return json({ error: "No missions ready to claim." }, 400);
-        } else if (body.id === "bonus") {
+        if (body.id === "bonus") {
           const rows = await db.prepare(`SELECT mission_id, claimed FROM mission_progress
             WHERE user_id = ? AND day = ?`).bind(user.id, day).all();
           const claimedIds = new Set((rows.results || [])

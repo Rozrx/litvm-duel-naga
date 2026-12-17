@@ -48,10 +48,12 @@ try {
   ok("bot flip defense + serang equal", route.includes("Flip Defense monsters") && route.includes("pvpAtk(a.m) >= pvpAtk(y.m)"));
   // Sam lain-lain
   ok("CLAIM ALL dihapus, per misi", !html.includes("CLAIM ALL (") && html.includes("tap CLAIM on each mission"));
-  ok("profile AEGIS sumber jujur", html.includes("$AEGIS balance (in-game)") && !html.includes("$AEGIS earned from Predictions"));
+  ok("profile AEGIS sumber jujur", html.includes("net $AEGIS from Predictions") && !html.includes("$AEGIS earned from Predictions"));
   ok("activity nama fighter", route.includes("PRED_FIGHTER_NAMES") && !route.includes('"Fighter A"'));
   ok("kartu dekorasi hasil PvP dihapus", !html.includes('cardHTML(win?"zeus":"hades")'));
   ok("kartu story berlabel hadiah", html.includes("New card reward — added to your Collection"));
+  ok("recent gabung casual/story", route.includes("Casual AI [BOT]"));
+  ok("odds resolved 100/0", route.includes('market.result === "yes" ? 100'));
   ok("invite tetap dihapus", !html.includes('id="invitecreate" onclick'));
 
   const user = "uji4" + Math.floor(Math.random() * 1e8);
