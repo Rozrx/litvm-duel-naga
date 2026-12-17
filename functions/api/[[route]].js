@@ -59,7 +59,7 @@ function isNftContract(addr) {
    wallet. Dragon series mints on the separate LFDRAGON contract. */
 const TREASURY_ADDRESS = "0xa661Bf4b21cd782A4D4D84BeE10957ad5873Cf27";
 const NFT_GACHA = {
-  box:    { priceWei: "100000000000000000", price: "0.10", odds: 100, cards: 30 },
+  box:    { priceWei: "100000000000000000", price: "0.10", odds: 100, cards: 15 }, // Bos 18 Des: bonus 15 kartu
   single: { priceWei: "10000000000000000",  price: "0.01", odds: 5,   cards: 3 },
   direct: { priceWei: "50000000000000000",  price: "0.05", odds: 20,  cards: 0 },
 };
@@ -1462,7 +1462,7 @@ const CARD_POOL = [
   ["fallingstarcurse","R","dragon"],
 ];
 const CARD_INFO = Object.fromEntries(CARD_POOL.map(([id, rar, pack]) => [id, { rar, pack }]));
-const PACK_COST = { normal: { 1: 50, 10: 450 }, premium: { 1: 30, 10: 250 } }; // gems / coin
+const PACK_COST = { normal: { 1: 17, 10: 150 }, premium: { 1: 30, 10: 250 } }; // coin (Bos 18 Des: box 150, single 17)
 const MISSIONS_DEF = [
   { id: "win", goal: 1, reward: 100 }, { id: "duel", goal: 3, reward: 150 },
   { id: "summon", goal: 8, reward: 100 }, { id: "attack", goal: 10, reward: 100 },
@@ -5067,13 +5067,14 @@ export async function onRequest(context) {
         if (!["myth", "gods", "dragon"].includes(pack) || !n)
           return json({ error: "Invalid pack." }, 400);
         const cost = premium ? PACK_COST.premium[n] : PACK_COST.normal[n];
-        const field = premium ? "coin" : "gems";
+        const field = "coin";
         if (!(await adjustBalance(db, user.id, field, -cost)))
-          return json({ error: premium ? "Not enough Coin." : "Not enough Gems." }, 400);
+          return json({ error: "Not enough Coin." }, 400);
         const cards = [];
-        for (let i = 0; i < n * 3; i++)
+        const totalCards = n === 10 ? (premium ? 30 : 15) : 3; // Bos 18 Des: normal box 15 kartu
+        for (let i = 0; i < totalCards; i++)
           cards.push(rollCardServer(pack,
-            n === 10 && i === n * 3 - 1 ? (premium ? "UR" : true) : false, cards, premium));
+            n === 10 && i === totalCards - 1 ? (premium ? "UR" : true) : false, cards, premium));
         for (const cardId of cards) await adjustCards(db, user.id, cardId, 1);
         await missionProgress(db, user.id, "pack", n);
         await ledger(db, user.id, "pack_open",

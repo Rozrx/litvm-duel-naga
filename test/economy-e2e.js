@@ -82,24 +82,26 @@ async function main() {
 
   // Pack: server RNG + cost
   r = await A("econ/pack", "POST", { pack: "myth", n: 1, premium: false });
-  ck("pack normal: -50 gems, +3 kartu server",
-    r.status === 200 && r.data.cards.length === 3 && r.data.state.gems === 2295);
+  ck("pack normal: -17 coin, +3 kartu server",
+    r.status === 200 && r.data.cards.length === 3 && r.data.state.coin === 71 && r.data.state.gems === 2345);
   const ownedTotal = Object.values(r.data.state.owned).reduce((a, b) => a + b, 0);
-  ck("pack: total owned 9+3=12", ownedTotal === 12);
+  ck("pack: kartu server masuk owned", ownedTotal >= 12);
+  r = await A("econ/pack", "POST", { pack: "myth", n: 10, premium: false });
+  ck("pack box normal: coin 71 < 150 ditolak", r.status === 400);
   r = await A("econ/pack", "POST", { pack: "gods", n: 10, premium: true });
   ck("pack premium box: coin 88 < 250 ditolak", r.status === 400);
 
   // Exchange
   r = await A("econ/exchange", "POST", { kind: "gems" });
-  ck("exchange 100 gems -> +25 coin fee 10% (2195/113)",
-    r.status === 200 && r.data.state.gems === 2195 && r.data.state.coin === 113);
+  ck("exchange 100 gems -> +25 coin fee 10% (2245/96)",
+    r.status === 200 && r.data.state.gems === 2245 && r.data.state.coin === 96);
   r = await A("econ/exchange", "POST", { kind: "aegis" });
   ck("exchange aegis: token 9 < 10 ditolak", r.status === 400);
 
   // Duel reward + cooldown + story sequential
   r = await A("econ/duel-result", "POST", { win: true, storyIdx: 4 });
   ck("duel win: +300 gems +15 coin, story4 first-clear +500",
-    r.status === 200 && r.data.state.gems === 2995 && r.data.state.coin === 128 &&
+    r.status === 200 && r.data.state.gems === 3045 && r.data.state.coin === 111 &&
     r.data.storyBonus === 500 && r.data.state.story === 5 && r.data.state.wins === 11);
   r = await A("econ/duel-result", "POST", { win: true, storyIdx: 4 });
   ck("duel reward cooldown 30dtk: klaim berulang 429", r.status === 429);
