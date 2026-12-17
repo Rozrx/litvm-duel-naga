@@ -12629,5 +12629,62 @@ document.addEventListener("visibilitychange",function(){last=0});
  .topbar .iconbtn{width:29px;height:29px;min-width:29px;min-height:29px}
 }
 </style>
+
+<style>
+/* Tombol beli Shop hidup (Bos/Mat 18 Des 01:47): gradien emas/cyan,
+   shine menyapu, glow bernapas, ikon koin berputar halus, efek tekan.
+   Animasi transform/opacity saja (anti-lag HP Bos). */
+#scr-shop .pricebtn,#scr-shop .matbtn{position:relative;overflow:hidden;isolation:isolate;
+ transition:transform .16s cubic-bezier(.22,1.2,.36,1),filter .16s ease}
+#scr-shop .pricebtn.gold{background:linear-gradient(115deg,#ffe9a8 0%,#ffb340 34%,#ff8a3d 58%,#37c8e8 130%)!important;
+ color:#4a2600;border:1px solid rgba(255,224,150,.85);
+ box-shadow:0 8px 22px rgba(255,150,40,.38),0 0 14px rgba(55,200,232,.28),inset 0 2px 0 rgba(255,255,255,.65),inset 0 -3px 0 rgba(146,64,0,.35)}
+#scr-shop .pricebtn.violet{background:linear-gradient(115deg,#e3b3ff 0%,#a04dff 42%,#5b3df0 72%,#2fc4e8 130%)!important;
+ color:#fff;border:1px solid rgba(220,180,255,.8);
+ box-shadow:0 8px 22px rgba(120,60,230,.42),0 0 14px rgba(55,200,232,.30),inset 0 2px 0 rgba(255,255,255,.55),inset 0 -3px 0 rgba(40,0,90,.4)}
+#scr-shop .matbtn{background:linear-gradient(115deg,#ffe9a8,#ffb340 45%,#37c8e8 135%)!important;color:#4a2600;
+ border:1px solid rgba(255,224,150,.85);
+ box-shadow:0 8px 20px rgba(255,150,40,.34),inset 0 2px 0 rgba(255,255,255,.6)}
+/* glow bernapas: lapisan cahaya dalam, opacity saja */
+#scr-shop .pricebtn::before,#scr-shop .matbtn::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+ background:radial-gradient(ellipse 90% 130% at 50% 0%,rgba(255,255,255,.55),transparent 62%);
+ opacity:.35;animation:lfBtnGlow 2.8s ease-in-out infinite alternate}
+@keyframes lfBtnGlow{from{opacity:.22}to{opacity:.62}}
+/* shine menyapu berkala */
+#scr-shop .pricebtn::after,#scr-shop .matbtn::after{content:"";display:block;position:absolute;top:-10%;bottom:-10%;left:0;
+ width:38%;z-index:1;pointer-events:none;
+ background:linear-gradient(100deg,transparent,rgba(255,255,255,.65),transparent);
+ transform:translateX(-160%) skewX(-18deg);animation:lfBtnShine 3.6s ease-in-out infinite}
+@keyframes lfBtnShine{0%,55%{transform:translateX(-160%) skewX(-18deg)}85%,100%{transform:translateX(340%) skewX(-18deg)}}
+/* stagger biar tidak menyapu serempak */
+#scr-shop .products .product:nth-child(2n) .pricebtn::after{animation-delay:1.2s}
+#scr-shop .products .product:nth-child(3n) .pricebtn::after{animation-delay:2.1s}
+#scr-shop .products .product:nth-child(2n) .pricebtn::before{animation-delay:1.4s}
+/* ikon koin: flip halus berkala, kebanyakan diam */
+#scr-shop .pricebtn .coin{position:relative;z-index:2;flex:none;
+ animation:lfCoinFlip 4.4s ease-in-out infinite;transform-origin:50% 50%}
+@keyframes lfCoinFlip{0%,72%,100%{transform:rotateY(0) scale(1)}80%{transform:rotateY(88deg) scale(1.08)}88%{transform:rotateY(0) scale(1.12)}94%{transform:scale(1)}}
+/* efek tekan + hover */
+#scr-shop .pricebtn:active:not(:disabled),#scr-shop .matbtn:active:not(:disabled){transform:scale(.95);filter:brightness(1.1)}
+@media(hover:hover){#scr-shop .pricebtn:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.07)}}
+/* disabled/cant: mati, tanpa animasi */
+#scr-shop .pricebtn:disabled,#scr-shop .matbtn:disabled{animation:none;filter:grayscale(.8) brightness(.72)}
+#scr-shop .pricebtn:disabled::before,#scr-shop .pricebtn:disabled::after,
+#scr-shop .matbtn:disabled::before,#scr-shop .matbtn:disabled::after{display:none}
+#scr-shop .pricebtn:disabled .coin{animation:none}
+/* teks hemat di bawah tombol: muat penuh, tidak kepotong tepi
+   (penyebab: lebar max-content di flex center + overflow hidden produk) */
+#scr-shop .product{min-width:0}
+#scr-shop .perpack,#scr-shop .needmore{width:100%;max-width:100%;box-sizing:border-box;
+ padding:0 3px;text-align:center;white-space:normal;overflow-wrap:break-word}
+#scr-shop .perpack{font-size:11px;line-height:1.4;letter-spacing:0}
+#scr-shop .needmore{font-size:11px;line-height:1.4;letter-spacing:0}
+@media (prefers-reduced-motion:reduce){
+ #scr-shop .pricebtn::before,#scr-shop .pricebtn::after,#scr-shop .matbtn::before,
+ #scr-shop .matbtn::after,#scr-shop .pricebtn .coin{animation:none!important}
+}
+body.fx-low #scr-shop .pricebtn::after{animation-duration:6s}
+body.fx-low #scr-shop .pricebtn .coin{animation-duration:7s}
+</style>
 </body>
 </html>
