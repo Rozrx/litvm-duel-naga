@@ -13913,5 +13913,32 @@ requestAnimationFrame(frame);
 .trapprompt .tpgo-btn:active{transform:scale(.97);filter:brightness(1.12)}
 @media(max-width:360px){.trapprompt{width:min(92vw,332px);bottom:80px}}
 </style>
+<style>
+/* lf-duel-ambient (Bos 18 Des): pinggir arena duel hidup seperti menu —
+   aurora cyan-emas + debu emas di tepi saja (tengah transparan via mask,
+   meja presisi & duel tidak terganggu). Satu layer pseudo, animasi
+   transform/opacity saja, tanpa canvas/JS = ringan anti-lag. */
+@media(min-width:1024px){#scr-duel::after{content:"";position:absolute;inset:-6%;z-index:1;pointer-events:none;
+ background:
+  radial-gradient(circle at 8% 18%,rgba(255,214,130,.85) 0 1.6px,transparent 3px),
+  radial-gradient(circle at 16% 72%,rgba(190,225,255,.8) 0 1.4px,transparent 3px),
+  radial-gradient(circle at 5% 46%,rgba(255,205,110,.7) 0 1.2px,transparent 2.6px),
+  radial-gradient(circle at 92% 24%,rgba(255,214,130,.85) 0 1.6px,transparent 3px),
+  radial-gradient(circle at 86% 66%,rgba(190,225,255,.8) 0 1.4px,transparent 3px),
+  radial-gradient(circle at 95% 52%,rgba(255,205,110,.7) 0 1.2px,transparent 2.6px),
+  radial-gradient(circle at 30% 6%,rgba(255,220,150,.75) 0 1.3px,transparent 2.8px),
+  radial-gradient(circle at 70% 94%,rgba(255,220,150,.75) 0 1.3px,transparent 2.8px),
+  radial-gradient(42% 58% at 0% 38%,rgba(56,170,255,.52),transparent 70%),
+  radial-gradient(42% 58% at 100% 62%,rgba(255,176,64,.46),transparent 70%),
+  radial-gradient(58% 34% at 50% 0%,rgba(80,120,255,.40),transparent 70%),
+  radial-gradient(58% 34% at 50% 100%,rgba(255,150,60,.32),transparent 70%);
+ -webkit-mask-image:radial-gradient(ellipse 58% 56% at 50% 50%,transparent 46%,#000 78%);
+ mask-image:radial-gradient(ellipse 58% 56% at 50% 50%,transparent 46%,#000 78%);
+ animation:lfDuelAmb 18s ease-in-out infinite alternate;will-change:transform,opacity}
+@keyframes lfDuelAmb{from{transform:translate3d(-1.2%,-.8%,0) scale(1);opacity:.72}
+ to{transform:translate3d(1.2%,.8%,0) scale(1.05);opacity:1}}
+body.fx-low #scr-duel::after{animation-duration:36s;opacity:.6}
+@media (prefers-reduced-motion:reduce){#scr-duel::after{animation:none}}}
+</style>
 </body>
 </html>
