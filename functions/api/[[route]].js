@@ -32,7 +32,7 @@ const CHAIN_ID = 4441;         // LitVM LiteForge testnet
 const RPC_URL = "https://rpc.testnet.liteforge.zeeve.net/";
 const EXPLORER_URL = "https://explorer.testnet.liteforge.zeeve.net";
 const FAUCET_URL = "https://faucet.testnet.liteforge.zeeve.net/";
-const CONTRACT_ADDRESS = null; // set after testnet deploy
+const CONTRACT_ADDRESS = "0x82867295C582e14AaE15e4dBc60BdE340B226B09"; // LitVM testnet deploy 2026-12-17
 const UR_CARDS = ["hydra", "fenrir", "cerberus", "zeus", "odin", "poseidon"];
 
 function emptyState(username) {
