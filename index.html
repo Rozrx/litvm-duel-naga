@@ -7751,8 +7751,7 @@ async function authSubmit(){
   enterGame("Welcome, "+user+"! Account created — progress saves automatically.");
  }else{
   const acc=accs[key];
-  if(!acc){authError("Account not found on this device — tap Register first");return}
-  if(await hashPass(pass,acc.salt)!==acc.hash){authError("Wrong password");return}
+    if(await hashPass(pass,acc.salt)!==acc.hash){authError("Wrong password");return}
   AUTH.user=acc.name;AUTH.guest=false;lsSet(LS_SES,{user:acc.name});
   applySave(acc.save,acc.name);
   enterGame("Welcome back, "+acc.name+"!");
