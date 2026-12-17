@@ -4942,15 +4942,8 @@ h2.screentitle,#scr-pvp h2.screentitle,.deckhead h2{font-size:20px;letter-spacin
 #scr-duel .mat-half.bot{bottom:0;border-radius:0 0 22px 22px;background-position:center 62%}
 #scr-duel .mat-half::after{content:"";position:absolute;inset:0;
  background:linear-gradient(180deg,rgba(2,6,24,.34),rgba(2,6,24,.06) 30%,rgba(2,6,24,.06) 70%,rgba(2,6,24,.38))}
-/* label tema duduk di celah tengah antar sisi (kiri=lawan, kanan=kita),
-   sejajar pembatas fase — tidak menimpa zona mana pun */
-#scr-duel .mat-tag{position:absolute;z-index:1;top:calc(50% + 4px);
- transform:translateY(-50%);font-size:8.5px;font-weight:900;
- letter-spacing:.8px;padding:2px 7px;border-radius:9px;color:#ffe9a8;
- background:rgba(10,8,2,.55);border:1px solid rgba(245,196,81,.5);
- text-shadow:0 1px 3px #000;pointer-events:none;white-space:nowrap}
-#scr-duel .mat-tag.top{left:6px}
-#scr-duel .mat-tag.bot{right:6px}
+/* lf-no-mat-tag: label nama tema di celah tengah DIHAPUS (Bos 18 Des:
+   ketutup hologram terus, mengganggu) — tema cukup dari gambar mat-nya */
 /* kotak zona: gaya halus arena sebelum tema (garis solid samar + kaca
    transparan) — tema menembus tanpa garis putus-putus kasar */
 #scr-duel .board .zone .zonelabel,#scr-duel .board .fieldzone span{
@@ -4978,7 +4971,7 @@ h2.screentitle,#scr-pvp h2.screentitle,.deckhead h2{font-size:20px;letter-spacin
    Zona tidak berubah ukuran: Spell lawan menempel bawah barisnya,
    monster lawan naik ke tengah barisnya, monster pemain naik sedikit —
    jarak kedua sisi sama-sama ~34px, celah tengah tetap lega buat
-   pembatas. Pembatas + label tema z-index 1: selalu DI BAWAH baris
+   pembatas. Pembatas z-index 1: selalu DI BAWAH baris
    monster (z 5/6), hologram, lunge serangan (z 9), summon sinematik
    dan atkfx — tidak pernah menutupi animasi monster. */
 #scr-duel .board .zrow.st.opp>.zone,#scr-duel .board .zrow.st.opp>.pile,
@@ -7043,8 +7036,7 @@ function matHalfHTML(side){
  const mat=side==="ai"?foeMat():myMat();
  if(!mat||!PLAYMATS[mat])return "";
  const pos=side==="ai"?"top":"bot";
- return `<div class="mat-half ${pos}" style="background-image:url(${PLAYMATS[mat].img})"></div>`+
-  `<span class="mat-tag ${pos}">${PLAYMATS[mat].name.toUpperCase()}</span>`;
+ return `<div class="mat-half ${pos}" style="background-image:url(${PLAYMATS[mat].img})"></div>`;
 }
 async function buyPlaymat(mat){
  if(!PLAYMATS[mat])return;
@@ -13547,7 +13539,6 @@ body.fx-low #scr-shop .pricebtn .coin{animation-duration:7s}
  #scr-duel .zone.opp .holo img,#scr-duel .zone.attacker .holo img{filter:none}
  #scr-duel .zone.charging .holo img{filter:drop-shadow(0 0 10px rgba(255,230,150,.95))}
  #scr-duel .nameplate{width:calc(100% + 6px);max-width:calc(100% + 6px)}
- #scr-duel .mat-tag{z-index:7}
  #scr-duel .nameplate .npname{font-size:min(9.5px,11cqw)}
  #scr-duel .nameplate .npstats{font-size:min(9px,10.5cqw);gap:3px}
 }
