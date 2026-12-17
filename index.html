@@ -4575,6 +4575,79 @@ h2.screentitle,#scr-pvp h2.screentitle,.deckhead h2{font-size:20px;letter-spacin
 @keyframes spearpulse{from{opacity:.35}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){
  .card.nft .cart img,.artfx *{animation:none!important}}
+
+/* ================= NFT FULL-ART TCG SPESIAL =================
+   Beda total dari kartu coin: artwork aksi memenuhi SELURUH kartu
+   tepi-ke-tepi (full gambar, tanpa kotak art), nama + bintang level
+   + kotak efek + ATK/DEF jadi plat kaca gelap melayang di atas
+   gambar, garis kecepatan dan sabetan cahaya menyapu berkala,
+   zoom gambar lebih berani, cahaya aura sesuai atribut dewa.
+   Bintang level tetap tampil jelas di plat kaca bawah nama. */
+.card.nft{padding:3.4cqw 3.6cqw 2.8cqw;background:#04060f;isolation:isolate;
+ box-shadow:inset 0 0 0 .6cqw rgba(0,0,0,.7),0 0 0 .55cqw rgba(216,140,255,.9),
+  0 0 0 1.15cqw rgba(240,199,94,.85),0 12px 34px rgba(0,0,0,.65),
+  0 0 34px rgba(168,85,247,.6),0 0 60px rgba(34,211,238,.3)}
+.card.nft::before{z-index:3;inset:1.5cqw;border:.55cqw solid rgba(240,199,94,.95);
+ background:linear-gradient(180deg,rgba(2,4,16,.62),transparent 24%,transparent 50%,rgba(2,4,16,.55) 78%,rgba(2,4,16,.84));
+ box-shadow:inset 0 0 0 .45cqw rgba(4,6,15,.85),inset 0 0 8cqw rgba(0,0,0,.55)}
+.card.nft .cart{position:absolute;inset:0;z-index:1;border:0;border-radius:inherit;
+ box-shadow:none;aspect-ratio:auto;background:#04060f}
+.card.nft .cartin{border-radius:inherit}
+.card.nft .cart img{object-position:50% 50%;filter:saturate(1.14) contrast(1.06) brightness(1.03);
+ animation:artlive 7.5s ease-in-out infinite alternate}
+@keyframes artlive{from{transform:scale(1.06) translate(1.4%,1%)}to{transform:scale(1.17) translate(-1.4%,-1.6%)}}
+.card.nft .cart::before{left:.9cqw;z-index:4}
+.card.nft .cart::after{right:.9cqw;z-index:4}
+.card.nft .foil{opacity:.5}
+.card.nft .glitter{opacity:.38}
+.card.nft .cart .rar{top:27.5cqw;bottom:auto;right:5.2cqw;z-index:4}
+.artfx{border-radius:inherit}
+.artfx.fx-odin .spearglow{left:8.4%;width:2.2cqw}
+.card.nft .cname,.card.nft .stars,.card.nft .cbox,.card.nft .cserial{z-index:5}
+.card.nft .cname{background:linear-gradient(180deg,rgba(12,16,44,.88),rgba(3,5,18,.72));
+ border-color:#f0c75e;backdrop-filter:blur(1.5px);
+ box-shadow:inset 0 0 3.5cqw rgba(46,110,255,.35),0 1.2cqw 3cqw rgba(0,0,0,.65)}
+.card.nft .cname .nm{font-size:5.7cqw;font-style:italic}
+.card.nft .cname .nm.nlong{font-size:4.7cqw}
+.card.nft .stars{align-self:flex-start;margin-top:1.5cqw;padding:.75cqw 1.7cqw;min-height:0;
+ background:rgba(3,6,20,.62);border:.45cqw solid rgba(240,199,94,.75);border-radius:99px;
+ backdrop-filter:blur(1.5px);box-shadow:0 1cqw 2.6cqw rgba(0,0,0,.6)}
+.card.nft .stars i{box-shadow:0 0 2.2cqw rgba(255,180,40,.85)}
+.nftbadge{top:27.5cqw;left:5.2cqw;z-index:10;font-size:3.5cqw;letter-spacing:.8cqw;padding:.75cqw 2.4cqw}
+.card.nft .cnr{z-index:9}
+.card.nft .cbox{flex:none;margin-top:auto;color:#eaf2ff;padding:2.1cqw 2.7cqw 1.7cqw;
+ background:linear-gradient(180deg,rgba(10,14,40,.66),rgba(3,5,18,.9));border-color:#f0c75e;
+ backdrop-filter:blur(2px) saturate(1.2);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 -1.2cqw 3.5cqw rgba(0,0,0,.55)}
+.card.nft .ctype{color:#f3d98a;text-shadow:0 1px 2px rgba(0,0,0,.9)}
+.card.nft .cdesc{color:#eef3ff;text-shadow:0 1px 2px rgba(0,0,0,.85)}
+.card.nft .cstats{margin:1cqw -2.7cqw -1.7cqw;padding:.9cqw 2.7cqw;font-size:6.1cqw;color:#ffe9a8;
+ background:linear-gradient(90deg,transparent,rgba(240,199,94,.22) 55%,rgba(240,199,94,.38));
+ border-top:.5cqw solid rgba(240,199,94,.85)}
+.card.nft .cserial{color:#ffe9a8;padding-top:1.9cqw;text-shadow:0 1px 3px #000,0 0 2cqw rgba(0,0,0,.8)}
+/* lapisan aksi: aura atribut + garis kecepatan + sabetan cahaya */
+.nftaction{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden;border-radius:inherit;
+ background:radial-gradient(92% 36% at 50% 110%,color-mix(in srgb,var(--nftacc,#7c3aed) 58%,transparent),transparent 72%);
+ mix-blend-mode:screen}
+.nftaction::before{content:"";position:absolute;inset:-25% -60%;opacity:.14;mix-blend-mode:screen;
+ background:repeating-linear-gradient(105deg,transparent 0 7cqw,rgba(255,255,255,.85) 7.3cqw 7.7cqw,transparent 8.1cqw 15cqw);
+ -webkit-mask-image:radial-gradient(78% 60% at 50% 46%,transparent 44%,#000 90%);
+ mask-image:radial-gradient(78% 60% at 50% 46%,transparent 44%,#000 90%);
+ animation:nftspeed 1.15s linear infinite alternate}
+@keyframes nftspeed{from{transform:translate(-2.2cqw,-4cqw)}to{transform:translate(2.2cqw,4cqw)}}
+.nftaction::after{content:"";position:absolute;top:-30%;bottom:-30%;left:0;width:34cqw;mix-blend-mode:screen;
+ background:linear-gradient(90deg,transparent,rgba(255,255,255,.06) 30%,rgba(190,240,255,.5) 50%,rgba(255,170,240,.28) 62%,transparent);
+ transform:translateX(-62cqw) skewX(-18deg);animation:nftslash 4.6s ease-in-out infinite}
+@keyframes nftslash{0%,56%{transform:translateX(-62cqw) skewX(-18deg);opacity:0}
+ 63%{opacity:1}82%,100%{transform:translateX(152cqw) skewX(-18deg);opacity:0}}
+/* partikel efek hidup kini menempuh tinggi kartu penuh */
+@keyframes rainfall{from{transform:rotate(13deg) translateY(0);opacity:0}12%{opacity:.9}88%{opacity:.9}to{transform:rotate(13deg) translateY(158cqw);opacity:0}}
+@keyframes snowfall{from{transform:translate(0,0);opacity:0}10%{opacity:.95}50%{transform:translate(3.2cqw,74cqw)}to{transform:translate(-1.6cqw,152cqw);opacity:0}}
+@keyframes emberrise{from{transform:translate(0,0) scale(1);opacity:0}14%{opacity:1}55%{transform:translate(2.6cqw,-70cqw) scale(.82)}to{transform:translate(-2cqw,-138cqw) scale(.45);opacity:0}}
+@keyframes sparkfall{from{transform:translateY(0);opacity:0}15%{opacity:1}to{transform:translateY(152cqw);opacity:0}}
+@keyframes bubblerise{from{transform:translate(0,0);opacity:0}15%{opacity:.95}55%{transform:translate(-2.2cqw,-72cqw)}to{transform:translate(1.8cqw,-142cqw);opacity:0}}
+@media(prefers-reduced-motion:reduce){
+ .nftaction::before,.nftaction::after{animation:none!important}}
 </style>
 </head>
 <body>
@@ -4749,11 +4822,11 @@ function artFxHTML(id){
    +fxParts("p-rain",13,.7,.55)+fxParts("p-bubble",7,3,2.2)
    +`<i class="wave"></i><i class="wave w2"></i></div>`;
   case "fenrir":return `<div class="artfx fx-fenrir" aria-hidden="true"><i class="glow moonglow"></i>`
-   +`<i class="glow eyeglow" style="left:53.5%;top:33%"></i><i class="glow eyeglow" style="left:62%;top:33%"></i>`
+   +`<i class="glow eyeglow" style="left:55%;top:33%"></i><i class="glow eyeglow" style="left:67.5%;top:33%"></i>`
    +fxParts("p-snow",13,3.8,2.6)+`<i class="mist"></i></div>`;
   case "cerberus":return `<div class="artfx fx-cerberus" aria-hidden="true"><i class="flames"></i>`
-   +`<i class="glow eyeglow" style="left:46.5%;top:39%"></i><i class="glow eyeglow" style="left:54.5%;top:39%"></i>`
-   +`<i class="glow eyeglow" style="left:22%;top:43%"></i><i class="glow eyeglow" style="left:73%;top:43%"></i>`
+   +`<i class="glow eyeglow" style="left:45%;top:39%"></i><i class="glow eyeglow" style="left:56.5%;top:39%"></i>`
+   +`<i class="glow eyeglow" style="left:9.5%;top:43%"></i><i class="glow eyeglow" style="left:83.5%;top:43%"></i>`
    +fxParts("p-ember",12,2.6,1.9)+`</div>`;
   case "odin":return `<div class="artfx fx-odin" aria-hidden="true"><i class="aurora"></i><i class="aurora a2"></i>`
    +fxParts("p-star",8,1.8,1.8)+`<i class="spearglow"></i>`
@@ -4764,9 +4837,9 @@ function cardHTML(id,opt){
  const c=CARDS[id],nft=!!(opt&&opt.nft);
  const stars=c.kind==="monster"?Array.from({length:c.lv},()=>"<i>★</i>").join(""):`<span class="kind">${c.ritual?"RITUAL":c.kind==="spell"?"SPELL":c.fx==="counter"?"COUNTER TRAP":"TRAP"}</span>`;
  const stats=c.kind==="monster"?`<div class="cstats"><span>ATK/${c.atk}</span><span>DEF/${c.def}</span></div>`:"";
- const foot=nft?`<span>◈ NFT #${String(opt.token||0).padStart(4,"0")}</span><span class="crest">LF</span><span>LitVM · Foil</span>`
+ const foot=nft?`<span>◈ NFT #${String(opt.token||0).padStart(4,"0")}</span><span class="crest">LF</span><span>LitVM · Full Art</span>`
    :`<span>${serial[id]}</span><span class="crest">LF</span><span>★ 1st Edition</span>`;
- return `<div class="card ${c.kind} ${c.ritual?"ritual":""} ${c.rar.toLowerCase()}${nft?" nft":""}"><div class="foil"></div>${nft?'<div class="gyro"></div><div class="glitter"></div><span class="nftbadge">◈ NFT</span>':""}<i class="cnr tl"></i><i class="cnr tr"></i><i class="cnr bl"></i><i class="cnr br"></i>
+ return `<div class="card ${c.kind} ${c.ritual?"ritual":""} ${c.rar.toLowerCase()}${nft?" nft":""}"${nft?` style="--nftacc:${c.ac}"`:""}><div class="foil"></div>${nft?'<div class="nftaction" aria-hidden="true"></div><div class="gyro"></div><div class="glitter"></div><span class="nftbadge">◈ NFT · FULL ART</span>':""}<i class="cnr tl"></i><i class="cnr tr"></i><i class="cnr bl"></i><i class="cnr br"></i>
  <div class="cname"><span class="nm ${c.name.length>26?"nlong":""}">${c.name}</span><span class="attr" style="background:${c.ac}" title="${c.attr}">${ATTR_ICON[c.attr]}</span></div>
  <div class="stars">${stars}</div>
  <div class="cart"><div class="cartin"><img src="${A}${c.img}.webp" alt="${c.name}" loading="lazy" decoding="async">${nft?artFxHTML(id):""}</div><span class="rar">${c.rar}</span></div>
@@ -5261,7 +5334,7 @@ function closeDetail(){$("#detail").classList.remove("on")}
 function showNftDetail(token){
  const n=S.nfts.find(x=>x.token===token);if(!n)return;
  requestGyro();
- showDetail(n.id,`<span class="nftnote">◈ NFT #${String(n.token).padStart(4,"0")} · LitVM wallet · foil giro — tilt your phone</span>`,{nft:true,token:n.token});
+ showDetail(n.id,`<span class="nftnote">◈ NFT #${String(n.token).padStart(4,"0")} · LitVM wallet · full-art foil giro — tilt your phone</span>`,{nft:true,token:n.token});
 }
 function openNftShop(){S.shopTab="nft";go("shop")}
 /* shop */
@@ -5378,7 +5451,7 @@ function nftShopHTML(){
   <div class="nftshowcase">
    <div class="showwrap">${cardHTML("zeus",{nft:true,token:0})}</div>
    <div><h3>Only the highest tier is NFT</h3>
-    <p>Rainbow foil giro on UR cards only — R and SR never become NFT, and each series pack has just 3 NFT. Booster Box always drops one (100%), Single Pack only ${NFT_PACK_ODDS}%, direct buy is half the box price at ${NFT_DIRECT_ODDS}% rate. Same ATK, DEF and effects: owning, not winning.</p>
+    <p>Special full-art action artwork with rainbow foil giro on UR cards only — R and SR never become NFT, and each series pack has just 3 NFT. Booster Box always drops one (100%), Single Pack only ${NFT_PACK_ODDS}%, direct buy is half the box price at ${NFT_DIRECT_ODDS}% rate. Same ATK, DEF and effects: owning, not winning.</p>
     <span class="gyroh">◈ Tilt your phone — the foil follows</span></div>
   </div>
   ${nftDirectHTML()}
@@ -5441,7 +5514,7 @@ async function buyNftDirect(id){
   if(hit){
    const token=++S.nftSeq;grantHolderAegis();S.nfts.push({id,token});
    renderShop();sfx("gacha");
-   showDetail(id,`<span class="nftnote">◈ HIT! NFT #${String(token).padStart(4,"0")} · direct buy ${NFT_DIRECT_PRICE} zkLTC · rate ${NFT_DIRECT_ODDS}% · foil giro — tilt your phone</span>`,{nft:true,token});
+   showDetail(id,`<span class="nftnote">◈ HIT! NFT #${String(token).padStart(4,"0")} · direct buy ${NFT_DIRECT_PRICE} zkLTC · rate ${NFT_DIRECT_ODDS}% · full-art foil giro — tilt your phone</span>`,{nft:true,token});
   }else{
    renderShop();sfx("error");
    toast("Missed — "+NFT_DIRECT_ODDS+"% rate · no "+CARDS[id].name+" NFT. The Box is 100% guaranteed.");
@@ -5494,7 +5567,7 @@ function renderShop(){
   body=`<div class="shopsec2"><span class="secic">★</span><div><div class="secname">Special</div><div class="secsub">Ultra Rare chase cards · UR 5% · SR 25% · R 70%</div></div></div>
    <div class="shopcards">${Object.keys(CARDS).filter(id=>CARDS[id].rar==="UR").map(id=>`
      <div class="cell" onclick="sfx('click');showDetail('${id}')">${S.owned[id]?`<span class="ownbadge">×${S.owned[id]}</span>`:""}${cardHTML(id)}</div>`).join("")}</div>
-   <div class="panel premium"><h3>◈ Ultra Rare — The Only NFT Tier</h3><p>These UR cards are the only NFT: just 3 per series pack, foil giro, numbered token. Booster Box (${NFT_BOX_PRICE} zkLTC) is 100% NFT, Single Pack only ${NFT_PACK_ODDS}%, direct buy ${NFT_DIRECT_PRICE} zkLTC (50% of box) at ${NFT_DIRECT_ODDS}% rate.</p>
+   <div class="panel premium"><h3>◈ Ultra Rare — The Only NFT Tier</h3><p>These UR cards are the only NFT: just 3 per series pack, full-art action artwork, foil giro, numbered token. Booster Box (${NFT_BOX_PRICE} zkLTC) is 100% NFT, Single Pack only ${NFT_PACK_ODDS}%, direct buy ${NFT_DIRECT_PRICE} zkLTC (50% of box) at ${NFT_DIRECT_ODDS}% rate.</p>
    <button class="bigbtn" style="margin:12px 0 0;width:100%" onclick="openNftShop()">OPEN NFT GACHA</button></div>`;
  }else if(S.shopTab==="history"){
   body=`<div class="shopsec2"><span class="secic">☰</span><div><div class="secname">Purchase History</div><div class="secsub">Packs opened this session</div></div></div>
@@ -7544,7 +7617,7 @@ function renderProfile(){
     ${cardHTML(feat.id,{nft:true,token:feat.token})}</div>
    <div class="nftcase-side">
     <div class="fname">${CARDS[feat.id].name}</div>
-    <div class="fmeta">NFT #${String(feat.token).padStart(4,"0")} · UR foil giro · highest tier, only 3 per series. Tap the card to see its gyro shine.</div>
+    <div class="fmeta">NFT #${String(feat.token).padStart(4,"0")} · UR full-art foil giro · highest tier, only 3 per series. Tap the card to see its gyro shine.</div>
     <div class="nftslots">${slots}</div>
    </div>
   </div>
@@ -7566,7 +7639,7 @@ function renderProfile(){
  let body="";
  if(S.profTab==="nft"){
   body=nftCase+`<div class="panel"><h3>My NFT Collection — ${S.nfts.length} NFT</h3>
-   <p>NFTs are the highest tier only (UR), 3 cards per series, with foil giro that follows your phone tilt. NFT holders stake $AEGIS in Predictions and win token + Gems 2x.</p>
+   <p>NFTs are the highest tier only (UR), 3 cards per series, full-art action artwork with foil giro that follows your phone tilt. NFT holders stake $AEGIS in Predictions and win token + Gems 2x.</p>
    ${S.nfts.length?`<div class="nftgrid">${S.nfts.map(n=>`<div class="slot" onclick="sfx('click');showNftDetail(${n.token})"><span class="ownbadge">#${String(n.token).padStart(4,"0")}</span>${cardHTML(n.id,{nft:true,token:n.token})}</div>`).join("")}</div>`
     :`<button class="bigbtn" style="margin:14px 0 0;width:100%" onclick="openNftShop()">Gacha NFT — Box 100% Guaranteed</button>`}
   </div>
