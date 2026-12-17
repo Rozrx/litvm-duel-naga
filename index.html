@@ -5704,7 +5704,7 @@ function updateHomeBadges(){try{heroStart()}catch(e){}try{heroStart()}catch(e){}
  if(xp)xp.style.width=Math.round(playerXPInLevel()/10)+"%";set("homexptext","XP "+playerXPInLevel()+" / 1000");
 }
 let homePlayMode="duel";
-function homeMode(btn,mode){homePlayMode=mode;sfx("click");btn.parentElement.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b===btn));const a=document.getElementById('ea-sub1'),b=document.getElementById('ea-sub2');if(a)a.textContent=mode==='pvp'?'RANKED LADDER':'MATCHMAKING ACTIVE';if(b)b.textContent=mode==='pvp'?'REAL DUELIST · +40 RP':'FIND OPPONENT'}
+function homeMode(btn,mode){homePlayMode=mode;sfx("click");btn.parentElement.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b===btn));const a=document.getElementById('ea-sub1'),b=document.getElementById('ea-sub2');if(a)a.textContent=mode==='pvp'?'Ranked · real duelist':'Casual · find opponent';if(b)b.textContent=mode==='pvp'?'REAL DUELIST · +40 RP':'FIND OPPONENT'}
 function playHome(){if(homePlayMode==="pvp")go("pvp");else startDuel()}
 const HERO_CARDS=["zeus","hydra","aurelion","aegisprime","fenrir","odin","voidragon","voidreaper","poseidon","cerberus","voltragon","stormtitan"];
 let heroIdx=0,heroTimer=null,heroTouchX=null,heroSwiped=false;
@@ -5756,8 +5756,7 @@ function buildScreens(){
    </div>
    <div class="hometitle">
     <h1>LiteForge Duel Arena</h1>
-    <div class="homesub"><span>SEASON 1 · The Shattered Pantheon</span><b id="sub-rank"></b></div>
-    <div class="litvmlabel">LitVM · LiteForge Testnet</div>
+    <div class="homemeta"><span>Season 1</span><b id="sub-rank"></b><span class="litvmlabel">LitVM Testnet</span></div>
    </div>
    <div class="homehero">
     <div class="herocard" id="herocard" role="button" aria-label="Featured NFT card" tabindex="0"></div>
@@ -5774,35 +5773,31 @@ function buildScreens(){
    <div class="enterarena">
     <div class="eatitle">ENTER ARENA</div>
     <div class="eamodes" role="tablist" aria-label="Duel mode">
-     <button class="on" onclick="homeMode(this,'duel')">CASUAL MATCH</button>
-     <button onclick="homeMode(this,'pvp')"><span class="rankic">III</span> RANKED LADDER</button>
+     <button class="on" onclick="homeMode(this,'duel')">CASUAL</button>
+     <button onclick="homeMode(this,'pvp')"><span class="rankic">III</span> RANKED</button>
     </div>
-    <button class="eabattle" onclick="playHome()">
-     <span><b>SEARCH DUEL</b><small id="ea-sub1">MATCHMAKING ACTIVE</small></span>
-      <span class="easwords" aria-hidden="true"><span class="lfic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 4.5L16 16M19.5 4.5L8 16"/><path d="M4.5 19.5l-1-4 4 1M19.5 19.5l1-4-4 1M14.5 14.5l3 3M9.5 14.5l-3 3"/></svg></span></span>
-     <span><b>BATTLE / PLAY</b><small id="ea-sub2">FIND OPPONENT</small></span>
-    </button>
+    <button class="eabattle" onclick="playHome()"><span class="easwords" aria-hidden="true"><span class="lfic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 4.5L16 16M19.5 4.5L8 16"/><path d="M4.5 19.5l-1-4 4 1M19.5 19.5l1-4-4 1M14.5 14.5l3 3M9.5 14.5l-3 3"/></svg></span></span><span class="eaduel"><b>DUEL</b><small id="ea-sub1">Casual · find opponent</small></span></button>
    </div>
    <div class="homepanels">
     <div class="hpanel hcol" onclick="go('collection')" role="button" tabindex="0" aria-label="My Collection">
      <div class="colthumbs" aria-hidden="true"><img src="assets/hydra.webp" alt=""><img src="assets/fenrir.webp" alt=""><img src="assets/zeus.webp" alt=""><img src="assets/poseidon.webp" alt=""><img src="assets/cerberus.webp" alt=""><img src="assets/odin.webp" alt=""><img src="assets/aurelion.webp" alt=""><img src="assets/voidragon.webp" alt=""></div>
-     <b>MY COLLECTION</b><small id="sub-collection"></small>
+     <b>COLLECTION</b><small id="sub-collection"></small>
      <span class="colbar"><i id="colbarfill"></i></span>
     </div>
     <div class="hpanel hshop" onclick="go('shop')" role="button" tabindex="0" aria-label="Booster Shop">
      <div class="packthumbs" aria-hidden="true"><img src="assets/fenrir.webp" alt=""><img src="assets/zeus.webp" alt=""><img src="assets/aurelion.webp" alt=""></div>
-     <b>BOOSTER SHOP</b><small>Ready to open</small>
+     <b>BOOSTER SHOP</b>
      <button class="hmarket" onclick="event.stopPropagation();go('market')"><span class="lfic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/><path d="M3 4h2l2.4 11.2a1.5 1.5 0 0 0 1.5 1.2h7.9a1.5 1.5 0 0 0 1.5-1.2L20 8H6"/></svg></span>MARKETPLACE</button>
     </div>
     <div class="hright">
      <div class="hpanel hmissions" onclick="go('missions')" role="button" tabindex="0" aria-label="Daily Missions">
-      <span class="lfic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></span><b>DAILY MISSIONS</b><small id="sub-missions"></small>
+      <span class="lfic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></span><b>MISSIONS</b><small id="sub-missions"></small>
       <span class="missionsegs" id="missionsegs" aria-hidden="true"></span>
       <small class="hstory" id="sub-story" onclick="event.stopPropagation();go('story')"></small>
       <span class="nbadge" id="badge-missions" style="display:none"></span>
      </div>
      <div class="hpanel hpredict" onclick="go('predict')" role="button" tabindex="0" aria-label="Prediction Arena">
-      <span class="lfic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/><circle cx="12" cy="15" r="3"/><path d="M12 13.5V15l1.2.8"/></svg></span><b>PREDICTION ARENA</b><small>BTC · ETH · Duel Markets</small>
+      <span class="lfic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/><circle cx="12" cy="15" r="3"/><path d="M12 13.5V15l1.2.8"/></svg></span><b>PREDICTION</b><small>BTC · ETH</small>
      </div>
     </div>
    </div>
@@ -12098,6 +12093,92 @@ document.addEventListener("visibilitychange",function(){last=0});
 <style>
 #scr-home .hometitle{margin-top:4px}
 @media (max-height:760px){#scr-home .homehero{padding-top:7px}}
+</style>
+<style>
+/* Home kritik Bos 18 Des 01:20: satu focal point, hierarki bersih,
+   tombol DUEL tunggal, panel transparan lega, nol teks terpotong */
+#scr-home .hometitle{padding:6px 16px 0}
+#scr-home .hometitle h1{font-size:18px;letter-spacing:.07em}
+#scr-home .homemeta{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:3px;
+ font-size:9.5px;font-weight:700;letter-spacing:.08em;color:#c9a45c;white-space:nowrap}
+#scr-home .homemeta b{color:#dbe6ff;font-weight:700}
+#scr-home .homemeta .litvmlabel{margin:0;padding:1px 8px;font-size:8.5px;letter-spacing:.1em;
+ color:#9fdcff;background:rgba(8,20,44,.42);border:1px solid rgba(110,190,255,.32);border-radius:999px}
+#scr-home .homehero{height:min(258px,34dvh);padding:12px 18px 0;gap:16px;align-items:center}
+#scr-home .herocard{flex-basis:44%;filter:drop-shadow(0 20px 30px rgba(0,0,0,.6)) drop-shadow(0 0 18px rgba(240,185,62,.18))}
+#scr-home .deckpanel{height:auto;align-self:center;padding:14px 10px 12px;gap:8px;
+ background:linear-gradient(165deg,rgba(23,38,72,.34),rgba(7,13,32,.46));
+ border:1px solid rgba(96,190,245,.28);border-radius:16px;clip-path:none;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 12px 26px rgba(0,0,0,.30)}
+#scr-home .deckstack{width:128px;height:118px}
+#scr-home .deckstack img{width:72px;height:108px;border:1px solid rgba(255,217,138,.75);
+ box-shadow:0 14px 24px rgba(0,0,0,.55),0 0 16px rgba(240,185,62,.22)}
+#scr-home .deckstack img:nth-child(1){left:2px;top:8px;transform:rotate(-9deg)}
+#scr-home .deckstack img:nth-child(2){left:28px;top:0;transform:rotate(-1deg)}
+#scr-home .deckstack img:nth-child(3){left:54px;top:8px;transform:rotate(8deg)}
+#scr-home .deckgraph{display:none!important}
+#scr-home .deckpanel b{font-size:12px;letter-spacing:.06em}
+#scr-home .herodots{height:12px;padding-top:6px}
+#scr-home .enterarena{margin:14px 18px 0!important;width:calc(100% - 36px)!important;
+ padding:16px 14px 13px;border-radius:16px;clip-path:none;
+ background:linear-gradient(180deg,rgba(16,26,56,.30),rgba(8,14,34,.42));
+ border:1px solid rgba(96,190,245,.30);box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 12px 28px rgba(0,0,0,.30)}
+#scr-home .eatitle{display:none}
+#scr-home .eamodes{max-width:260px;margin:0 auto;gap:6px;padding:3px;border-radius:999px;
+ background:rgba(5,10,28,.42);border:1px solid rgba(96,190,245,.22)}
+#scr-home .eamodes button{padding:6px 2px;font-size:11px;letter-spacing:.1em;border-radius:999px;clip-path:none}
+#scr-home .eabattle{margin-top:11px;padding:13px 18px;justify-content:center;gap:12px;border-radius:13px;
+ background:linear-gradient(180deg,rgba(24,150,220,.92),rgba(7,86,154,.96));
+ border:1px solid rgba(124,231,255,.75);clip-path:none;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.26),0 10px 24px rgba(0,90,190,.38)}
+#scr-home .eabattle .eaduel{display:flex;flex-direction:column;align-items:flex-start;flex:none}
+#scr-home .eabattle b{font-size:20px;letter-spacing:.14em;line-height:1.05}
+#scr-home .eabattle small{font-size:9.5px;letter-spacing:.04em;color:#d6f1ff;font-weight:600}
+#scr-home .easwords .lfic{width:26px;height:26px}
+#scr-home .homepanels{margin:12px 18px 0!important;width:calc(100% - 36px)!important;gap:10px;height:118px}
+#scr-home .hright{gap:10px}
+#scr-home .hpanel{padding:10px;border-radius:14px;clip-path:none;overflow:hidden;
+ background:linear-gradient(165deg,rgba(23,38,72,.40),rgba(7,13,32,.52));
+ border:1px solid rgba(96,190,245,.26);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 10px 22px rgba(0,0,0,.28)}
+#scr-home .hpanel b{font-size:11px;letter-spacing:.05em;white-space:nowrap}
+#scr-home .hpanel small{font-size:9px;white-space:nowrap}
+#scr-home .hpredict{background:linear-gradient(165deg,rgba(52,40,96,.42),rgba(14,16,44,.54));
+ border-color:rgba(150,140,220,.30)}
+#scr-home .hmarket{width:100%;box-sizing:border-box;font-size:9px;letter-spacing:.04em;
+ padding:5px 2px;white-space:nowrap;overflow:visible}
+#scr-home .bottomnav{border:1px solid rgba(96,190,245,.24);clip-path:none;border-radius:14px;
+ background:linear-gradient(180deg,rgba(10,18,42,.55),rgba(5,9,24,.72))}
+@media (max-height:760px){
+ #scr-home .homehero{height:min(208px,30dvh);padding-top:9px}
+ #scr-home .deckstack{height:92px}#scr-home .deckstack img{height:86px;width:60px}
+ #scr-home .deckstack img:nth-child(2){left:34px}#scr-home .deckstack img:nth-child(3){left:64px}
+ #scr-home .enterarena{margin-top:12px!important;padding:13px 12px 11px}
+ #scr-home .eabattle{padding:10px 16px;margin-top:9px}
+ #scr-home .homepanels{height:104px;margin-top:10px!important}
+}
+#scr-home .deckpanel b{font-size:11px;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.3}
+#scr-home .hshop b{font-size:10px}
+#scr-home .hmarket{font-size:8.5px;gap:3px}
+#scr-home .hmarket .lfic{width:11px;height:11px}
+#scr-home .hstory{display:none!important}
+@media (min-width:768px){
+ #scr-home .homehero{height:min(330px,40dvh);padding-left:40px;padding-right:40px}
+ #scr-home .herocard{flex-basis:30%}
+ #scr-home .enterarena,#scr-home .homepanels{width:min(600px,calc(100% - 80px))!important;
+  margin-left:auto!important;margin-right:auto!important}
+ #scr-home .homepanels{height:132px}
+}
+</style>
+</body>
+</html>
+-top:4px}
+ #scr-home .homepanels{height:110px}
+ #scr-home .bottomnav{margin-bottom:10px}
+}
+</style>
+<style>
+#scr-home .hometitle{margin-top:2px}
+#scr-home .deckbuilder{height:26px;min-height:0;display:inline-flex;align-items:center;gap:5px}
 </style>
 </body>
 </html>
