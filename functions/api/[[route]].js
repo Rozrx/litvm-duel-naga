@@ -1233,7 +1233,7 @@ async function wdProcess(db, row) {
         row.wallet.toLowerCase().replace("0x", "").padStart(64, "0") +
         amountWei.toString(16).padStart(64, "0");
       const raw = wdSignLegacyTx(treasury.key, { nonce, gasPrice,
-        gasLimit: 90000, to: AEGIS_TOKEN_ADDRESS, value: 0n, data });
+        gasLimit: 200000, to: AEGIS_TOKEN_ADDRESS, value: 0n, data });
       txHash = "0x" + bytesToHex(keccak256(hexToBytes(raw)));
       await db.prepare(
         `UPDATE aegis_withdrawals SET tx_hash = ?, status = 'sent', updated_at = ?
