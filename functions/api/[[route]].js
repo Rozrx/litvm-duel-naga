@@ -413,18 +413,32 @@ function publicConfig() {
   };
 }
 async function rpcCall(method, params) {
-  const r = await fetch(RPC_URL, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
-  });
-  const data = await r.json().catch(() => null);
-  if (!data || data.error) {
-    const err = new Error("RPC error");
-    err.rpcMessage = data && data.error ? String(data.error.message || "") : "";
-    throw err;
+  // Read calls retry: the public RPC is load-balanced and individual
+  // nodes lag (stale receipts/nonces observed live 2026-12-17).
+  // Broadcasts never auto-retry here; escrowBroadcast handles those.
+  const tries = method === "eth_sendRawTransaction" ? 1 : 3;
+  let lastErr = null;
+  for (let i = 0; i < tries; i++) {
+    try {
+      const r = await fetch(RPC_URL, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+      });
+      const data = await r.json().catch(() => null);
+      if (!data || data.error) {
+        const err = new Error("RPC error");
+        err.rpcMessage = data && data.error ? String(data.error.message || "") : "";
+        throw err;
+      }
+      return data.result;
+    } catch (e) {
+      lastErr = e;
+      if (e.rpcMessage && /revert|nonexistent|invalid/i.test(e.rpcMessage)) throw e;
+      if (i < tries - 1) await sleepMs(700);
+    }
   }
-  return data.result;
+  throw lastErr;
 }
 const TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
 const MINTED_TOPIC = "0xf5c82eda717141c5f0cfeb894e7b7819c158a337b62ec13d412aecad30b0ad9e";
@@ -577,21 +591,41 @@ async function escrowBroadcast(db, { to, valueWei, data, gasLimit }) {
   try {
     const chainIdHex = await rpcCall("eth_chainId", []);
     if (parseInt(chainIdHex, 16) !== CHAIN_ID) throw new Error("RPC is on the wrong chain.");
-    const nonce = Number(BigInt(await rpcCall(
-      "eth_getTransactionCount", [esc.address, "pending"])));
     let gasPrice = BigInt(await rpcCall("eth_gasPrice", [])) * 2n;
     if (gasPrice < 1000000n) gasPrice = 1000000n;
-    const raw = signLegacyTx(esc.key, { nonce, gasPrice, gasLimit,
-      to, value: BigInt(valueWei || 0), data: data || "0x" });
-    return await rpcCall("eth_sendRawTransaction", [raw]);
+    // Nonce floor recorded in D1: lagging RPC nodes report stale counts
+    // and reject the next escrow tx as a duplicate nonce (seen live).
+    const stored = await db.prepare(
+      "SELECT value FROM secrets WHERE key = 'market_escrow_nonce'").first();
+    let nonce = Math.max(
+      Number(BigInt(await rpcCall("eth_getTransactionCount", [esc.address, "pending"]))),
+      stored ? Number(stored.value) || 0 : 0);
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const raw = signLegacyTx(esc.key, { nonce, gasPrice, gasLimit,
+        to, value: BigInt(valueWei || 0), data: data || "0x" });
+      try {
+        const hash = await rpcCall("eth_sendRawTransaction", [raw]);
+        await db.prepare(`INSERT INTO secrets (key, value, created_at)
+          VALUES ('market_escrow_nonce', ?, ?)
+          ON CONFLICT(key) DO UPDATE SET value = ?`)
+          .bind(String(nonce + 1), Date.now(), String(nonce + 1)).run();
+        return hash;
+      } catch (e) {
+        if (!/nonce|already known|already imported/i.test(e.rpcMessage || ""))
+          throw e;
+        nonce += 1; // stale node: next nonce and retry the same step
+        await sleepMs(800);
+      }
+    }
+    throw new Error("Escrow nonce conflict — retry in a few seconds.");
   } finally { await escrowUnlock(db); }
 }
-async function waitReceipt(txHash, tries = 20) {
+async function waitReceipt(txHash, tries = 10) {
   for (let i = 0; i < tries; i++) {
     const receipt = await rpcCall("eth_getTransactionReceipt", [txHash])
       .catch(() => null);
     if (receipt) return receipt;
-    await sleepMs(1500);
+    await sleepMs(1200);
   }
   return null;
 }
@@ -600,7 +634,7 @@ async function waitReceipt(txHash, tries = 20) {
    clears the field so the next poke resends; a pending tx just waits. */
 async function escrowStep(db, listing, field, txParams) {
   if (listing[field]) {
-    const receipt = await waitReceipt(listing[field], 4);
+    const receipt = await waitReceipt(listing[field], 6);
     if (!receipt) return { pending: true, txHash: listing[field] };
     if (receipt.status === "0x1") return { ok: true, txHash: listing[field] };
     await db.prepare(`UPDATE nft_market_listings SET ${field} = NULL,
@@ -708,7 +742,7 @@ async function settleNftSale(db, listing) {
     }
   } catch (e) {
     await db.prepare(`UPDATE nft_market_listings SET error = ?, updated_at = ?
-      WHERE id = ?`).bind(String(e && e.message || e).slice(0, 200),
+      WHERE id = ?`).bind(String((e && (e.rpcMessage || e.message)) || e).slice(0, 200),
         Date.now(), listing.id).run();
     return { error: "Settlement could not reach the chain — tap again shortly. Payment is held in escrow, do not pay again.", status: 502 };
   }
