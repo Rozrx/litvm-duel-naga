@@ -5445,6 +5445,7 @@ function playerXPInLevel(){return playerXP()%1000}
 /* ================= SCREENS ================= */
 function go(name,keepTab){
  try{sfx("click");setBgm("menu")}catch(e){}
+ if(name==="missions")window._misAnimDone=false;
  toastClear(); /* toast basi tidak menempel antarhalaman (Sam) */
  /* Tiap menu membuka tab utamanya sendiri (Mat): Shop->Shop,
     Collection->Coin Cards, Market->Buy Cards, Profile->Overview,
@@ -5535,6 +5536,8 @@ function todayKey(){return new Date(Date.now()+7*3600000).toISOString().slice(0,
 function initMissions(){
  if(!S.missions||S.missions.date!==todayKey())
   S.missions={date:todayKey(),prog:{},claimed:{},bonus:false};
+ if(typeof normMissions==="function")normMissions(S.missions);
+ else{S.missions.prog=S.missions.prog||{};S.missions.claimed=S.missions.claimed||{}}
  return S.missions;
 }
 function missionTrack(id,n){
@@ -5577,8 +5580,15 @@ function renderMissions(){
  if(typeof lfAuthed!=="undefined"&&lfAuthed&&Date.now()-lfMissionRefreshAt>4000){
   lfMissionRefreshAt=Date.now();
   fetch("/api/me").then(r=>r.ok?r.json():null).then(d=>{
-   if(d&&d.state&&d.state.missions){S.missions=d.state.missions;
-    if(document.querySelector("#scr-missions.on"))renderMissions();
+   if(d&&d.state&&d.state.missions){
+    const _b=JSON.stringify(S.missions),_l=S.missions;
+    S.missions=d.state.missions;
+    if(typeof normMissions==="function")normMissions(S.missions);
+    if(_l&&_l.date===S.missions.date){
+     for(const k in (_l.prog||{}))S.missions.prog[k]=Math.max(S.missions.prog[k]||0,_l.prog[k]||0);
+     for(const k in (_l.claimed||{}))if(_l.claimed[k])S.missions.claimed[k]=true;
+     S.missions.bonus=S.missions.bonus||_l.bonus}
+    if(JSON.stringify(S.missions)!==_b&&document.querySelector("#scr-missions.on"))renderMissions();
     updateHomeBadges()}}).catch(()=>{})}
  const m=initMissions(),now=new Date();
  const left=Math.max(0,Math.floor((Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+1)-now)/60000));
@@ -5595,7 +5605,7 @@ function renderMissions(){
   <div class="mbar"><i style="width:${claimed/MISSIONS.length*100}%"></i></div></div>`
  +MISSIONS.map((x,i)=>{
    const prog=m.prog[x.id]||0,done=!!m.claimed[x.id],can=prog>=x.goal&&!done;
-   return `<div class="mrow ${can?"ready":""} ${done?"done":""}" style="animation-delay:${(i*.06).toFixed(2)}s">
+   return `<div class="mrow ${can?"ready":""} ${done?"done":""}" style="${window._misAnimDone?"animation:none;":"animation-delay:"+(i*.06).toFixed(2)+"s"}">
     <div class="mic">${done?"✓":x.ic}</div>
     <div class="mbody"><b>${x.name}</b><small>${x.desc} · <span class="mreward">◆ ${x.reward} Gems + 10 Coin</span></small>
      <div class="mbar blue"><i style="width:${prog/x.goal*100}%"></i></div></div>
@@ -5604,6 +5614,7 @@ function renderMissions(){
       :can?`<button class="claimbtn" onclick="claimMission('${x.id}')">CLAIM</button>`
       :`<button class="claimbtn" disabled>◆ ${x.reward} + C10</button>`}</div></div>`;
   }).join("");
+ window._misAnimDone=true;
 }
 /* ---- ranking ---- */
 const TIERS=[
@@ -5721,13 +5732,13 @@ function renderStory(){
     <span class="cbody"><span class="cnum">CHAPTER ${i+1}</span>
      <span class="ctitle" style="display:block">${c.title}</span>
      <span class="cfoe">vs ${c.foe}, ${c.foeTitle} · Foe ${c.lp.toLocaleString()} LP · You 4,000 LP</span>
-     <span class="creward" style="display:block">${done?"Replay for duel rewards":"First clear: ◆ "+c.reward+" Gems"+(c.card?" + "+CARDS[c.card].name.split(",")[0]+" card":"")}</span>
+     <span class="creward" style="display:block">${done?"Replay for duel rewards":"First clear: ◆ "+c.reward+" Gems"+(c.card?" + "+CARDS[c.card].name+" card":"")}</span>
     </span></button>`;
   }).join("");
 }
 let storyDlg=null;
-function openChapter(i){
- if(i>S.story){toast("Clear Chapter "+S.story+" first to unlock this chapter");return}
+function openChapter(i){toastClear();
+ if(i>S.story){toast("Clear Chapter "+(S.story+1)+" first to unlock this chapter");return}
  storyDlg={chap:i,line:0};sfx("click");renderStoryDlg();
  $("#storydlg").classList.add("on");
 }
@@ -5769,7 +5780,7 @@ function updateHomeBadges(){try{heroStart()}catch(e){}try{heroStart()}catch(e){}
  if(xp)xp.style.width=Math.round(playerXPInLevel()/10)+"%";set("homexptext","XP "+playerXPInLevel()+" / 1000");
 }
 let homePlayMode="duel";
-function homeMode(btn,mode){homePlayMode=mode;sfx("click");btn.parentElement.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b===btn));const a=document.getElementById('ea-sub1'),b=document.getElementById('ea-sub2');if(a)a.textContent=mode==='pvp'?'Ranked · real duelist':'Casual · find opponent';if(b)b.textContent=mode==='pvp'?'REAL DUELIST · +40 RP':'FIND OPPONENT'}
+function homeMode(btn,mode){homePlayMode=mode;sfx("click");btn.parentElement.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b===btn));const a=document.getElementById('ea-sub1'),b=document.getElementById('ea-sub2');if(a)a.textContent=mode==='pvp'?'Ranked · real duelist':'Casual · AI opponent [BOT]';if(b)b.textContent=mode==='pvp'?'REAL DUELIST · +40 RP':'DUEL AI [BOT]'}
 function playHome(){if(homePlayMode==="pvp")go("pvp");else startDuel()}
 const HERO_CARDS=["zeus","hydra","aurelion","aegisprime","fenrir","odin","voidragon","voidreaper","poseidon","cerberus","voltragon","stormtitan"];
 let heroIdx=0,heroTimer=null,heroTouchX=null,heroSwiped=false;
@@ -5838,7 +5849,7 @@ function buildScreens(){
    <div class="enterarena">
     <div class="eatitle">ENTER ARENA</div>
     <div class="eamodes" role="tablist" aria-label="Duel mode">
-     <button class="on" onclick="homeMode(this,'duel')">CASUAL</button>
+     <button class="on" onclick="homeMode(this,'duel')">CASUAL · AI</button>
      <button onclick="homeMode(this,'pvp')"><span class="rankic">III</span> RANKED</button>
     </div>
     <button class="eabattle" onclick="playHome()"><span class="easwords" aria-hidden="true"><span class="lfic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 4.5L16 16M19.5 4.5L8 16"/><path d="M4.5 19.5l-1-4 4 1M19.5 19.5l1-4-4 1M14.5 14.5l3 3M9.5 14.5l-3 3"/></svg></span></span><span class="eaduel"><b>DUEL</b><small id="ea-sub1">Casual · find opponent</small></span></button>
@@ -5954,7 +5965,7 @@ function buildScreens(){
       <button class="claimbtn blue" id="rankedcancel" onclick="pvpLeave()" style="display:none">CANCEL SEARCH</button>
       <button class="claimbtn blue" id="botduel" onclick="pvpPlayBot()">DUEL BOT · NO RP</button>
      </div>
-     <p class="rankednote" id="botnote">No opponent? Duel the <b>BOT</b> — win 150 Gems, <b>no RP</b>, max 5/day.</p>
+     <p class="rankednote" id="botnote">No opponent? Duel the&nbsp;<b>BOT</b> — win 150 Gems, <b>no RP</b>, max 5/day.</p>
      <p class="rankednote">90s turns · disconnect? Resume the same duel.</p>
     </div>
     <div class="pvpsteps"><span><b>1</b>Find match</span><span><b>2</b>Paired by rank</span><span><b>3</b>Duel &amp; climb!</span></div>
@@ -6640,7 +6651,7 @@ function nftBoxProd([k,pk]){
      <div class="bb-side"><span>${pk.name}</span></div>
    </div></div>
    <div class="nameplate2">${pk.name}<small>NFT Booster Box</small></div>
-   <div class="metachips"><span>10 Packs · 30 Coin Cards</span><span class="hot">◈ NFT 100% GUARANTEED</span><span>Only 3 UR NFT</span></div>
+   <div class="metachips"><span>15 Bonus Coin Cards</span><span class="hot">◈ NFT 100% GUARANTEED</span><span>Only 3 UR NFT</span></div>
    <button class="pricebtn violet" onclick="gachaNftBox('${k}')">BUY BOX · ${NFT_BOX_PRICE} zkLTC</button>
    <div class="perpack">${NFT_BOX_PRICE} zkLTC / box · 100% NFT + 15 bonus cards · testnet payment verified on-chain</div>
  </div>`;
@@ -6977,6 +6988,7 @@ async function exchangeAegisCoin(){
 }
 async function buyAegisCoin(){
  if(S.coin<50){toast("Need 50 Coin to buy $AEGIS");sfx("error");return}
+ if(!(await lfConfirm("Buy 8 $AEGIS for 50 Coin?\nBalance after: "+(S.coin-50)+" Coin · "+(S.token+8).toLocaleString()+" $AEGIS.","BUY · 50 COIN")))return;
  try{await lfEcon("/api/econ/exchange",{kind:"buy-aegis"})}catch(e){toast(e.message);sfx("error");return}
  syncGems();sfx("coin");renderShop();
  toast("Bought 8 $AEGIS for 50 Coin · balance "+S.token.toLocaleString()+" $AEGIS");
@@ -7082,7 +7094,7 @@ function renderShop(){
  }else{
   const bp=PACKS[S.banner];
   const boxProd=([k,pk])=>`<div class="product boxprod" style="--acc:${pk.acc}">
-       <div class="badgerow"><span class="prodbadge">10 PACKS</span><span class="savebadge2">SAVE 12%</span></div>
+       <div class="badgerow"><span class="prodbadge">15 CARDS</span><span class="savebadge2">SR+ GUARANTEED</span></div>
        <div class="stage"><div class="boosterbox" onclick="buyPack('${k}',10)" role="button" aria-label="Open ${pk.name} booster box">
          <div class="bb-packs">${[0,1,2,3].map(()=>`<i style="background-image:url(${A}${pk.img}.webp)"></i>`).join("")}</div>
          <div class="bb-top"></div>
@@ -7095,7 +7107,7 @@ function renderShop(){
        <div class="nameplate2">${pk.name}<small>Booster Box</small></div>
        <div class="metachips"><span>15 Cards</span><span class="hot">SR+ Guaranteed</span><span>Coin Only</span></div>
        <button class="pricebtn gold" onclick="buyPack('${k}',10)"><span class="coin">C</span>150 Coin</button>
-       <div class="perpack">15 Coin / pack · save 20 Coin vs singles</div>
+       <div class="perpack">10 Coin / card · SR+ guaranteed in every box</div>
        ${S.coin<150?`<div class="needmore">Need ${150-S.coin} more Coin — win duels or exchange Gems!</div>`:""}
      </div>`;
   const packProd=([k,pk])=>`<div class="product packprod" style="--acc:${pk.acc}">
@@ -7223,7 +7235,7 @@ async function buyPack(pack,n,premium){
      <div class="bb-front"><img src="${A}${p.img}.webp" alt="${p.name} booster box">
        <span class="bb-series">${p.tag.split("·")[0].trim()}</span>
        <span class="bb-name">${p.name}</span>
-       <span class="bb-sub">${premium?"PREMIUM BOX · UR 15% · 1 UR GUARANTEED":"BOOSTER BOX · 10 PACKS · 30 CARDS"}</span></div>
+       <span class="bb-sub">${premium?"PREMIUM BOX · UR 15% · 1 UR GUARANTEED":"BOOSTER BOX · 15 CARDS · SR+ GUARANTEED"}</span></div>
      <div class="bb-side"><span>${p.name}</span></div>
      <div class="taptear">TAP TO OPEN THE BOX</div></div>`
   :`<div class="packtear" id="packtear" style="--acc:${p.acc}" onclick="tearPack()">
@@ -7440,19 +7452,52 @@ function combineHTML(){
 }
 /* SERVER-AUTHORITATIVE ECONOMY: every balance/card change goes through
    /api/econ/* or /api/market/*; the response state is the truth. */
+let _lfBusyN=0,_lfBusyT=null;
+function lfBusy(on){
+ _lfBusyN=Math.max(0,_lfBusyN+(on?1:-1));
+ let el=document.getElementById("lfbusy");
+ if(!el){el=document.createElement("div");el.id="lfbusy";el.textContent="⏳ Processing…";
+  el.style.cssText="position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:999;background:rgba(6,14,38,.94);border:1.5px solid #ffd28a;color:#ffe9a8;padding:8px 18px;border-radius:99px;font-weight:800;font-size:14px;pointer-events:none;opacity:0;transition:opacity .18s";
+  document.body.appendChild(el)}
+ clearTimeout(_lfBusyT);
+ if(_lfBusyN>0)_lfBusyT=setTimeout(()=>{if(_lfBusyN>0)el.style.opacity="1"},160);
+ else el.style.opacity="0";
+}
 async function lfEcon(path,body){
- const r=await fetch(path,{method:"POST",headers:{"content-type":"application/json"},
-  body:JSON.stringify(body||{})});
- const d=await r.json().catch(()=>({}));
- if(!r.ok)throw new Error(d.error||"Server economy error");
- if(d.state)applyServerState(d.state);
- return d}
+ lfBusy(true);
+ try{
+  const r=await fetch(path,{method:"POST",headers:{"content-type":"application/json"},
+   body:JSON.stringify(body||{})});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.error||"Server economy error");
+  if(d.state)applyServerState(d.state);
+  return d;
+ }finally{lfBusy(false)}}
+let deckDirty=false,_deckSaveT=null;
+function deckTouched(){deckDirty=true;clearTimeout(_deckSaveT);
+ _deckSaveT=setTimeout(()=>{lfSave(true)},350)}
+function normMissions(m){
+ if(!m||typeof m!=="object")return m;
+ if(!m.prog||typeof m.prog!=="object")m.prog={};
+ if(!m.claimed||typeof m.claimed!=="object")m.claimed={};
+ m.bonus=!!m.bonus;return m}
 function applyServerState(state){
  if(!state)return;
- const wallet=S.wallet,minting=S.minting;
+ const keep={wallet:S.wallet,minting:S.minting,profTab:S.profTab,shopTab:S.shopTab,
+  colTab:S.colTab,marketTab:S.marketTab,predTab:S.predTab,deckFilter:S.deckFilter,
+  filter:S.filter,banner:S.banner};
+ const localDeck=deckDirty?S.deck:null;
+ const localMis=S.missions;
  Object.assign(S,state);
- S.wallet=wallet;S.minting=minting;
- try{lfLastSaved=JSON.stringify(S)}catch(e){}
+ Object.assign(S,keep);
+ if(localDeck)S.deck=localDeck;
+ /* misi: jangan sampai blob server kosong menghapus progres lokal hari sama */
+ if(S.missions){normMissions(S.missions);
+  if(localMis&&localMis.date===S.missions.date){normMissions(localMis);
+   for(const k in localMis.prog)S.missions.prog[k]=Math.max(S.missions.prog[k]||0,localMis.prog[k]||0);
+   for(const k in localMis.claimed)if(localMis.claimed[k])S.missions.claimed[k]=true;
+   S.missions.bonus=S.missions.bonus||localMis.bonus}}
+ try{const c={...S};delete c.minting;lfLastSaved=JSON.stringify(c)}catch(e){}
 }
 function encodeMintCalldata(v){
  const pad32=h=>h.padStart(64,"0");
@@ -7624,8 +7669,8 @@ function deckCardDetail(id){
  if(inDeck>0)acts+=`<button class="actbtn blue" onclick="deckStep('${id}',-1);deckCardDetail('${id}')">− Remove (${inDeck} in deck)</button>`;
  showDetail(id,acts);
 }
-function deckStep(id,d){sfx("click");S.deck[id]=Math.max(0,(S.deck[id]||0)+d);if(!S.deck[id])delete S.deck[id];renderDeck();updateHomeBadges()}
-function clearDeck(){if(!deckTotal())return;S.deck={};sfx("click");renderDeck();updateHomeBadges();toast("Deck cleared — press AUTO BUILD for a fresh one")}
+function deckStep(id,d){sfx("click");S.deck[id]=Math.max(0,(S.deck[id]||0)+d);if(!S.deck[id])delete S.deck[id];renderDeck();updateHomeBadges();deckTouched()}
+async function clearDeck(){if(!deckTotal())return;if(!(await lfConfirm("Clear your whole deck ("+deckTotal()+" cards)? You can press AUTO BUILD for a fresh one.","CLEAR DECK")))return;S.deck={};sfx("click");renderDeck();updateHomeBadges();deckTouched();toast("Deck cleared — press AUTO BUILD for a fresh one")}
 /* AUTO BUILD: deck seimbang 24 kartu dari koleksi terbaik pemain.
    Monster kecil dulu (tanpa tribute), monster besar, pasangan Ritual,
    lalu Spell/Trap pendukung. */
@@ -7668,7 +7713,7 @@ function autoBuildDeck(){
   .forEach(id=>add(id,3));
  /* deck masih kurang (koleksi kecil): baru boleh potongan Ritual */
  if(total<TARGET)owned.slice().sort(byScore).forEach(id=>add(id,3));
- S.deck=deck;sfx("pack");setTimeout(()=>sfx("confirm"),180);
+ S.deck=deck;sfx("pack");setTimeout(()=>sfx("confirm"),180);deckTouched();
  renderDeck();updateHomeBadges();
  const sc=$("#scr-deck .scroll");if(sc)sc.scrollTo({top:0,behavior:"smooth"});
  toast("✦ Deck built — "+total+" cards, ready to duel!");
@@ -7690,11 +7735,11 @@ function marketTab(t){S.marketTab=t;sfx("click");renderMarket()}
    ulang bila HTML-nya benar-benar berubah; scroll dipertahankan.
    Render berkala dengan data sama = no-op, tidak flicker. */
 let mktCache={},mktShownTab=null;
-function mktSetBody(html){
+function mktSetBody(html,cache){
  const body=$("#mktbody");if(!body)return false;
- if(html===mktCache[S.marketTab]&&mktShownTab===S.marketTab)return false;
+ if(cache!==false&&html===mktCache[S.marketTab]&&mktShownTab===S.marketTab)return false;
  const sc=$("#scr-market .scroll"),top=sc?sc.scrollTop:0;
- body.innerHTML=html;mktCache[S.marketTab]=html;mktShownTab=S.marketTab;
+ body.innerHTML=html;if(cache!==false)mktCache[S.marketTab]=html;mktShownTab=S.marketTab;
  if(sc&&top)sc.scrollTop=top;
  return true;
 }
@@ -7721,7 +7766,7 @@ function renderMarket(){
   mktSetBody(status+(live.length?`<div class="mktgrid">${live.map(m=>`
    <div class="cell">${S.owned[m.card]?`<span class="ownbadge">owned ×${S.owned[m.card]}</span>`:""}
     <div onclick="sfx('click');marketBuyDetail('${m.lid}')">${cardHTML(m.card)}</div>
-    <div class="mktseller">Seller <b>${esc(m.seller)}</b></div>
+    <div class="mktseller">Seller&nbsp;<b>${esc(m.seller)}</b></div>
     <button class="mktbtn ${S.gems<m.price?"cant":""}" onclick="marketBuyDetail('${m.lid}')">BUY <span class="dia">◆</span> ${m.price}</button>
    </div>`).join("")}</div>`
   :`<div class="panel" style="margin:0"><h3>No cards for sale right now</h3>
@@ -7754,7 +7799,7 @@ async function loadMarketHistory(){
  return MKT_HIST_BUSY;}
 async function loadMarketHistoryInner(){
  try{
-  const r=await fetch("/api/market/history");const d=await r.json().catch(()=>({}));
+  const r=await fetch("/api/market/history",{signal:AbortSignal.timeout(8000)});const d=await r.json().catch(()=>({}));
   if(r.ok)MKT_HISTORY=d.history||[];
  }catch(e){}
  /* notifikasi listing terjual (sekali per listing) */
@@ -7763,7 +7808,8 @@ async function loadMarketHistoryInner(){
   for(const h of MKT_HISTORY){
    if(h.status==="sold"&&!seen.includes(h.id)){
     seen.push(h.id);changed=true;
-    toast("★ Listing SOLD: "+CARDS[h.card].name+" — +◆ "+h.price+" Gems credited"+(h.buyer?" (buyer "+h.buyer+")":""),8000);
+    try{localStorage.setItem("lf_mkt_seen",JSON.stringify(seen.slice(-80)))}catch(e){}
+    toast("★ Listing SOLD: "+(CARDS[h.card]?CARDS[h.card].name:h.card)+" — +◆ "+h.price+" Gems credited"+(h.buyer?" (buyer "+h.buyer+")":""),8000);
     refreshServerState("market");
    }
   }
@@ -7774,9 +7820,13 @@ async function loadMarketHistoryInner(){
 async function renderMyListings(){
  const body=$("#mktbody");if(!body)return;
  mktRestoreCache();
- if(mktBodyStale())mktSetBody(`<div class="mktstatus"><span class="dot"></span>Loading your listings…</div>`);
- await Promise.all([marketConnect(true),loadMarketHistory(),loadNftMarket().catch(()=>{})]);
+ if(mktBodyStale())mktSetBody(`<div class="mktstatus"><span class="dot"></span>Loading your listings…</div>`,false);
+ const _res=await Promise.allSettled([marketConnect(true),loadMarketHistory(),loadNftMarket()]);
  if(S.marketTab!=="mine")return;
+ if(_res.every(r=>r.status==="rejected")){
+  delete mktCache.mine;
+  mktSetBody(`<div class="panel" style="margin:0"><h3>Could not load your listings</h3><p>Connection hiccup — your listings are safe on the server.</p><button class="mktbtn" onclick="renderMyListings()">RETRY</button></div>`,false);
+  return}
  const openCards=MKT_HISTORY.filter(h=>h.status==="open");
  const soldCards=MKT_HISTORY.filter(h=>h.status==="sold");
  const nftMine=(NFTMKT.history||[]).filter(h=>h.role==="seller");
@@ -7789,14 +7839,14 @@ async function renderMyListings(){
     </div>`).join("")}</div>`
    :`<div class="panel" style="margin:0"><h3>No live card listings</h3><p>Sell a card in <b>SELL CARDS</b> — it will appear here until it sells.</p></div>`}
   ${soldCards.length?`<div class="decksec">SOLD CARDS</div><div class="nftmkt-hist">${soldCards.map(h=>`
-    <div class="nftmkt-row"><img src="${A}${CARDS[h.card].img}.webp" alt="">
-     <div class="hn"><b>${esc(CARDS[h.card].name)} — ◆ ${h.price} Gems</b>
+    <div class="nftmkt-row"><img src="${A}${CARDS[h.card]?CARDS[h.card].img:"hero"}.webp" alt="">
+     <div class="hn"><b>${esc(CARDS[h.card]?CARDS[h.card].name:h.card)} — ◆ ${h.price} Gems</b>
       <small>Sold${h.buyer?" to "+esc(h.buyer):""}${h.soldAt?" · "+new Date(h.soldAt).toLocaleString():""} · Gems credited</small></div>
      <span class="st sold">sold</span></div>`).join("")}</div>`:""}
   <div class="decksec">MY NFT LISTINGS <small>${nftMine.length}</small></div>
   ${nftMine.length?`<div class="nftmkt-hist">${nftMine.map(h=>`
-    <div class="nftmkt-row"><img src="${A}${CARDS[h.cardId].img}.webp" alt="" loading="eager" onerror="this.onerror=null;this.src='assets/hero.webp'">
-     <div class="hn"><b>${esc(CARDS[h.cardId].name)} #${h.tokenId} · ${nftPriceLabel(h)}</b>
+    <div class="nftmkt-row"><img src="${A}${CARDS[h.cardId]?CARDS[h.cardId].img:"hero"}.webp" alt="" loading="eager" onerror="this.onerror=null;this.src='assets/hero.webp'">
+     <div class="hn"><b>${esc(CARDS[h.cardId]?CARDS[h.cardId].name:h.cardId)} #${h.tokenId} · ${nftPriceLabel(h)}</b>
       <small>${h.status.replace(/_/g," ")}${h.status==="sold"?" · seller got "+h.sellerNet+" "+(h.currency==="aegis"?"AEGIS":"zkLTC"):""}</small></div>
      <span class="st ${h.status}">${h.status.replace(/_/g," ")}</span></div>`).join("")}</div>`
    :`<div class="panel" style="margin:0"><h3>No NFT listings</h3><p>Sell a UR NFT from Collection → NFT Foil → SELL NFT.</p></div>`}`);
@@ -7887,14 +7937,14 @@ async function renderNftMarket(){
    <span class="ownbadge">#${String(l.tokenId).padStart(4,"0")}</span>
    <div onclick="sfx('click');showDetail('${l.cardId}')">${cardHTML(l.cardId,{nft:true,token:l.tokenId})}</div>
    <div class="mktseller">${esc(CARDS[l.cardId].name.split(",")[0])} #${l.tokenId} · ${nftSeriesLabel(l)}</div>
-   <div class="mktseller">${shortAddr(l.contractAddress)} · Seller <b>${esc(l.seller||"")}</b></div>
+   <div class="mktseller">${shortAddr(l.contractAddress)} · Seller&nbsp;<b>${esc(l.seller||"")}</b></div>
    <div class="nftmkt-price">${nftPriceLabel(l)}<small>${l.currency==="aegis"?"in-game AEGIS balance":"plain zkLTC transfer"} · fee ${NFTMKT.feePct}%</small></div>
    ${l.mine?`<button class="mktbtn cant" onclick="cancelNftListing('${l.id}')">CANCEL LISTING</button>`
     :`<button class="mktbtn sell" onclick="buyNftListing('${l.id}')">BUY NFT</button>`}
   </div>`;
  const histRow=h=>!CARDS[h.cardId]?"":`<div class="nftmkt-row">
-   <img src="${A}${CARDS[h.cardId].img}.webp" alt="" loading="eager" onerror="this.onerror=null;this.src='assets/hero.webp'">
-   <div class="hn"><b>${esc(CARDS[h.cardId].name)} #${h.tokenId} · ${nftPriceLabel(h)}</b>
+   <img src="${A}${CARDS[h.cardId]?CARDS[h.cardId].img:"hero"}.webp" alt="" loading="eager" onerror="this.onerror=null;this.src='assets/hero.webp'">
+   <div class="hn"><b>${esc(CARDS[h.cardId]?CARDS[h.cardId].name:h.cardId)} #${h.tokenId} · ${nftPriceLabel(h)}</b>
     <small>${h.role==="seller"?"You sold":"You bought"} · ${nftContractLabel(h)}${
      h.status==="sold"?` · fee ${h.fee} · seller got ${h.sellerNet} ${h.currency==="aegis"?"AEGIS":"zkLTC"}`:""}${
      h.releaseTxHash?` · <a href="${LF_CFG.explorerUrl}/tx/${h.releaseTxHash}" target="_blank" rel="noopener">NFT transfer</a>`:""}${
@@ -7916,8 +7966,8 @@ async function renderNftMarket(){
      <p>When a duelist lists a UR NFT it appears here. Be first — sell one from your Collection.</p></div>`}
   ${mine.length?`<div class="decksec">MY LISTINGS <small>cancel anytime before it sells</small></div>
    <div class="nftmkt-hist">${mine.map(h=>`<div class="nftmkt-row">
-    <img src="${A}${CARDS[h.cardId].img}.webp" alt="" loading="eager" onerror="this.onerror=null;this.src='assets/hero.webp'">
-    <div class="hn"><b>${esc(CARDS[h.cardId].name)} #${h.tokenId} · ${nftPriceLabel(h)}</b>
+    <img src="${A}${CARDS[h.cardId]?CARDS[h.cardId].img:"hero"}.webp" alt="" loading="eager" onerror="this.onerror=null;this.src='assets/hero.webp'">
+    <div class="hn"><b>${esc(CARDS[h.cardId]?CARDS[h.cardId].name:h.cardId)} #${h.tokenId} · ${nftPriceLabel(h)}</b>
      <small>${h.status==="awaiting_escrow"?"Waiting for your escrow deposit — finish listing to go live"
       :h.status==="reserved"?"A buyer reserved it and is paying"
       :h.status==="sold_pending_release"?"Sold — settlement in progress"
@@ -8192,17 +8242,18 @@ function startDuel(){
  fx.classList.add("on");sfx("spell");
  const silhouettes=["zeus","medusa","fenrir","poseidon","cerberus"];
  const dots='<span class="mdots"><i>.</i><i>.</i><i>.</i></span>';
- const steps=[[0,"Searching for a challenger",16],[520,"A duelist approaches the arena",44],[1040,"The challenger steps into the light",72],[1560,"Opponent found — Veyra!",100]];
+ D=null;toastClear();const _sd2=document.getElementById("scr-duel");if(_sd2)_sd2.innerHTML="";
+ const steps=[[0,"Searching for an AI opponent [BOT]",16],[520,"An AI duelist approaches the arena",44],[1040,"The AI steps into the light",72],[1560,"AI opponent found — Veyra [BOT]!",100]];
  matchTimers=steps.map(([t,msg,w],k)=>setTimeout(()=>{
   st.innerHTML=w===100?msg:msg+dots;fill.style.width=w+"%";
   if(foeImg&&w<100){foeImg.src=A+silhouettes[k%silhouettes.length]+".webp";
    foeImg.classList.remove("cycle");void foeImg.offsetWidth;foeImg.classList.add("cycle")}
-  if(w===100){vs.classList.add("found");foe.textContent="VEYRA";cancel.style.display="none";
-   title.textContent="CHALLENGER FOUND!";if(foeImg)foeImg.src=A+"hades.webp";sfx("summon")}},t));
+  if(w===100){vs.classList.add("found");foe.textContent="VEYRA [BOT]";cancel.style.display="none";
+   title.textContent="AI OPPONENT [BOT]";if(foeImg)foeImg.src=A+"hades.webp";sfx("summon")}},t));
  matchTimers.push(setTimeout(()=>{fx.classList.remove("on");beginDuel()},2420));
 }
 function cancelMatch(){matchTimers.forEach(clearTimeout);matchTimers=[];$("#matchfx").classList.remove("on");sfx("click");toast("Matchmaking cancelled")}
-function beginDuel(cfg){
+function beginDuel(cfg){toastClear();
  cfg=cfg||{};
  const myDeck=(deckTotal()>=20&&deckTotal()<=30)?S.deck:STARTER;
  D={me:newPlayer(myDeck),ai:newPlayer(cfg.deck||AI_DECK,cfg.lp),turn:1,phase:"main",myTurn:true,summonUsed:false,attacker:null,pending:null,busy:false,over:false,justSet:null,trapFx:null,log:"Your move, Duelist.",
@@ -8343,9 +8394,9 @@ function hudHTML(side){
 function renderDuel(){
  if(!D)return;
  const phaseLabel=D.phase==="main"?"Main Phase":"Battle Phase";
- const canBattle=D.myTurn&&!D.busy&&D.phase==="main"&&D.turn>1;
+ const canBattle=D.myTurn&&!D.busy&&D.phase==="main"&&(D.pvpServer?!D.firstTurn:D.turn>1);
  const phaseBtn=D.over?"":!D.myTurn?`<button class="phasebtn" disabled>OPPONENT TURN</button>`
-  :D.phase==="main"?(D.turn===1?`<button class="phasebtn" onclick="endMyTurn()">END TURN ›</button>`:`<button class="phasebtn battle" onclick="toBattle()">BATTLE ›</button><button class="phasebtn" onclick="endMyTurn()">END TURN</button>`)
+  :D.phase==="main"?((D.pvpServer?D.firstTurn:D.turn===1)?`<button class="phasebtn" onclick="endMyTurn()">END TURN ›</button>`:`<button class="phasebtn battle" onclick="toBattle()">BATTLE ›</button><button class="phasebtn" onclick="endMyTurn()">END TURN</button>`)
   :`<button class="phasebtn" onclick="endMyTurn()">END TURN ›</button>`;
  const cancelBtn=D.pending&&!D.over?`<button class="phasebtn" onclick="cancelSpell()">CANCEL SPELL</button>`:"";
  const directBtn=!D.over&&D.myTurn&&D.phase==="battle"&&D.attacker!==null&&!D.ai.monsters.some(Boolean)
@@ -8376,7 +8427,7 @@ function renderDuel(){
   ${hudHTML("me")}
   <div class="handrow" style="--n:${Math.max(1,D.me.hand.length)}">${D.me.hand.map((h,i)=>`<div class="handcard" style="--r:${((i-(D.me.hand.length-1)/2)*2.4).toFixed(1)}deg" onclick="handTap(${i})">${cardHTML(h.id)}</div>`).join("")}</div>
   <div class="actionbar"><button class="quitbtn" onclick="quitDuel()" aria-label="Quit duel">✕</button>
-   <div class="hint"><span class="logline">${esc(D.log)}</span><span class="hintline">${D.myTurn?hint:esc(foeName())+" is making a move…"}${D.pvpServer?' <span id="pvptimer" class="pvptimer"></span>':""}</span></div>${cancelBtn}${directBtn}${directBtn2}${phaseBtn}</div>
+   <div class="hint"><span class="logline">${esc(D.log)}</span><span class="hintline">${D.over?"Duel finished.":D.myTurn?hint:esc(foeName())+" is making a move…"}${D.pvpServer?' <span id="pvptimer" class="pvptimer"></span>':""}</span></div>${cancelBtn}${directBtn}${directBtn2}${phaseBtn}</div>
  </div>`;
  if(D.pendingPops&&D.pendingPops.length){const pops=D.pendingPops;D.pendingPops=[];
   requestAnimationFrame(()=>pops.forEach(p=>hudPop(p.side,p.txt,p.heal)))}
@@ -8635,10 +8686,12 @@ async function ritualSummon(side,spellUid,targetUid){
 }
 function setTrap(i){
  if(!D||D.busy||D.over||!D.myTurn||D.phase!=="main"||D.pending)return;
- closeDetail();const h=D.me.hand[i];
- if(D.pvpServer){pvpAction({type:"setTrap",handUid:h.uid});return}
- D.me.hand.splice(i,1);
- const z=pickStSlot(D.me);D.me.st[z]={id:h.id};
+ const h=D.me.hand[i];
+ if(!h||!CARDS[h.id]||CARDS[h.id].kind!=="trap")return;
+ if(D.pvpServer){closeDetail();pvpAction({type:"setTrap",handUid:h.uid});return}
+ const z=pickStSlot(D.me);
+ if(z<0||D.me.st[z]){toast("Spell/Trap Zones are full (3/3) — your trap stays in hand");sfx("error");return}
+ closeDetail();D.me.hand.splice(i,1);D.me.st[z]={id:h.id};
  D.justSet={side:"me",i:z};
  D.log="Trap set behind your monsters.";sfx("draw");renderDuel();
  fxParticles(document.querySelector(`[data-st="me-${z}"]`),"#d9a6ff",12,52);
@@ -8674,22 +8727,37 @@ async function activateSpell(i){
   D.me.hand.push({uid:uidC++,id:got});
   missionTrack("spell");
   D.log=`${c.name} reveals the future — ${CARDS[got].name} added to your hand.`;
-  sfx("draw");D.busy=false;renderDuel();return;
+  sfx("draw");busyDone();return;
  }
  if(c.fx==="healspell"){
   D.me.hand.splice(i,1);D.me.grave++;D.me.lp+=700;missionTrack("spell");
   D.log=`${c.name}: +700 LP.`;renderDuel();
   await petalFx("me");hudPop("me","+700 LP",true);
-  D.busy=false;renderDuel();return;
+  busyDone();return;
  }
  D.busy=false;
- D.pending={handIndex:i,handUid:h.uid,fx:c.fx,id:h.id,matchId:D.matchId,turnCount:D.turnCount};
+ /* kartu dikonsumsi SEKARANG (keluar hand) — tidak bisa dipakai dua kali;
+    cancel/end turn mengembalikannya utuh */
+ D.me.hand.splice(i,1);
+ D.pending={handIndex:i,handUid:h.uid,fx:c.fx,id:h.id,matchId:D.matchId,turnCount:D.turnCount,card:h};
  D.log=c.fx==="boost"?`${c.name}: tap YOUR monster — +700 ATK.`:c.fx==="destroy"?`${c.name}: tap an ENEMY monster to destroy it.`:`${c.name}: tap an enemy Set card to destroy it.`;
  renderDuel();
 }
-function cancelSpell(){if(!D||D.busy)return;D.pending=null;D.log="Spell cancelled — card returned to hand.";sfx("click");renderDuel()}
+function cancelSpell(){if(!D||D.busy)return;if(D.pending&&D.pending.card)D.me.hand.push(D.pending.card);D.pending=null;D.log="Spell cancelled — card returned to hand.";sfx("click");renderDuel()}
 async function zoneTap(side,i){
  if(!D||D.busy||D.over)return;
+ /* ganti posisi: monster DEF face-up (mis. kena snare) bisa balik ATK
+    di Main Phase giliran sendiri berikutnya (attacked sudah reset) */
+ if(side==="me"&&D.myTurn&&D.phase==="main"&&!D.pending){
+  const m=D.me.monsters[i];
+  if(m&&m.faceup&&m.pos==="def"&&!m.attacked){
+   if(D.pvpServer){pvpAction({type:"position",zone:i});return}
+   m.pos="atk";D.log=CARDS[m.id].name+" switches to Attack Position.";sfx("click");renderDuel();return}
+  if(m&&m.faceup&&m.pos==="atk"&&!m.attacked&&D._posTap===i){
+   if(D.pvpServer){pvpAction({type:"position",zone:i});D._posTap=null;return}
+   m.pos="def";D._posTap=null;D.log=CARDS[m.id].name+" switches to Defense Position.";sfx("click");renderDuel();return}
+  D._posTap=m&&m.faceup?i:null;
+ }
  if(!D.myTurn&&!(D.pending&&isQuickPlay(CARDS[D.pending.id])))return;
  if(D.pending){
   const p=D.pending;
@@ -8700,7 +8768,7 @@ async function zoneTap(side,i){
   if(p.fx==="destroy"&&side==="ai"&&D.ai.monsters[i]){
    {const _hi=D.me.hand.findIndex(x=>x.uid===p.handUid);if(_hi>=0)D.me.hand.splice(_hi,1)}D.me.grave++;D.pending=null;D.busy=true;missionTrack("spell");renderDuel();
    await lightningFx(zoneEl("ai",i));
-   await destroyMonster("ai",i,`${CARDS[p.id].name} destroys ${CARDS[D.ai.monsters[i].id].name}!`);D.busy=false;renderDuel();checkEnd();return}
+   await destroyMonster("ai",i,`${CARDS[p.id].name} destroys ${CARDS[D.ai.monsters[i].id].name}!`);busyDone();checkEnd();return}
   if(p.fx==="boost"&&side==="me"&&D.me.monsters[i]&&D.me.monsters[i].faceup){
    {const _hi=D.me.hand.findIndex(x=>x.uid===p.handUid);if(_hi>=0)D.me.hand.splice(_hi,1)}D.me.grave++;D.pending=null;D.busy=true;missionTrack("spell");renderDuel();
    await shieldFx(zoneEl("me",i));
@@ -8739,7 +8807,7 @@ async function stTap(i){
  if(el){el.classList.add("dying");fxImpact(el,"#7dffce");const d=document.createElement("div");d.className="dmgpop";d.textContent="TRAP DESTROYED";el.appendChild(d)}
  fxShake(false);sfx("destroy");
  D.log=`${CARDS[p.id].name} destroys the Set card!`;
- await sleep(760);D.ai.st[i]=null;D.ai.grave++;D.busy=false;renderDuel();
+ await sleep(760);D.ai.st[i]=null;D.ai.grave++;busyDone();
 }
 function directAttackPick(){
  if(!D||D.over)return;
@@ -8753,7 +8821,7 @@ async function directTap(){
  if(D.phase!=="battle"){toast("Enter Battle Phase first, then DIRECT ATTACK");return}
  if(D.ai.monsters.some(Boolean)){toast("Enemy monsters block direct attacks — attack a monster first");return}
  if(D.attacker===null){directAttackPick();return}
- if(D.busy)return;
+ if(D.busy){D.directQueued=true;toast("Direct attack queued — fires when the animation finishes…");return}
  if(D.pvpServer){const a=D.attacker;D.attacker=null;pvpAction({type:"attack",attacker:a,target:null});return}
  await resolveAttack("me",D.attacker,null);
 }
@@ -8971,7 +9039,7 @@ function quickPlayPrompt(h){
   const c=CARDS[h.id];const el=document.createElement("div");el.className="trapprompt";
   el.innerHTML=`<h3>⚡ Quick-Play Spell?</h3><p><b>${c.name}</b> — ${c.desc}<br>Opponent's turn: activate now?</p><div class="tpbar"><i></i></div><div class="tpbtns"><button class="tpact">ACTIVATE</button><button class="tpskip">PASS</button></div>`;
   document.body.appendChild(el);sfx("trap");
-  const bar=el.querySelector(".tpbar i");const t0=performance.now(),LIMIT=8000;let done=false;
+  const bar=el.querySelector(".tpbar i");const t0=performance.now(),LIMIT=15000;let done=false;
   const finish=v=>{if(done)return;done=true;el.remove();resolve(v)};
   el.querySelector(".tpact").onclick=()=>finish(true);
   el.querySelector(".tpskip").onclick=()=>finish(false);
@@ -8998,7 +9066,7 @@ function trapPrompt(cardId,attackerName,counter){
   const c=CARDS[cardId];const el=document.createElement("div");el.className="trapprompt";
   el.innerHTML=`<h3>${counter?"⚡ Counter Trap?":"⚡ Activate Trap?"}</h3><p><b>${c.name}</b> — ${c.desc}<br>${counter?"Negate the Trap that just sprang?":attackerName+" is attacking!"}</p><div class="tpbar"><i></i></div><div class="tprow"><button class="tpact">ACTIVATE</button><button class="tpskip">SKIP</button></div>`;
   document.body.appendChild(el);sfx("trap");
-  const bar=el.querySelector(".tpbar i");const t0=performance.now(),LIMIT=8000;let done=false;
+  const bar=el.querySelector(".tpbar i");const t0=performance.now(),LIMIT=15000;let done=false;
   const finish=v=>{if(done)return;done=true;el.remove();resolve(v)};
   el.querySelector(".tpact").onclick=()=>finish(true);
   el.querySelector(".tpskip").onclick=()=>finish(false);
@@ -9044,11 +9112,11 @@ async function resolveAttack(attSide,attIdx,defIdx){
    A.monsters[attIdx]=null;A.grave++;renderDuel();
    await attackFx({attSide,attIdx,attId:att.id,defSide,defIdx,
     destroyed:[{side:attSide,i:attIdx,id:att.id}],label:"DESTROYED"});
-   D.busy=false;renderDuel();checkEnd();return}
+   busyDone();checkEnd();return}
   else if(CARDS[trap.id].fx==="weaken"){att.atkMod=(att.atkMod||0)-800;D.log=`${CARDS[trap.id].name}: ${CARDS[att.id].name} loses 800 ATK!`;renderDuel();fxParticles(zoneEl(attSide,attIdx),"#d9a6ff",12,54);await sleep(460)}
   else{att.pos="def";drawCard(B);D.log=`${CARDS[trap.id].name} negates the attack!`;renderDuel();
    await attackFx({attSide,attIdx,attId:att.id,defSide,defIdx,half:true,label:"NEGATED"});
-   D.busy=false;renderDuel();checkEnd();return}
+   busyDone();checkEnd();return}
  }
  /* hitung hasil + mutasi state, render papan final, lalu animasi
     serangan sebagai ghost di atasnya (LP dihitung turun dari lpFrom) */
@@ -9084,18 +9152,26 @@ async function resolveAttack(attSide,attIdx,defIdx){
   lp:{me:[lpFrom.me,D.me.lp],ai:[lpFrom.ai,D.ai.lp]}});
  if(flipAfter&&def)def.faceup=true;
  D.busy=false;renderDuel();checkEnd();
- flushEndQueued()
+ busyDone()
 }
 function toBattle(){if(D.pvpServer){if(D.firstTurn){toast("No attacks on the first turn");return}pvpAction({type:"battle"});return}
  if(D.turn===1){toast("No attacks on the first turn");return}D.phase="battle";D.log="Battle Phase!";banner("BATTLE PHASE");sfx("bong");renderDuel()}
+function busyDone(){if(!D)return;D.busy=false;renderDuel();
+ if(D.directQueued){D.directQueued=false;
+  if(D.myTurn&&!D.over&&D.phase==="battle"&&!D.ai.monsters.some(Boolean)){directTap();return}}
+ flushEndQueued()}
 function flushEndQueued(){
+ if(D&&D.directQueued&&!D.busy&&D.myTurn&&!D.over&&D.phase==="battle"&&!D.ai.monsters.some(Boolean)){
+  D.directQueued=false;directTap();return}
  if(D&&D.endQueued&&!D.busy&&D.myTurn&&!D.over){D.endQueued=false;endMyTurn()}}
 async function endMyTurn(){
  if(!D||D.over||!D.myTurn)return;
  if(D.busy){if(D.myTurn&&!D.endQueued){D.endQueued=true;
    toast("Ending turn as soon as the animation finishes…")}return}
  if(D.pvpServer){if(typeof PVP!=="undefined"&&PVP.busy){window._pvpQueuedEnd=PVP.matchId;toast("Ending turn as soon as the animation finishes…");return}D.attacker=null;D.pending=null;pvpAction({type:"endTurn"});return}
- D.endQueued=false;closeDetail();D.attacker=null;D.pending=null;D.myTurn=false;D.phase="main";
+ D.endQueued=false;closeDetail();D.attacker=null;
+ if(D.pending&&D.pending.card)D.me.hand.push(D.pending.card);
+ D.pending=null;D.myTurn=false;D.phase="main";
  D.me.monsters.forEach(m=>{if(m)m.atkMod=0});
  renderDuel();banner("OPPONENT TURN",true);await sleep(1100);
  await aiTurn();
@@ -9217,7 +9293,7 @@ function checkEnd(){
  if(D.ai.lp>0&&D.me.lp>0)return false;
  D.over=true;D.attacker=null;D.pending=null;D.endQueued=false;closeDetail();renderDuel();
  const win=D.ai.lp<=0,storyIdx=D.story,foe=D.foe,isPvp=!!D.pvp;
- let reward=0,coinReward=0,rpGain=0,storyBonus=0,storyCard=null,firstClear=false,claimErr=null;
+ let reward=0,coinReward=0,rpGain=0,storyBonus=0,storyCard=null,firstClear=false,claimErr=null,capNote=null;
  const tierBefore=tierOf(S.rp);let tierAfter=tierBefore;
  const claim=(async()=>{
   if(typeof lfAuthed==="undefined"||!lfAuthed){
@@ -9230,12 +9306,14 @@ function checkEnd(){
    try{const d=await lfEcon("/api/econ/duel-result",{win,storyIdx});
     reward=d.reward.gems;coinReward=d.reward.coin;rpGain=d.reward.rp;
     storyBonus=d.storyBonus||0;storyCard=d.storyCard||null;firstClear=!!d.firstClear;
+    if(d.capped)capNote=d.capNote||"Daily duel reward cap reached — Gems/Coin resume tomorrow (00:00 WIB). RP still counts.";
+    if(d.cooldown)capNote=d.capNote||"Reward cooldown — duels finished too fast back-to-back. Wait a few seconds between duels for Gems/Coin.";
    }catch(e){claimErr=e.message}
   }
   tierAfter=tierOf(S.rp);syncGems();updateHomeBadges();
  })();
  const chap=storyIdx!==null?CHAPTERS[storyIdx]:null;
- setTimeout(()=>{
+ Promise.all([claim,new Promise(r=>setTimeout(r,900))]).then(()=>{
   const acts=chap
    ?(win
      ?`${S.story<CHAPTERS.length?`<button class="actbtn" onclick="$('#result').classList.remove('on');go('story');openChapter(${S.story})">NEXT CHAPTER ›</button>`:""}
@@ -9256,11 +9334,12 @@ function checkEnd(){
    <p>${win?(chap?`“${esc(chap.win)}” — ${esc(foe.name)}`:"The arena roars your name, "+esc(S.name)+".")
            :esc(foe.name)+" takes this duel. Shuffle up and strike back."}</p>
    ${storyCard?cardHTML(storyCard):""}
+   ${capNote?`<p style="color:#ffd28a;font-weight:700">${esc(capNote)}</p>`:""}
    <p>${claimErr?"Reward not credited: "+esc(claimErr):"◆ +"+reward+" Gems · Coin +"+coinReward}${storyBonus?` · Chapter bonus ◆ +${storyBonus}`:""}${storyCard?` · New card: ${CARDS[storyCard].name}`:""}<br>
    ★ +${rpGain} RP · ${tierLogo(tierAfter,18)} ${tierAfter.name} · Rank #${myRankPos()}${tierAfter!==tierBefore?`<br><span style="color:#ffe27a">${tierLogo(tierAfter,30)} RANK UP! You reached ${tierAfter.name}!</span>`:""}</p>
    <div class="actrow">${acts}</div></div>`;
   setBgm("menu");$("#result").classList.add("on");sfx(win?"win":"lose");
- },900);
+ });
  return true;
 }
 /* ================= PVP RANKED (server-authoritative) =================
@@ -9455,6 +9534,7 @@ async function pvpLeave(){
   pvpApi("/api/pvp/queue/leave","POST",{}).catch(()=>{})}
  pvpStopPoll();
  PVP.matchId=null;PVP.version=0;PVP.lastEventSeq=0;PVP.resultShown=false;PVP.resumeView=null;
+ D=null;const _sd=document.getElementById("scr-duel");if(_sd)_sd.innerHTML="";toastClear();
  pvpQueueUi(false);
  pvpStatus("Ready when you are, Duelist.");sfx("click");
 }
@@ -9464,7 +9544,7 @@ function pvpStopPoll(){
  if(PVP.tickTimer)clearInterval(PVP.tickTimer);
  PVP.pollTimer=null;PVP.tickTimer=null;
 }
-function pvpEnter(view){D=null;closeDetail();window._pvpQueuedEnd=null;
+function pvpEnter(view){D=null;closeDetail();toastClear();window._pvpQueuedEnd=null;
  PVP.matchId=view.matchId;PVP.version=0;PVP.lastEventSeq=0;PVP.resultShown=false;
  document.querySelectorAll(".screen").forEach(e=>e.classList.remove("on"));
  $("#scr-duel").classList.add("on");setBgm("duel");
@@ -9501,6 +9581,7 @@ async function pvpPollLoop(){
 function pvpTick(){
  const el=$("#pvptimer");
  if(!el||!D||!D.pvpServer)return;
+ if(D.over){el.textContent="Duel finished";el.classList.remove("low");return}
  const left=Math.max(0,Math.round((D.deadline-(Date.now()+PVP.clockOffset))/1000));
  el.textContent=(D.myTurn?"⏱ Your turn · ":"⏱ Opponent turn · ")+left+"s";
  el.classList.toggle("low",left<=10);
@@ -10055,11 +10136,11 @@ function lmLogo(m){
 }
 function lmUsd(n){return n==null?"—":"$"+Number(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}
 async function lmFetch(force){
- if(PRED.live.loading)return;
+ if(PRED.live.loading){if(force)PRED.live.needForce=true;return}
  if(!force&&Date.now()-PRED.live.at<3000)return;
  PRED.live.loading=true;
  try{
-  const r=await fetch("/api/pred/markets",{headers:{"accept":"application/json"}});
+  const r=await fetch("/api/pred/markets",{headers:{"accept":"application/json"},signal:AbortSignal.timeout(8000)});
   const d=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(d.error||"Live markets unavailable");
   PRED.live.markets=d.markets||[];PRED.live.holder=!!d.holder;PRED.live.at=Date.now();PRED.live.err="";
@@ -10072,6 +10153,7 @@ async function lmFetch(force){
     const p=m.myPosition;
     if(p&&p.status==="settled"&&p.id&&!seen.includes(p.id)){
      seen.push(p.id);changed=true;
+     try{localStorage.setItem("lf_pred_seen",JSON.stringify(seen.slice(-80)))}catch(e){}
      const won=m.result&&p.pick===m.result;
      const pay=[p.payoutToken>0?p.payoutToken+" $AEGIS":"",p.payoutGems>0?p.payoutGems+" Gems":"",p.payoutCoin>0?p.payoutCoin+" Coin":""].filter(Boolean).join(" + ");
      toast(won?"Prediction WON — "+m.question+" · payout "+(pay||"credited")
@@ -10085,9 +10167,13 @@ async function lmFetch(force){
    PRED.live.sel=null; /* market terpilih tutup: panel inline ikut tutup */
  }catch(e){PRED.live.err=e.message}
  PRED.live.loading=false;
+ if(PRED.live.needForce){PRED.live.needForce=false;PRED.live.at=0;lmFetch(true)}
  if(predOnScreen()&&S.predTab==="market"){
-  /* jangan ganggu user yang sedang scroll: render ditunda ke siklus berikut */
-  if(Date.now()-(PRED.live.lastScroll||0)<2600)return;
+  /* user sedang scroll: render dijadwalkan, bukan dibuang (pool basi) */
+  if(Date.now()-(PRED.live.lastScroll||0)<2600){
+   clearTimeout(PRED.live._scrollRender);
+   PRED.live._scrollRender=setTimeout(()=>{if(predOnScreen()&&S.predTab==="market")lmRenderKeepScroll()},2700);
+   return}
   const w=$("#scr-predict .scroll"),top=w?w.scrollTop:0;
   renderPredict();const w2=$("#scr-predict .scroll");
   if(w2)w2.scrollTo({top:top,behavior:"instant"});
@@ -10131,6 +10217,11 @@ async function lmBet(pick){
   syncGems();sfx("confirm");
   toast("Position placed: "+pick.toUpperCase()+" "+stake+(d.holder?" $AEGIS":" Gems"));
   m.myPosition={pick,stake,currency:holder?"aegis":"gems",holder,status:"open"};
+  if(d.pool){m.pool=d.pool;if(d.yesPct!=null)m.yesPct=d.yesPct}
+  else{const k=(holder?"aegis":"gems")+(pick==="yes"?"Yes":"No");
+   m.pool=m.pool||{};m.pool[k]=(m.pool[k]||0)+stake;
+   const y=(m.pool.gemsYes||0)+(m.pool.aegisYes||0),n=(m.pool.gemsNo||0)+(m.pool.aegisNo||0);
+   if(y+n>0)m.yesPct=Math.round(y/(y+n)*100)}
   PRED.live.lastScroll=0;lmRenderKeepScroll();
  }catch(e){toast(e.message);sfx("error")}
  PRED.live.at=0;lmFetch(true);
@@ -10196,17 +10287,18 @@ function lmMainHTML(){
    Bot duels are never listed here. */
 PRED.player={duels:[],recent:[],queueCount:0,at:0,loading:false,err:"",sel:{},stake:50,holder:false};
 async function pdFetch(force){
- if(PRED.player.loading)return;
+ if(PRED.player.loading){if(force)PRED.player.needForce=true;return}
  if(!force&&Date.now()-PRED.player.at<4000)return;
  PRED.player.loading=true;
  try{
-  const r=await fetch("/api/pred/player-duels",{headers:{"accept":"application/json"}});
+  const r=await fetch("/api/pred/player-duels",{headers:{"accept":"application/json"},signal:AbortSignal.timeout(8000)});
   const d=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(d.error||"Player duels unavailable");
   PRED.player.duels=d.duels||[];PRED.player.recent=d.recent||[];PRED.player.holder=!!d.holder;
   PRED.player.queueCount=d.queueCount||0;PRED.player.at=Date.now();PRED.player.err="";
  }catch(e){PRED.player.err=e.message}
  PRED.player.loading=false;
+ if(PRED.player.needForce){PRED.player.needForce=false;PRED.player.at=0;pdFetch(true)}
  if(predOnScreen()&&S.predTab==="player"){
   const w=$("#scr-predict .scroll"),top=w?w.scrollTop:0;
   renderPredict();const w2=$("#scr-predict .scroll");if(w2)w2.scrollTop=top;
@@ -10476,7 +10568,7 @@ function renderProfile(){
   <div class="nftcase-head"><h3>NFT Showcase</h3>
    <span class="casecount">0 NFT · UR only</span></div>
   <div class="nftemptycase"><span class="eic">◈</span><b>No NFT yet</b>
-   <p>Your showcase is empty. Booster Box always drops an NFT (100%), Single Pack rate is 5%, Direct Buy is 50% of the box price at a 20% rate.</p></div>
+   <p>Your showcase is empty. Booster Box (${NFT_BOX_PRICE} zkLTC) always drops an NFT (${NFT_BOX_ODDS}% drop rate), Single Pack drop rate is ${NFT_PACK_ODDS}%, Direct Buy costs ${NFT_DIRECT_PRICE} zkLTC (half the box price) with a ${NFT_DIRECT_ODDS}% drop rate.</p></div>
   <div class="nftcase-btns">
    <button class="walletbtn" onclick="openNftShop()">Gacha Box · 100% NFT</button>
    <button class="walletbtn ghost" onclick="S.colTab='nft';go('collection',true)">View NFT</button>
@@ -10532,7 +10624,7 @@ function renderProfile(){
    <div class="settxt"><b>Predictions</b><small>Market &amp; Duel — free players stake Gems, NFT holders stake $AEGIS and win token + Gems 2x.</small></div>
    <button class="setbtn" onclick="go('predict')">Open</button></div></div>
  <div class="panel"><h3>Account</h3>
-  <p>${AUTH.user?("Signed in as <b>"+esc(AUTH.provider==="google"&&AUTH.email?AUTH.email:AUTH.user)+"</b>. "):"Playing as Guest. "}Download a Backup file to keep an extra copy of your progress, or Restore from a Backup file on this device.</p>
+  <p>${AUTH.user?("Signed in as&nbsp;<b>"+esc(AUTH.provider==="google"&&AUTH.email?AUTH.email:AUTH.user)+"</b>. "):"Playing as Guest. "}Download a Backup file to keep an extra copy of your progress, or Restore from a Backup file on this device.</p>
   <div class="accountactions" style="justify-content:flex-start;margin-top:12px">
    <button class="logoutbtn blue" onclick="downloadBackup()">Backup</button>
    <button class="logoutbtn ghost" onclick="triggerRestore()">Restore</button>
@@ -11471,7 +11563,11 @@ async function lfLogout(){
  try{await fetch("/api/logout",{method:"POST"})}catch(e){}
  try{localStorage.removeItem(LS_SES);localStorage.removeItem(LS_SES2)}catch(e){}
  lfAuthed=false;location.reload();}
-async function lfSave(force){
+let _lfSaveChain=Promise.resolve();
+function lfSave(force){
+ _lfSaveChain=_lfSaveChain.then(()=>lfSaveInner(force)).catch(()=>{});
+ return _lfSaveChain}
+async function lfSaveInner(force){
  if(!lfAuthed)return;
  const clean={...S};delete clean.minting;
  const text=JSON.stringify(clean);
@@ -11480,9 +11576,18 @@ async function lfSave(force){
   const r=await fetch("/api/state",{method:"PUT",headers:{"content-type":"application/json"},
    body:JSON.stringify({state:clean}),keepalive:true});
   if(r.ok){const d=await r.json().catch(()=>null);
+   lfLastSaved=text;markSaveOk();
    if(d&&d.state){for(const f of["gems","coin","token","owned","wins","losses","rp","story","missions","nfts"])
-     S[f]=d.state[f];syncGems()}
-   lfLastSaved=JSON.stringify(clean);markSaveOk()}
+     S[f]=d.state[f];
+    normMissions(S.missions);
+    if(!deckDirty&&d.state.deck)S.deck=d.state.deck;
+    syncGems();updateHomeBadges();
+    const ds=document.getElementById("scr-deck");
+    if(ds&&ds.classList.contains("on"))renderDeck()}
+   /* deck berubah selama PUT berjalan: simpan lagi snapshot terbaru */
+   const now={...S};delete now.minting;
+   if(JSON.stringify(now)!==lfLastSaved){deckDirty=true;deckTouched()}
+   else deckDirty=false}
   else markSaveError();
  }catch(e){markSaveError()}}
 setInterval(()=>{const d=document.getElementById("scr-duel");if(d&&d.classList.contains("on"))return;lfSave(false)},4000);

@@ -2448,7 +2448,7 @@ function pvpEndTurn(state) {
   if (nextId === state.order[0]) state.turn++;
   state.phase = "main";
   state.summonUsed = false;
-  state.firstTurn = state.turnCount <= 2;
+  state.firstTurn = state.turnCount <= 1;
   const nxt = state.players[nextId];
   nxt.monsters.forEach((m) => { if (m) m.attacked = false; });
   pvpDraw(state, nxt);
@@ -2703,6 +2703,17 @@ function pvpApplyAction(state, userId, action) {
     pvpEvent(state, "summon", userId, target.id,
       `Ritual Summon! ${myName} tributes ${plan.names.join(" + ")} — ${tc.name} descends!${fxMsg ? " " + fxMsg : ""}`);
     pvpCheckEnd(state, userId);
+    return null;
+  }
+  if (type === "position") {
+    if (state.phase !== "main") return "You can only switch position in the Main Phase.";
+    const z = Number.isInteger(action.zone) ? action.zone : -1;
+    const m = z >= 0 && z < 3 ? me.monsters[z] : null;
+    if (!m || !m.faceup) return "No face-up monster there.";
+    if (m.attacked) return "That monster already attacked this turn.";
+    m.pos = m.pos === "def" ? "atk" : "def";
+    pvpEvent(state, "position", userId, m.id,
+      `${myName}'s ${pvpCard(m.id).name} switches to ${m.pos === "atk" ? "Attack" : "Defense"} Position.`);
     return null;
   }
   if (type === "setTrap") {
@@ -3326,7 +3337,8 @@ async function pvpRoute(db, request, route, method) {
       { userId: user.id, username: user.username, deck: built.deck },
       { userId: PVP_BOT_ID, username: PVP_BOT_NAME, deck: [...PVP_BOT_DECK] },
       "bot");
-    match = await pvpRunBotTurn(db, match);
+    /* Giliran pertama bot TIDAK dijalankan sinkron: view pertama papan
+       bersih, poll klien memicu bot + animasinya (rematch Mat). */
     return json({ ok: true, status: "matched", view: pvpView(match, user.id) });
   }
   if (route === "pvp/invite/create" && method === "POST") {
@@ -4455,8 +4467,12 @@ export async function onRequest(context) {
         { positionId: ins.meta.last_row_id, marketId, pick, stake,
           currency: holder ? "aegis" : "gems", holder,
           strike: market.strike, closeAt: market.close_at });
+      const pool = await marketPools(db, marketId);
+      const yesPool = pool.gemsYes + pool.aegisYes + pool.coinYes;
+      const noPool = pool.gemsNo + pool.aegisNo + pool.coinNo;
+      const yesPct = yesPool + noPool > 0 ? Math.round(yesPool / (yesPool + noPool) * 100) : 50;
       return json({ ok: true, positionId: ins.meta.last_row_id, holder,
-                    currency: holder ? "aegis" : "gems", stake, pick,
+                    currency: holder ? "aegis" : "gems", stake, pick, pool, yesPct,
                     state: await syncMirror(db, user) });
     }
 
@@ -5225,23 +5241,26 @@ export async function onRequest(context) {
           : null;
         const isFirstClear = !!(storyEcon && storyEcon.story === storyIdx);
         if (!isFirstClear && last && Date.now() - last.created_at < DUEL_REWARD_MIN_INTERVAL_MS)
-          return json({ error: "Duel reward cooldown. Wait a few seconds." }, 429);
+          return json({ ok: true, cooldown: true,
+            capNote: "Reward cooldown — this duel finished too soon after the last one, so no Gems/Coin this time. Wait a few seconds between duels.",
+            reward: { gems: 0, coin: 0, rp: 0 }, storyBonus: 0, storyCard: null,
+            firstClear: false, state: await syncMirror(db, user) });
         const countKey = `duel_count|${day}`;
         const counted = await db.prepare(
           "SELECT created_at FROM claims WHERE user_id = ? AND claim_key = ?")
           .bind(user.id, countKey).first();
         const todayCount = counted ? Number(counted.created_at) : 0;
-        if (!isFirstClear && todayCount >= DUEL_REWARD_DAILY_CAP)
-          return json({ error: "Daily duel reward cap reached." }, 429);
+        const capped = !isFirstClear && todayCount >= DUEL_REWARD_DAILY_CAP;
         await db.prepare(`INSERT INTO claims (user_id, claim_key, created_at)
           VALUES (?, ?, ?) ON CONFLICT(user_id, claim_key) DO UPDATE SET created_at = ?`)
           .bind(user.id, lastKey, Date.now(), Date.now()).run();
         await db.prepare(`INSERT INTO claims (user_id, claim_key, created_at)
           VALUES (?, ?, ?) ON CONFLICT(user_id, claim_key) DO UPDATE SET created_at = ?`)
           .bind(user.id, countKey, todayCount + 1, todayCount + 1).run();
-        const reward = win ? DUEL_REWARD.win : DUEL_REWARD.lose;
-        await adjustBalance(db, user.id, "gems", reward.gems);
-        await adjustBalance(db, user.id, "coin", reward.coin);
+        const base = win ? DUEL_REWARD.win : DUEL_REWARD.lose;
+        const reward = capped ? { gems: 0, coin: 0, rp: base.rp } : base;
+        if (reward.gems) await adjustBalance(db, user.id, "gems", reward.gems);
+        if (reward.coin) await adjustBalance(db, user.id, "coin", reward.coin);
         await db.prepare(`UPDATE economy SET wins = wins + ?, losses = losses + ?,
           rp = rp + ?, updated_at = ? WHERE user_id = ?`)
           .bind(win ? 1 : 0, win ? 0 : 1, reward.rp, Date.now(), user.id).run();
@@ -5267,6 +5286,8 @@ export async function onRequest(context) {
           { win, gems: reward.gems, coin: reward.coin, rp: reward.rp,
             storyIdx, storyBonus, storyCard });
         return json({ ok: true, reward, storyBonus, storyCard, firstClear,
+                      capped, cap: DUEL_REWARD_DAILY_CAP, usedToday: todayCount,
+                      capNote: capped ? `Daily duel reward cap reached (${todayCount}/${DUEL_REWARD_DAILY_CAP}) — no Gems/Coin for this duel. RP still counts. Rewards resume tomorrow 00:00 WIB.` : null,
                       state: await syncMirror(db, user) });
       }
 
