@@ -34,8 +34,9 @@ async function main() {
       new RegExp(`${id}:\\{[^\\n]*rar:"UR"[^\\n]*pack:"dragon"`).test(html)));
   ck("frontend: pack Dragonforge Ascendant terdaftar",
     html.includes('dragon:{name:"Dragonforge Ascendant"'));
-  ck("frontend: NFT shop dragon belum dijual (nftReady:false)",
-    html.includes('nftReady:false') && html.includes('pk.nftReady!==false'));
+  ck("frontend: NFT shop dragon LIVE (tanpa COMING NEXT)",
+    !html.includes('nftReady:false') && !html.includes('COMING NEXT') &&
+    html.includes('BURN → 10,000 AEGIS'));
   const imgs = [...html.matchAll(/pack:"dragon",fx:"[^"]+"\}|pack:"dragon"\}/g)];
   ck("frontend: semua kartu dragon punya pack dragon", imgs.length === 18);
   const imgNames = [...html.matchAll(/img:"([^"]+)"[^\n]*pack:"dragon"/g)].map((m) => m[1]);

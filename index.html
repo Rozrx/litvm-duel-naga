@@ -3691,6 +3691,9 @@ button{transition:transform .3s cubic-bezier(.22,1,.36,1),background .3s ease,bo
 @keyframes nftbadgeflow{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
 .card.nft .cserial{color:#f3d1ff}
 .nftnote{font-weight:800;color:#e9d5ff;text-shadow:0 1px 8px #000;align-self:center}
+.burnbtn{display:block;width:100%;margin-top:7px;padding:9px 8px;border-radius:10px;border:1.5px solid #ff8a5c;background:linear-gradient(180deg,#7a2408,#4a1204);color:#ffd9c4;font-weight:900;font-size:12.5px;cursor:pointer}
+.burnbtn:active{transform:scale(.98)}
+.nftmeta{display:block;margin-top:5px;font-size:11px;font-weight:700;color:#cdb8ff;text-align:center}
 /* ---- shop: NFT gacha Booster Box + beli langsung ---- */
 .shopsec2.nftsec{background:linear-gradient(90deg,rgba(76,29,149,.92),rgba(30,10,64,.55) 72%,transparent);
  border-color:rgba(216,140,255,.65)}
@@ -4939,7 +4942,7 @@ const CARDS={
 const PACKS={
  myth:{name:"Mythic Legends",tag:"SERIES 01 · MYTHOLOGY MONSTERS",img:"hydra",chase:"fenrir",acc:"#2ee6c8",desc:"Hydra, Fenrir, Medusa and the beasts of legend. 18 cards: Ritual Summon, Counter Traps and trap-breaking spells."},
  gods:{name:"Pantheon of Gods",tag:"SERIES 02 · GOD MONSTERS",img:"zeus",chase:"zeus",acc:"#ffc94d",desc:"Zeus, Odin, Poseidon and the gods themselves. 18 cards: Ritual Summon, Counter Traps and trap-breaking spells."},
- dragon:{name:"Dragonforge Ascendant",tag:"SERIES 03 · DRAGON MONSTERS",img:"aurelion",chase:"aurelion",acc:"#ff7a2f",nftReady:false,desc:"Aurelion, Vexalith, Voltragon and the dragons of the forge. 18 cards: Ritual Summon, Counter Traps and trap-breaking spells. Dragon UR NFT mint comes next."}
+ dragon:{name:"Dragonforge Ascendant",tag:"SERIES 03 · DRAGON MONSTERS",img:"aurelion",chase:"aurelion",acc:"#ff7a2f",desc:"Aurelion, Vexalith, Voltragon and the dragons of the forge. 18 cards: Ritual Summon, Counter Traps and trap-breaking spells. Dragon UR mint as LFDRAGON NFT."}
 };
 const STARTER={pegasus:1,griffin:1,sphinx:1,harpy:1,minotaur:1,medusa:1,athena:1,ares:1,artemis:1,anubis:1,amaterasu:1,cerberus:1,fenrir:1,ritelabyrinth:1,oracledelphi:1,wratholympus:1,shattersnare:1,ambrosia:1,mirrormedusa:1,webarachne:1,sealfates:1,curselabyrinth:1,nectargods:1,banishomen:1};
 
@@ -5603,11 +5606,113 @@ document.addEventListener("pointermove",e=>{
  if(!(d&&d.classList.contains("on"))&&!(pk&&pk.classList.contains("on")))return;
  gyroSet((e.clientX/innerWidth-.5)*24,-(e.clientY/innerHeight-.5)*20);
 });
-function showNftDetail(token){
- const n=S.nfts.find(x=>x.token===token);if(!n)return;
- 
- showDetail(n.id,`<span class="nftnote">◈ NFT #${n.token} · ${n.onchain?`LiteForge testnet · <a href="${LF_CFG.explorerUrl}/tx/${n.tx}" target="_blank" rel="noopener">view mint tx on explorer</a>`:"preview NFT (gacha) — not on-chain"} · foil gyro — tilt your phone</span>`,{nft:true,token:n.token});
+function nftIsDragon(n){return !!(n&&((LF_CFG.dragonContractAddress&&n.contract&&
+ n.contract.toLowerCase()===LF_CFG.dragonContractAddress.toLowerCase())||
+ ["aurelion","voidragon","voltragon"].includes(n.id)))}
+function nftSeriesLabel(n){const pk=CARDS[n.id]&&PACKS[CARDS[n.id].pack];
+ return (pk?pk.name:"UR")+" · "+(nftIsDragon(n)?"Dragon NFT (LFDRAGON)":"NFT v1")}
+function nftMetaHTML(n){return `<span class="nftmeta">${nftSeriesLabel(n)} · #${n.token}</span>`}
+function burnBtnHTML(n){if(!n||!n.onchain)return "";
+ return `<button class="burnbtn" onclick="event.stopPropagation();burnNft(${n.token},'${n.contract||""}')">🔥 BURN → 10,000 AEGIS</button>`}
+function showNftDetail(token,contract){
+ const n=S.nfts.find(x=>x.token===token&&(!contract||!x.contract||
+  x.contract.toLowerCase()===String(contract).toLowerCase()))||
+  S.nfts.find(x=>x.token===token);if(!n)return;
+ const cAddr=n.contract||(nftIsDragon(n)?LF_CFG.dragonContractAddress:LF_CFG.contractAddress);
+ showDetail(n.id,`<span class="nftnote">◈ NFT #${n.token} · ${nftSeriesLabel(n)} · ${n.onchain?`LiteForge testnet · <a href="${LF_CFG.explorerUrl}/tx/${n.tx}" target="_blank" rel="noopener">mint tx</a>${cAddr?` · <a href="${LF_CFG.explorerUrl}/address/${cAddr}" target="_blank" rel="noopener">NFT contract</a>`:""}`:"preview NFT (gacha) — not on-chain"} · foil gyro — tilt your phone</span>${n.onchain?burnBtnHTML(n):""}`,{nft:true,token:n.token});
 }
+/* BURN NFT -> 10,000 AEGIS (in-game ledger, testnet). Dragon NFT burns
+   via burn(tokenId); v1 NFT has no burn function, so it is sent to the
+   dead address 0x...dEaD. Either way it is permanent. The server
+   verifies the burn tx on-chain before paying, once per token. */
+let lfBurnBusy=false;
+async function verifyBurnClaim(contract,tokenId,txHash){
+ for(let i=0;i<30;i++){
+  const r=await fetch("/api/nft-burn/claim",{method:"POST",
+   headers:{"content-type":"application/json"},
+   body:JSON.stringify({contractAddress:contract,tokenId,txHash})});
+  const d=await r.json().catch(()=>({}));
+  if(r.ok)return d;
+  if(r.status!==409&&r.status!==502)throw new Error(d.error||"Burn verification failed");
+  toast("Verifying burn on-chain… do not burn again",4000);
+  await new Promise(res=>setTimeout(res,2500));
+ }
+ throw new Error("Burn sent but not verified yet — reopen Collection, your burn is saved");
+}
+async function finishBurnClaim(contract,tokenId,txHash){
+ const d=await verifyBurnClaim(contract,tokenId,txHash);
+ try{localStorage.removeItem("lf_pending_burn")}catch(e){}
+ applyServerState(d.state);closeDetail();
+ renderCollection();if(typeof renderShop==="function")renderShop();
+ if(typeof renderProfile==="function")renderProfile();updateHomeBadges();
+ sfx("gacha");
+ toast("🔥 NFT burned — +10,000 AEGIS added to your in-game balance (testnet ledger). On-chain AEGIS withdrawal comes in a later stage.",8000);
+ return d;
+}
+async function burnNft(token,contract){
+ if(lfBurnBusy)return;
+ const n=S.nfts.find(x=>x.token===token&&(!contract||!x.contract||
+  x.contract.toLowerCase()===String(contract).toLowerCase()));
+ if(!n||!n.onchain){toast("That NFT is not in your collection",5000);sfx("error");return}
+ await loadLfConfig();
+ const cAddr=n.contract||(nftIsDragon(n)?LF_CFG.dragonContractAddress:LF_CFG.contractAddress);
+ if(!cAddr){toast("NFT contract is not loaded yet — try again",5000);sfx("error");return}
+ /* A burn already sent but not yet verified: verify, never burn twice. */
+ try{const pend=JSON.parse(localStorage.getItem("lf_pending_burn")||"null");
+  if(pend&&pend.tokenId===token&&pend.contract&&
+     pend.contract.toLowerCase()===cAddr.toLowerCase()&&pend.txHash){
+   lfBurnBusy=true;toast("Burn already sent — verifying it, do not burn again…",6000);
+   try{await finishBurnClaim(cAddr,token,pend.txHash)}
+   catch(e){sfx("error");toast("Burn verify: "+((e&&e.message)||e),8000)}
+   finally{lfBurnBusy=false}
+   return}}catch(e){}
+ if(!S.wallet||!S.wallet.linked){
+  const ok=await connectWallet();if(!ok)return;
+  toast("Wallet linked — tap BURN again if you still want to burn this NFT");return}
+ const dragon=nftIsDragon(n);
+ const dead=(LF_CFG.nftBurn&&LF_CFG.nftBurn.deadAddress)||
+  "0x000000000000000000000000000000000000dEaD";
+ if(!confirm("Burn "+CARDS[n.id].name+" NFT #"+token+" ("+nftSeriesLabel(n)+")?\n\n"+
+  (dragon
+   ?"Your wallet will call burn("+token+") on the Dragon NFT contract "+cAddr+". The NFT is destroyed permanently."
+   :"This NFT is from the first contract, which has no burn function. Your wallet will transfer it to the dead address "+dead+". It can never come back — that is the burn proof.")
+  +"\n\nYou receive 10,000 AEGIS into your in-game balance (testnet ledger, from the ecosystem pool). Withdrawing AEGIS on-chain to your wallet is a later stage — this does NOT send AEGIS to your wallet today."
+  +"\n\nThis cannot be undone. The NFT disappears from your collection and holder benefits end if it was your only NFT."
+  +"\n\nIn MetaMask check: recipient = NFT contract "+cAddr+", amount = 0 zkLTC (gas only), function = "+(dragon?"burn":"transferFrom to the dead address")+" — never an approval."))return;
+ lfBurnBusy=true;
+ try{
+  if(!window.ethereum)throw new Error("No wallet found here — open the game in your wallet browser");
+  const acc=await window.ethereum.request({method:"eth_requestAccounts"});
+  const linked=(S.wallet.addr||"").toLowerCase();
+  if(!acc||acc[0].toLowerCase()!==linked)
+   throw new Error("Switch your wallet to the linked address "+shortAddr(linked)+" to burn");
+  await ensureLiteForgeChain();
+  const tokenWord=BigInt(token).toString(16).padStart(64,"0");
+  const data=dragon?"0x42966c68"+tokenWord
+   :"0x23b872dd"+linked.replace("0x","").padStart(64,"0")+
+    dead.toLowerCase().replace("0x","").padStart(64,"0")+tokenWord;
+  toast("MetaMask: "+(dragon?"burn":"transfer to dead address")+
+   " on the NFT contract, value 0 zkLTC (gas only) — never an approval",6000);
+  const txHash=await window.ethereum.request({method:"eth_sendTransaction",params:[{
+   from:linked,to:cAddr,value:"0x0",data}]});
+  try{localStorage.setItem("lf_pending_burn",
+   JSON.stringify({contract:cAddr,tokenId:token,txHash}))}catch(e){}
+  toast("Burn transaction sent — verifying on-chain, do not burn again…",6000);
+  await finishBurnClaim(cAddr,token,txHash);
+ }catch(e){
+  sfx("error");
+  toast((e&&e.code===4001)?"Rejected in wallet — NFT not burned, nothing charged."
+   :("Burn: "+((e&&e.message)||e)),8000);
+ }finally{lfBurnBusy=false}
+}
+/* Resume verifying a burn sent in an earlier session. */
+setTimeout(async()=>{
+ try{
+  const p=JSON.parse(localStorage.getItem("lf_pending_burn")||"null");
+  if(!p||!p.txHash||!p.contract)return;
+  await finishBurnClaim(p.contract,p.tokenId,p.txHash);
+ }catch(e){}
+},4000);
 function openNftShop(){S.shopTab="nft";go("shop")}
 /* shop */
 function shopTab(t){if(t==="market"){go("market");return}
@@ -5722,6 +5827,7 @@ async function connectWallet(){
   if(now&&now[0]&&now[0].toLowerCase()!==addr){
    toast("Active wallet account changed — tap Connect Wallet again with "+shortAddr(addr)+" selected",6000);
    sfx("error");return false}
+  toast("MetaMask will ask you to SIGN a free message to link this wallet — no payment, no approval, no seed phrase",6000);
   const msgHex="0x"+[...new TextEncoder().encode(nd.message)].map(b=>b.toString(16).padStart(2,"0")).join("");
   const signature=await window.ethereum.request({method:"personal_sign",params:[msgHex,signAddr]});
   const lr=await fetch("/api/wallet/link",{method:"POST",headers:{"content-type":"application/json"},
@@ -5771,17 +5877,18 @@ function walletPanelHTML(){
    <span class="walletaddr">NFT Gacha LIVE · Box ${NFT_BOX_PRICE} zkLTC (100% NFT) · Single ${NFT_PACK_PRICE} zkLTC (${NFT_PACK_ODDS}%) · Direct ${NFT_DIRECT_PRICE} zkLTC (${NFT_DIRECT_ODDS}%) · testnet, no refund on a miss</span>
    <button class="walletbtn ghost" onclick="addAegisToWallet()">Add $AEGIS to Wallet</button></div>
   <p><a href="https://explorer.testnet.liteforge.zeeve.net/token/${AEGIS_TOKEN_ADDRESS}" target="_blank" rel="noopener">$AEGIS token on LiteForge explorer</a> · <a href="/token/aegis.json" target="_blank" rel="noopener">Token metadata</a></p>
-  ${LF_CFG.contractAddress?`<p><a href="${LF_CFG.explorerUrl}/address/${LF_CFG.contractAddress}" target="_blank" rel="noopener">NFT contract on LiteForge explorer</a></p>`:""}
+  ${LF_CFG.contractAddress?`<p><a href="${LF_CFG.explorerUrl}/address/${LF_CFG.contractAddress}" target="_blank" rel="noopener">NFT v1 contract</a>${LF_CFG.dragonContractAddress?` · <a href="${LF_CFG.explorerUrl}/address/${LF_CFG.dragonContractAddress}" target="_blank" rel="noopener">Dragon NFT contract (LFDRAGON)</a>`:""} on LiteForge explorer</p>
+  <p><b>🔥 Burn NFT → 10,000 AEGIS:</b> burn any UR NFT from Collection to receive 10,000 AEGIS into your in-game balance (testnet ledger, ecosystem pool). Dragon NFT uses its burn function; v1 NFT is sent to the dead address. Permanent, once per NFT. On-chain AEGIS withdrawal to your wallet is a later stage.</p>`:""}
   ${(!w||!w.linked)&&!(window.ethereum&&window.ethereum.request)?walletDeepLinks():""}
   <div class="coinvsnft">
    <div><b>▦ Booster Box — 100% NFT</b><span>10 packs / 30 coin cards and a GUARANTEED real NFT, random from the 3 UR of that series. NFT is UR tier only — just 3 NFT exist in each series pack.</span></div>
    <div class="nftside"><b>${AEGIS_IC} Single &amp; Direct — Gacha</b><span>Single Pack: tiny ${NFT_PACK_ODDS}% NFT rate + 3 coin cards. Direct buy: pick your NFT for ${NFT_DIRECT_PRICE} zkLTC (50% of box price) but only ${NFT_DIRECT_ODDS}% rate — MOBA gacha style, not guaranteed. Miss the rate and the zkLTC is NOT refunded.</span></div>
-  </div></div>`;
+  </div>
+  <p><b>MetaMask warnings are normal here</b> — LiteForge is a new testnet and our contracts are new, so MetaMask flags what it does not know yet. Never approve blindly: always check 3 things first — <b>1) recipient</b> (game treasury for payments, NFT contract for mint), <b>2) amount</b> (exact price shown, mint is 0 zkLTC + gas only), <b>3) function</b> (plain transfer or mintWithVoucher). This game NEVER asks for a token approval, setApprovalForAll, your seed phrase, or your private key — if a popup asks for any of those, reject it.</p></div>`;
 }
 function nftBoxProd([k,pk]){
  /* Paid zkLTC gacha LIVE: order -> pay treasury -> server verifies
-    on-chain -> RNG -> voucher mint. Dragon UR not in contract yet. */
- const ready=pk.nftReady!==false;
+    on-chain -> RNG -> voucher mint (dragon series mints LFDRAGON). */
  return `<div class="product nftprod" style="--acc:#d88cff">
    <div class="badgerow"><span class="prodbadge">◈ NFT BOX</span><span class="savebadge2">UR ONLY</span></div>
    <div class="stage"><div class="boosterbox nftbox" aria-label="${pk.name} NFT booster box">
@@ -5793,14 +5900,11 @@ function nftBoxProd([k,pk]){
    </div></div>
    <div class="nameplate2">${pk.name}<small>NFT Booster Box</small></div>
    <div class="metachips"><span>10 Packs · 30 Coin Cards</span><span class="hot">◈ NFT 100% GUARANTEED</span><span>Only 3 UR NFT</span></div>
-   ${ready?`<button class="pricebtn violet" onclick="gachaNftBox('${k}')">BUY BOX · ${NFT_BOX_PRICE} zkLTC</button>
-   <div class="perpack">${NFT_BOX_PRICE} zkLTC / box · 100% NFT guaranteed · testnet payment verified on-chain</div>`
-   :`<button class="pricebtn violet" disabled aria-disabled="true">🔒 NFT MINT COMING NEXT</button>
-   <div class="perpack">Dragon UR NFT mint comes next · coin packs for this series are in Shop</div>`}
+   <button class="pricebtn violet" onclick="gachaNftBox('${k}')">BUY BOX · ${NFT_BOX_PRICE} zkLTC</button>
+   <div class="perpack">${NFT_BOX_PRICE} zkLTC / box · 100% NFT guaranteed · testnet payment verified on-chain</div>
  </div>`;
 }
 function nftPackProd([k,pk]){
- const ready=pk.nftReady!==false;
  return `<div class="product nftprod" style="--acc:#d88cff">
    <div class="badgerow"><span class="prodbadge">◈ NFT SINGLE</span><span class="savebadge2">RATE ${NFT_PACK_ODDS}%</span></div>
    <div class="stage"><div class="foilpack nftpack" aria-label="${pk.name} NFT single pack">
@@ -5809,29 +5913,24 @@ function nftPackProd([k,pk]){
    </div></div>
    <div class="nameplate2">${pk.name}<small>NFT Single Pack</small></div>
    <div class="metachips"><span>3 Coin Cards</span><span class="hot">◈ Low NFT Rate ${NFT_PACK_ODDS}%</span><span>Only 3 UR NFT</span></div>
-   ${ready?`<button class="pricebtn violet" onclick="gachaNftPack('${k}')">BUY SINGLE · ${NFT_PACK_PRICE} zkLTC</button>
-   <div class="perpack">${NFT_PACK_PRICE} zkLTC / pack · ${NFT_PACK_ODDS}% NFT rate · miss = no refund · testnet</div>`
-   :`<button class="pricebtn violet" disabled aria-disabled="true">🔒 NFT MINT COMING NEXT</button>
-   <div class="perpack">Dragon UR NFT mint comes next · coin packs for this series are in Shop</div>`}
+   <button class="pricebtn violet" onclick="gachaNftPack('${k}')">BUY SINGLE · ${NFT_PACK_PRICE} zkLTC</button>
+   <div class="perpack">${NFT_PACK_PRICE} zkLTC / pack · ${NFT_PACK_ODDS}% NFT rate · miss = no refund · testnet</div>
  </div>`;
 }
 function nftDirectHTML(){
  return Object.entries(PACKS).map(([k,pk])=>{
-  const ready=pk.nftReady!==false;
   return `
   <div class="shopsec">◈ ${pk.name.toUpperCase()} · ONLY 3 NFT · UR TIER · DIRECT ${NFT_DIRECT_PRICE} zkLTC (50% BOX) · RATE ${NFT_DIRECT_ODDS}%</div>
   <div class="nftdirect">${nftPool(k).map(id=>`<div class="cell">
     ${cardHTML(id,{nft:true,token:0})}
-    ${ready?`<button class="directbtn" onclick="buyNftDirect('${id}')">
-      BUY DIRECT · ${NFT_DIRECT_PRICE} zkLTC<small>${NFT_DIRECT_ODDS}% RATE · MISS = NO REFUND · TESTNET</small></button>`
-    :`<button class="directbtn" disabled aria-disabled="true">
-      🔒 NFT MINT COMING NEXT<small>DRAGON UR NFT MINT COMES NEXT</small></button>`}
+    <button class="directbtn" onclick="buyNftDirect('${id}')">
+      BUY DIRECT · ${NFT_DIRECT_PRICE} zkLTC<small>${NFT_DIRECT_ODDS}% RATE · MISS = NO REFUND · TESTNET</small></button>
    </div>`).join("")}</div>`}).join("");
 }
 function nftShopHTML(){
  const mine=S.nfts.length?`<div class="shopsec">YOUR NFT · ${S.nfts.length} UR FOIL CARD${S.nfts.length>1?"S":""}</div>
-  <div class="shopcards">${S.nfts.map(n=>`<div class="cell" onclick="sfx('click');showNftDetail(${n.token})">
-   <span class="ownbadge">#${String(n.token).padStart(4,"0")}</span>${cardHTML(n.id,{nft:true,token:n.token})}</div>`).join("")}</div>`
+  <div class="shopcards">${S.nfts.map(n=>`<div class="cell" onclick="sfx('click');showNftDetail(${n.token},'${n.contract||""}')">
+   <span class="ownbadge">#${String(n.token).padStart(4,"0")}</span>${cardHTML(n.id,{nft:true,token:n.token})}${nftMetaHTML(n)}${burnBtnHTML(n)}</div>`).join("")}</div>`
   :`<div class="panel"><h3>No NFT yet</h3><p>Booster Box is 100% NFT. Single Pack is only ${NFT_PACK_ODDS}%, direct buy ${NFT_DIRECT_ODDS}% at half the box price. Hits land here and in Collection › NFT Foil — separate from coin cards.</p></div>`;
  return `<div class="shopsec2 nftsec"><span class="secic"><img src="assets/aegis-token.svg" alt="AEGIS" style="width:26px;height:26px;border-radius:24%;display:block"></span>
    <div><div class="secname">NFT Gacha</div><div class="secsub">Box 100% NFT · single rate ${NFT_PACK_ODDS}% · direct 50% box rate ${NFT_DIRECT_ODDS}% · UR only · 3 per series</div></div>
@@ -5877,6 +5976,7 @@ async function mintGachaVoucher(v){
  if(!acc||acc[0].toLowerCase()!==v.to.toLowerCase())
   throw new Error("Switch your wallet to the linked address "+shortAddr(v.to)+" to mint");
  await ensureLiteForgeChain();
+ toast("MetaMask: mintWithVoucher to the NFT contract "+shortAddr(v.contractAddress)+", value 0 zkLTC (gas only) — never an approval",6000);
  const txHash=await window.ethereum.request({method:"eth_sendTransaction",params:[{
   from:v.to,to:v.contractAddress,value:"0x0",data:encodeMintCalldata(v)}]});
  try{localStorage.setItem("lf_pending_mint",JSON.stringify({voucherId:v.id,txHash}))}catch(e){}
@@ -5899,9 +5999,11 @@ async function buyNftGacha(kind,series,cardId){
  }
  const what=kind==="direct"?("Direct buy "+CARDS[cardId].name)
    :(kind==="box"?"Booster Box ":"Single Pack ")+PACKS[series].name;
+ const treasury=(LF_CFG.nftGacha&&LF_CFG.nftGacha.treasury)||"the game treasury";
  if(!confirm(what+"\n\nPay "+price+" zkLTC (LiteForge TESTNET) from your linked wallet?\nNFT rate: "+odds+"%."+
    (odds<100?"\n\nMiss the rate and the zkLTC is NOT refunded.":"\nNFT guaranteed.")+
-   "\nPayment is verified on-chain before anything is issued."))return;
+   "\nPayment is verified on-chain before anything is issued."+
+   "\n\nIn MetaMask check 3 things: 1) recipient = game treasury "+treasury+", 2) amount = exactly "+price+" zkLTC, 3) plain transfer — never an approval. A warning about a new network/address is normal on testnet."))return;
  lfGachaBusy=true;
  try{
   await loadLfConfig();
@@ -6534,7 +6636,7 @@ function combineHTML(){
    <div class="cbinfo"><b>${CARDS[id].name}</b>
     <small>${PACKS[CARDS[id].pack].name} · copies ${Math.min(have,req)}/${req}${have>req?" (+"+(have-req)+" spare)":""}</small>
     <div class="cbbar"><i style="width:${Math.min(100,have/req*100)}%"></i></div></div>
-   <button class="combinebtn" ${ready?"":"disabled"} onclick="combineNft('${id}')">${mintReady?`COMBINE<br>${cost} Coin · ${odds}%`:"NFT MINT<br>COMING NEXT"}</button>
+   <button class="combinebtn" ${ready?"":"disabled"} onclick="combineNft('${id}')">${mintReady?`COMBINE<br>${cost} Coin · ${odds}%`:"COMBINE"}</button>
   </div>`}).join("");
  const w=S.wallet;
  return `<div class="combinepanel">
@@ -6599,7 +6701,7 @@ async function combineNft(id){
   toast("Wallet linked — tap COMBINE again to burn "+req+" copies");
   return;
  }
- if(!LF_CFG.contractAddress){toast("NFT contract is not deployed yet");sfx("error");return}
+ if(!LF_CFG.contractAddress&&!LF_CFG.dragonContractAddress){toast("NFT contract is not deployed yet");sfx("error");return}
  S.minting=true;renderCollection();
  try{
   if(typeof lfSave==="function")await lfSave(true);
@@ -6621,6 +6723,7 @@ async function combineNft(id){
   if(!acc||acc[0].toLowerCase()!==v.to.toLowerCase())
    throw new Error("Switch your wallet to the linked address "+shortAddr(v.to)+" to mint");
   await ensureLiteForgeChain();
+  toast("MetaMask: mintWithVoucher to the NFT contract, value 0 zkLTC (gas only) — never an approval",6000);
   const txHash=await window.ethereum.request({method:"eth_sendTransaction",params:[{
    from:v.to,to:v.contractAddress,value:"0x0",data:encodeMintCalldata(v)}]});
   try{localStorage.setItem("lf_pending_mint",JSON.stringify({voucherId:v.id,txHash}))}catch(e){}
@@ -6630,7 +6733,7 @@ async function combineNft(id){
   try{localStorage.removeItem("lf_pending_mint")}catch(e){}
   sfx("gacha");renderCollection();updateHomeBadges();
   toast("◈ "+CARDS[id].name+" NFT #"+conf.tokenId+" minted on LiteForge testnet!");
-  showNftDetail(conf.tokenId);
+  showNftDetail(conf.tokenId,conf.contractAddress);
  }catch(e){
   sfx("error");renderCollection();
   toast((e&&e.code===4001)?"Mint rejected in wallet — your voucher stays valid until it expires"
@@ -6658,10 +6761,10 @@ function renderCollection(){
  if(S.colTab==="nft"){
   const mine=S.nfts.filter(n=>kindOk(n.id));
   $("#colsub").textContent=S.nfts.length
-   ?`${S.nfts.length} NFT foil card${S.nfts.length>1?"s":""} in your LitVM wallet · animated foil & effects`
+   ?`${S.nfts.length} NFT foil card${S.nfts.length>1?"s":""} in your LitVM wallet · burn any NFT for 10,000 AEGIS (in-game)`
    :"NFT foil cards live here, separate from coin cards";
-  $("#colgrid").innerHTML=combineHTML()+(mine.length?mine.map(n=>`<div class="cell" onclick="sfx('click');showNftDetail(${n.token})">
-    <span class="ownbadge">#${String(n.token).padStart(4,"0")}</span>${cardHTML(n.id,{nft:true,token:n.token})}</div>`).join("")
+  $("#colgrid").innerHTML=combineHTML()+(mine.length?mine.map(n=>`<div class="cell" onclick="sfx('click');showNftDetail(${n.token},'${n.contract||""}')">
+    <span class="ownbadge">#${String(n.token).padStart(4,"0")}</span>${cardHTML(n.id,{nft:true,token:n.token})}${nftMetaHTML(n)}${burnBtnHTML(n)}</div>`).join("")
    :`<div class="nftempty"><h3>◈ No NFT foil cards yet</h3>
      <p>NFT is UR tier only — 3 per series. Booster Box (${NFT_BOX_PRICE} zkLTC) is 100% NFT, Single Pack only ${NFT_PACK_ODDS}%, direct buy ${NFT_DIRECT_PRICE} zkLTC (50% of box) at ${NFT_DIRECT_ODDS}% rate.</p>
      <button class="walletbtn" onclick="openNftShop()">OPEN NFT GACHA</button></div>`);
@@ -8422,7 +8525,7 @@ function renderProfile(){
  const wr=(S.wins+S.losses)?Math.round(S.wins/(S.wins+S.losses)*100)+"%":"—";
  const feat=S.nfts[0]||null;
  const slots=[0,1,2].map(i=>S.nfts[i]
-   ?`<div class="slot" onclick="sfx('click');showNftDetail(${S.nfts[i].token})"><span class="ownbadge">#${String(S.nfts[i].token).padStart(4,"0")}</span>${cardHTML(S.nfts[i].id,{nft:true,token:S.nfts[i].token})}</div>`
+   ?`<div class="slot" onclick="sfx('click');showNftDetail(${S.nfts[i].token},'${S.nfts[i].contract||""}')"><span class="ownbadge">#${String(S.nfts[i].token).padStart(4,"0")}</span>${cardHTML(S.nfts[i].id,{nft:true,token:S.nfts[i].token})}</div>`
    :`<div class="slot empty" aria-label="Empty NFT slot">◈</div>`).join("");
  const banner=`
  <div class="profbanner"><div class="af-in">
@@ -8450,7 +8553,7 @@ function renderProfile(){
   <div class="nftcase-head"><h3>NFT Showcase</h3>
    <span class="casecount">${S.nfts.length} NFT · UR only</span></div>
   <div class="nftcase-body">
-   <div class="featured" onclick="sfx('click');showNftDetail(${feat.token})">
+   <div class="featured" onclick="sfx('click');showNftDetail(${feat.token},'${feat.contract||""}')">
     ${cardHTML(feat.id,{nft:true,token:feat.token})}</div>
    <div class="nftcase-side">
     <div class="fname">${CARDS[feat.id].name}</div>
@@ -8477,7 +8580,7 @@ function renderProfile(){
  if(S.profTab==="nft"){
   body=nftCase+`<div class="panel"><h3>My NFT Collection — ${S.nfts.length} NFT</h3>
    <p>NFTs are the highest tier only (UR), 3 cards per series, full-art action artwork with animated rainbow foil and sparkle effects. NFT holders stake $AEGIS in Predictions and win token + Coin 2x.</p>
-   ${S.nfts.length?`<div class="nftgrid">${S.nfts.map(n=>`<div class="slot" onclick="sfx('click');showNftDetail(${n.token})"><span class="ownbadge">#${String(n.token).padStart(4,"0")}</span>${cardHTML(n.id,{nft:true,token:n.token})}</div>`).join("")}</div>`
+   ${S.nfts.length?`<div class="nftgrid">${S.nfts.map(n=>`<div class="slot" onclick="sfx('click');showNftDetail(${n.token},'${n.contract||""}')"><span class="ownbadge">#${String(n.token).padStart(4,"0")}</span>${cardHTML(n.id,{nft:true,token:n.token})}${nftMetaHTML(n)}${burnBtnHTML(n)}</div>`).join("")}</div>`
     :`<button class="bigbtn" style="margin:14px 0 0;width:100%" onclick="openNftShop()">Gacha NFT — Box 100% Guaranteed</button>`}
   </div>
   <div class="panel"><h3>LiteForge Testnet</h3><p>${S.wallet&&S.wallet.linked?`Wallet linked: <b>${esc(S.wallet.addr)}</b> (chain 4441). Combine ${LF_CFG.combineRequired??"…"} UR copies to mint a real testnet NFT.`:"Wallet not connected yet. Connect your EVM wallet on LitVM LiteForge testnet (chain 4441) to link it and mint combine NFTs."} $AEGIS earned from Predictions: <b>◈ ${S.token.toFixed(1)}</b>.</p>
@@ -8767,7 +8870,7 @@ function applySave(data,name){
  const seenTok={};
  S.nfts=S.nfts.filter(n=>n&&CARDS[n.id]&&
   (typeof n.token==="string"||typeof n.token==="number")&&
-  !seenTok[String(n.token)]&&(seenTok[String(n.token)]=1));
+  !seenTok[(n.contract||"")+"|"+String(n.token)]&&(seenTok[(n.contract||"")+"|"+String(n.token)]=1));
  if(!Array.isArray(S.history))S.history=[];
  S.history=S.history.slice(0,60);
  if(!Array.isArray(S.predHist))S.predHist=[];

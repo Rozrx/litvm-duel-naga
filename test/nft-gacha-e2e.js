@@ -101,9 +101,11 @@ async function main() {
   r = await call("wallet/link", "POST", { address: player.address, signature: sig });
   ck("wallet linked", r.status === 200);
 
-  // dragon series never sold
+  // dragon series LIVE since LFDRAGON deploy (order only here; the
+  // full dragon mint+burn flow is covered by dragon-burn-e2e.js)
   r = await call("nft-gacha/order", "POST", { kind: "box", series: "dragon" });
-  ck("dragon gacha rejected (coming next)", r.status === 400 && /coming next/i.test(r.data.error));
+  ck("dragon gacha order created (LIVE)", r.status === 201 &&
+    r.data.order.series === "dragon" && r.data.order.price === "0.50");
 
   // --- SINGLE: order, wrong-value + wrong-recipient rejected, then pay ---
   r = await call("nft-gacha/order", "POST", { kind: "single", series: "myth" });

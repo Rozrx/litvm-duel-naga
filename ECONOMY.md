@@ -16,9 +16,16 @@ ignores every economy field.
   never over cap.
 - Holder grant: 500 AEGIS once per account on first confirmed on-chain
   NFT, from ecosystem pool.
-- NFT burn (next stage, contract has no burn function yet):
-  1 NFT = 10,000 AEGIS from ecosystem pool, server verifies burn tx,
-  once per tokenId (`nft_burn_claims` table ready).
+- NFT burn LIVE (2026-12-17): 1 NFT = 10,000 AEGIS from ecosystem pool
+  into the in-game ledger balance (testnet; on-chain AEGIS withdrawal
+  is a later stage). Dragon NFT burns via `burn(tokenId)` on LFDRAGON
+  `0x0b665C05d30d44ecD9346f211927557B610a69b0`; v1 NFT (no burn fn) is
+  transferred to the dead address `0x000000000000000000000000000000000000dEaD`.
+  Server verifies the burn tx on-chain (chain, sender = linked wallet,
+  contract, tokenId, cardId), once per (contract, tokenId) forever
+  (`nft_burn_claims_v2`; tokenIds collide across the two contracts).
+  Combine + NFT Gacha cover all 9 UR: 6 on v1, 3 dragons on LFDRAGON,
+  vouchers issued/verified against the card's own contract.
 - Prediction fee 5% stays in the pool. Lost holder stakes stay in the
   prediction pool.
 

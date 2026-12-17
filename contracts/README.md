@@ -68,7 +68,16 @@
 - Local test: `NODE_PATH=~/workspace/litvm-tools/node_modules node test/dragon-contract-test.js`
   (36/36 pass: voucher mint/replay/expired/wrong-signer/foreign-card,
   owner-only burn incl. approved/operator rejection, transfer, tokenURI).
-- Integration (next stage): server issues dragon vouchers against THIS
-  contract address (digest binds contract, so v1 vouchers cannot replay
-  here and vice versa); AEGIS burn payout verifies the `Burned` event /
-  burn tx server-side, one claim per tokenId.
+- Integration LIVE (2026-12-17): server issues dragon combine/gacha
+  vouchers against THIS contract (digest binds contract, so v1 vouchers
+  cannot replay here and vice versa), mint confirm verifies receipt +
+  `Minted` card against the voucher's contract, Collection/holder check
+  read both contracts. Burn -> 10,000 AEGIS in-game ledger balance from
+  the ecosystem pool: dragon via `burn(tokenId)`, v1 via transfer to
+  the dead address `0x000000000000000000000000000000000000dEaD`; server
+  verifies on-chain, one claim per (contract, tokenId) forever
+  (`nft_burn_claims_v2`). On-chain AEGIS withdrawal is a later stage.
+- Local test: `NODE_PATH=~/workspace/litvm-tools/node_modules node test/dragon-burn-e2e.js`
+  (24/24: dragon+v1 box mint tokenId collision, combine dragon, burn
+  both paths +10,000 exact, pool, idempotent retry, other-account and
+  fake-tx rejection, re-login).

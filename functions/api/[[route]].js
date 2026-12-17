@@ -32,14 +32,26 @@ const CHAIN_ID = 4441;         // LitVM LiteForge testnet
 const RPC_URL = "https://rpc.testnet.liteforge.zeeve.net/";
 const EXPLORER_URL = "https://explorer.testnet.liteforge.zeeve.net";
 const FAUCET_URL = "https://faucet.testnet.liteforge.zeeve.net/";
-const CONTRACT_ADDRESS = "0x82867295C582e14AaE15e4dBc60BdE340B226B09"; // LitVM testnet deploy 2026-12-17
+const CONTRACT_ADDRESS = "0x82867295C582e14AaE15e4dBc60BdE340B226B09"; // v1: 6 UR, no burn fn
+const DRAGON_CONTRACT_ADDRESS = "0x0b665C05d30d44ecD9346f211927557B610a69b0"; // LFDRAGON, owner-only burn()
 const UR_CARDS = ["hydra", "fenrir", "cerberus", "zeus", "odin", "poseidon"];
+const DRAGON_CARDS = ["aurelion", "voidragon", "voltragon"];
+const ALL_UR_CARDS = [...UR_CARDS, ...DRAGON_CARDS];
+const BURN_DEAD_ADDRESS = "0x000000000000000000000000000000000000dEaD";
+/* Voucher digest binds the contract, so every voucher/mint/burn must be
+   issued and verified against the contract that owns that cardId. */
+function contractForCard(cardId) {
+  return DRAGON_CARDS.includes(cardId) ? DRAGON_CONTRACT_ADDRESS : CONTRACT_ADDRESS;
+}
+function isNftContract(addr) {
+  const a = String(addr || "").toLowerCase();
+  return a === CONTRACT_ADDRESS.toLowerCase() || a === DRAGON_CONTRACT_ADDRESS.toLowerCase();
+}
 /* Paid NFT gacha (owner order 2026-12-17: "aku mau coba mint kok masih
    coming soon"). Real zkLTC payment, verified on-chain before anything
    is issued. Prices/odds are exactly what the shop has always shown.
    Treasury is the testnet test wallet; mainnet switches to the owner's
-   wallet. Dragon UR are NOT in the NFT contract yet, so the dragon
-   series is never sold here (NFT MINT COMING NEXT). */
+   wallet. Dragon series mints on the separate LFDRAGON contract. */
 const TREASURY_ADDRESS = "0xa661Bf4b21cd782A4D4D84BeE10957ad5873Cf27";
 const NFT_GACHA = {
   box:    { priceWei: "500000000000000000", price: "0.50", odds: 100, cards: 30 },
@@ -49,6 +61,7 @@ const NFT_GACHA = {
 const NFT_GACHA_SERIES = {
   myth: ["hydra", "fenrir", "cerberus"],
   gods: ["zeus", "odin", "poseidon"],
+  dragon: ["aurelion", "voidragon", "voltragon"],
 };
 const NFT_GACHA_ORDER_TTL_MS = 30 * 60 * 1000;
 
@@ -336,7 +349,12 @@ function publicConfig() {
     faucetUrl: FAUCET_URL,
     currency: { name: "zkLTC", symbol: "zkLTC", decimals: 18 },
     contractAddress: CONTRACT_ADDRESS,
-    urCards: UR_CARDS,
+    dragonContractAddress: DRAGON_CONTRACT_ADDRESS,
+    nftContracts: { v1: CONTRACT_ADDRESS, dragon: DRAGON_CONTRACT_ADDRESS },
+    urCards: ALL_UR_CARDS,
+    dragonCards: DRAGON_CARDS,
+    nftBurn: { aegis: NFT_BURN_AEGIS_TENTHS / 10, deadAddress: BURN_DEAD_ADDRESS,
+      payout: "in-game AEGIS ledger balance (testnet); on-chain AEGIS withdrawal is a later stage" },
     nftGacha: { treasury: TREASURY_ADDRESS, series: Object.keys(NFT_GACHA_SERIES),
       box: { price: NFT_GACHA.box.price, odds: NFT_GACHA.box.odds, cards: NFT_GACHA.box.cards },
       single: { price: NFT_GACHA.single.price, odds: NFT_GACHA.single.odds, cards: NFT_GACHA.single.cards },
@@ -368,6 +386,23 @@ async function rpcCall(method, params) {
   return data.result;
 }
 const TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
+const MINTED_TOPIC = "0xf5c82eda717141c5f0cfeb894e7b7819c158a337b62ec13d412aecad30b0ad9e";
+const BURNED_TOPIC = "0x0bd10d08cdd688ae27d8149d34aea2ddb78c6e0116355640cf1af79a2c9ab394";
+const BURN_SELECTOR = "0x42966c68";        // burn(uint256)
+const TRANSFER_FROM_SELECTOR = "0x23b872dd"; // transferFrom(address,address,uint256)
+/* Decode an ABI string return / event-data string (offset,length,bytes). */
+function decodeAbiString(hexData) {
+  const h = String(hexData || "").replace(/^0x/, "");
+  if (h.length < 128 || /[^0-9a-fA-F]/.test(h)) return null;
+  try {
+    const off = Number(BigInt("0x" + h.slice(0, 64))) * 2;
+    const len = Number(BigInt("0x" + h.slice(off, off + 64)));
+    if (!(len >= 0 && len <= 128) || h.length < off + 64 + len * 2) return null;
+    const bytes = hexToBytes(h.slice(off + 64, off + 64 + len * 2));
+    return bytes ? new TextDecoder().decode(bytes) : null;
+  } catch (e) { return null; }
+}
+function topicAddress(topic) { return "0x" + String(topic || "").slice(-40).toLowerCase(); }
 
 
 /* ---------- versioned additive migrations ---------- */
@@ -512,6 +547,26 @@ const MIGRATIONS = [
     `ALTER TABLE pred_bets ADD COLUMN currency TEXT NOT NULL DEFAULT 'gems'`,
     `ALTER TABLE pred_bets ADD COLUMN bonus_currency TEXT NOT NULL DEFAULT 'gems'`,
     `ALTER TABLE pred_bets ADD COLUMN payout_coin INTEGER NOT NULL DEFAULT 0`,
+  ]},
+  { version: 8, statements: [
+    // DRAGON NFT + BURN -> 10,000 AEGIS (owner decision 2026-12-17).
+    // Additive only: mint_vouchers gains its contract (old rows are v1);
+    // burn claims move to a NEW table keyed by (contract, token_id)
+    // because tokenIds collide across the v1 and dragon contracts and
+    // the v4 table's token_id-only PRIMARY KEY cannot tell them apart.
+    // The v4 nft_burn_claims table is left untouched (never dropped).
+    `ALTER TABLE mint_vouchers ADD COLUMN contract_address TEXT`,
+    `UPDATE mint_vouchers SET contract_address = '0x82867295C582e14AaE15e4dBc60BdE340B226B09'
+     WHERE contract_address IS NULL`,
+    `CREATE TABLE IF NOT EXISTS nft_burn_claims_v2 (
+      contract_address TEXT NOT NULL, token_id INTEGER NOT NULL,
+      user_id INTEGER NOT NULL, wallet TEXT NOT NULL, card_id TEXT,
+      tx_hash TEXT, amount_tenths INTEGER NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending',
+      created_at INTEGER NOT NULL, claimed_at INTEGER,
+      PRIMARY KEY (contract_address, token_id))`,
+    `CREATE UNIQUE INDEX IF NOT EXISTS idx_nft_burn_claims_v2_tx
+     ON nft_burn_claims_v2 (tx_hash) WHERE tx_hash IS NOT NULL`,
   ]},
 ];
 
@@ -861,11 +916,18 @@ async function syncMirror(db, user) {
   state.rp = econ.rp; state.story = econ.story;
   state.missions = await missionsMirror(db, user.id);
   const confirmed = await db.prepare(
-    `SELECT card_id, token_id, tx_hash, wallet FROM mint_vouchers
-     WHERE user_id = ? AND status = 'confirmed'`).bind(user.id).all();
+    `SELECT v.card_id, v.token_id, v.tx_hash, v.wallet,
+            COALESCE(v.contract_address, ?) AS contract_address
+     FROM mint_vouchers v
+     WHERE v.user_id = ? AND v.status = 'confirmed'
+       AND NOT EXISTS (SELECT 1 FROM nft_burn_claims_v2 b
+         WHERE b.contract_address = COALESCE(v.contract_address, ?)
+           AND b.token_id = v.token_id AND b.status = 'credited')`)
+    .bind(CONTRACT_ADDRESS, user.id, CONTRACT_ADDRESS).all();
   state.nfts = (confirmed.results || []).map((v) => ({
     id: v.card_id, token: v.token_id, onchain: true,
-    tx: v.tx_hash, contract: CONTRACT_ADDRESS, wallet: v.wallet,
+    tx: v.tx_hash, contract: v.contract_address, wallet: v.wallet,
+    series: CARD_INFO[v.card_id] ? CARD_INFO[v.card_id].pack : null,
   }));
   if (state.deck && typeof state.deck === "object")
     for (const k of Object.keys(state.deck))
@@ -1164,18 +1226,26 @@ async function marketPools(db, marketId) {
 }
 async function isNftHolderOnChain(db, userId) {
   const wallet = await linkedWallet(db, userId);
-  if (wallet && CONTRACT_ADDRESS) {
-    try {
-      // balanceOf(address) selector 0x70a08231
-      const data = "0x70a08231" + wallet.address.toLowerCase().replace("0x", "").padStart(64, "0");
-      const out = await rpcCall("eth_call", [{ to: CONTRACT_ADDRESS, data }, "latest"]);
-      if (BigInt(out) > 0n) return { holder: true, wallet: wallet.address, via: "onchain" };
-      return { holder: false, wallet: wallet.address, via: "onchain" };
-    } catch (e) { /* RPC down: fall back to confirmed mint record */ }
+  if (wallet) {
+    // balanceOf(address) on BOTH NFT contracts; a burned NFT no longer
+    // counts. Only a clean 0 on both proves non-holder on-chain.
+    let cleanZero = true;
+    for (const contract of [CONTRACT_ADDRESS, DRAGON_CONTRACT_ADDRESS]) {
+      try {
+        const data = "0x70a08231" + wallet.address.toLowerCase().replace("0x", "").padStart(64, "0");
+        const out = await rpcCall("eth_call", [{ to: contract, data }, "latest"]);
+        if (BigInt(out) > 0n) return { holder: true, wallet: wallet.address, via: "onchain" };
+      } catch (e) { cleanZero = false; }
+    }
+    if (cleanZero) return { holder: false, wallet: wallet.address, via: "onchain" };
   }
   const confirmed = await db.prepare(
-    `SELECT COUNT(*) AS n FROM mint_vouchers WHERE user_id = ? AND status = 'confirmed'`)
-    .bind(userId).first();
+    `SELECT COUNT(*) AS n FROM mint_vouchers v
+     WHERE v.user_id = ? AND v.status = 'confirmed'
+       AND NOT EXISTS (SELECT 1 FROM nft_burn_claims_v2 b
+         WHERE b.contract_address = COALESCE(v.contract_address, ?)
+           AND b.token_id = v.token_id AND b.status = 'credited')`)
+    .bind(userId, CONTRACT_ADDRESS).first();
   return { holder: !!(confirmed && confirmed.n > 0),
            wallet: wallet ? wallet.address : null, via: "mint-record" };
 }
@@ -1197,7 +1267,8 @@ async function gachaVoucher(db, user, order) {
   if (order.voucher_id) {
     const v = await db.prepare("SELECT * FROM mint_vouchers WHERE id = ?")
       .bind(order.voucher_id).first();
-    if (v) return { id: v.id, contractAddress: CONTRACT_ADDRESS, chainId: CHAIN_ID,
+    if (v) return { id: v.id,
+      contractAddress: v.contract_address || contractForCard(v.card_id), chainId: CHAIN_ID,
       to: v.wallet, cardId: v.card_id, nonce: v.nonce, expiry: v.expiry,
       signature: v.signature, status: v.status, tokenId: v.token_id };
   }
@@ -1206,17 +1277,19 @@ async function gachaVoucher(db, user, order) {
   if (!signerRow) return null;
   const nonce = BigInt("0x" + randomHex(16)).toString(10);
   const expiry = Math.floor(Date.now() / 1000) + 7 * 86400; // paid: 7 days to mint
-  const digest = voucherDigest(CONTRACT_ADDRESS, CHAIN_ID, order.wallet,
+  const contractAddress = contractForCard(order.result_card_id);
+  const digest = voucherDigest(contractAddress, CHAIN_ID, order.wallet,
     order.result_card_id, nonce, expiry);
   const signature = signDigest(signerRow.value, eip191Hash(digest));
   const ins = await db.prepare(`INSERT INTO mint_vouchers
-    (user_id, wallet, card_id, nonce, expiry, signature, status, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, 'pending', ?)`)
-    .bind(user.id, order.wallet, order.result_card_id, nonce, expiry, signature, Date.now()).run();
+    (user_id, wallet, card_id, nonce, expiry, signature, status, created_at, contract_address)
+    VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, ?)`)
+    .bind(user.id, order.wallet, order.result_card_id, nonce, expiry, signature,
+      Date.now(), contractAddress).run();
   await db.prepare("UPDATE nft_gacha_orders SET voucher_id = ? WHERE id = ?")
     .bind(ins.meta.last_row_id, order.id).run();
   order.voucher_id = ins.meta.last_row_id;
-  return { id: ins.meta.last_row_id, contractAddress: CONTRACT_ADDRESS, chainId: CHAIN_ID,
+  return { id: ins.meta.last_row_id, contractAddress, chainId: CHAIN_ID,
     to: order.wallet, cardId: order.result_card_id, nonce, expiry, signature,
     status: "pending", tokenId: null };
 }
@@ -1539,7 +1612,7 @@ export async function onRequest(context) {
         return json({ error: "Too many attempts. Try again in a few minutes." }, 429);
       const body = await request.json().catch(() => ({}));
       const cardId = String(body.cardId || "");
-      if (!UR_CARDS.includes(cardId)) return json({ error: "Only UR cards can combine into an NFT." }, 400);
+      if (!ALL_UR_CARDS.includes(cardId)) return json({ error: "Only UR cards can combine into an NFT." }, 400);
       const wallet = await linkedWallet(db, user.id);
       if (!wallet) return json({ error: "Connect and link your wallet first." }, 400);
       if (!CONTRACT_ADDRESS)
@@ -1576,16 +1649,19 @@ export async function onRequest(context) {
       }
       const nonce = BigInt("0x" + randomHex(16)).toString(10);
       const expiry = Math.floor(Date.now() / 1000) + 3600;
-      const digest = voucherDigest(CONTRACT_ADDRESS, CHAIN_ID, wallet.address, cardId, nonce, expiry);
+      const contractAddress = contractForCard(cardId);
+      const digest = voucherDigest(contractAddress, CHAIN_ID, wallet.address, cardId, nonce, expiry);
       const signature = signDigest(signerRow.value, eip191Hash(digest));
       const ins = await db.prepare(`INSERT INTO mint_vouchers
-        (user_id, wallet, card_id, nonce, expiry, signature, status, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, 'pending', ?)`)
-        .bind(user.id, wallet.address, cardId, nonce, expiry, signature, Date.now()).run();
+        (user_id, wallet, card_id, nonce, expiry, signature, status, created_at, contract_address)
+        VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, ?)`)
+        .bind(user.id, wallet.address, cardId, nonce, expiry, signature, Date.now(),
+          contractAddress).run();
       await ledger(db, user.id, "combine_success",
-        { cardId, burned: COMBINE_REQUIRED, coin: COMBINE_COST, voucherId: ins.meta.last_row_id });
+        { cardId, burned: COMBINE_REQUIRED, coin: COMBINE_COST,
+          voucherId: ins.meta.last_row_id, contract: contractAddress });
       return json({ success: true, state: await syncMirror(db, user),
-        voucher: { id: ins.meta.last_row_id, contractAddress: CONTRACT_ADDRESS,
+        voucher: { id: ins.meta.last_row_id, contractAddress,
           chainId: CHAIN_ID, to: wallet.address, cardId, nonce, expiry, signature } });
     }
 
@@ -1605,9 +1681,11 @@ export async function onRequest(context) {
         "SELECT * FROM mint_vouchers WHERE id = ? AND user_id = ?")
         .bind(voucherId, user.id).first();
       if (!voucher) return json({ error: "Voucher not found for this account." }, 404);
+      const voucherContract = voucher.contract_address || contractForCard(voucher.card_id);
       if (voucher.status === "confirmed") {
         if (voucher.tx_hash === txHash)
           return json({ ok: true, already: true, tokenId: voucher.token_id,
+                        cardId: voucher.card_id, contractAddress: voucherContract,
                         state: await syncMirror(db, user) });
         return json({ error: "Voucher already confirmed with another transaction." }, 409);
       }
@@ -1616,31 +1694,40 @@ export async function onRequest(context) {
       catch (e) { return json({ error: "Could not reach the LiteForge RPC. Try again." }, 502); }
       if (!receipt) return json({ error: "Transaction not mined yet. Try again shortly." }, 409);
       if (receipt.status !== "0x1") return json({ error: "Mint transaction failed on-chain." }, 400);
-      if (!CONTRACT_ADDRESS || (receipt.to || "").toLowerCase() !== CONTRACT_ADDRESS.toLowerCase())
-        return json({ error: "Transaction was not sent to the NFT contract." }, 400);
-      let tokenId = null;
+      if ((receipt.to || "").toLowerCase() !== voucherContract.toLowerCase())
+        return json({ error: "Transaction was not sent to the NFT contract for this card." }, 400);
+      let tokenId = null, mintedCard = null;
       for (const log of receipt.logs || []) {
-        if ((log.address || "").toLowerCase() !== CONTRACT_ADDRESS.toLowerCase()) continue;
-        if (!log.topics || log.topics[0] !== TRANSFER_TOPIC) continue;
-        const from = "0x" + (log.topics[1] || "").slice(-40);
-        const to = "0x" + (log.topics[2] || "").slice(-40);
-        if (from === "0x0000000000000000000000000000000000000000" &&
-            to === voucher.wallet.toLowerCase())
-          tokenId = Number(BigInt(log.topics[3]));
+        if ((log.address || "").toLowerCase() !== voucherContract.toLowerCase()) continue;
+        if (!log.topics) continue;
+        if (log.topics[0] === TRANSFER_TOPIC) {
+          const from = topicAddress(log.topics[1]);
+          const to = topicAddress(log.topics[2]);
+          if (from === "0x0000000000000000000000000000000000000000" &&
+              to === voucher.wallet.toLowerCase())
+            tokenId = Number(BigInt(log.topics[3]));
+        } else if (log.topics[0] === MINTED_TOPIC &&
+                   topicAddress(log.topics[1]) === voucher.wallet.toLowerCase()) {
+          mintedCard = decodeAbiString(log.data);
+          if (tokenId === null) tokenId = Number(BigInt(log.topics[2]));
+        }
       }
-      if (tokenId === null) {
+      if (tokenId === null || mintedCard !== voucher.card_id) {
         await recordFail(db, rateKey);
-        return json({ error: "No NFT mint to your linked wallet in that transaction." }, 400);
+        return json({ error: "No NFT mint of this card to your linked wallet in that transaction." }, 400);
       }
       const clash = await db.prepare(
-        "SELECT id FROM mint_vouchers WHERE token_id = ? AND status = 'confirmed' AND id != ?")
-        .bind(tokenId, voucherId).first();
+        `SELECT id FROM mint_vouchers WHERE token_id = ? AND status = 'confirmed' AND id != ?
+         AND COALESCE(contract_address, ?) = ?`)
+        .bind(tokenId, voucherId, CONTRACT_ADDRESS, voucherContract).first();
       if (clash) return json({ error: "That token is already recorded." }, 409);
       await db.prepare(`UPDATE mint_vouchers SET status = 'confirmed', tx_hash = ?,
         token_id = ?, confirmed_at = ? WHERE id = ? AND status = 'pending'`)
         .bind(txHash, tokenId, Date.now(), voucherId).run();
+      await db.prepare("UPDATE mint_vouchers SET contract_address = ? WHERE id = ?")
+        .bind(voucherContract, voucherId).run();
       await ledger(db, user.id, "mint_confirmed",
-        { cardId: voucher.card_id, tokenId, txHash, voucherId });
+        { cardId: voucher.card_id, tokenId, txHash, voucherId, contract: voucherContract });
       // First on-chain NFT: one-time holder AEGIS grant from the finite
       // treasury pool (fixed 10B supply, never newly minted).
       await ensureEconomy(db, user);
@@ -1654,11 +1741,181 @@ export async function onRequest(context) {
             { token: HOLDER_AEGIS_GRANT_TENTHS / 10, source: "treasury_pool" });
         }
       }
-      return json({ ok: true, tokenId, txHash, state: await syncMirror(db, user),
+      return json({ ok: true, tokenId, txHash, cardId: voucher.card_id,
+        contractAddress: voucherContract, state: await syncMirror(db, user),
         explorerUrl: EXPLORER_URL + "/tx/" + txHash });
     }
 
 
+
+    /* ---------- BURN NFT -> 10,000 AEGIS (owner decision) ----------
+       Dragon NFT: owner calls burn(tokenId) on LFDRAGON.
+       v1 NFT (no burn fn): owner transferFrom to the dead address.
+       Payout is the in-game AEGIS ledger balance from the ecosystem
+       pool (testnet); on-chain AEGIS withdrawal is a later stage and
+       is never promised here. One claim per (contract, tokenId)
+       forever; every fact is verified on-chain, fail closed. */
+    if (route === "nft-burn/claim" && method === "POST") {
+      const user = await currentUser(db, request);
+      if (!user) return json({ error: "Login to your game account first." }, 401);
+      const rateKey = `nftburn|${ip}|${user.id}`;
+      if (await rateLimited(db, rateKey))
+        return json({ error: "Too many failed verifications. Try again in a few minutes." }, 429);
+      const body = await request.json().catch(() => ({}));
+      const contract = isNftContract(body.contractAddress)
+        ? (String(body.contractAddress).toLowerCase() === DRAGON_CONTRACT_ADDRESS.toLowerCase()
+            ? DRAGON_CONTRACT_ADDRESS : CONTRACT_ADDRESS) : null;
+      const tokenId = Number(body.tokenId);
+      const txHash = String(body.txHash || "").toLowerCase();
+      if (!contract) return json({ error: "Unknown NFT contract." }, 400);
+      if (!Number.isInteger(tokenId) || tokenId <= 0)
+        return json({ error: "Invalid token id." }, 400);
+      if (!/^0x[0-9a-f]{64}$/.test(txHash))
+        return json({ error: "Invalid transaction hash." }, 400);
+      const wallet = await linkedWallet(db, user.id);
+      if (!wallet) return json({ error: "Connect and link your wallet first." }, 400);
+      const walletAddr = wallet.address.toLowerCase();
+      const isDragon = contract === DRAGON_CONTRACT_ADDRESS;
+
+      const existing = await db.prepare(
+        "SELECT * FROM nft_burn_claims_v2 WHERE contract_address = ? AND token_id = ?")
+        .bind(contract, tokenId).first();
+      if (existing && existing.status === "credited") {
+        if (existing.user_id === user.id && existing.tx_hash === txHash)
+          return json({ ok: true, already: true, aegis: NFT_BURN_AEGIS_TENTHS / 10,
+                        contractAddress: contract, tokenId,
+                        state: await syncMirror(db, user) });
+        return json({ error: "That NFT burn was already claimed." }, 409);
+      }
+      if (existing && (existing.user_id !== user.id || existing.tx_hash !== txHash))
+        return json({ error: "That NFT burn claim is already in progress for another claim." }, 409);
+      const txUsed = await db.prepare(
+        "SELECT contract_address, token_id FROM nft_burn_claims_v2 WHERE tx_hash = ?")
+        .bind(txHash).first();
+      if (txUsed && !(txUsed.contract_address === contract && txUsed.token_id === tokenId))
+        return json({ error: "That transaction was already used for another burn claim." }, 409);
+
+      // The NFT must be this account's confirmed mint record.
+      const record = await db.prepare(
+        `SELECT card_id, wallet FROM mint_vouchers
+         WHERE user_id = ? AND status = 'confirmed' AND token_id = ?
+           AND COALESCE(contract_address, ?) = ?`)
+        .bind(user.id, tokenId, CONTRACT_ADDRESS, contract).first();
+      if (!record)
+        return json({ error: "That NFT is not in this account's collection." }, 404);
+      if (record.wallet.toLowerCase() !== walletAddr)
+        return json({ error: "That NFT was minted to a different wallet than the one linked now." }, 409);
+
+      // Fail closed: chain, tx and receipt all come from the RPC.
+      let chainIdHex, tx, receipt;
+      try {
+        chainIdHex = await rpcCall("eth_chainId", []);
+        tx = await rpcCall("eth_getTransactionByHash", [txHash]);
+        receipt = await rpcCall("eth_getTransactionReceipt", [txHash]);
+      } catch (e) {
+        return json({ error: "Could not reach the LiteForge RPC. Your burn is safe — tap Verify again, do not burn again." }, 502);
+      }
+      if (parseInt(chainIdHex, 16) !== CHAIN_ID)
+        return json({ error: "RPC is on the wrong chain. Try again shortly." }, 502);
+      if (!tx || !receipt)
+        return json({ error: "Burn transaction not mined yet. Wait a few seconds and tap Verify again — do not burn again." }, 409);
+      const reject = async (msg) => { await recordFail(db, rateKey); return json({ error: msg }, 400); };
+      if (receipt.status !== "0x1") return reject("Burn transaction failed on-chain. No AEGIS was paid.");
+      if ((tx.from || "").toLowerCase() !== walletAddr)
+        return reject("Burn must be sent from your linked wallet " + wallet.address + ".");
+      if ((tx.to || "").toLowerCase() !== contract.toLowerCase())
+        return reject("Burn transaction was not sent to the NFT contract for this token.");
+      if (BigInt(tx.value || "0x0") !== 0n)
+        return reject("Burn transaction must carry 0 zkLTC value.");
+      const input = String(tx.input || "0x").toLowerCase();
+      const tokenWord = tokenId.toString(16).padStart(64, "0");
+      let transferOk = false, burnedCard = null;
+      for (const log of receipt.logs || []) {
+        if ((log.address || "").toLowerCase() !== contract.toLowerCase()) continue;
+        if (!log.topics || log.topics.length < 3) continue;
+        if (log.topics[0] === TRANSFER_TOPIC) {
+          const from = topicAddress(log.topics[1]);
+          const to = topicAddress(log.topics[2]);
+          const wantTo = isDragon
+            ? "0x0000000000000000000000000000000000000000"
+            : BURN_DEAD_ADDRESS.toLowerCase();
+          if (from === walletAddr && to === wantTo && log.topics[3] &&
+              Number(BigInt(log.topics[3])) === tokenId) transferOk = true;
+        } else if (log.topics[0] === BURNED_TOPIC && isDragon) {
+          if (topicAddress(log.topics[1]) === walletAddr &&
+              Number(BigInt(log.topics[2])) === tokenId)
+            burnedCard = decodeAbiString(log.data);
+        }
+      }
+      if (isDragon) {
+        if (!input.startsWith(BURN_SELECTOR) || !input.includes(tokenWord))
+          return reject("Transaction is not a burn(tokenId) call for this token.");
+        if (!transferOk || burnedCard !== record.card_id)
+          return reject("No matching dragon burn of this NFT by your wallet in that transaction.");
+      } else {
+        const fromWord = walletAddr.replace("0x", "").padStart(64, "0");
+        const deadWord = BURN_DEAD_ADDRESS.toLowerCase().replace("0x", "").padStart(64, "0");
+        if (!input.startsWith(TRANSFER_FROM_SELECTOR) ||
+            !input.includes(fromWord) || !input.includes(deadWord) ||
+            !input.includes(tokenWord))
+          return reject("Transaction is not a transfer of this NFT to the dead address.");
+        if (!transferOk)
+          return reject("No transfer of this NFT from your wallet to the dead address in that transaction.");
+        // v1 token still exists at the dead address: card + owner must match.
+        try {
+          const cardOut = await rpcCall("eth_call",
+            [{ to: contract, data: "0xc22b8d82" + tokenWord }, "latest"]); // cardOf
+          const ownerOut = await rpcCall("eth_call",
+            [{ to: contract, data: "0x6352211e" + tokenWord }, "latest"]); // ownerOf
+          if (decodeAbiString(cardOut) !== record.card_id)
+            return reject("On-chain card does not match this account's NFT record.");
+          if (topicAddress(ownerOut) !== BURN_DEAD_ADDRESS.toLowerCase())
+            return reject("That NFT is not held by the dead address.");
+        } catch (e) {
+          return json({ error: "Could not verify the burned NFT on-chain. Tap Verify again — do not burn again." }, 502);
+        }
+      }
+
+      // Claim row first (unique per contract+token forever), then the
+      // one-time credit guard, so retries can never double-pay.
+      if (!existing) {
+        try {
+          await db.prepare(`INSERT INTO nft_burn_claims_v2
+            (contract_address, token_id, user_id, wallet, card_id, tx_hash,
+             amount_tenths, status, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?)`)
+            .bind(contract, tokenId, user.id, walletAddr, record.card_id, txHash,
+              NFT_BURN_AEGIS_TENTHS, Date.now()).run();
+        } catch (e) {
+          return json({ error: "That NFT burn was already claimed." }, 409);
+        }
+      }
+      await ensureEconomy(db, user);
+      const guard = await db.prepare(`INSERT OR IGNORE INTO claims
+        (user_id, claim_key, created_at) VALUES (?, ?, ?)`)
+        .bind(user.id, `nft_burn_credit_${contract.toLowerCase()}_${tokenId}`, Date.now()).run();
+      if (guard.meta && guard.meta.changes === 1) {
+        if (!(await aegisIssue(db, NFT_BURN_AEGIS_TENTHS, "ecosystem"))) {
+          await db.prepare("DELETE FROM claims WHERE user_id = ? AND claim_key = ?")
+            .bind(user.id, `nft_burn_credit_${contract.toLowerCase()}_${tokenId}`).run();
+          return json({ error: "Ecosystem pool cannot pay this burn right now. Your burn is recorded — tap Verify again shortly." }, 503);
+        }
+        await adjustBalance(db, user.id, "token_tenths", NFT_BURN_AEGIS_TENTHS);
+        await ledger(db, user.id, "nft_burn_claim",
+          { contract, tokenId, cardId: record.card_id, txHash,
+            aegis: NFT_BURN_AEGIS_TENTHS / 10, pool: "ecosystem",
+            payout: "in-game ledger" });
+      }
+      await db.prepare(`UPDATE nft_burn_claims_v2
+        SET status = 'credited', claimed_at = ?
+        WHERE contract_address = ? AND token_id = ?`)
+        .bind(Date.now(), contract, tokenId).run();
+      await clearFails(db, rateKey);
+      return json({ ok: true, aegis: NFT_BURN_AEGIS_TENTHS / 10,
+        contractAddress: contract, tokenId, cardId: record.card_id, txHash,
+        state: await syncMirror(db, user),
+        explorerUrl: EXPLORER_URL + "/tx/" + txHash });
+    }
 
     /* ---------- PAID NFT GACHA (real zkLTC, verified on-chain) ---------- */
     if (route === "nft-gacha/order" && method === "POST") {
@@ -1669,8 +1926,6 @@ export async function onRequest(context) {
       const series = String(body.series || "");
       const cardId = body.cardId ? String(body.cardId) : null;
       if (!NFT_GACHA[kind]) return json({ error: "Invalid gacha kind." }, 400);
-      if (series === "dragon")
-        return json({ error: "Dragon UR NFT mint is coming next — dragon gacha is not sold yet." }, 400);
       if (!NFT_GACHA_SERIES[series]) return json({ error: "Invalid series." }, 400);
       if (kind === "direct" && !NFT_GACHA_SERIES[series].includes(cardId))
         return json({ error: "Pick one of the 3 UR NFT of that series." }, 400);
