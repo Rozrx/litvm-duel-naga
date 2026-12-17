@@ -4745,6 +4745,45 @@ h2.screentitle,#scr-pvp h2.screentitle,.deckhead h2{font-size:20px;letter-spacin
  #detailcard .card.nft{transform:none}
  #detailcard .card.nft .artfx{transform:none}}
 </style>
+
+<style id="ui-polish-v11">
+/* UI polish v11 — presisi teks/kolom, menu Shop di atas (permintaan Bos) */
+:root{--pad:16px;--gap:10px;--radius:16px}
+.screentitle{font-size:26px;letter-spacing:.04em;line-height:1.15;margin:10px var(--pad) 4px}
+.sub{font-size:13.5px;line-height:1.45;margin:0 var(--pad) 12px}
+/* Shop: menu pindah ke atas jadi tab horizontal, konten full-width */
+.shoplayout{flex-direction:column!important}
+.shopnav{width:100%!important;flex-direction:row!important;overflow-x:auto;overflow-y:hidden;
+ padding:8px 10px!important;gap:6px;border-right:none!important;
+ border-bottom:1px solid rgba(140,195,255,.18);scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.shopnav::-webkit-scrollbar{display:none}
+.shopnav .navtab{flex:1 0 auto;margin:0!important;padding:9px 12px!important;font-size:12.5px!important;
+ border-radius:999px;white-space:nowrap;display:flex;align-items:center;gap:6px;justify-content:center}
+.shopnav .navtab .nic{font-size:14px;line-height:1}
+.shopnav .navtab.on{border-radius:999px!important;background:rgba(110,170,255,.16)}
+.shopwrap{padding:12px var(--pad) 28px!important;max-width:760px;margin:0 auto;width:100%}
+.prodbadge,.savebadge2{max-width:100%;white-space:nowrap}
+/* Collection/Deck: grid rata, badge tidak terpotong */
+.gridcards{grid-template-columns:repeat(3,1fr)!important;gap:var(--gap)!important;padding:2px var(--pad) 24px}
+.ownbadge{top:6px!important;right:6px!important;z-index:3}
+.coltabs{padding:2px var(--pad) 10px!important;gap:8px}
+.coltabs button{flex:1;height:48px;font-size:15px;border-radius:14px}
+.tabs{padding:2px var(--pad) 12px!important;gap:7px;overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap!important}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:0 0 auto;height:38px;padding:0 16px;border-radius:999px;font-size:13.5px}
+/* Home: banner Story/Prediction sejajar sama tinggi */
+#scr-home .storybanner{min-height:76px}
+.menutiles{gap:8px!important}
+/* Auth: tinggi kontrol seragam, teks catatan presisi */
+#lfauth button,#lfauth input{min-height:52px;border-radius:14px}
+#lfauth .note{font-size:13px;line-height:1.5}
+/* Profile: tombol akun sejajar sama tinggi */
+.accountactions .logoutbtn{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+/* Prediction: kartu market grid rata di HP */
+.pm-grid{display:grid;grid-template-columns:1fr;gap:var(--gap)}
+.pm-mcard{width:100%;text-align:left}
+@media(max-width:480px){.pm-port{grid-template-columns:1fr 1fr}}
+</style>
 </head>
 <body>
 <div id="app"></div>
@@ -7387,7 +7426,7 @@ const PRED={round:1,eventIdx:0,filter:"all",open:56,
  hist:[52,54,53,55,54,56,55,54,56,57,55,56,58,56,55,56,57,56,55,56],poolUp:56,
  bets:{},lastMkt:null,selM:"up",selD:"a",duelBet:null,lastDuel:null,timer:null,
  duel:{a:0,b:1,hpA:100,hpB:100,phase:"open",log:"Pick the winner of this ranked duel, then place your prediction."}};
-function predIsHolder(){return S.nfts.some(n=>n&&n.onchain)}
+function predIsHolder(){return Array.isArray(S.nfts)&&S.nfts.some(n=>n&&n.onchain)}
 function grantHolderAegis(){/* server grants holder AEGIS once on mint confirm, from the finite ecosystem pool */}
 function predStakeAmt(){return predIsHolder()?S.predTokenStake:S.predStake}
 function predProfit(stake,mult){return Math.round(stake*(mult-1))}
@@ -8145,7 +8184,8 @@ function applySave(data,name){
 let lastSaveJSON="";
 function saveStatusText(){
  if(AUTH.saveState==="error")
-  return"⚠ Save failed — keep this tab open and check your connection";
+  return AUTH.user?"⚠ Server save failed — check your connection, keep this tab open"
+   :"⚠ Save failed — keep this tab open and check your connection";
  const when=AUTH.lastSavedAt?new Date(AUTH.lastSavedAt)
   .toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):"";
  if(AUTH.user&&AUTH.provider==="google")return"Account saved on server ✓"+(when?" · saved "+when:"")+
@@ -8168,6 +8208,11 @@ function markSaveOk(rev){
  if(rev!=null)AUTH.baseRev=rev;
  refreshSaveStatusUI()}
 function saveGame(force){
+ if(typeof lfAuthed!=="undefined"&&lfAuthed){
+  /* Login server: D1 adalah sumber kebenaran (lfSave). Vault lokal
+     hanya cache cadangan — kegagalannya tidak boleh jadi peringatan. */
+  try{lastSaveJSON=JSON.stringify(serializeSave())}catch(e){}
+  return true}
  if(!AUTH.user&&!AUTH.guest)return false;
  let json;try{json=JSON.stringify(serializeSave())}catch(e){markSaveError();return false}
  if(!force&&json===lastSaveJSON&&!AUTH.dirty)return true;
@@ -8694,10 +8739,18 @@ function lfMode(m){lfModeName=m;
  document.getElementById("lf-pass").autocomplete=m==="login"?"current-password":"new-password";
  document.getElementById("lf-err").textContent="";}
 function lfApply(data){
- const d={gems:1000,owned:{},deck:{},wins:0,losses:0,pack:"myth",sound:true,music:true,bgmStyle:"epic",
-  filter:"all",shopTab:"shop",shopRar:"all",banner:"myth",history:[],rp:0,story:0,missions:null,
+ const d={gems:1000,coin:50,token:0,owned:{},deck:{},wins:0,losses:0,pack:"myth",sound:true,music:true,bgmStyle:"epic",
+  filter:"all",deckFilter:"all",marketTab:"buy",shopTab:"shop",shopRar:"all",banner:"myth",history:[],colTab:"coin",
+  wallet:null,nfts:[],nftSeq:0,minting:false,rp:0,story:0,missions:null,profTab:"overview",
+  predTab:"market",predStake:50,predTokenStake:50,predHist:[],
   name:data.username,avatar:"assets/hero.webp"};
  S=Object.assign(d,data.state||{});
+ if(!Array.isArray(S.nfts))S.nfts=[];
+ if(!Array.isArray(S.predHist))S.predHist=[];
+ if(!Array.isArray(S.history))S.history=[];
+ ["gems","coin","token","rp","wins","losses","story","predStake","predTokenStake"].forEach(k=>{
+  const n=+S[k];S[k]=isFinite(n)&&n>=0?n:d[k]});
+ if(!["market","duel"].includes(S.predTab))S.predTab="market";
  if(!S.name)S.name=data.username;
  lfAuthed=true;lfUsername=data.username;lfLastSaved=JSON.stringify(S);
  AUTH.user=data.username;AUTH.guest=false;AUTH.provider=null;AUTH.email=null;
@@ -8772,8 +8825,9 @@ async function lfSave(force){
   if(r.ok){const d=await r.json().catch(()=>null);
    if(d&&d.state){for(const f of["gems","coin","token","owned","wins","losses","rp","story","missions","nfts"])
      S[f]=d.state[f];syncGems()}
-   lfLastSaved=JSON.stringify(S)}
- }catch(e){}}
+   lfLastSaved=JSON.stringify(S);markSaveOk()}
+  else markSaveError();
+ }catch(e){markSaveError()}}
 setInterval(()=>lfSave(false),4000);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)lfSave(true)});
 window.addEventListener("pagehide",()=>lfSave(true));
