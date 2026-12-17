@@ -5656,6 +5656,25 @@ async function connectWallet(){
 }
 function disconnectWallet(){S.wallet=null;sfx("click");toast("Wallet disconnected on this device");renderShop();
  if(typeof renderProfile==="function")try{renderProfile()}catch(e){}}
+const AEGIS_TOKEN_ADDRESS="0x211cA1aa9c5eB62CEC0561f9c4c7688B7320deD9";
+async function addAegisToWallet(){
+ if(!window.ethereum||!window.ethereum.request){
+  toast("No EVM wallet found in this browser. Install a wallet (e.g. MetaMask), then tap again.");
+  sfx("error");return false;
+ }
+ try{
+  await ensureLiteForgeChain();
+  const ok=await window.ethereum.request({method:"wallet_watchAsset",params:{type:"ERC20",options:{
+   address:AEGIS_TOKEN_ADDRESS,symbol:"AEGIS",decimals:18,
+   image:"https://liteforge-duel-arena.pages.dev/token/logo-256.png"}}});
+  toast(ok?"AEGIS added to your wallet with its logo":"AEGIS add cancelled");
+  if(ok)sfx("confirm");
+  return !!ok;
+ }catch(e){
+  toast(e&&e.code===4001?"Wallet request rejected":("Wallet error: "+((e&&e.message)||e)));
+  sfx("error");return false;
+ }
+}
 function walletPanelHTML(){
  const w=S.wallet;
  return `<div class="walletpanel">
@@ -5667,7 +5686,9 @@ function walletPanelHTML(){
      <button class="walletbtn ghost" onclick="disconnectWallet()">Disconnect</button>`
    :`<button class="walletbtn" onclick="connectWallet()">Connect Wallet</button>`}
    <span class="walletaddr">Combine · ${LF_CFG.combineRequired??"…"} UR + ${LF_CFG.combineCost??"…"} Coin · ${LF_CFG.combineOdds??"…"}% · real testnet mint</span>
-   <span class="walletaddr">Gacha preview · Box ${NFT_BOX_PRICE} zkLTC · Single ${NFT_PACK_PRICE} zkLTC · Direct ${NFT_DIRECT_PRICE} zkLTC (not charged yet)</span></div>
+   <span class="walletaddr">Gacha preview · Box ${NFT_BOX_PRICE} zkLTC · Single ${NFT_PACK_PRICE} zkLTC · Direct ${NFT_DIRECT_PRICE} zkLTC (not charged yet)</span>
+   <button class="walletbtn ghost" onclick="addAegisToWallet()">Add $AEGIS to Wallet</button></div>
+  <p><a href="https://explorer.testnet.liteforge.zeeve.net/token/${AEGIS_TOKEN_ADDRESS}" target="_blank" rel="noopener">$AEGIS token on LiteForge explorer</a> · <a href="/token/aegis.json" target="_blank" rel="noopener">Token metadata</a></p>
   ${LF_CFG.contractAddress?`<p><a href="${LF_CFG.explorerUrl}/address/${LF_CFG.contractAddress}" target="_blank" rel="noopener">NFT contract on LiteForge explorer</a></p>`:""}
   <div class="coinvsnft">
    <div><b>▦ Booster Box — 100% NFT (preview)</b><span>10 packs / 30 coin cards and a GUARANTEED preview NFT, random from the 3 UR of that series. NFT is UR tier only — just 3 NFT exist in each series pack.</span></div>

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="AEGIS token">
+  <!-- AEGIS logo chosen by owner: two crossed duel cards, sword + gold A. Flat 2D vector, faithful to aegis-logo-6.png -->
+  <rect x="8" y="8" width="496" height="496" rx="96" fill="#0d0d14" stroke="#3c341c" stroke-width="3"/>
+  <g transform="rotate(-20 256 256)">
+    <rect x="164" y="66" width="184" height="328" rx="20" fill="#1a1a28" stroke="#d4af37" stroke-width="10"/>
+    <rect x="186" y="88" width="140" height="284" rx="14" fill="none" stroke="#d4af37" stroke-width="4"/>
+  </g>
+  <g transform="rotate(20 256 256)">
+    <rect x="164" y="66" width="184" height="328" rx="20" fill="#221c10" stroke="#d4af37" stroke-width="10"/>
+    <rect x="186" y="88" width="140" height="284" rx="14" fill="none" stroke="#d4af37" stroke-width="4"/>
+  </g>
+  <!-- gold A -->
+  <path d="M181 370 L256 174 L331 370" fill="none" stroke="#f0cd5a" stroke-width="27"/>
+  <line x1="209.5" y1="295.5" x2="302.5" y2="295.5" stroke="#f0cd5a" stroke-width="21.6"/>
+  <!-- sword blade through the apex + guard -->
+  <polygon points="256,64 271,116 266,196 246,196 241,116" fill="#cdd4e1"/>
+  <rect x="210" y="196" width="92" height="20" rx="8" fill="#d4af37"/>
+</svg>
