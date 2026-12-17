@@ -12817,5 +12817,28 @@ body.fx-low #scr-shop .pricebtn .coin{animation-duration:7s}
 #scr-predict .lm-card.closed{cursor:default}
 #scr-predict .lm-card.closed .lm-yn span{cursor:default;pointer-events:none}
 </style>
+<style>
+/* Tombol setting+musik Home jelas (Bos 18 Des 02:13): lebih besar, kontras terang,
+   bingkai tegas, lingkaran presisi, tidak kepotong, header muat 390px */
+#scr-home .hometop{gap:4px;padding:8px 8px 0}
+#scr-home .homeprofile{flex-basis:112px;max-width:112px}
+#scr-home .roundava{width:28px;height:28px}
+#scr-home .xptrack{width:58px}
+#scr-home .homecoin,#scr-home .homegem{padding:3px 6px;font-size:11.5px;gap:3px}
+#scr-home .homesound,#scr-home .homegear{width:34px;height:34px;min-width:34px;min-height:34px;
+ max-width:34px;max-height:34px;aspect-ratio:1/1;border-radius:50%;
+ background:rgba(10,22,52,.92);color:#fff;font-size:17px;font-weight:700;line-height:1;
+ border:1.5px solid rgba(125,211,252,.95);
+ box-shadow:0 0 0 1px rgba(3,10,28,.85),0 4px 14px rgba(0,0,0,.55),0 0 12px rgba(56,189,248,.45),inset 0 1px 0 rgba(255,255,255,.35);
+ text-shadow:0 0 8px rgba(125,211,252,.9)}
+#scr-home .homegear{border-color:rgba(255,210,122,.95);color:#ffe9a8;
+ box-shadow:0 0 0 1px rgba(3,10,28,.85),0 4px 14px rgba(0,0,0,.55),0 0 12px rgba(255,190,70,.5),inset 0 1px 0 rgba(255,255,255,.35);
+ text-shadow:0 0 8px rgba(255,200,90,.9)}
+#scr-home .homesound:active,#scr-home .homegear:active{transform:scale(.94);filter:brightness(1.25)}
+@media (max-width:370px){
+ #scr-home .homeprofile{flex-basis:102px;max-width:102px}
+ #scr-home .homesound,#scr-home .homegear{width:32px;height:32px;min-width:32px;min-height:32px;max-width:32px;max-height:32px;font-size:16px}
+}
+</style>
 </body>
 </html>
