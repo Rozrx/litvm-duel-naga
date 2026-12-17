@@ -9626,16 +9626,37 @@ async function lmFetch(force){
   const d=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(d.error||"Live markets unavailable");
   PRED.live.markets=d.markets||[];PRED.live.holder=!!d.holder;PRED.live.at=Date.now();PRED.live.err="";
-  if(!PRED.live.sel||!PRED.live.markets.some(m=>m.id===PRED.live.sel)){
-   const first=PRED.live.markets.find(m=>m.status==="open");PRED.live.sel=first?first.id:null;}
+  const cur=PRED.live.markets.find(m=>m.id===PRED.live.sel);
+  if(!cur||cur.status!=="open"||Date.now()>=cur.closeAt){
+   const first=PRED.live.markets.find(m=>m.status==="open"&&Date.now()<m.closeAt);
+   if(first)PRED.live.sel=first.id;}
  }catch(e){PRED.live.err=e.message}
  PRED.live.loading=false;
  if(predOnScreen()&&S.predTab==="market"){
+  /* jangan ganggu user yang sedang scroll: render ditunda ke siklus berikut */
+  if(Date.now()-(PRED.live.lastScroll||0)<2600)return;
   const w=$("#scr-predict .scroll"),top=w?w.scrollTop:0;
-  renderPredict();const w2=$("#scr-predict .scroll");if(w2)w2.scrollTop=top;
+  renderPredict();const w2=$("#scr-predict .scroll");
+  if(w2)w2.scrollTo({top:top,behavior:"instant"});
  }
 }
-function lmSel(id){PRED.live.sel=id;sfx("click");renderPredict()}
+function lmSel(id){PRED.live.sel=id;sfx("click");
+ const w=$("#scr-predict .scroll"),top=w?w.scrollTop:0;
+ renderPredict();const w2=$("#scr-predict .scroll");
+ if(w2)w2.scrollTo({top:top,behavior:"instant"})}
+function lmPick(id,pick){
+ PRED.live.sel=id;sfx("click");renderPredict();
+ /* bawa panel stake ke layar + sorot tombol Buy pilihan user */
+ requestAnimationFrame(()=>{
+  const d=$("#scr-predict .lm-detail");if(d)d.scrollIntoView({behavior:"smooth",block:"start"});
+  const b=$("#scr-predict .lm-trade button."+pick);
+  if(b){b.classList.add("lm-flash");setTimeout(()=>b.classList.remove("lm-flash"),1400)}
+ });
+}
+document.addEventListener("scroll",e=>{
+ if(e.target&&e.target.classList&&e.target.classList.contains("scroll")&&
+    e.target.closest&&e.target.closest("#scr-predict"))PRED.live.lastScroll=Date.now();
+},true);
 async function lmBet(pick){
  const m=PRED.live.markets.find(x=>x.id===PRED.live.sel);if(!m)return;
  const holder=PRED.live.holder,stake=predStakeAmt();
@@ -9658,7 +9679,7 @@ function lmCardHTML(m){
  return `<button class="lm-card ${PRED.live.sel===m.id?"sel":""}" onclick="lmSel('${m.id}')">
   <span class="lm-head">${lmLogo(m)}<span class="lm-q">${m.question}</span></span>
   ${price}
-  <span class="lm-yn"><span class="y">Yes ${m.yesPct}¢</span><span class="n">No ${m.noPct}¢</span></span>
+  <span class="lm-yn"><span class="y" role="button" onclick="event.stopPropagation();lmPick('${m.id}','yes')">Yes ${m.yesPct}¢</span><span class="n" role="button" onclick="event.stopPropagation();lmPick('${m.id}','no')">No ${m.noPct}¢</span></span>
   <span class="lm-pool"><i style="width:${m.yesPct}%"></i></span>
   <span class="lm-meta"><span class="tag">${m.meta.label||m.asset}</span>
    <span class="tag">${COIN_IC} ${((m.pool.coinYes||0)+(m.pool.coinNo||0)).toLocaleString()} Coin · ${AEGIS_IC} ${(m.pool.aegisYes+m.pool.aegisNo).toLocaleString()} $AEGIS pool</span>
@@ -9688,8 +9709,8 @@ function lmMainHTML(){
    <span class="tag">${m.pool.bettors} bettor${m.pool.bettors===1?"":"s"}</span></div>
   ${stakeRowHTML()}
   <div class="lm-trade">
-   <button class="yes" ${!open||mine?"disabled":""} onclick="lmBet('yes')">Buy Yes · ${curAmt(holder?"aegis":"coin",stake)}</button>
-   <button class="no" ${!open||mine?"disabled":""} onclick="lmBet('no')">Buy No · ${curAmt(holder?"aegis":"coin",stake)}</button>
+   <button class="yes" ${!open||mine?"disabled":""} onclick="lmBet('yes')">${mine?"Position placed":!open?"Market closed":"Buy Yes · "+curAmt(holder?"aegis":"coin",stake)}</button>
+   <button class="no" ${!open||mine?"disabled":""} onclick="lmBet('no')">${mine?"Position placed":!open?"Market closed":"Buy No · "+curAmt(holder?"aegis":"coin",stake)}</button>
   </div>
   <p class="pm-terms">${mine?`Your position: ${mine.pick.toUpperCase()} ${curAmt(betCur(mine),mine.stake)} · ${mine.status}${mine.status==="settled"?` · payout ${mine.payoutCoin?curAmt("coin",mine.payoutCoin):""}${mine.payoutGems?" "+curAmt("gems",mine.payoutGems):""}${mine.payoutToken?" "+curAmt("aegis",mine.payoutToken):""}`:""}`
    :holder?"NFT holder: stake $AEGIS. Win = token back + pool profit, plus Coin bonus 2x stake."
@@ -11365,5 +11386,25 @@ function frame(t){
 requestAnimationFrame(frame);
 })();
 </script>
+
+<!-- ===== FIX Prediction scroll/klik + chip (Bos 17 Des 2026 23:00 WIB) =====
+     Akar: scroll-behavior smooth + re-render 4,5 dtk membuat scroll reset lalu
+     meluncur balik melawan swipe. Sekarang scroll instan, pan-y eksplisit,
+     min-height 0 supaya container flex benar-benar bisa scroll. -->
+<style>
+.screen .scroll{scroll-behavior:auto;min-height:0;touch-action:pan-y;
+ -webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#scr-predict .lm-meta{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+#scr-predict .lm-meta .tag{display:inline-flex;align-items:center;gap:4px;
+ padding:3px 9px;min-height:0;height:auto;line-height:1.25;font-size:11px;
+ border-radius:999px;white-space:nowrap}
+#scr-predict .lm-meta .tag .coinic,#scr-predict .lm-meta .tag .aegisic{
+ width:13px;height:13px;font-size:8px;flex:none}
+#scr-predict .lm-yn span{cursor:pointer}
+#scr-predict .lm-yn span:active{transform:scale(.97)}
+#scr-predict .lm-trade button.lm-flash{animation:lmFlash .45s ease-in-out 3}
+@keyframes lmFlash{0%,100%{filter:brightness(1)}50%{filter:brightness(1.55)}}
+@media (prefers-reduced-motion:reduce){#scr-predict .lm-trade button.lm-flash{animation:none}}
+</style>
 </body>
 </html>
