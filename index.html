@@ -4519,6 +4519,10 @@ h2.screentitle,#scr-pvp h2.screentitle,.deckhead h2{font-size:20px;letter-spacin
    menyambar berkala, hujan + ombak Poseidon, salju + bulan merah
    Fenrir, api ungu + bara Cerberus, aurora + salju Odin.
    Semua transform/opacity, terkurung di kotak gambar (.cart). */
+/* gambar dikurung di kotak art: zoom artlive NFT meluber ke atas dan
+   menutupi baris bintang level bila tidak dipotong di tepi .cart;
+   berlian samping .cart::before/::after tetap utuh karena di luar .cartin */
+.cartin{position:absolute;inset:0;overflow:hidden;border-radius:.4cqw}
 .card.nft .cart img{animation:artlive 9s ease-in-out infinite alternate;will-change:transform}
 @keyframes artlive{from{transform:scale(1.04) translateY(.6%)}to{transform:scale(1.1) translateY(-1.2%)}}
 .artfx{position:absolute;inset:0;z-index:1;overflow:hidden;border-radius:.4cqw;pointer-events:none}
@@ -4765,7 +4769,7 @@ function cardHTML(id,opt){
  return `<div class="card ${c.kind} ${c.ritual?"ritual":""} ${c.rar.toLowerCase()}${nft?" nft":""}"><div class="foil"></div>${nft?'<div class="gyro"></div><div class="glitter"></div><span class="nftbadge">◈ NFT</span>':""}<i class="cnr tl"></i><i class="cnr tr"></i><i class="cnr bl"></i><i class="cnr br"></i>
  <div class="cname"><span class="nm ${c.name.length>26?"nlong":""}">${c.name}</span><span class="attr" style="background:${c.ac}" title="${c.attr}">${ATTR_ICON[c.attr]}</span></div>
  <div class="stars">${stars}</div>
- <div class="cart"><img src="${A}${c.img}.webp" alt="${c.name}" loading="lazy" decoding="async">${nft?artFxHTML(id):""}<span class="rar">${c.rar}</span></div>
+ <div class="cart"><div class="cartin"><img src="${A}${c.img}.webp" alt="${c.name}" loading="lazy" decoding="async">${nft?artFxHTML(id):""}</div><span class="rar">${c.rar}</span></div>
  <div class="cbox"><div class="ctype">[${c.type}]</div><div class="cdesc ${c.desc.length>105?"dxl":c.desc.length>82?"dlong":""}">${c.desc}</div>${stats}</div>
  <div class="cserial">${foot}</div></div>`;
 }
