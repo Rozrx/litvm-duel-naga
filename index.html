@@ -5743,14 +5743,14 @@ function buildScreens(){
     <div class="pvpcard rankedcard">
      <div class="rankedemblem" id="rankedemblem"><span>VS</span></div>
      <h3 id="rankedtitle">Ranked Match</h3>
-     <p id="rankedsub">You will be paired automatically with a player close to your RP. The longer the search, the wider the range.</p>
+     <p id="rankedsub">Matched by RP — longer search, wider range.</p>
      <div class="pvprow">
       <button class="claimbtn" id="rankedfind" onclick="pvpFindMatch()">FIND RANKED MATCH</button>
       <button class="claimbtn blue" id="rankedcancel" onclick="pvpLeave()" style="display:none">CANCEL SEARCH</button>
       <button class="claimbtn blue" id="botduel" onclick="pvpPlayBot()">DUEL BOT · NO RP</button>
      </div>
-     <p class="rankednote" id="botnote">No opponent online? Duel the server <b>BOT</b> right away — honestly labelled, smaller rewards (win 150 Gems), <b>no ranked RP</b>, max 5 rewarded BOT duels/day.</p>
-     <p class="rankednote">Server-ranked duel: deck from your collection, 90s turn timer, rewards paid by the server. Disconnect and you can resume the same duel.</p>
+     <p class="rankednote" id="botnote">No opponent? Duel the <b>BOT</b> — win 150 Gems, <b>no RP</b>, max 5/day.</p>
+     <p class="rankednote">90s turns · disconnect? Resume the same duel.</p>
     </div>
     <div class="pvpsteps"><span><b>1</b>Find match</span><span><b>2</b>Paired by rank</span><span><b>3</b>Duel &amp; climb!</span></div>
     <div class="pvpcard">
@@ -6119,23 +6119,23 @@ async function addAegisToWallet(){
 function walletPanelHTML(){
  const w=S.wallet;
  return `<div class="walletpanel">
-  <h3>${AEGIS_IC_LG} LitVM Wallet — LiteForge Testnet</h3>
-  ${w&&w.linked?"":`<p>Connect your wallet to mint NFTs.</p>`}
+  <h3>${AEGIS_IC_LG} LitVM Wallet <span class="wtag">TESTNET</span></h3>
   <div class="walletrow">${w&&w.linked
    ?`<span class="walletaddr addr">${shortAddr(w.addr)}</span>
      <button class="walletbtn ghost" onclick="disconnectWallet()">Disconnect</button>
-     <button class="walletbtn ghost" onclick="addAegisToWallet()">Add $AEGIS to Wallet</button>`
+     <button class="walletbtn ghost" onclick="addAegisToWallet()">Add $AEGIS</button>`
    :`<button class="walletbtn" onclick="connectWallet()">CONNECT WALLET</button>`}
-   <span class="walletaddr">Combine · ${LF_CFG.combineRequired??"…"} UR + ${LF_CFG.combineCost??"…"} Coin · ${LF_CFG.combineOdds??"…"}% · real testnet mint</span>
-   <span class="walletaddr">NFT Gacha LIVE · Box ${NFT_BOX_PRICE} zkLTC (100% NFT) · Single ${NFT_PACK_PRICE} zkLTC (${NFT_PACK_ODDS}%) · Direct ${NFT_DIRECT_PRICE} zkLTC (${NFT_DIRECT_ODDS}%) · testnet, no refund on a miss</span>
   </div>
-  <p><a href="https://explorer.testnet.liteforge.zeeve.net/token/${AEGIS_TOKEN_ADDRESS}" target="_blank" rel="noopener">$AEGIS token on LiteForge explorer</a> · <a href="/token/aegis.json" target="_blank" rel="noopener">Token metadata</a></p>
-  ${LF_CFG.contractAddress?`<p><a href="${LF_CFG.explorerUrl}/address/${LF_CFG.contractAddress}" target="_blank" rel="noopener">NFT v1 contract</a>${LF_CFG.dragonContractAddress?` · <a href="${LF_CFG.explorerUrl}/address/${LF_CFG.dragonContractAddress}" target="_blank" rel="noopener">Dragon NFT contract (LFDRAGON)</a>`:""} on LiteForge explorer</p>
-  <p><b>🔥 Burn NFT → 10,000 AEGIS:</b> burn any UR NFT from Collection to receive 10,000 AEGIS into your in-game balance (testnet ledger, ecosystem pool). Dragon NFT uses its burn function; v1 NFT is sent to the dead address. Permanent, once per NFT. Withdraw AEGIS to your linked wallet from the Wallet page.</p>`:""}
-  <div class="coinvsnft">
-   <div><b>▦ Booster Box — 100% NFT</b><span>10 packs / 30 coin cards and a GUARANTEED real NFT, random from the 3 UR of that series. NFT is UR tier only — just 3 NFT exist in each series pack.</span></div>
-   <div class="nftside"><b>${AEGIS_IC} Single &amp; Direct — Gacha</b><span>Single Pack: tiny ${NFT_PACK_ODDS}% NFT rate + 3 coin cards. Direct buy: pick your NFT for ${NFT_DIRECT_PRICE} zkLTC (50% of box price) but only ${NFT_DIRECT_ODDS}% rate — MOBA gacha style, not guaranteed. Miss the rate and the zkLTC is NOT refunded.</span></div>
+  <div class="wchips">
+   <span>Combine ${LF_CFG.combineRequired??"…"} UR · ${LF_CFG.combineOdds??"…"}%</span>
+   <span>Box ${NFT_BOX_PRICE} zkLTC · 100% NFT</span>
+   <span>Single ${NFT_PACK_PRICE} · ${NFT_PACK_ODDS}%</span>
+   <span>Direct ${NFT_DIRECT_PRICE} · ${NFT_DIRECT_ODDS}%</span>
   </div>
+  <p class="wnote">Testnet · no refund on a miss · 🔥 Burn UR NFT → 10,000 AEGIS in Collection</p>
+  <details class="wcontracts"><summary>Contracts &amp; explorer</summary>
+   <p><a href="https://explorer.testnet.liteforge.zeeve.net/token/${AEGIS_TOKEN_ADDRESS}" target="_blank" rel="noopener">$AEGIS token</a> · <a href="/token/aegis.json" target="_blank" rel="noopener">Metadata</a>${LF_CFG.contractAddress?` · <a href="${LF_CFG.explorerUrl}/address/${LF_CFG.contractAddress}" target="_blank" rel="noopener">NFT v1</a>`:""}${LF_CFG.dragonContractAddress?` · <a href="${LF_CFG.explorerUrl}/address/${LF_CFG.dragonContractAddress}" target="_blank" rel="noopener">Dragon NFT</a>`:""}</p>
+  </details>
 </div>`;
 }
 
@@ -6467,30 +6467,29 @@ function nftPackProd([k,pk]){
 function nftDirectHTML(){
  return Object.entries(PACKS).map(([k,pk])=>{
   return `
-  <div class="shopsec">◈ ${pk.name.toUpperCase()} · ONLY 3 NFT · UR TIER · DIRECT ${NFT_DIRECT_PRICE} zkLTC (50% BOX) · RATE ${NFT_DIRECT_ODDS}%</div>
+  <div class="shopsec">◈ ${pk.name} — Direct · ${NFT_DIRECT_ODDS}%</div>
   <div class="nftdirect">${nftPool(k).map(id=>`<div class="cell">
     ${cardHTML(id,{nft:true,token:0})}
     <button class="directbtn" onclick="buyNftDirect('${id}')">
-      BUY DIRECT · ${NFT_DIRECT_PRICE} zkLTC<small>${NFT_DIRECT_ODDS}% RATE · MISS = NO REFUND · TESTNET</small></button>
+      BUY DIRECT · ${NFT_DIRECT_PRICE} zkLTC<small>${NFT_DIRECT_ODDS}% · no refund</small></button>
    </div>`).join("")}</div>`}).join("");
 }
 function nftShopHTML(){
  const mine=S.nfts.length?`<div class="shopsec">YOUR NFT · ${S.nfts.length} UR FOIL CARD${S.nfts.length>1?"S":""}</div>
   <div class="shopcards">${S.nfts.map(n=>`<div class="cell" onclick="sfx('click');showNftDetail(${n.token},'${n.contract||""}')">
    <span class="ownbadge">#${String(n.token).padStart(4,"0")}</span>${cardHTML(n.id,{nft:true,token:n.token})}${nftMetaHTML(n)}${burnBtnHTML(n)}</div>`).join("")}</div>`
-  :`<div class="panel"><h3>No NFT yet</h3><p>Booster Box is 100% NFT. Single Pack is only ${NFT_PACK_ODDS}%, direct buy ${NFT_DIRECT_ODDS}% at half the box price. Hits land here and in Collection › NFT Foil — separate from coin cards.</p></div>`;
+  :`<div class="panel"><h3>No NFT yet</h3><p>Box always drops an NFT. Hits land here + Collection › NFT Foil.</p></div>`;
  return `<div class="shopsec2 nftsec"><span class="secic"><img src="assets/aegis-token.svg" alt="AEGIS" style="width:26px;height:26px;border-radius:24%;display:block"></span>
-   <div><div class="secname">NFT Gacha</div><div class="secsub">Box 100% NFT · single rate ${NFT_PACK_ODDS}% · direct 50% box rate ${NFT_DIRECT_ODDS}% · UR only · 3 per series</div></div>
+   <div><div class="secname">NFT Gacha</div><div class="secsub">UR only · 3 NFT per series</div></div>
    <span class="urchance">NFT BOX<br>100%!</span></div>
   ${walletPanelHTML()}
-  <div class="shopsec">▦ BOOSTER BOX · 100% GUARANTEED NFT</div>
+  <div class="shopsec">▦ Booster Box — 100% NFT</div>
   <div class="products">${Object.entries(PACKS).map(nftBoxProd).join("")}</div>
-  <div class="shopsec">◈ SINGLE PACK · LOW NFT RATE ${NFT_PACK_ODDS}%</div>
+  <div class="shopsec">◈ Single Pack — ${NFT_PACK_ODDS}% NFT</div>
   <div class="products">${Object.entries(PACKS).map(nftPackProd).join("")}</div>
   <div class="nftshowcase">
    <div class="showwrap">${cardHTML("zeus",{nft:true,token:0})}</div>
-   <div><h3>Only the highest tier is NFT</h3>
-    <p>Special full-art action artwork with rainbow foil and effects on UR cards only — R and SR never become NFT, and each series pack has just 3 NFT. Booster Box always drops one (100%), Single Pack only ${NFT_PACK_ODDS}%, direct buy is half the box price at ${NFT_DIRECT_ODDS}% rate. Same ATK, DEF and effects: owning, not winning.</p>
+   <div><h3>UR-only foil NFT</h3><p>Full-art rainbow foil. Box always drops one.</p>
     <span class="foilhint">◈ Gyro foil + particle effects — open an NFT and tilt your phone</span></div>
   </div>
   ${nftDirectHTML()}
@@ -6851,11 +6850,11 @@ function renderShop(){
  }else if(S.shopTab==="resource"){
   body=`<div class="shopsec2"><span class="secic">◆</span><div><div class="secname">Resource</div><div class="secsub">Three currencies — Gems · Coin · $AEGIS</div></div></div>
    <div class="panel premium"><h3>◆ Gems — <span class="gemnum">${S.gems.toLocaleString()}</span></h3>
-   <p>Earn Gems by dueling (<b>+300</b> victory, <b>+100</b> defeat) and missions. Spend on normal packs (◆50 / ◆450), or exchange into Coin for Predictions.</p>
+   <p>Duel <b>+300</b> win · <b>+100</b> lose · missions. For packs ◆50 / ◆450.</p>
    <button class="bigbtn" style="margin:12px 0 0;width:100%" onclick="startDuel()">DUEL NOW · EARN GEMS + COIN</button></div>
    <div class="panel premium"><h3><span class="coinic">C</span> Coin — <span class="coinnum">${S.coin.toLocaleString()}</span></h3>
-   <p>Premium currency. Earn Coin from duels (<b>+15</b> victory, <b>+5</b> defeat) and missions (<b>+10</b> each). Spend on <b>Premium Gacha</b> (30 Coin pack UR 15% · 250 Coin box, 1 UR guaranteed), the <b>Combine 10 → NFT</b> fee (100 Coin), and <b>Prediction stakes</b> (10–250 Coin).</p>
-   <p style="margin-top:10px">Exchange rate: <b>◆100 Gems = 25 Coin</b> · 10% fee burned · max ◆1,000 Gems/day.</p>
+   <p>Duel <b>+15</b> win · <b>+5</b> lose · missions <b>+10</b>. For Premium Gacha, Combine fee, Prediction stakes.</p>
+   <p style="margin-top:10px"><b>◆100 Gems = 25 Coin</b> · 10% fee · max ◆1,000/day</p>
    <button class="bigbtn" style="margin:10px 0 0;width:100%" ${S.gems<100?"disabled":""} onclick="exchangeGemsCoin()">EXCHANGE ◆100 GEMS → 25 COIN</button>
    <button class="bigbtn" style="margin:10px 0 0;width:100%" onclick="shopTab('shop')">OPEN PREMIUM GACHA</button></div>
    <div class="panel premium"><h3>${AEGIS_IC_LG} $AEGIS — <span class="tokennum">${S.token.toLocaleString()}</span></h3>
@@ -6967,11 +6966,7 @@ function renderShop(){
     <div><div class="secname">Premium Gacha — Coin</div><div class="secsub">Coin only · UR 15% · SR 45% · Premium Box guarantees 1 UR · balance <b class="coinnum">${S.coin.toLocaleString()}</b> Coin</div></div>
     <span class="urchance">★ UR 15%<br>PREMIUM!</span></div>
   <div class="products">${Object.entries(PACKS).map(premProd).join("")}</div>
-  <div class="shopsec2 nftsec"><span class="secic">◈</span>
-    <div><div class="secname">NFT Booster Box</div><div class="secsub">Box 100% NFT · single rate ${NFT_PACK_ODDS}% · direct 50% box rate ${NFT_DIRECT_ODDS}% · UR only · 3 per series</div></div>
-    <span class="urchance">◈ BOX<br>100%!</span></div>
-  <div class="products">${Object.entries(PACKS).map(nftBoxProd).join("")}</div>
-  <div class="products">${Object.entries(PACKS).map(nftPackProd).join("")}</div>
+  <button class="nftlink" onclick="shopTab('nft')"><span>◈ NFT Gacha — Box 100% NFT</span><span>›</span></button>
   <div class="rarfilter" role="tablist" aria-label="Filter by rarity">${[["all","All Cards"],["UR","★ Ultra Rare"],["SR","Super Rare"],["R","Rare"]].map(([r,l])=>`<button class="${S.shopRar===r?"on":""}" onclick="S.shopRar='${r}';sfx('click');renderShop()">${l}</button>`).join("")}</div>
   ${Object.entries(PACKS).map(([k,pk])=>{const got=Object.keys(CARDS).filter(id=>CARDS[id].pack===k&&S.owned[id]>0).length;return `
    <div class="shopsec">INSIDE · ${pk.name.toUpperCase()} · 18 CARDS · ${got}/18 COLLECTED</div>
@@ -9796,9 +9791,9 @@ function renderPredict(){
  </div></div>`;
  const reward=`<div class="pm-reward">
   <div><div class="rh"><span class="coinic">C</span> Non-NFT — stake Coin, win Coin</div>
-   <p>Everyone can enter. Stake <b>Coin</b> (10–250), wins pay Coin for premium packs, combine fees &amp; more predictions.</p></div>
+   <p>Stake <b>Coin</b> 10–250. Wins pay Coin.</p></div>
   <div class="token"><div class="rh"><span class="pm-coin"><img src="assets/aegis-token.svg" alt="AEGIS"></span> Holder NFT — stake $AEGIS, win token + Coin 2x</div>
-   <p>Our token: <b>AEGIS</b>. Holders stake $AEGIS (◈500 welcome balance with your first NFT). Win = token back + profit <b>plus Coin bonus 2x your stake</b>.</p>
+   <p>Stake <b>$AEGIS</b>. Win = token + profit + <b>Coin bonus 2x</b>.</p>
    ${holder?"":`<button class="pm-getnft" onclick="openNftShop()">◈ Get a UR NFT — stake $AEGIS, win token + Coin 2x</button>`}</div>
  </div>`;
  const hist=S.predHist.length?`<div class="pm-sec"><h4>Activity</h4><div class="pm-card pm-act">
@@ -10881,5 +10876,159 @@ document.getElementById("lf-pass").addEventListener("keydown",e=>{if(e.key==="En
  document.getElementById("lfauth").style.display="flex";
  document.body.classList.remove("lf-boot"); /* overlay covers; game behind stays guest-fresh */
 })();
-</script></body>
+</script>
+<style>
+/* ===== TIPOGRAFI v13 — sapuan semua menu (perintah Bos 17 Des 2026 21:09 WIB:
+   "telusuri semua di game di menu menu semua teks atau font yang besar besar rapikan").
+   Satu skala konsisten ramah HP, fungsi/angka/harga tidak berubah:
+   judul layar 18.5 · judul panel/seksi 15-15.5 · isi 13 · sub/label 12-12.5 ·
+   tombol utama 14. Arena duel tidak dirombak; hanya teks momen yang kebesaran. */
+:root{--fs-title:18.5px;--fs-h:15px;--fs-body:13px;--fs-sub:12.5px;--fs-btn:14px}
+/* judul layar: satu ukuran + margin sama di semua menu */
+h2.screentitle,.deckhead h2{font-size:var(--fs-title)!important;line-height:1.2;letter-spacing:.03em}
+h2.screentitle{margin:10px 16px 4px!important}
+.shoptitle{font-size:17px!important}
+.sub{font-size:var(--fs-sub)!important;line-height:1.45}
+/* judul seksi/panel */
+.secname{font-size:15.5px!important;line-height:1.25}
+.secsub{font-size:12px!important;line-height:1.4}
+.panel h3,.srow h3,.pvpcard h3,.nftcase-head h3,.wsec h3,.wdbox h4{font-size:var(--fs-h)!important;line-height:1.3}
+.walletpanel h3{font-size:15.5px!important;line-height:1.3}
+.panel p,.pvpcard p,.wsec p.wsub,.wdbox p,.sumbar p,.walletpanel p{font-size:var(--fs-body)!important;line-height:1.5}
+/* tombol */
+.bigbtn,.autobtn,.matbtn{font-size:var(--fs-btn)!important}
+.claimbtn{font-size:13.5px!important}
+.walletbtn{font-size:14.5px!important}
+.pricebtn{font-size:13.5px!important}
+.nftprod .pricebtn{font-size:15px!important;letter-spacing:.6px}
+.coltabs button{font-size:14px!important}
+.tabs button,.mkttabs button{font-size:13px!important}
+/* ikon glyph yang berteriak dikecilkan */
+.shopback{font-size:19px!important}
+.secic{font-size:18px!important}
+.plusbtn{font-size:16px!important}
+.pill .dia,.currencypill .dia{font-size:14px!important}
+.gemnum,.coinnum{font-size:15px!important}
+/* Home */
+.playbtn{font-size:17px!important}
+.hb-title{font-size:20px!important;line-height:1.2}
+.hb-sub{font-size:13px!important}
+.hb-btn{font-size:14px!important}
+.sbtxt b{font-size:14px!important}
+.showplate b{font-size:13.5px!important}
+.bb-name,.nameplate2{font-size:13.5px!important}
+/* Deck / Market */
+.deckcount{font-size:14px!important}
+.trayhead b{font-size:14px!important}
+.deckstatus{font-size:13.5px!important}
+.trayempty{font-size:13px!important}
+.mktstatus{font-size:13px!important}
+/* Missions / Story */
+.mic{font-size:20px!important}
+.mbody b{font-size:15.5px!important}
+.mprog{font-size:14px!important}
+.ctitle{font-size:14.5px!important}
+.cfoe{font-size:13.5px!important}
+/* Ranking / PvP */
+.lpos{font-size:16px!important}
+.lrow.top1 .lpos{font-size:19px!important}
+.lbody b{font-size:15.5px!important}
+.lrp b{font-size:16.5px!important}
+.rhtier{font-size:17px!important}
+.rhsub{font-size:13px!important}
+.rankedemblem span{font-size:24px!important}
+.pvpstatus span{font-size:14px!important}
+/* tombol PvP: teks tidak terpotong lagi */
+.pvprow .claimbtn{font-size:13px!important;white-space:normal;line-height:1.25;padding:10px 8px;min-height:48px}
+/* Profile / Wallet */
+.profinfo .pn{font-size:18px!important}
+.profstats b,.statgrid b{font-size:16.5px!important}
+.abtxt b{font-size:14px!important}
+.wasset b{font-size:16.5px!important}
+.wasset .unit{font-size:12px!important}
+/* input withdraw: placeholder tidak terpotong */
+.wdrow input{flex:1 1 auto;min-width:0;font-size:14px!important}
+.wdrow .walletbtn{flex:0 0 auto;padding-left:16px;padding-right:16px}
+/* Prediction */
+.pm-card h3{font-size:15px!important}
+.pm-stat .v{font-size:16px!important}
+.pm-card p{font-size:13px!important}
+.pm-card .rh,.token .rh{font-size:13.5px!important}
+.sub2{font-size:12px!important;white-space:normal}
+.lm-detail h3{font-size:16.5px!important}
+.lm-bigprice{font-size:27px!important}
+.lm-q{font-size:14px!important}
+.lm-price{font-size:17.5px!important}
+.lm-yn span{font-size:13.5px!important}
+.lm-trade button{font-size:14px!important}
+/* Shop item tema */
+.matname{font-size:13.5px!important}
+/* Auth: brand tidak berteriak, input tetap 16px (anti zoom iOS) */
+#lfauth .brand h1{font-size:30px!important}
+#lfauth .go{font-size:15px!important}
+#lfauth .tabs button{font-size:13.5px!important}
+#lfauth .guest{font-size:12.5px!important}
+#lfauth .note{font-size:12px!important}
+/* momen duel: hasil & VS secukupnya, layout arena tidak berubah */
+.resultbox .rt{font-size:30px!important}
+.matchtitle{font-size:26px!important}
+.vsemblem span{font-size:24px!important}
+@media(max-width:380px){
+ h2.screentitle,.deckhead h2{font-size:17.5px!important}
+ .hb-title{font-size:19px!important}
+ .secname{font-size:15px!important}
+}
+
+/* wallet panel ringkas: chip pendek, kontrak lipat kecil */
+.wtag{font-size:10px;font-weight:900;letter-spacing:1.4px;color:#0b1020;background:linear-gradient(180deg,#ffd98a,#f5a612);border-radius:999px;padding:2px 8px;vertical-align:2px}
+.wchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.wchips span{font-size:11.5px;font-weight:800;color:#e9d5ff;background:rgba(88,28,135,.35);border:1px solid rgba(216,140,255,.4);border-radius:999px;padding:5px 10px;white-space:nowrap}
+.wnote{font-size:12px!important;color:#b9c6e4;margin:10px 2px 0}
+.wcontracts{margin-top:8px}
+.wcontracts summary{font-size:12px;font-weight:800;color:#93a7cf;cursor:pointer;list-style:none}
+.wcontracts summary::-webkit-details-marker{display:none}
+.wcontracts p{font-size:12px!important;margin:6px 2px 0}
+.shopsec{font-size:14.5px!important;letter-spacing:.4px!important;padding:10px 13px!important;margin:16px 0 10px!important}
+/* ===== UI MULUS (Bos 21:21 WIB "UI nya dimuluskan saja itu kan kaku") ===== */
+.screen.on{animation:screenin2 .24s ease-out}
+@keyframes screenin2{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+button{transition:transform .16s ease,box-shadow .16s ease,filter .16s ease,background-color .18s ease,color .18s ease}
+button:active{transform:scale(.97)}
+.bigbtn:active,.claimbtn:active,.walletbtn:active,.pricebtn:active,.playbtn:active{transform:scale(.975);filter:brightness(1.06)}
+.tabs button,.coltabs button,.mkttabs button,.shopnav .navtab,#lfauth .tabs button{transition:background-color .18s ease,color .18s ease,transform .16s ease}
+.panel,.walletpanel,.pm-card,.lm-card,.mrow,.lrow,.pvpcard,.wsec,.wdbox{border-radius:16px;box-shadow:0 6px 20px rgba(0,0,0,.28)}
+.overlay.on .detailwrap{animation:modalin .2s ease-out}
+@keyframes modalin{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+.product,.pack,.matrow{transition:transform .18s ease,box-shadow .18s ease}
+@media (prefers-reduced-motion:reduce){
+ .screen.on,.overlay.on .detailwrap{animation:none!important}
+ button,.tabs button,.coltabs button,.product,.pack{transition:none!important}
+ button:active{transform:none}
+}
+
+/* ===== PALET LEMBUT Shop & menu sejenis (Bos 21:21 WIB warna kaku) =====
+   navy-ungu-emas harmonis, panel kaca, aksen oranye/emas secukupnya */
+#scr-shop{background:linear-gradient(180deg,#0a0f24 0%,#12102e 46%,#0a0d20 100%)}
+.shopnav{background:linear-gradient(180deg,rgba(24,28,58,.65),rgba(16,16,40,.35));border-bottom:1px solid rgba(150,160,220,.16)}
+.shopnav .navtab.on{background:linear-gradient(180deg,rgba(99,102,190,.38),rgba(76,64,150,.30));box-shadow:inset 0 0 0 1px rgba(170,175,235,.28)}
+.shopsec2,.panel,.walletpanel,.product{background:linear-gradient(160deg,rgba(30,34,68,.72),rgba(18,16,44,.78));border:1px solid rgba(150,160,225,.22);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.nftsec{background:linear-gradient(140deg,rgba(62,42,110,.66),rgba(24,20,58,.82))}
+.walletpanel{background:linear-gradient(160deg,rgba(44,32,92,.58),rgba(16,15,42,.85));border-color:rgba(178,150,235,.30)}
+.walletbtn{background:linear-gradient(120deg,#5b5fc7,#8b5cc9 58%,#3e7fa8);box-shadow:0 8px 22px rgba(91,95,199,.35)}
+.walletbtn.ghost{background:rgba(120,125,200,.14);box-shadow:none}
+.wchips span{background:rgba(99,86,180,.26);border-color:rgba(178,165,235,.34);color:#e6defc}
+.savebadge2,.ribbon{background:linear-gradient(180deg,#c65d7b,#a84868)!important;box-shadow:0 4px 14px rgba(198,93,123,.30)}
+.prodbadge{background:rgba(18,22,48,.72);border:1px solid rgba(160,170,230,.30)}
+.shopsec{background:linear-gradient(90deg,rgba(30,34,68,.55),rgba(44,34,92,.45),rgba(30,34,68,.55));border:1px solid rgba(212,175,105,.26);color:#f0dfae}
+.hb-btn,.plusbtn{background:linear-gradient(180deg,#f2b04e,#e8892b)!important;box-shadow:0 8px 20px rgba(232,137,43,.30)}
+.pricebtn{background:linear-gradient(180deg,#4a63c8,#3a4fa8)!important;border:1px solid rgba(165,180,245,.40);box-shadow:0 6px 16px rgba(58,79,168,.35)}
+.bigbtn.blue,.claimbtn.blue{background:linear-gradient(180deg,#4a7fd6,#3a63b8)!important;box-shadow:0 8px 20px rgba(58,99,184,.32)}
+/* menu lain sejenis: panel kaca lembut yang sama */
+#scr-market .panel,#scr-profile .panel,#scr-wallet .wsec,#scr-wallet .wdbox,#scr-predict .pm-card,#scr-missions .mrow,#scr-rank .lrow{background:linear-gradient(160deg,rgba(28,32,64,.68),rgba(16,15,40,.78));border:1px solid rgba(150,160,225,.20)}
+
+/* tab Shop terisolasi: scroll tidak tembus isi tab lain (bug Bos 21:23 WIB) */
+.shopscroll,.scroll{overscroll-behavior:contain}
+.nftlink{width:100%;display:flex;justify-content:space-between;align-items:center;margin:16px 0 4px;padding:14px 16px;border-radius:16px;border:1px solid rgba(178,150,235,.34);background:linear-gradient(140deg,rgba(62,42,110,.55),rgba(24,20,58,.75));color:#f2eaff;font-size:14px;font-weight:800;cursor:pointer}
+</style>
+</body>
 </html>
