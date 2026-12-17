@@ -1,0 +1,55 @@
+# LiteForge Duel Arena — Server Economy (owner decisions, 2026-12-17)
+
+Security first. Balances (Gems/Coin/$AEGIS) and card ownership are
+server-authoritative in D1 (`economy`, `cards_owned`, append-only
+`transactions` ledger). The client state blob is a display mirror plus
+non-economy progress (deck layout, settings, profile). `PUT /api/state`
+ignores every economy field.
+
+## AEGIS (fixed supply, closed loop)
+- Total supply fixed: **10,000,000,000 AEGIS, no mint after deploy**.
+  Token contract not deployed yet; game ledger is pool-based so it
+  reconciles to that supply.
+- Allocation: 40% ecosystem/reward pool, 25% prediction pool,
+  15% locked liquidity, 10% treasury reserve, 10% team/dev vesting
+  (locked). Pools are separate rows in `aegis_pools`, never negative,
+  never over cap.
+- Holder grant: 500 AEGIS once per account on first confirmed on-chain
+  NFT, from ecosystem pool.
+- NFT burn (next stage, contract has no burn function yet):
+  1 NFT = 10,000 AEGIS from ecosystem pool, server verifies burn tx,
+  once per tokenId (`nft_burn_claims` table ready).
+- Prediction fee 5% stays in the pool. Lost holder stakes stay in the
+  prediction pool.
+
+## Exchange
+- 100 Gems = 25 Coin, 10% fee burned, max 1,000 Gems/day/account.
+- 10 AEGIS = 50 Coin (better than free exchange, by design).
+- All rates are single server constants, exposed via `GET /api/config`.
+
+## Combine -> NFT
+- 10 copies of the same UR card + 100 Coin, **25% success odds**
+  (owner locked 2026-12-17; guaranteed-success proposal rejected).
+- `COMBINE_REQUIRED` / `COMBINE_COST` / `COMBINE_ODDS` are single
+  server constants; owner may change combine count to 50 later.
+
+## Earn paths (all server-decided)
+- Packs: server RNG, normal 50/450 Gems, premium 30/250 Coin.
+- Duel: win +300 Gems/+15 Coin/+40 RP, lose +100/+5/+10, 30s cooldown,
+  30 rewarded duels/day cap (duel gameplay is client-side until PvP
+  server exists — bounded, not fully provable).
+- Story: sequential first-clear only, rewards 200/250/300/400/500/800.
+- Daily missions: server progress/claims, bonus chest once/day.
+- Predictions: server bet escrow + server settlement (simulation feed
+  for now), stake 10-500, one open position per market.
+- Marketplace: server escrow listings (UR 350 / SR 140 / R 50 Gems).
+  Public MQTT market removed.
+- Paid NFT gacha: locked (503) until real payment verification exists;
+  it must never grant cards/NFT/AEGIS for free.
+- Welcome Gems: 1,000 (not yet owner-approved, unchanged).
+
+## Migration
+Pre-v4 accounts snapshot their existing balance/cards into the server
+tables on first login — nothing lost or reduced. Legacy local-save
+import is one-time and only for accounts created before the v4
+migration, so forged local saves cannot farm new accounts.
