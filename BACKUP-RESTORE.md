@@ -39,19 +39,37 @@ Catatan backup:
   `~/workspace/backups-private/liteforge/liteforge-d1-backup-2026-12-17-2005.sql`
   (folder chmod 700). Uji restore backup ini BERHASIL — lihat bagian
   "Uji restore terbukti" di bawah.
+- 2026-12-17 22:08 WIB (uji pertama skrip harian):
+  `backups/liteforge-d1-backup-2026-12-17-2208.sql`, 299.572 byte, 29 tabel,
+  users 39, transactions 297, sha256
+  `f6811c0860a03c076447a1277e987c3bb952a789bcd415481d25554a5bb14edd`
+  (file `.sha256` di sampingnya, `sha256sum -c` OK), salinan kedua identik
+  di `~/workspace/backups-private/liteforge/`.
 
-## Jadwal ekspor berkala yang disarankan
-- Harian ±03:00 WIB (jam sepi; ekspor besar bisa membuat D1 sesaat tidak
-  melayani query), nama file bertanggal-jam, jangan menimpa file lama.
-- Tambahan: tepat sebelum migrasi skema / perubahan ekonomi besar, dan
-  sesudah kejadian penting (mint/burn massal).
-- Retensi: simpan 14 backup harian terakhir + 8 mingguan; hapus yang lebih
-  tua hanya setelah backup pengganti terverifikasi checksum-nya.
-- Setiap ekspor: catat ukuran + sha256 penuh di dokumen ini, buat salinan
-  kedua di lokasi berbeda (chmod 600, di luar repo), dan jangan unggah file
-  backup ke pihak ketiga — isinya data pemain + password hash + secrets.
+## Jadwal ekspor berkala — TERPASANG (17 Des 2026)
+- Cron Muse `liteforge-d1-backup-harian`: harian dini hari WIB
+  (jendela 03:00–04:00, terpasang 03:54 WIB; jam sepi karena ekspor besar
+  bisa membuat D1 sesaat tidak melayani query). Run berikutnya saat
+  dipasang: 18 Des 2026 03:54 WIB.
+- Yang dijalankan cron: `bash ~/workspace/litvm-duel-naga/scripts/d1-daily-backup.sh`
+  — verify, ekspor bertanggal-jam (`liteforge-d1-backup-YYYY-MM-DD-HHMM.sql`,
+  chmod 600) ke `backups/`, checksum `.sha256` di sampingnya, salinan kedua
+  identik (checksum dicocokkan) ke `~/workspace/backups-private/liteforge/`
+  (folder chmod 700), lalu retensi.
+- Retensi: 14 file backup terbaru per lokasi; yang lebih tua dihapus hanya
+  sesudah backup baru terverifikasi. Gagal ekspor = tidak ada yang dihapus,
+  dan kegagalan dilaporkan ke chat; sukses tidak dilaporkan (anti-spam).
+- Catatan unduhan (17 Des 2026): unduhan signed URL via urllib terpotong
+  berulang di 64–140 KB dari ±300 KB (IncompleteRead lewat egress proxy);
+  helper sekarang mengunduh via curl resume+retry (signed URL lewat stdin,
+  tidak masuk argv/log) dan terbukti utuh.
+- Tambahan manual: tepat sebelum migrasi skema / perubahan ekonomi besar,
+  dan sesudah kejadian penting (mint/burn massal) — jalankan skrip yang sama.
+- Jangan unggah file backup ke pihak ketiga — isinya data pemain +
+  password hash + secrets.
 - Uji restore ke database BARU terpisah minimal sebulan sekali (prosedur di
   bawah); backup yang belum pernah di-restore belum terbukti bisa dipakai.
+  Database uji hasil restore WAJIB dihapus sesudah verifikasi (lihat bawah).
 
 Alternatif CLI (butuh wrangler + login/API token Cloudflare pemilik):
 ```
@@ -115,6 +133,12 @@ token_tenths 210.950, SUM cards_owned.qty 225, akun uji `ujiryuecon`
 `foreign_key_check` kosong, orphan economy/cards/transactions/sessions/
 pred_positions semua 0. Impor lokal sqlite3 file yang sama juga bersih:
 `integrity_check` ok, hitungan baris identik.
+Database uji `liteforge-duel-arena-restore-test` (uuid di atas) DIHAPUS
+17 Des 2026 ±22:07 WIB sesudah verifikasi diterima: identitas nama+uuid
+dicek persis sebelum hapus, DELETE API 200 success, daftar database
+sesudahnya hanya menyisakan produksi `liteforge-duel-arena-db`
+(uuid `1ee9da84-d545-4af0-bbf1-795eb37f85a2`, verify 200, 29 tabel).
+Salinan data produksi tidak lagi menggantung tanpa binding.
 
 ## Verifikasi backup
 - Ukuran file > 0 dan checksum cocok dengan catatan saat ekspor.
