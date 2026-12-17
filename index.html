@@ -4931,32 +4931,35 @@ h2.screentitle,#scr-pvp h2.screentitle,.deckhead h2{font-size:20px;letter-spacin
 #scr-duel .mat-half.bot{bottom:0;border-radius:0 0 22px 22px;background-position:center 62%}
 #scr-duel .mat-half::after{content:"";position:absolute;inset:0;
  background:linear-gradient(180deg,rgba(2,6,24,.34),rgba(2,6,24,.06) 30%,rgba(2,6,24,.06) 70%,rgba(2,6,24,.38))}
-#scr-duel .mat-tag{position:absolute;z-index:3;left:8px;font-size:9px;font-weight:900;
- letter-spacing:1px;padding:2px 8px;border-radius:9px;color:#ffe9a8;
- background:rgba(10,8,2,.62);border:1px solid rgba(245,196,81,.65);
- text-shadow:0 1px 3px #000;pointer-events:none}
-#scr-duel .mat-tag.top{top:6px}
-#scr-duel .mat-tag.bot{bottom:6px}
-#scr-duel .board .zone{background:rgba(8,14,38,.16);
- border:1.5px dashed rgba(255,255,255,.48);
- box-shadow:inset 0 0 14px rgba(0,0,0,.28)}
+/* label tema duduk di celah tengah antar sisi (kiri=lawan, kanan=kita),
+   sejajar pembatas fase — tidak menimpa zona mana pun */
+#scr-duel .mat-tag{position:absolute;z-index:6;top:calc(50% + clamp(16px,6%,34px));
+ transform:translateY(-50%);font-size:8.5px;font-weight:900;
+ letter-spacing:.8px;padding:2px 7px;border-radius:9px;color:#ffe9a8;
+ background:rgba(10,8,2,.55);border:1px solid rgba(245,196,81,.5);
+ text-shadow:0 1px 3px #000;pointer-events:none;white-space:nowrap}
+#scr-duel .mat-tag.top{left:6px}
+#scr-duel .mat-tag.bot{right:6px}
+/* kotak zona: gaya halus arena sebelum tema (garis solid samar + kaca
+   transparan) — tema menembus tanpa garis putus-putus kasar */
 #scr-duel .board .zone .zonelabel,#scr-duel .board .fieldzone span{
  text-shadow:0 1px 4px #000,0 0 8px rgba(0,0,0,.85)}
-#scr-duel .board .fieldzone{background:rgba(8,14,38,.16);
- border:1.5px dashed rgba(253,230,138,.5)}
-#scr-duel .mat-divider{position:absolute;left:0;right:0;top:50%;z-index:5;
+/* pembatas fase di celah tengah antar baris monster (zona lawan menempel
+   di bawah barisnya, zona kita punya ruang kepala) — bukan di 50% persis
+   yang menimpa tepi bawah zona monster lawan */
+#scr-duel .mat-divider{position:absolute;left:0;right:0;top:calc(50% + clamp(16px,6%,34px));z-index:5;
  transform:translateY(-50%);display:flex;align-items:center;gap:10px;
  padding:0 10px;pointer-events:none}
 #scr-duel .mat-divider::before,#scr-duel .mat-divider::after{content:"";flex:1;height:2px;
  background:linear-gradient(90deg,transparent,rgba(245,196,81,.85));
  filter:drop-shadow(0 0 5px rgba(245,196,81,.7))}
 #scr-duel .mat-divider::after{background:linear-gradient(90deg,rgba(245,196,81,.85),transparent)}
-#scr-duel .mat-divider .phases{display:flex;gap:4px;flex:none;padding:3px;
- border-radius:16px;background:rgba(4,8,24,.78);
+#scr-duel .mat-divider .phases{display:flex;gap:4px;flex:none;padding:2px;
+ border-radius:14px;background:rgba(4,8,24,.78);
  border:1px solid rgba(245,196,81,.55);box-shadow:0 4px 14px rgba(0,0,0,.55)}
-#scr-duel .mat-divider .phases span{padding:2px 0;width:32px;text-align:center;
- border-radius:12px;border:1px solid rgba(255,255,255,.28);font-weight:800;
- font-size:11px;letter-spacing:.6px;color:#cbd5e1;background:rgba(255,255,255,.05)}
+#scr-duel .mat-divider .phases span{padding:1px 0;width:32px;text-align:center;
+ border-radius:11px;border:1px solid rgba(255,255,255,.28);font-weight:800;
+ font-size:10.5px;letter-spacing:.6px;color:#cbd5e1;background:rgba(255,255,255,.05)}
 #scr-duel .mat-divider .phases span.on{background:linear-gradient(180deg,#ffe9a8,#e8a51c);
  border-color:#ffe9a8;color:#3a1e00;box-shadow:0 0 14px rgba(255,180,60,.7)}
 .matcard{border-radius:16px;overflow:hidden;margin:0 0 14px;border:1px solid rgba(245,196,81,.4);
@@ -11021,6 +11024,9 @@ button:active{transform:scale(.97)}
 .prodbadge{background:rgba(18,22,48,.72);border:1px solid rgba(160,170,230,.30)}
 .shopsec{background:linear-gradient(90deg,rgba(30,34,68,.55),rgba(44,34,92,.45),rgba(30,34,68,.55));border:1px solid rgba(212,175,105,.26);color:#f0dfae}
 .hb-btn,.plusbtn{background:linear-gradient(180deg,#f2b04e,#e8892b)!important;box-shadow:0 8px 20px rgba(232,137,43,.30)}
+/* tombol + pill saldo: lingkaran sempurna, tidak menyusut jadi oval di flex */
+.plusbtn{width:27px;height:27px;min-width:27px;min-height:27px;max-height:27px;flex:0 0 27px;aspect-ratio:1/1;padding:0;display:grid;place-items:center;border-radius:50%}
+#scr-home .gemplus{width:21px;height:21px;min-width:21px;min-height:21px;max-height:21px;flex:0 0 21px;aspect-ratio:1/1;padding:0;display:grid;place-items:center;border-radius:50%}
 .pricebtn{background:linear-gradient(180deg,#4a63c8,#3a4fa8)!important;border:1px solid rgba(165,180,245,.40);box-shadow:0 6px 16px rgba(58,79,168,.35)}
 .bigbtn.blue,.claimbtn.blue{background:linear-gradient(180deg,#4a7fd6,#3a63b8)!important;box-shadow:0 8px 20px rgba(58,99,184,.32)}
 /* menu lain sejenis: panel kaca lembut yang sama */
