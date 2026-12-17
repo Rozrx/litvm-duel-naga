@@ -5817,7 +5817,7 @@ function buildScreens(){
     <span class="homecoin" title="Coin — premium gacha & combine"><span class="coinic">C</span><b class="coinnum">${S.coin.toLocaleString()}</b></span>
     <span class="homegem" style="margin-left:0"><span class="dia">◆</span><b class="gemnum">${S.gems.toLocaleString()}</b><button class="gemplus" onclick="getGems()" aria-label="Get Gems">+</button></span>
     <button class="iconbtn soundbtn homesound" onclick="toggleSound(this)" aria-label="Sound">${S.sound?"♪":"—"}</button>
-    <button class="iconbtn homegear" onclick="go('profile')" aria-label="Settings">⚙</button>
+    <button class="iconbtn homegear" onclick="S.profTab='settings';go('profile')" aria-label="Settings">⚙</button>
    </div>
    <div class="hometitle">
     <h1>LiteForge Duel Arena</h1>
@@ -12517,6 +12517,19 @@ document.addEventListener("visibilitychange",function(){last=0});
 @media (prefers-reduced-motion:reduce){
  #scr-home .eabattle::before,#scr-home .eabattle::after{animation:none}
 }
+</style>
+<style>
+/* Header ramping + gear setting kembali (Bos 18 Des 01:35): muat 390, judul tidak ketutup */
+#scr-home .hometop{display:flex;align-items:center;gap:5px;padding:6px 10px 0;flex:none;position:relative;z-index:7}
+#scr-home .homeprofile{flex:0 1 104px;min-width:0;max-width:104px;height:42px;padding:3px 6px 3px 3px}
+#scr-home .roundava{width:30px;height:30px;flex:none}
+#scr-home .pname{font-size:11.5px;max-width:56px}
+#scr-home .hpinfo small{font-size:9px}
+#scr-home .homecoin,#scr-home .homegem{flex:none;padding:3px 7px;font-size:11.5px;gap:4px}
+#scr-home .gemplus{width:18px;height:18px}
+#scr-home .homesound,#scr-home .homegear{display:grid!important;place-items:center;flex:none;width:26px;height:26px;min-width:26px;font-size:13px;visibility:visible;opacity:1}
+#scr-home .hometitle{flex:none;padding:5px 14px 0;position:relative;z-index:6}
+#scr-home .hometitle h1{font-size:15px;line-height:1.15;margin:0}
 </style>
 </body>
 </html>
