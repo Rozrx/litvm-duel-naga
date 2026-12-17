@@ -40,8 +40,13 @@ ignores every economy field.
   server exists — bounded, not fully provable).
 - Story: sequential first-clear only, rewards 200/250/300/400/500/800.
 - Daily missions: server progress/claims, bonus chest once/day.
-- Predictions: server bet escrow + server settlement (simulation feed
-  for now), stake 10-500, one open position per market.
+- Predictions (owner decision 2026-12-17 19:40 WIB): non-holder stake
+  is **Coin 10-250** (not Gems); NFT holders stake $AEGIS 10-500 and
+  win token back + pool profit + **Coin bonus 2x stake**. Live
+  Polymarket-style markets + duel prediction, server escrow +
+  pari-mutuel settlement, 5% fee never re-issued, one position per
+  market. Positions placed before this change settle in Gems exactly
+  as placed (`currency`/`bonus_currency` recorded per position).
 - Marketplace: server escrow listings (UR 350 / SR 140 / R 50 Gems).
   Public MQTT market removed.
 - Paid NFT gacha: locked (503) until real payment verification exists;

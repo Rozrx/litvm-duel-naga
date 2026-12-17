@@ -346,6 +346,9 @@ function publicConfig() {
     aegisAllocation: AEGIS_ALLOCATION,
     nftBurnAegis: NFT_BURN_AEGIS_TENTHS / 10,
     predFeePct: PRED_FEE_PCT,
+    predStake: { min: PRED_STAKE_MIN, coinMax: PRED_COIN_STAKE_MAX,
+      aegisMax: PRED_AEGIS_STAKE_MAX, currency: "coin",
+      holderBonusCurrency: "coin" },
     packCost: PACK_COST,
     exchange: { gemsCost: EXCHANGE_GEMS_COST, gemsCoin: EXCHANGE_GEMS_COIN,
       gemsFeePct: EXCHANGE_GEMS_FEE_PCT, gemsDailyCap: EXCHANGE_GEMS_DAILY_CAP,
@@ -498,6 +501,17 @@ const MIGRATIONS = [
       result_cards TEXT, voucher_id INTEGER,
       created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL,
       paid_at INTEGER, fulfilled_at INTEGER)`,
+  ]},
+  { version: 7, statements: [
+    // PREDICTION STAKE = COIN (owner decision 2026-12-17 19:40 WIB):
+    // new non-holder bets stake Coin, holder bonus becomes Coin 2x.
+    // Existing rows keep bonus_currency 'gems' / currency 'gems' so
+    // positions placed before this change settle exactly as placed.
+    `ALTER TABLE pred_positions ADD COLUMN payout_coin INTEGER NOT NULL DEFAULT 0`,
+    `ALTER TABLE pred_positions ADD COLUMN bonus_currency TEXT NOT NULL DEFAULT 'gems'`,
+    `ALTER TABLE pred_bets ADD COLUMN currency TEXT NOT NULL DEFAULT 'gems'`,
+    `ALTER TABLE pred_bets ADD COLUMN bonus_currency TEXT NOT NULL DEFAULT 'gems'`,
+    `ALTER TABLE pred_bets ADD COLUMN payout_coin INTEGER NOT NULL DEFAULT 0`,
   ]},
 ];
 
@@ -912,7 +926,9 @@ function predEndsServer(horizon) {
    Resolution uses the same feed family, recorded with source + time;
    if a feed is down at expiry the market stays locked and retries on
    the next request — it never resolves on invented data. */
-const PRED_STAKE_MIN = 10, PRED_STAKE_MAX = 500;
+const PRED_STAKE_MIN = 10;
+const PRED_COIN_STAKE_MAX = 250; // Coin is scarcer than Gems (owner 2026-12-17)
+const PRED_AEGIS_STAKE_MAX = 500; // holder stake range unchanged
 const PRICE_TTL_MS = { BTC: 10000, ETH: 10000, SPX: 60000, AAPL: 60000 };
 async function fetchJson(url, headers) {
   const r = await fetch(url, { headers: { "user-agent": "Mozilla/5.0 (compatible; LiteForgeDuelArena/1.0)", ...(headers || {}) } });
@@ -1036,9 +1052,10 @@ async function settleMarketPositions(db, market) {
     "SELECT * FROM pred_positions WHERE market_id = ? AND status = 'open'")
     .bind(market.id).all();
   const rows = positions.results || [];
-  const pool = { gemsYes: 0, gemsNo: 0, aegisYes: 0, aegisNo: 0 };
+  const pool = { gemsYes: 0, gemsNo: 0, coinYes: 0, coinNo: 0, aegisYes: 0, aegisNo: 0 };
   for (const p of rows) {
     if (p.currency === "gems") pool[p.pick === "yes" ? "gemsYes" : "gemsNo"] += p.stake;
+    else if (p.currency === "coin") pool[p.pick === "yes" ? "coinYes" : "coinNo"] += p.stake;
     else pool[p.pick === "yes" ? "aegisYes" : "aegisNo"] += p.stake * 10;
   }
   for (const p of rows) {
@@ -1046,21 +1063,28 @@ async function settleMarketPositions(db, market) {
       WHERE id = ? AND status = 'open'`).bind(Date.now(), p.id).run();
     if (!upd.meta || upd.meta.changes !== 1) continue; // already settled
     const won = p.pick === market.result;
-    let payoutGems = 0, payoutTenths = 0;
+    let payoutGems = 0, payoutCoin = 0, payoutTenths = 0;
     if (won && p.currency === "gems") {
       const winPool = market.result === "yes" ? pool.gemsYes : pool.gemsNo;
       const losePool = market.result === "yes" ? pool.gemsNo : pool.gemsYes;
       payoutGems = p.stake + (winPool > 0
         ? Math.floor(p.stake / winPool * losePool * (100 - PRED_FEE_PCT) / 100) : 0);
       await adjustBalance(db, p.user_id, "gems", payoutGems);
+    } else if (won && p.currency === "coin") {
+      const winPool = market.result === "yes" ? pool.coinYes : pool.coinNo;
+      const losePool = market.result === "yes" ? pool.coinNo : pool.coinYes;
+      payoutCoin = p.stake + (winPool > 0
+        ? Math.floor(p.stake / winPool * losePool * (100 - PRED_FEE_PCT) / 100) : 0);
+      await adjustBalance(db, p.user_id, "coin", payoutCoin);
     } else if (won && p.currency === "aegis") {
       const winPool = market.result === "yes" ? pool.aegisYes : pool.aegisNo;
       const losePool = market.result === "yes" ? pool.aegisNo : pool.aegisYes;
       const profit = winPool > 0
         ? Math.floor(p.stake * 10 / winPool * losePool * (100 - PRED_FEE_PCT) / 100) : 0;
       // Stake escrow + net profit issued from the finite prediction
-      // pool; the 5% fee stays in the pool. Gems bonus 2x stake
-      // (owner concept for NFT holders).
+      // pool; the 5% fee stays in the pool. Holder bonus 2x stake in
+      // the currency recorded at bet time: Coin for new bets, Gems
+      // for positions placed before the 2026-12-17 change.
       if (await aegisIssue(db, p.stake * 10 + profit, "prediction")) {
         payoutTenths = p.stake * 10 + profit;
       } else if (await aegisIssue(db, p.stake * 10, "prediction")) {
@@ -1068,18 +1092,25 @@ async function settleMarketPositions(db, market) {
       }
       if (payoutTenths > 0)
         await adjustBalance(db, p.user_id, "token_tenths", payoutTenths);
-      payoutGems = p.stake * 2;
-      await adjustBalance(db, p.user_id, "gems", payoutGems);
+      if ((p.bonus_currency || "gems") === "coin") {
+        payoutCoin = p.stake * 2;
+        await adjustBalance(db, p.user_id, "coin", payoutCoin);
+      } else {
+        payoutGems = p.stake * 2;
+        await adjustBalance(db, p.user_id, "gems", payoutGems);
+      }
     }
     // Lost AEGIS stake already sits in the prediction pool (escrow).
-    // Lost Gems stake is burned into the pari-mutuel pool (paid to winners).
-    await db.prepare(`UPDATE pred_positions SET payout_gems = ?, payout_token_tenths = ?
-      WHERE id = ?`).bind(payoutGems, payoutTenths, p.id).run();
+    // Lost Coin/Gems stake funds the pari-mutuel winners; the 5% fee
+    // slice is never re-issued, so Coin does not inflate.
+    await db.prepare(`UPDATE pred_positions SET payout_gems = ?, payout_coin = ?,
+      payout_token_tenths = ? WHERE id = ?`)
+      .bind(payoutGems, payoutCoin, payoutTenths, p.id).run();
     await ledger(db, p.user_id, "pred_live_settle",
       { marketId: market.id, pick: p.pick, stake: p.stake, currency: p.currency,
         holder: !!p.holder, won, result: market.result,
         closePrice: market.close_price, source: market.source,
-        payoutGems, payoutToken: payoutTenths / 10, feePct: PRED_FEE_PCT });
+        payoutGems, payoutCoin, payoutToken: payoutTenths / 10, feePct: PRED_FEE_PCT });
   }
 }
 async function resolveExpiredMarkets(db) {
@@ -1122,10 +1153,11 @@ async function resolveExpiredMarkets(db) {
 async function marketPools(db, marketId) {
   const rows = await db.prepare(`SELECT pick, currency, SUM(stake) AS total, COUNT(*) AS n
     FROM pred_positions WHERE market_id = ? GROUP BY pick, currency`).bind(marketId).all();
-  const pool = { gemsYes: 0, gemsNo: 0, aegisYes: 0, aegisNo: 0, bettors: 0 };
+  const pool = { gemsYes: 0, gemsNo: 0, coinYes: 0, coinNo: 0, aegisYes: 0, aegisNo: 0, bettors: 0 };
   for (const r of rows.results || []) {
     pool.bettors += r.n;
     if (r.currency === "gems") pool[r.pick === "yes" ? "gemsYes" : "gemsNo"] = r.total;
+    else if (r.currency === "coin") pool[r.pick === "yes" ? "coinYes" : "coinNo"] = r.total;
     else pool[r.pick === "yes" ? "aegisYes" : "aegisNo"] = r.total;
   }
   return pool;
@@ -1812,8 +1844,8 @@ export async function onRequest(context) {
         if (m.kind === "price" && m.status === "open") {
           try { live = await livePrice(db, m.asset); } catch (e) { live = null; }
         }
-        const yesPool = pool.gemsYes + pool.aegisYes;
-        const noPool = pool.gemsNo + pool.aegisNo;
+        const yesPool = pool.gemsYes + pool.coinYes + pool.aegisYes;
+        const noPool = pool.gemsNo + pool.coinNo + pool.aegisNo;
         const yesPct = yesPool + noPool > 0
           ? Math.round(yesPool / (yesPool + noPool) * 100) : 50;
         out.push({
@@ -1830,6 +1862,7 @@ export async function onRequest(context) {
             id: myPos[m.id].id, pick: myPos[m.id].pick, stake: myPos[m.id].stake,
             holder: !!myPos[m.id].holder, currency: myPos[m.id].currency,
             status: myPos[m.id].status, payoutGems: myPos[m.id].payout_gems,
+            payoutCoin: myPos[m.id].payout_coin || 0,
             payoutToken: myPos[m.id].payout_token_tenths / 10 } : null,
         });
       }
@@ -1837,7 +1870,9 @@ export async function onRequest(context) {
       if (user) holderInfo = await isNftHolderOnChain(db, user.id);
       return json({ markets: out, feedErrors, holder: holderInfo.holder,
                     wallet: holderInfo.wallet, serverTime: Date.now(),
-                    stakeMin: PRED_STAKE_MIN, stakeMax: PRED_STAKE_MAX,
+                    stakeMin: PRED_STAKE_MIN, stakeMax: PRED_COIN_STAKE_MAX,
+                    holderStakeMax: PRED_AEGIS_STAKE_MAX,
+                    betCurrency: "coin", holderBonusCurrency: "coin",
                     feePct: PRED_FEE_PCT });
     }
 
@@ -1851,9 +1886,9 @@ export async function onRequest(context) {
       const body = await request.json().catch(() => ({}));
       const marketId = String(body.marketId || "");
       const pick = body.pick === "no" ? "no" : body.pick === "yes" ? "yes" : null;
-      const stake = clampInt(body.stake, 0, PRED_STAKE_MAX);
+      const stake = clampInt(body.stake, 0, PRED_AEGIS_STAKE_MAX);
       if (!marketId || !pick || stake < PRED_STAKE_MIN)
-        return json({ error: `Stake must be ${PRED_STAKE_MIN}-${PRED_STAKE_MAX}.` }, 400);
+        return json({ error: `Stake must be at least ${PRED_STAKE_MIN}.` }, 400);
       await resolveExpiredMarkets(db);
       const market = await db.prepare("SELECT * FROM pred_markets WHERE id = ?")
         .bind(marketId).first();
@@ -1866,34 +1901,37 @@ export async function onRequest(context) {
       if (existing) return json({ error: "You already have a position on this market." }, 409);
       const holderInfo = await isNftHolderOnChain(db, user.id);
       const holder = holderInfo.holder;
+      if (!holder && stake > PRED_COIN_STAKE_MAX)
+        return json({ error: `Coin stake must be ${PRED_STAKE_MIN}-${PRED_COIN_STAKE_MAX}.` }, 400);
       if (holder) {
         if (!(await adjustBalance(db, user.id, "token_tenths", -stake * 10)))
           return json({ error: "Not enough $AEGIS." }, 400);
         await aegisReturn(db, stake * 10, "prediction"); // escrow in pool
-      } else if (!(await adjustBalance(db, user.id, "gems", -stake))) {
-        return json({ error: "Not enough Gems." }, 400);
+      } else if (!(await adjustBalance(db, user.id, "coin", -stake))) {
+        return json({ error: "Not enough Coin." }, 400);
       }
       let ins;
       try {
         ins = await db.prepare(`INSERT INTO pred_positions
-          (user_id, market_id, pick, stake, holder, currency, status, created_at)
-          VALUES (?, ?, ?, ?, ?, ?, 'open', ?)`)
+          (user_id, market_id, pick, stake, holder, currency, bonus_currency,
+           status, created_at)
+          VALUES (?, ?, ?, ?, ?, ?, 'coin', 'open', ?)`)
           .bind(user.id, marketId, pick, stake, holder ? 1 : 0,
-            holder ? "aegis" : "gems", Date.now()).run();
+            holder ? "aegis" : "coin", Date.now()).run();
       } catch (e) {
         // Refund escrow if the insert lost a race.
         if (holder) {
           if (await aegisIssue(db, stake * 10, "prediction"))
             await adjustBalance(db, user.id, "token_tenths", stake * 10);
-        } else await adjustBalance(db, user.id, "gems", stake);
+        } else await adjustBalance(db, user.id, "coin", stake);
         return json({ error: "You already have a position on this market." }, 409);
       }
       await ledger(db, user.id, "pred_live_bet",
         { positionId: ins.meta.last_row_id, marketId, pick, stake,
-          currency: holder ? "aegis" : "gems", holder,
+          currency: holder ? "aegis" : "coin", holder,
           strike: market.strike, closeAt: market.close_at });
       return json({ ok: true, positionId: ins.meta.last_row_id, holder,
-                    currency: holder ? "aegis" : "gems", stake, pick,
+                    currency: holder ? "aegis" : "coin", stake, pick,
                     state: await syncMirror(db, user) });
     }
 
@@ -1911,6 +1949,7 @@ export async function onRequest(context) {
         status: r.status, marketStatus: r.market_status, result: r.result,
         closePrice: r.close_price, source: r.source, closeAt: r.close_at,
         resolvedAt: r.resolved_at, payoutGems: r.payout_gems,
+        payoutCoin: r.payout_coin || 0,
         payoutToken: r.payout_token_tenths / 10, createdAt: r.created_at })) });
     }
 
@@ -2142,12 +2181,14 @@ export async function onRequest(context) {
         if (body.kind === "market")
           return json({ error: "Simulated markets are closed. Use the live markets." }, 410);
         const kind = body.kind === "duel" ? "duel" : null;
-        const stake = clampInt(body.stake, 0, 500);
+        const stake = clampInt(body.stake, 0, PRED_AEGIS_STAKE_MAX);
         if (!kind || stake < 10) return json({ error: "Invalid prediction stake." }, 400);
         const confirmed = await db.prepare(
           `SELECT COUNT(*) AS n FROM mint_vouchers
            WHERE user_id = ? AND status = 'confirmed'`).bind(user.id).first();
         const holder = !!(confirmed && confirmed.n > 0);
+        if (!holder && stake > PRED_COIN_STAKE_MAX)
+          return json({ error: `Coin stake must be ${PRED_STAKE_MIN}-${PRED_COIN_STAKE_MAX}.` }, 400);
         let eventIdx = 0, pick = "", chance = 50, mult = 1, settleAfter = 0;
         if (kind === "market") {
           eventIdx = clampInt(body.eventIdx, 0, PRED_EVENTS_DEF.length - 1);
@@ -2181,17 +2222,20 @@ export async function onRequest(context) {
           if (!(await adjustBalance(db, user.id, "token_tenths", -stake * 10)))
             return json({ error: "Not enough $AEGIS." }, 400);
           await aegisReturn(db, stake * 10, "prediction"); // stake escrowed in pool
-        } else if (!(await adjustBalance(db, user.id, "gems", -stake))) {
-          return json({ error: "Not enough Gems." }, 400);
+        } else if (!(await adjustBalance(db, user.id, "coin", -stake))) {
+          return json({ error: "Not enough Coin." }, 400);
         }
         const ins = await db.prepare(`INSERT INTO pred_bets
           (user_id, kind, event_idx, pick, stake, holder, mult, chance, status,
-           settle_after, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?)`)
+           settle_after, created_at, currency, bonus_currency)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, 'coin')`)
           .bind(user.id, kind, eventIdx, pick, stake, holder ? 1 : 0, mult,
-            chance, settleAfter, Date.now()).run();
+            chance, settleAfter, Date.now(), holder ? "aegis" : "coin").run();
         await ledger(db, user.id, "pred_bet",
-          { betId: ins.meta.last_row_id, kind, eventIdx, pick, stake, holder, mult });
+          { betId: ins.meta.last_row_id, kind, eventIdx, pick, stake, holder, mult,
+            currency: holder ? "aegis" : "coin" });
         return json({ ok: true, betId: ins.meta.last_row_id, holder, stake, mult,
+                      currency: holder ? "aegis" : "coin",
                       settleAfter, state: await syncMirror(db, user) });
       }
 
@@ -2216,13 +2260,14 @@ export async function onRequest(context) {
           .bind(Date.now(), won ? "win" : "lose", betId).run();
         if (!upd.meta || upd.meta.changes !== 1)
           return json({ ok: true, already: true, state: await syncMirror(db, user) });
-        let payout = { gems: 0, token: 0 };
+        let payout = { gems: 0, coin: 0, token: 0 };
         if (won && bet.holder) {
           const grossProfit = Math.round(bet.stake * (bet.mult - 1));
           const profit = Math.floor(grossProfit * (100 - PRED_FEE_PCT) / 100);
           // Stake returns from escrow; net profit is issued from the
           // finite prediction pool (5% fee stays in the pool);
-          // Gems bonus is 2x stake (owner concept).
+          // holder bonus 2x stake in the currency recorded at bet
+          // time (Coin for new bets, Gems for older positions).
           if (await aegisIssue(db, (bet.stake + profit) * 10, "prediction")) {
             await adjustBalance(db, user.id, "token_tenths", (bet.stake + profit) * 10);
             payout.token = bet.stake + profit;
@@ -2230,18 +2275,31 @@ export async function onRequest(context) {
             await adjustBalance(db, user.id, "token_tenths", bet.stake * 10);
             payout.token = bet.stake;
           }
-          payout.gems = bet.stake * 2;
-          await adjustBalance(db, user.id, "gems", payout.gems);
+          if ((bet.bonus_currency || "gems") === "coin") {
+            payout.coin = bet.stake * 2;
+            await adjustBalance(db, user.id, "coin", payout.coin);
+          } else {
+            payout.gems = bet.stake * 2;
+            await adjustBalance(db, user.id, "gems", payout.gems);
+          }
         } else if (won) {
           const grossProfit = Math.round(bet.stake * (bet.mult - 1));
-          payout.gems = bet.stake + Math.floor(grossProfit * (100 - PRED_FEE_PCT) / 100);
-          await adjustBalance(db, user.id, "gems", payout.gems);
+          const amount = bet.stake + Math.floor(grossProfit * (100 - PRED_FEE_PCT) / 100);
+          if ((bet.currency || "gems") === "coin") {
+            payout.coin = amount;
+            await adjustBalance(db, user.id, "coin", payout.coin);
+          } else {
+            payout.gems = amount;
+            await adjustBalance(db, user.id, "gems", payout.gems);
+          }
         } // lost holder stake already sits in the prediction pool (escrow)
+        await db.prepare("UPDATE pred_bets SET payout_coin = ? WHERE id = ?")
+          .bind(payout.coin, betId).run();
         await ledger(db, user.id, "pred_settle",
           { betId, kind: bet.kind, won, stake: bet.stake, holder: !!bet.holder, payout });
         const state = await syncMirror(db, user);
         state.predHist = [{ kind: bet.kind, pick: bet.pick, stake: bet.stake,
-          unit: bet.holder ? "◈" : "◆", win: won,
+          unit: bet.holder ? "◈" : (bet.currency === "coin" ? "Coin" : "◆"), win: won,
           res: won ? "Prediction won" : "Prediction lost" },
           ...(state.predHist || [])].slice(0, 60);
         await db.prepare("UPDATE users SET state = ? WHERE id = ?")

@@ -5514,7 +5514,7 @@ function buildScreens(){
    </div></div></section>
  <section class="screen" id="scr-predict">
    ${topbar(true)}<h2 class="screentitle">Prediction Markets</h2>
-   <p class="sub">BTC, ETH, stocks &amp; football with real timers. Non-NFT stakes <b>Gems</b>; NFT holders stake <b>$AEGIS</b>, win token + <b>Gems 2x</b>. <span style="color:#6b7285">Live prices · real resolution · testnet.</span></p>
+   <p class="sub">BTC, ETH, stocks &amp; football with real timers. Non-NFT stakes <b>Coin</b> (10–250); NFT holders stake <b>$AEGIS</b>, win token + <b>Coin 2x</b>. <span style="color:#6b7285">Live prices · real resolution · testnet.</span></p>
    <div class="scroll"><div class="predwrap" id="predwrap"></div></div></section>
  <section class="screen" id="scr-duel"></section>
  <div class="overlay" id="storydlg"><div class="storybox" id="storybox"></div></div>
@@ -6160,15 +6160,15 @@ function renderShop(){
  }else if(S.shopTab==="resource"){
   body=`<div class="shopsec2"><span class="secic">◆</span><div><div class="secname">Resource</div><div class="secsub">Three currencies — Gems · Coin · $AEGIS</div></div></div>
    <div class="panel premium"><h3>◆ Gems — <span class="gemnum">${S.gems.toLocaleString()}</span></h3>
-   <p>Earn Gems by dueling (<b>+300</b> victory, <b>+100</b> defeat), missions, and non-NFT Predictions. Spend on normal packs (◆50 / ◆450) and Prediction stakes.</p>
+   <p>Earn Gems by dueling (<b>+300</b> victory, <b>+100</b> defeat) and missions. Spend on normal packs (◆50 / ◆450), or exchange into Coin for Predictions.</p>
    <button class="bigbtn" style="margin:12px 0 0;width:100%" onclick="startDuel()">DUEL NOW · EARN GEMS + COIN</button></div>
    <div class="panel premium"><h3><span class="coinic">C</span> Coin — <span class="coinnum">${S.coin.toLocaleString()}</span></h3>
-   <p>Premium currency. Earn Coin from duels (<b>+15</b> victory, <b>+5</b> defeat) and missions (<b>+10</b> each). Spend on <b>Premium Gacha</b> (30 Coin pack UR 15% · 250 Coin box, 1 UR guaranteed) and the <b>Combine 10 → NFT</b> fee (100 Coin).</p>
+   <p>Premium currency. Earn Coin from duels (<b>+15</b> victory, <b>+5</b> defeat) and missions (<b>+10</b> each). Spend on <b>Premium Gacha</b> (30 Coin pack UR 15% · 250 Coin box, 1 UR guaranteed), the <b>Combine 10 → NFT</b> fee (100 Coin), and <b>Prediction stakes</b> (10–250 Coin).</p>
    <p style="margin-top:10px">Exchange rate: <b>◆100 Gems = 25 Coin</b> · 10% fee burned · max ◆1,000 Gems/day.</p>
    <button class="bigbtn" style="margin:10px 0 0;width:100%" ${S.gems<100?"disabled":""} onclick="exchangeGemsCoin()">EXCHANGE ◆100 GEMS → 25 COIN</button>
    <button class="bigbtn" style="margin:10px 0 0;width:100%" onclick="shopTab('shop')">OPEN PREMIUM GACHA</button></div>
    <div class="panel premium"><h3>${AEGIS_IC_LG} $AEGIS — <span class="tokennum">${S.token.toLocaleString()}</span></h3>
-   <p>Our token on LitVM (testnet). NFT holders stake $AEGIS in Predictions and win token + Gems 2x. First NFT grants a 500 $AEGIS welcome balance.</p>
+   <p>Our token on LitVM (testnet). NFT holders stake $AEGIS in Predictions and win token + Coin 2x. First NFT grants a 500 $AEGIS welcome balance.</p>
    <p style="margin-top:10px">Buy: <b>50 Coin = 8 $AEGIS</b> · max 40 $AEGIS/day.<br>Sell: <b>10 $AEGIS = 50 Coin</b>.</p>
    <button class="bigbtn" style="margin:10px 0 0;width:100%" ${S.coin<50?"disabled":""} onclick="buyAegisCoin()">BUY 8 $AEGIS · 50 COIN</button>
    <button class="bigbtn" style="margin:10px 0 0;width:100%" ${S.token<10?"disabled":""} onclick="exchangeAegisCoin()">SELL 10 $AEGIS → 50 COIN</button>
@@ -7847,8 +7847,9 @@ function pvpRankedReset(q){
  pvpClosePc();pvpPresence(q,false);q.since=Date.now();
 }
 /* ================= PREDICTION · Market & Duel =================
-   Semua pemain bisa masuk. Reward beda: tanpa NFT menang dapat Gems,
-   holder NFT stake token $AEGIS, menang token + Gems 2x stake. */
+   Semua pemain bisa masuk. Reward beda: tanpa NFT stake Coin
+   (keputusan Bos 2026-12-17), holder NFT stake token $AEGIS,
+   menang token + Coin 2x stake. Posisi Gems lama settle Gems. */
 const PRED_FIGHTERS=[
  {name:"ZeusPrime",img:"zeus",rp:2840,wr:68,odds:1.6},
  {name:"HadesReaper",img:"hades",rp:2610,wr:63,odds:2.3},
@@ -7859,8 +7860,9 @@ const PRED_FIGHTERS=[
 /* Polymarket-style GLOBAL event markets: BTC, ETH, stocks, football.
    Real timers: each market ends at its real-world deadline (daily close,
    US market close, end of week, next match weekend, season end).
-   Non-NFT stakes Gems and wins Gems. NFT holders stake $AEGIS token and
-   win token back + profit PLUS a Gems bonus of 2x the token stake. */
+   Non-NFT stakes Coin (10-250) and wins Coin. NFT holders stake
+   $AEGIS token and win token back + profit PLUS a Coin bonus of 2x
+   the token stake. Legacy Gems positions settle in Gems. */
 const PRED_EVENTS=[
  {q:"Will Bitcoin (BTC) close higher today?",tag:"Crypto",sub:"BTC",icon:"btc",chance:56,horizon:"day",vol:48200,
   bg:"linear-gradient(150deg,#f7931a,#b45f06)",
@@ -7934,7 +7936,7 @@ function predStakeAmt(){return predIsHolder()?S.predTokenStake:S.predStake}
 function predProfit(stake,mult){return Math.round(stake*(mult-1))}
 function predWinText(stake,mult){
  const p=predProfit(stake,mult);
- return predIsHolder()?"WIN ◈ "+(stake+p)+" $AEGIS + ◆ "+(stake*2)+" Gems (2x)":"WIN +◆ "+p+" Gems";
+ return predIsHolder()?"WIN ◈ "+(stake+p)+" $AEGIS + "+(stake*2)+" Coin (2x)":"WIN +"+p+" Coin";
 }
 function predTab(k){S.predTab=["market","duel"].includes(k)?k:"market";sfx("click");renderPredict();
  const w=$("#scr-predict .scroll");if(w)w.scrollTop=0}
@@ -7985,8 +7987,8 @@ function predPaint(){
  const pu=$("#pool-up"),pd=$("#pool-down");
  if(pu&&pd){pu.style.width=u+"%";pd.style.width=(100-u)+"%";}
  const set=(id,t)=>{const e=$(id);if(e)e.textContent=t};
- set("#pool-up-t","Yes ◆ "+Math.round(ev.vol*u/100).toLocaleString()+" · "+u+"%");
- set("#pool-down-t","No ◆ "+Math.round(ev.vol*(100-u)/100).toLocaleString()+" · "+(100-u)+"%");
+ set("#pool-up-t","Yes Coin "+Math.round(ev.vol*u/100).toLocaleString()+" · "+u+"%");
+ set("#pool-down-t","No Coin "+Math.round(ev.vol*(100-u)/100).toLocaleString()+" · "+(100-u)+"%");
  set("#lg-yes",u+"%");set("#lg-no",(100-u)+"%");
  set("#pm-chance-num",u+"%");set("#card-chance",u+"%");
  const ring=$("#pm-ring-fg");if(ring){const rc=2*Math.PI*30;
@@ -7997,8 +7999,8 @@ function predPaint(){
  set("#pm-avg",cents+"¢");set("#pm-odds",mult.toFixed(2)+"×");
  const holder=predIsHolder(),stake=predStakeAmt(),profit=predProfit(stake,mult);
  set("#pm-pay",holder
-  ?"◈ "+(stake+profit).toLocaleString()+" $AEGIS + ◆ "+(stake*2).toLocaleString()+" Gems"
-  :"◆ "+(stake+profit).toLocaleString()+" Gems");
+  ?"◈ "+(stake+profit).toLocaleString()+" $AEGIS + "+(stake*2).toLocaleString()+" Coin"
+  :(stake+profit).toLocaleString()+" Coin");
  document.querySelectorAll(".pm-book .brow .bp").forEach(el=>{
   const off=+el.dataset.off||0;
   el.textContent=Math.max(1,Math.min(99,u+off))+"¢"});
@@ -8012,16 +8014,16 @@ async function placeMarketBet(dir){
  const idx=PRED.eventIdx%PRED_EVENTS.length;
  if(PRED.bets[idx]){toast("You already have an open position on this market");return}
  const holder=predIsHolder(),stake=predStakeAmt();
- if(holder?S.token<stake:S.gems<stake){
-  toast(holder?"Not enough $AEGIS — win predictions to earn more token":"Not enough Gems — win duels to earn more Gems");
+ if(holder?S.token<stake:S.coin<stake){
+  toast(holder?"Not enough $AEGIS — win predictions to earn more token":"Not enough Coin — win duels, claim missions, or exchange Gems");
   sfx("error");return}
  let d;try{d=await lfEcon("/api/econ/pred-bet",{kind:"market",eventIdx:idx,dir,stake})}
  catch(e){toast(e.message);sfx("error");return}
  syncGems();sfx("confirm");
  const cents=Math.round(dir==="up"?PRED.poolUp:100-PRED.poolUp);
- PRED.bets[idx]={dir,stake,holder:d.holder,cents,mult:d.mult,q:predEvent().q,betId:d.betId,settleAfter:d.settleAfter};
+ PRED.bets[idx]={dir,stake,holder:d.holder,currency:d.currency||(d.holder?"aegis":"coin"),cents,mult:d.mult,q:predEvent().q,betId:d.betId,settleAfter:d.settleAfter};
  PRED.lastMkt=null;
- toast("Prediction placed: "+(dir==="up"?"Yes":"No")+" "+(d.holder?"◈ ":"◆ ")+stake+(d.holder?" $AEGIS":"")+" @ "+cents+"¢ — ends in "+fmtCountdown(predEnds(predEvent())-Date.now()));
+ toast("Prediction placed: "+(dir==="up"?"Yes":"No")+" "+(d.holder?"◈ ":"")+stake+(d.holder?" $AEGIS":" Coin")+" @ "+cents+"¢ — ends in "+fmtCountdown(predEnds(predEvent())-Date.now()));
  renderPredict();
 }
 function settleEvent(i){
@@ -8033,10 +8035,10 @@ function settleEvent(i){
   predSettleServer(bet,d=>{
    const won=!!(d&&d.won);
    PRED.lastMkt=won
-    ?{win:true,text:"Server resolution: your pick was RIGHT — payout ◆ "+((d.payout||{}).gems||0)+" Gems"+(((d.payout||{}).token)?" + ◈ "+d.payout.token+" $AEGIS":"")}
-    :{win:false,text:"Server resolution: your pick missed. "+(bet.holder?"◈ ":"◆ ")+bet.stake+(bet.holder?" $AEGIS":"")+" lost."};
+    ?{win:true,text:"Server resolution: your pick was RIGHT — payout "+(((d.payout||{}).coin)?d.payout.coin+" Coin":"◆ "+((d.payout||{}).gems||0)+" Gems")+(((d.payout||{}).token)?" + ◈ "+d.payout.token+" $AEGIS":"")}
+    :{win:false,text:"Server resolution: your pick missed. "+(bet.holder?"◈ ":"")+bet.stake+(bet.holder?" $AEGIS":bet.currency==="gems"?" Gems":" Coin")+" lost."};
    S.predHist.unshift({kind:"◆ Event",pick:(bet.dir==="up"?"Yes":"No")+" @ "+bet.cents+"¢",
-    stake:bet.stake,unit:bet.holder?"◈":"◆",win:won,res:PRED.lastMkt.text});
+    stake:bet.stake,unit:bet.holder?"◈":bet.currency==="gems"?"◆":"Coin",win:won,res:PRED.lastMkt.text});
    syncGems();
    if(predOnScreen()){sfx(won?"pack":"error");renderPredict()}
    toast(won?"Event prediction WON! Check Predictions":"Event prediction lost — see Predictions");
@@ -8055,17 +8057,17 @@ async function placeDuelBet(side){
  if(d.phase!=="open"){toast("A duel is already running — wait for the next one");return}
  if(PRED.duelBet){toast("Your Duel prediction is already placed");return}
  const holder=predIsHolder(),stake=predStakeAmt();
- if(holder?S.token<stake:S.gems<stake){
-  toast(holder?"Not enough $AEGIS — win predictions to earn more token":"Not enough Gems — win duels to earn more Gems");
+ if(holder?S.token<stake:S.coin<stake){
+  toast(holder?"Not enough $AEGIS — win predictions to earn more token":"Not enough Coin — win duels, claim missions, or exchange Gems");
   sfx("error");return}
  let r;try{r=await lfEcon("/api/econ/pred-bet",{kind:"duel",a:d.a,b:d.b,side,stake})}
  catch(e){toast(e.message);sfx("error");return}
  syncGems();sfx("confirm");
  const f=PRED_FIGHTERS[side==="a"?d.a:d.b];
- PRED.duelBet={side,stake,holder:r.holder,odds:r.mult,name:f.name,betId:r.betId,settleAfter:r.settleAfter};
+ PRED.duelBet={side,stake,holder:r.holder,currency:r.currency||(r.holder?"aegis":"coin"),odds:r.mult,name:f.name,betId:r.betId,settleAfter:r.settleAfter};
  PRED.lastDuel=null;d.phase="fighting";
  d.log="Duel started! "+PRED_FIGHTERS[d.a].name+" vs "+PRED_FIGHTERS[d.b].name+" — your pick: "+f.name;
- toast("Duel prediction placed: "+f.name+" "+(r.holder?"◈ ":"◆ ")+stake+(r.holder?" $AEGIS":""));
+ toast("Duel prediction placed: "+f.name+" "+(r.holder?"◈ ":"")+stake+(r.holder?" $AEGIS":" Coin"));
  renderPredict();
 }
 async function predSettleServer(bet,onDone){
@@ -8095,9 +8097,9 @@ function duelStep(){
   predSettleServer(bet,d2=>{
    const won=!!(d2&&d2.won);
    PRED.lastDuel=won
-    ?{win:true,text:"Server resolution: your pick was RIGHT — payout ◆ "+(((d2||{}).payout||{}).gems||0)+" Gems"+((((d2||{}).payout||{}).token)?" + ◈ "+d2.payout.token+" $AEGIS":"")}
-    :{win:false,text:"Server resolution: your pick "+bet.name+" missed. "+(bet.holder?"◈ ":"◆ ")+bet.stake+(bet.holder?" $AEGIS":"")+" lost."};
-   S.predHist.unshift({kind:"⚔ Duel",pick:bet.name,stake:bet.stake,unit:bet.holder?"◈":"◆",win:won,res:PRED.lastDuel.text});
+    ?{win:true,text:"Server resolution: your pick was RIGHT — payout "+((((d2||{}).payout||{}).coin)?d2.payout.coin+" Coin":"◆ "+(((d2||{}).payout||{}).gems||0)+" Gems")+((((d2||{}).payout||{}).token)?" + ◈ "+d2.payout.token+" $AEGIS":"")}
+    :{win:false,text:"Server resolution: your pick "+bet.name+" missed. "+(bet.holder?"◈ ":"")+bet.stake+(bet.holder?" $AEGIS":bet.currency==="gems"?" Gems":" Coin")+" lost."};
+   S.predHist.unshift({kind:"⚔ Duel",pick:bet.name,stake:bet.stake,unit:bet.holder?"◈":bet.currency==="gems"?"◆":"Coin",win:won,res:PRED.lastDuel.text});
    syncGems();
    if(predOnScreen()){sfx(won?"pack":"error");renderPredict()}
    toast(won?"Duel prediction WON! Check Predictions":"Duel prediction lost — see Predictions");
@@ -8114,9 +8116,9 @@ function nextPredDuel(){
  PRED.lastDuel=null;sfx("click");renderPredict();
 }
 function stakeRowHTML(){
- const holder=predIsHolder(),cur=predStakeAmt(),bal=holder?S.token:S.gems;
- return `<div class="pm-chips">${(holder?[25,50,100,250]:[50,100,250,500]).map(v=>
-  `<button class="${cur===v?"on":""}" ${v>bal?"disabled":""} onclick="predStake(${v})">${holder?"◈":"◆"} ${v}</button>`).join("")}</div>`;
+ const holder=predIsHolder(),cur=predStakeAmt(),bal=holder?S.token:S.coin;
+ return `<div class="pm-chips">${(holder?[25,50,100,250]:[10,25,50,100,250]).map(v=>
+  `<button class="${cur===v?"on":""}" ${v>bal?"disabled":""} onclick="predStake(${v})">${holder?"◈":'<span class="coinic">C</span>'} ${v}</button>`).join("")}</div>`;
 }
 function pmChanceRing(pct,color){
  const c=2*Math.PI*30,off=c*(1-Math.max(0,Math.min(100,pct))/100);
@@ -8129,36 +8131,36 @@ function pmChanceRing(pct,color){
 function pmBookHTML(yesC){
  const rows=[];
  for(let i=3;i>=1;i--){const p=Math.min(99,yesC+i);rows.push(
-  `<div class="brow ask"><span class="bp" data-off="${i}">${p}¢</span><span class="bar"><i style="width:${18+i*16}%"></i></span><span class="bq">◆ ${(420*i).toLocaleString()}</span></div>`)}
+  `<div class="brow ask"><span class="bp" data-off="${i}">${p}¢</span><span class="bar"><i style="width:${18+i*16}%"></i></span><span class="bq">Coin ${(420*i).toLocaleString()}</span></div>`)}
  rows.push(`<div class="spread">Spread 1¢ · prices in cents, like global prediction markets</div>`);
  for(let i=0;i<3;i++){const p=Math.max(1,yesC-i);rows.push(
-  `<div class="brow bid"><span class="bp" data-off="${-i}">${p}¢</span><span class="bar"><i style="width:${66-i*17}%"></i></span><span class="bq">◆ ${(980-i*260).toLocaleString()}</span></div>`)}
+  `<div class="brow bid"><span class="bp" data-off="${-i}">${p}¢</span><span class="bar"><i style="width:${66-i*17}%"></i></span><span class="bq">Coin ${(980-i*260).toLocaleString()}</span></div>`)}
  return `<div class="pm-card pm-book"><h4>Order Book</h4>${rows.join("")}</div>`;
 }
 function pmTradeHTML(o){
  /* o: {yesLabel,noLabel,yesC,noC,sel,selFn,mult,cta,ctaFn,disabled,position} */
  const holder=predIsHolder(),stake=predStakeAmt();
  const profit=predProfit(stake,o.mult);
- const pay=holder?`◈ ${(stake+profit).toLocaleString()} $AEGIS + ◆ ${(stake*2).toLocaleString()} Gems`:`◆ ${(stake+profit).toLocaleString()} Gems`;
+ const pay=holder?`◈ ${(stake+profit).toLocaleString()} $AEGIS + ${(stake*2).toLocaleString()} Coin`:`${(stake+profit).toLocaleString()} Coin`;
  return `<aside class="pm-trade">
   <div class="ttabs"><b>Buy</b><span class="mkt">Market order</span></div>
   <div class="pm-yn">
    <button class="yes ${o.sel==="yes"?"sel":""}" onclick="${o.selFn}('yes')">${o.yesLabel} <span id="pm-yes-c">${o.yesC}¢</span></button>
    <button class="no ${o.sel==="no"?"sel":""}" onclick="${o.selFn}('no')">${o.noLabel} <span id="pm-no-c">${o.noC}¢</span></button>
   </div>
-  <div class="pm-amtlab"><span>Amount ${holder?"· stake token":"· stake Gems"}</span><span>Balance <b>${holder?"◈ "+S.token.toLocaleString()+" $AEGIS":"◆ "+S.gems.toLocaleString()}</b></span></div>
-  <div class="pm-amt"><span class="dia">${holder?"◈":"◆"}</span>${stake.toLocaleString()}<small>${holder?"$AEGIS":"GEMS"}</small></div>
+  <div class="pm-amtlab"><span>Amount ${holder?"· stake token":"· stake Coin (10–250)"}</span><span>Balance <b>${holder?"◈ "+S.token.toLocaleString()+" $AEGIS":S.coin.toLocaleString()+" Coin"}</b></span></div>
+  <div class="pm-amt"><span class="dia">${holder?"◈":'<span class="coinic">C</span>'}</span>${stake.toLocaleString()}<small>${holder?"$AEGIS":"COIN"}</small></div>
   ${stakeRowHTML()}
   <div class="pm-sum">
    <div><span>Avg. price</span><b id="pm-avg">${o.sel==="yes"?o.yesC:o.noC}¢</b></div>
    <div><span>Odds</span><b id="pm-odds">${o.mult.toFixed(2)}×</b></div>
-   <div class="pay ${holder?"token":""}"><span>Potential payout${holder?" · token + Gems 2x":""}</span><b id="pm-pay">${pay}</b></div>
+   <div class="pay ${holder?"token":""}"><span>Potential payout${holder?" · token + Coin 2x":""}</span><b id="pm-pay">${pay}</b></div>
   </div>
   <button class="pm-cta" ${o.disabled?"disabled":""} onclick="${o.ctaFn}">${o.cta}</button>
   ${o.position||""}
   <p class="pm-terms">${holder
-   ?"NFT holder: you stake $AEGIS token. Win = token back + profit, plus a Gems bonus of 2x your stake."
-   :"Non-NFT: stake Gems, wins pay Gems. UR NFT holders stake $AEGIS and win token + Gems 2x."}</p>
+   ?"NFT holder: you stake $AEGIS token. Win = token back + profit, plus a Coin bonus of 2x your stake."
+   :"Non-NFT: stake Coin (10–250), wins pay Coin. UR NFT holders stake $AEGIS and win token + Coin 2x."}</p>
  </aside>`;
 }
 function predSelM(s){PRED.selM=s;sfx("click");renderPredict()}
@@ -8201,18 +8203,18 @@ function lmSel(id){PRED.live.sel=id;sfx("click");renderPredict()}
 async function lmBet(pick){
  const m=PRED.live.markets.find(x=>x.id===PRED.live.sel);if(!m)return;
  const holder=PRED.live.holder,stake=predStakeAmt();
- if(holder?S.token<stake:S.gems<stake){toast(holder?"Not enough $AEGIS":"Not enough Gems");sfx("error");return}
+ if(holder?S.token<stake:S.coin<stake){toast(holder?"Not enough $AEGIS":"Not enough Coin — win duels or exchange Gems");sfx("error");return}
  try{
   const d=await lfEcon("/api/pred/bet",{marketId:m.id,pick,stake});
   if(d.state){Object.assign(S,d.state)}
   syncGems();sfx("confirm");
-  toast("Position placed: "+pick.toUpperCase()+" "+(d.holder?"◈ ":"◆ ")+stake+(d.holder?" $AEGIS":""));
+  toast("Position placed: "+pick.toUpperCase()+" "+(d.holder?"◈ ":"")+stake+(d.holder?" $AEGIS":" Coin"));
  }catch(e){toast(e.message);sfx("error")}
  lmFetch(true);
 }
 function lmCardHTML(m){
  const open=m.status==="open";
- const pos=m.myPosition?`<div class="lm-pos">● Your ${m.myPosition.pick.toUpperCase()} ${m.myPosition.holder?"◈":"◆"} ${m.myPosition.stake}${m.myPosition.holder?" $AEGIS":""}${m.myPosition.status==="settled"?" · settled":""}</div>`:"";
+ const pos=m.myPosition?`<div class="lm-pos">● Your ${m.myPosition.pick.toUpperCase()} ${m.myPosition.holder?"◈":""} ${m.myPosition.stake}${m.myPosition.holder?" $AEGIS":m.myPosition.currency==="gems"?" Gems":" Coin"}${m.myPosition.status==="settled"?" · settled":""}</div>`:"";
  const price=m.kind==="price"
   ?`<div class="lm-price">${lmUsd(m.livePrice!=null?m.livePrice:m.closePrice)} <small>${open?"live · "+(m.liveSource||m.source||""):"close · "+(m.source||"")}</small></div>`:"";
  const resolved=m.status==="resolved"
@@ -8223,7 +8225,7 @@ function lmCardHTML(m){
   <span class="lm-yn"><span class="y">Yes ${m.yesPct}¢</span><span class="n">No ${m.noPct}¢</span></span>
   <span class="lm-pool"><i style="width:${m.yesPct}%"></i></span>
   <span class="lm-meta"><span class="tag">${m.meta.label||m.asset}</span>
-   <span class="tag">◆ ${(m.pool.gemsYes+m.pool.gemsNo).toLocaleString()} · ◈ ${(m.pool.aegisYes+m.pool.aegisNo).toLocaleString()} pool</span>
+   <span class="tag">Coin ${((m.pool.coinYes||0)+(m.pool.coinNo||0)).toLocaleString()} · ◈ ${(m.pool.aegisYes+m.pool.aegisNo).toLocaleString()} pool</span>
    ${open?`<span class="tag">Ends in <span data-countdown="${m.closeAt}">${fmtCountdown(m.closeAt-Date.now())}</span></span>`
          :`<span class="tag">${m.status}</span>`}</span>
   ${pos}${resolved}</button>`;
@@ -8245,17 +8247,17 @@ function lmMainHTML(){
    <div class="lm-src">Strike ${lmUsd(m.strike)} · Yes wins if price closes above strike</div>`:""}
   <div class="lm-yn"><span class="y">Yes ${m.yesPct}¢</span><span class="n">No ${m.noPct}¢</span></div>
   <div class="lm-pool"><i style="width:${m.yesPct}%"></i></div>
-  <div class="lm-meta"><span class="tag">◆ Gems pool ${(m.pool.gemsYes+m.pool.gemsNo).toLocaleString()}</span>
+  <div class="lm-meta"><span class="tag">Coin pool ${((m.pool.coinYes||0)+(m.pool.coinNo||0)).toLocaleString()}</span>${(m.pool.gemsYes+m.pool.gemsNo)>0?`<span class="tag">◆ Gems pool (legacy) ${(m.pool.gemsYes+m.pool.gemsNo).toLocaleString()}</span>`:""}
    <span class="tag">◈ $AEGIS pool ${(m.pool.aegisYes+m.pool.aegisNo).toLocaleString()}</span>
    <span class="tag">${m.pool.bettors} bettor${m.pool.bettors===1?"":"s"}</span></div>
   ${stakeRowHTML()}
   <div class="lm-trade">
-   <button class="yes" ${!open||mine?"disabled":""} onclick="lmBet('yes')">Buy Yes · ${holder?"◈":"◆"} ${stake}</button>
-   <button class="no" ${!open||mine?"disabled":""} onclick="lmBet('no')">Buy No · ${holder?"◈":"◆"} ${stake}</button>
+   <button class="yes" ${!open||mine?"disabled":""} onclick="lmBet('yes')">Buy Yes · ${holder?"◈":""} ${stake}${holder?"":" Coin"}</button>
+   <button class="no" ${!open||mine?"disabled":""} onclick="lmBet('no')">Buy No · ${holder?"◈":""} ${stake}${holder?"":" Coin"}</button>
   </div>
-  <p class="pm-terms">${mine?`Your position: ${mine.pick.toUpperCase()} ${mine.holder?"◈":"◆"} ${mine.stake}${mine.holder?" $AEGIS":""} · ${mine.status}${mine.status==="settled"?` · payout ◆ ${mine.payoutGems} ◈ ${mine.payoutToken}`:""}`
-   :holder?"NFT holder: stake $AEGIS. Win = token back + pool profit, plus Gems bonus 2x stake."
-          :"Non-NFT: stake Gems. Win = stake back + share of the losing pool (5% fee to pool). UR NFT holders stake $AEGIS."}</p>
+  <p class="pm-terms">${mine?`Your position: ${mine.pick.toUpperCase()} ${mine.holder?"◈":""} ${mine.stake}${mine.holder?" $AEGIS":mine.currency==="gems"?" Gems":" Coin"} · ${mine.status}${mine.status==="settled"?` · payout ${mine.payoutCoin?mine.payoutCoin+" Coin":""}${mine.payoutGems?" ◆ "+mine.payoutGems+" Gems":""}${mine.payoutToken?" ◈ "+mine.payoutToken+" $AEGIS":""}`:""}`
+   :holder?"NFT holder: stake $AEGIS. Win = token back + pool profit, plus Coin bonus 2x stake."
+          :"Non-NFT: stake Coin (10–250). Win = stake back + share of the losing pool (5% fee to pool). UR NFT holders stake $AEGIS."}</p>
  </div>`;
  const openMs=ms.filter(x=>x.status==="open"),doneMs=ms.filter(x=>x.status!=="open");
  return `<div class="pm-main" style="display:block">${detail}
@@ -8267,7 +8269,7 @@ function renderPredict(){
  predStart();
  const holder=predIsHolder();
  /* stake jangan melebihi saldo: turun ke chip terbesar yang mampu */
- const chips=holder?[25,50,100,250]:[50,100,250,500],bal=holder?S.token:S.gems;
+ const chips=holder?[25,50,100,250]:[10,25,50,100,250],bal=holder?S.token:S.coin;
  if(predStakeAmt()>bal){const ok=chips.filter(v=>v<=bal);
   const v=ok.length?ok[ok.length-1]:(bal>=10?bal:predStakeAmt());
   if(holder)S.predTokenStake=v;else S.predStake=v}
@@ -8283,24 +8285,24 @@ function renderPredict(){
  const openPos=Object.entries(PRED.bets).map(([i,b])=>{
   const e=PRED_EVENTS[+i];
   return `<div class="pm-openpos"><span><b>${b.dir==="up"?"Yes":"No"}</b> · ${e.q}</span>
-   <span>${b.holder?"◈":"◆"} ${b.stake}${b.holder?" $AEGIS":""} @ ${b.cents}¢</span>
+   <span>${b.holder?"◈":""} ${b.stake}${b.holder?" $AEGIS":b.currency==="gems"?" Gems":" Coin"} @ ${b.cents}¢</span>
    <span class="cd">Ends in <span data-countdown="${predEnds(e)}">${fmtCountdown(predEnds(e)-Date.now())}</span></span></div>`}).join("");
  const port=`<div class="pm-port">
   <div class="pm-stat token"><small>Our token</small>
    <div class="v"><span class="pm-coin"><img src="assets/aegis-token.svg" alt="AEGIS"></span><span>Aegis</span><span class="amt">$AEGIS</span></div>
-   <div class="sub2">Balance ◈ ${S.token.toLocaleString()} $AEGIS · ${holder?"stake token, win token + Gems 2x":"get a UR NFT to stake token"}</div></div>
-  <div class="pm-stat"><small>Portfolio · Gems</small>
-   <div class="v"><span class="dia">◆</span>${S.gems.toLocaleString()}</div>
-   <div class="sub2">${holder?"Bonus 2x per win":"Stake balance"} · Coin ${S.coin.toLocaleString()}</div></div>
+   <div class="sub2">Balance ◈ ${S.token.toLocaleString()} $AEGIS · ${holder?"stake token, win token + Coin 2x":"get a UR NFT to stake token"}</div></div>
+  <div class="pm-stat"><small>Portfolio · Coin</small>
+   <div class="v"><span class="coinic">C</span>${S.coin.toLocaleString()}</div>
+   <div class="sub2">${holder?"Bonus 2x per win":"Stake balance"} · ◆ ${S.gems.toLocaleString()} Gems</div></div>
   <div class="pm-stat"><small>Reward mode</small>
-   <div class="v"><span class="pm-mode ${holder?"holder":""}">${holder?"◈ NFT HOLDER":"◆ NON-NFT"}</span></div>
-   <div class="sub2">${holder?"Stake $AEGIS · win token + Gems 2x":"Stake Gems · win Gems"}</div></div>
+   <div class="v"><span class="pm-mode ${holder?"holder":""}">${holder?"◈ NFT HOLDER":"NON-NFT"}</span></div>
+   <div class="sub2">${holder?"Stake $AEGIS · win token + Coin 2x":"Stake Coin · win Coin"}</div></div>
  </div>`;
  let main="";
  if(S.predTab==="market"){
   const ev=predEvent(),chg=PRED.poolUp-PRED.open;
   const myBet=PRED.bets[PRED.eventIdx%PRED_EVENTS.length];
-  const pos=myBet?`<div class="pm-position">Open position: <b>${myBet.dir==="up"?"Yes":"No"}</b> ${myBet.holder?"◈":"◆"} ${myBet.stake}${myBet.holder?" $AEGIS":""} @ ${myBet.cents}¢ · ${myBet.mult.toFixed(2)}× — settles ${fmtEnd(predEnds(ev))}. You can still predict other markets below.</div>`
+  const pos=myBet?`<div class="pm-position">Open position: <b>${myBet.dir==="up"?"Yes":"No"}</b> ${myBet.holder?"◈":""} ${myBet.stake}${myBet.holder?" $AEGIS":myBet.currency==="gems"?" Gems":" Coin"} @ ${myBet.cents}¢ · ${myBet.mult.toFixed(2)}× — settles ${fmtEnd(predEnds(ev))}. You can still predict other markets below.</div>`
    :PRED.lastMkt?`<div class="pm-position ${PRED.lastMkt.win?"win":"lose"}">${PRED.lastMkt.win?"★ WON — ":"✕ LOST — "}${PRED.lastMkt.text}</div>`:"";
   main=`<div class="pm-main"><div>
    <div class="pm-card">
@@ -8325,18 +8327,18 @@ function renderPredict(){
      <span class="lg-no"><i></i>No <b id="lg-no">${100-u}%</b></span></div>
     <div class="pm-poolbar"><div class="pup" id="pool-up" style="width:${u}%"></div>
      <div class="pdown" id="pool-down" style="width:${100-u}%"></div></div>
-    <div class="pm-poolmeta"><span class="u" id="pool-up-t">Yes ◆ ${Math.round(ev.vol*u/100).toLocaleString()} · ${u}%</span>
-     <span class="d" id="pool-down-t">No ◆ ${Math.round(ev.vol*(100-u)/100).toLocaleString()} · ${100-u}%</span></div>
+    <div class="pm-poolmeta"><span class="u" id="pool-up-t">Yes Coin ${Math.round(ev.vol*u/100).toLocaleString()} · ${u}%</span>
+     <span class="d" id="pool-down-t">No Coin ${Math.round(ev.vol*(100-u)/100).toLocaleString()} · ${100-u}%</span></div>
    </div>
    ${pmBookHTML(u)}
   </div>
   ${pmTradeHTML({yesLabel:"Yes",noLabel:"No",yesC:u,noC:100-u,
     sel:PRED.selM==="up"?"yes":"no",selFn:"predSelM2",mult:predMult(PRED.selM==="up"?u:100-u),
-    cta:myBet?"Position open on this market":bal<10?(holder?"Not enough $AEGIS":"Not enough Gems — win a duel"):"Place prediction",
+    cta:myBet?"Position open on this market":bal<10?(holder?"Not enough $AEGIS":"Not enough Coin — win duels or exchange Gems"):"Place prediction",
     ctaFn:"placeMarketBet(PRED.selM)",disabled:!!myBet||bal<10,position:pos})}
   </div>`;
  }else{
-  const pos=PRED.duelBet?`<div class="pm-position">Open position: <b>${PRED.duelBet.name}</b> ${PRED.duelBet.holder?"◈":"◆"} ${PRED.duelBet.stake}${PRED.duelBet.holder?" $AEGIS":""} · odds ${PRED.duelBet.odds.toFixed(2)}× — duel in progress…</div>`
+  const pos=PRED.duelBet?`<div class="pm-position">Open position: <b>${PRED.duelBet.name}</b> ${PRED.duelBet.holder?"◈":""} ${PRED.duelBet.stake}${PRED.duelBet.holder?" $AEGIS":PRED.duelBet.currency==="gems"?" Gems":" Coin"} · odds ${PRED.duelBet.odds.toFixed(2)}× — duel in progress…</div>`
    :PRED.lastDuel?`<div class="pm-position ${PRED.lastDuel.win?"win":"lose"}">${PRED.lastDuel.win?"★ WON — ":"✕ LOST — "}${PRED.lastDuel.text}</div>`:"";
   const out=(f,side,hp,pct)=>`<div class="pm-outcome ${side==="b"?"foe":""}">
     <img src="assets/${f.img}.webp" alt="${f.name}">
@@ -8362,7 +8364,7 @@ function renderPredict(){
   </div>
   ${pmTradeHTML({yesLabel:"Yes · "+A.name,noLabel:"Yes · "+B.name,yesC:chanceA,noC:100-chanceA,
     sel:PRED.selD==="a"?"yes":"no",selFn:"predSelD2",mult:selF.odds,
-    cta:d.phase==="fighting"?"Duel running — wait for the result":d.phase==="done"?"Duel finished — tap Next duel":bal<10?(holder?"Not enough $AEGIS":"Not enough Gems — win a duel"):"Place prediction · "+selF.name,
+    cta:d.phase==="fighting"?"Duel running — wait for the result":d.phase==="done"?"Duel finished — tap Next duel":bal<10?(holder?"Not enough $AEGIS":"Not enough Coin — win duels or exchange Gems"):"Place prediction · "+selF.name,
     ctaFn:"placeDuelBet(PRED.selD)",disabled:d.phase!=="open"||!!PRED.duelBet||bal<10,position:pos})}
   </div>`;
  }
@@ -8376,7 +8378,7 @@ function renderPredict(){
     <b>${e.q}</b>
     <span class="mchance"><b ${i===featIdx?'id="card-chance"':""}>${c}%</b><small>CHANCE</small></span></span>
    <span class="myn"><span class="y" ${i===featIdx?'id="card-yes"':""}>Yes ${c}\u00a2</span><span class="n" ${i===featIdx?'id="card-no"':""}>No ${100-c}\u00a2</span></span>
-   <span class="mmeta"><span>\u25c6 ${e.vol.toLocaleString()} Pool</span><span>${e.tag} \u00b7 ${e.sub}</span>${mine?`<span style="color:#7db4ff">● Your ${mine.dir==="up"?"Yes":"No"} ${mine.holder?"◈":"◆"} ${mine.stake}</span>`:""}<span>Ends in <span data-countdown="${predEnds(e)}">${fmtCountdown(predEnds(e)-Date.now())}</span></span></span>
+   <span class="mmeta"><span>Coin ${e.vol.toLocaleString()} Pool</span><span>${e.tag} \u00b7 ${e.sub}</span>${mine?`<span style="color:#7db4ff">● Your ${mine.dir==="up"?"Yes":"No"} ${mine.holder?"◈":""} ${mine.stake}${mine.holder?"":mine.currency==="gems"?" Gems":" Coin"}</span>`:""}<span>Ends in <span data-countdown="${predEnds(e)}">${fmtCountdown(predEnds(e)-Date.now())}</span></span></span>
   </button>`}).join("");
  const cards=`<div class="pm-sec"><h4>Global markets</h4>
   <div class="pm-filters">${["all","Crypto","Stocks","Football"].map(k=>
@@ -8391,11 +8393,11 @@ function renderPredict(){
   </button>
  </div></div>`;
  const reward=`<div class="pm-reward">
-  <div><div class="rh"><span class="dia" style="color:#38e1ff">◆</span> Non-NFT — stake Gems, win Gems</div>
-   <p>Everyone can enter. Stake <b>Gems</b>, wins pay Gems for packs &amp; the market.</p></div>
-  <div class="token"><div class="rh"><span class="pm-coin"><img src="assets/aegis-token.svg" alt="AEGIS"></span> Holder NFT — stake $AEGIS, win token + Gems 2x</div>
-   <p>Our token: <b>AEGIS</b>. Holders stake $AEGIS (◈500 welcome balance with your first NFT). Win = token back + profit <b>plus Gems bonus 2x your stake</b>.</p>
-   ${holder?"":`<button class="pm-getnft" onclick="openNftShop()">◈ Get a UR NFT — stake $AEGIS, win token + Gems 2x</button>`}</div>
+  <div><div class="rh"><span class="coinic">C</span> Non-NFT — stake Coin, win Coin</div>
+   <p>Everyone can enter. Stake <b>Coin</b> (10–250), wins pay Coin for premium packs, combine fees &amp; more predictions.</p></div>
+  <div class="token"><div class="rh"><span class="pm-coin"><img src="assets/aegis-token.svg" alt="AEGIS"></span> Holder NFT — stake $AEGIS, win token + Coin 2x</div>
+   <p>Our token: <b>AEGIS</b>. Holders stake $AEGIS (◈500 welcome balance with your first NFT). Win = token back + profit <b>plus Coin bonus 2x your stake</b>.</p>
+   ${holder?"":`<button class="pm-getnft" onclick="openNftShop()">◈ Get a UR NFT — stake $AEGIS, win token + Coin 2x</button>`}</div>
  </div>`;
  const hist=S.predHist.length?`<div class="pm-sec"><h4>Activity</h4><div class="pm-card pm-act">
   ${S.predHist.slice(0,8).map(h=>`<div class="pm-actrow">
@@ -8474,7 +8476,7 @@ function renderProfile(){
  let body="";
  if(S.profTab==="nft"){
   body=nftCase+`<div class="panel"><h3>My NFT Collection — ${S.nfts.length} NFT</h3>
-   <p>NFTs are the highest tier only (UR), 3 cards per series, full-art action artwork with animated rainbow foil and sparkle effects. NFT holders stake $AEGIS in Predictions and win token + Gems 2x.</p>
+   <p>NFTs are the highest tier only (UR), 3 cards per series, full-art action artwork with animated rainbow foil and sparkle effects. NFT holders stake $AEGIS in Predictions and win token + Coin 2x.</p>
    ${S.nfts.length?`<div class="nftgrid">${S.nfts.map(n=>`<div class="slot" onclick="sfx('click');showNftDetail(${n.token})"><span class="ownbadge">#${String(n.token).padStart(4,"0")}</span>${cardHTML(n.id,{nft:true,token:n.token})}</div>`).join("")}</div>`
     :`<button class="bigbtn" style="margin:14px 0 0;width:100%" onclick="openNftShop()">Gacha NFT — Box 100% Guaranteed</button>`}
   </div>
@@ -8492,7 +8494,7 @@ function renderProfile(){
   <p>${S.story>=CHAPTERS.length?"The Shattered Pantheon is whole again.":"Next: Chapter "+(S.story+1)+" · "+CHAPTERS[S.story].title+" vs "+CHAPTERS[S.story].foe+"."}</p>
   <button class="bigbtn blue" style="margin:12px 0 0;width:100%" onclick="go('story')">Play Story</button></div>
  <div class="panel"><h3>◆ Gems — ${S.gems.toLocaleString()} · Coin — ${S.coin.toLocaleString()} · ${AEGIS_IC} $AEGIS — <span class="tokennum">${S.token.toLocaleString()}</span></h3>
-  <p>Earn Gems by dueling: +300 for a victory, +100 for a defeat. NFT holders stake $AEGIS in Market &amp; Duel Predictions — win token + Gems 2x.</p>
+  <p>Earn Gems by dueling: +300 for a victory, +100 for a defeat. NFT holders stake $AEGIS in Market &amp; Duel Predictions — win token + Coin 2x. Non-NFT stakes Coin.</p>
   <button class="bigbtn" style="margin:12px 0 0;width:100%" onclick="go('predict')">Open Predictions</button></div>
  <div class="panel"><h3>Duel Pass</h3><p>Season 1 Pass unlocks exclusive card sleeves, a golden arena and bonus Gems. Coming with the LiteForge Testnet launch.</p></div>`;
  }else if(S.profTab==="settings"){
@@ -8518,7 +8520,7 @@ function renderProfile(){
    ${S.wallet&&S.wallet.linked?`<button class="setbtn gold" onclick="disconnectWallet();renderProfile()">Disconnect</button>`
    :`<button class="setbtn gold" onclick="connectWallet().then(()=>renderProfile())">Connect</button>`}</div>
   <div class="setrow"><span class="setic">▲▼</span>
-   <div class="settxt"><b>Predictions</b><small>Market &amp; Duel — non-NFT stakes Gems, NFT holders stake $AEGIS and win token + Gems 2x.</small></div>
+   <div class="settxt"><b>Predictions</b><small>Market &amp; Duel — non-NFT stakes Coin, NFT holders stake $AEGIS and win token + Coin 2x.</small></div>
    <button class="setbtn" onclick="go('predict')">Open</button></div></div>
  <div class="panel"><h3>Audio Credits</h3>
   <p>Music: “Strength of the Titans”, “Clash Defiant”, “Final Battle of the Dark Wizards”, “Five Armies”, “Rite of Passage” and “Volatile Reaction” by Kevin MacLeod (incompetech.com) — licensed under Creative Commons: By Attribution 4.0 (creativecommons.org/licenses/by/4.0), edited into seamless loops.
@@ -8530,7 +8532,7 @@ function renderProfile(){
   body=stats+nftCase+`<div class="panel"><h3>Predictions — Market &amp; Duel</h3>
   <p>Everyone can enter. ${S.nfts.length
     ?`You are an NFT holder: stake <b>$AEGIS</b> (balance ◈ ${S.token.toLocaleString()}) — win token back + profit plus Gems bonus 2x your stake.`
-    :`Without an NFT, stake Gems and win Gems. NFT holders stake $AEGIS and win token + Gems 2x.`}</p>
+    :`Without an NFT, stake Coin (10–250) and win Coin. NFT holders stake $AEGIS and win token + Coin 2x.`}</p>
   <button class="bigbtn" style="margin:12px 0 0;width:100%" onclick="go('predict')">Play Predictions</button></div>
  <div class="panel"><h3>${t.name} · Rank #${myRankPos()} · ${S.rp.toLocaleString()} RP</h3>
   <p>Missions ${claimed}/${MISSIONS.length} claimed · Story ${Math.min(S.story,CHAPTERS.length)}/${CHAPTERS.length} chapters · ◆ ${S.gems.toLocaleString()} Gems.</p>
