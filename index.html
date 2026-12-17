@@ -12702,5 +12702,56 @@ body.fx-low #scr-shop .pricebtn .coin{animation-duration:7s}
 #scr-home .eabattle::before{background:radial-gradient(45% 60% at 22% 50%,rgba(255,205,110,.38),transparent 70%),radial-gradient(50% 65% at 78% 40%,rgba(90,220,255,.42),transparent 70%)}
 #scr-home .hpredict{background:linear-gradient(165deg,rgba(24,42,88,.18),rgba(8,16,38,.24))!important;border-color:rgba(120,190,245,.28)}
 </style>
+<style>
+/* Home tablet/desktop proporsional (Bos foto pad Mat 18 Des 02:05):
+   kartu carousel tidak melar, panel terisi seimbang, konten tengah rapi.
+   Hanya >=768px; tampilan HP tidak disentuh. */
+@media (min-width:768px){
+ #scr-home .hometop,#scr-home .hometitle,#scr-home .homehero,
+ #scr-home .enterarena,#scr-home .homepanels,#scr-home .bottomnav{
+  width:min(880px,calc(100% - 64px))!important;margin-left:auto!important;margin-right:auto!important}
+ #scr-home .hometop{padding-left:0;padding-right:0}
+ #scr-home .homehero{flex:none!important;height:auto!important;min-height:0;
+  padding:14px 0 0;gap:22px;align-items:stretch;justify-content:center}
+ /* kartu proporsi kartu normal 63:88, tidak ditarik tinggi hero */
+ #scr-home .herocard{flex:0 0 238px;width:238px;aspect-ratio:63/88;align-self:center}
+ #scr-home .herocard .card{width:100%;height:100%}
+ /* panel deck setinggi kartu, isi di tengah, tumpukan kartu besar */
+ #scr-home .deckpanel{flex:0 1 520px;align-self:stretch;justify-content:center;gap:10px;padding:16px}
+ #scr-home .deckstack{width:196px;height:176px}
+ #scr-home .deckstack img{width:120px;height:170px}
+ #scr-home .deckstack img:nth-child(2){left:38px}
+ #scr-home .deckstack img:nth-child(3){left:76px}
+ #scr-home .deckpanel b{font-size:14px}
+ #scr-home .enterarena{flex:none!important;margin-top:16px!important;padding:14px 16px 14px}
+ #scr-home .eabattle{min-height:74px}
+ /* panel bawah mengisi sisa layar, isi diperbesar biar tidak kosong */
+ #scr-home .homepanels{flex:1 1 auto!important;height:auto!important;min-height:196px;
+  margin-top:14px!important;gap:14px;padding:0}
+ #scr-home .hpanel{padding:14px;justify-content:center;gap:4px}
+ #scr-home .hpanel b{font-size:14px}
+ #scr-home .hpanel small{font-size:11.5px}
+ #scr-home .colthumbs{gap:5px}
+ #scr-home .colthumbs img{height:74px}
+ #scr-home .packthumbs img{width:78px;height:110px;margin:0 -8px}
+ #scr-home .hright{gap:14px}
+ #scr-home .bottomnav{margin-top:14px!important}
+}
+/* tablet landscape / layar pendek: kartu + panel dirampingkan, tetap satu layar */
+@media (min-width:768px) and (max-height:820px){
+ #scr-home .homehero{padding-top:8px;gap:18px}
+ #scr-home .herocard{flex-basis:176px;width:176px}
+ #scr-home .deckstack{width:150px;height:132px}
+ #scr-home .deckstack img{width:90px;height:128px}
+ #scr-home .deckstack img:nth-child(2){left:30px}
+ #scr-home .deckstack img:nth-child(3){left:60px}
+ #scr-home .enterarena{margin-top:10px!important;padding:10px 14px}
+ #scr-home .eabattle{min-height:56px}
+ #scr-home .homepanels{min-height:136px;margin-top:10px!important;gap:10px}
+ #scr-home .colthumbs img{height:40px}
+ #scr-home .packthumbs img{width:48px;height:68px}
+ #scr-home .bottomnav{margin-top:10px!important}
+}
+</style>
 </body>
 </html>
