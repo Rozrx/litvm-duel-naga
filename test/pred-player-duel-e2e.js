@@ -1,6 +1,6 @@
 /* Player-duel prediction + AI-duel label/outcome E2E.
    Real handler + in-memory D1: two accounts play a real ranked duel,
-   third/fourth accounts bet Coin on opposite sides, payout is exact
+   third/fourth accounts bet Gems on opposite sides, payout is exact
    pari-mutuel minus 5% fee, own-duel bet rejected, betting closes
    after turn 2, early surrender voids+refunds, bot duels never list,
    and the AI-duel simulation winner stored at bet time is the winner
@@ -49,9 +49,9 @@ async function main() {
     };
   }
   const A = client(), B = client(), C = client(), D = client(), E = client();
-  const coinOf = (name) => sq.prepare(
-    `SELECT e.coin FROM economy e JOIN users u ON u.id = e.user_id
-     WHERE u.username = ?`).get(name).coin;
+  const gemsOf = (name) => sq.prepare(
+    `SELECT e.gems FROM economy e JOIN users u ON u.id = e.user_id
+     WHERE u.username = ?`).get(name).gems;
 
   async function duelist(call, name) {
     let r = await call("register", "POST", { username: name, password: "testpass123" });
@@ -63,9 +63,7 @@ async function main() {
   async function bettor(call, name) {
     let r = await call("register", "POST", { username: name, password: "testpass123" });
     ck(`register ${name}`, r.status === 201);
-    for (let i = 0; i < 4; i++)
-      r = await call("econ/exchange", "POST", { kind: "gems" });
-    ck(`${name} exchanged to 100 Coin`, coinOf(name) === 100);
+    ck(`${name} starts with 1000 Gems`, gemsOf(name) === 1000);
   }
   await duelist(A, "pd_alice"); await duelist(B, "pd_bob");
   await bettor(C, "pd_carol"); await bettor(D, "pd_dave"); await bettor(E, "pd_erin");
@@ -97,17 +95,19 @@ async function main() {
   r = await p1Call("pred/player-duel-bet", "POST", { matchId, pick: "p1", stake: 10 });
   ck("participant betting own duel rejected 403", r.status === 403);
   r = await C("pred/player-duel-bet", "POST", { matchId, pick: "p1", stake: 5 });
-  ck("stake below 10 rejected", r.status === 400);
-  r = await C("pred/player-duel-bet", "POST", { matchId, pick: "p1", stake: 100 });
-  ck("C bets 100 Coin on p1", r.status === 200 && coinOf("pd_carol") === 0);
+  ck("stake below 50 Gems rejected", r.status === 400);
+  r = await C("pred/player-duel-bet", "POST", { matchId, pick: "p1", stake: 100, currency: "coin" });
+  ck("free player Coin stake rejected 400", r.status === 400);
+  r = await C("pred/player-duel-bet", "POST", { matchId, pick: "p1", stake: 100, currency: "gems" });
+  ck("C bets 100 Gems on p1", r.status === 200 && r.data.currency === "gems" && gemsOf("pd_carol") === 900);
   r = await C("pred/player-duel-bet", "POST", { matchId, pick: "p2", stake: 10 });
   ck("duplicate position rejected 409", r.status === 409);
   r = await D("pred/player-duel-bet", "POST", { matchId, pick: "p2", stake: 50 });
-  ck("D bets 50 Coin on p2", r.status === 200 && coinOf("pd_dave") === 50);
+  ck("D bets 50 Gems on p2", r.status === 200 && gemsOf("pd_dave") === 950);
   r = await C("pred/player-duels", "GET");
   const listed = r.data.duels.find((d) => d.matchId === matchId);
   ck("pool shows 100 vs 50, my position recorded",
-    listed.pool.coinP1 === 100 && listed.pool.coinP2 === 50 &&
+    listed.pool.gemsP1 === 100 && listed.pool.gemsP2 === 50 &&
     listed.myPosition && listed.myPosition.stake === 100);
 
   /* --- betting closes once duel is underway (turnCount > 2) --- */
@@ -133,29 +133,29 @@ async function main() {
   r = await p2Call("pvp/action", "POST",
     { matchId, version: v2.version, action: { type: "surrender" } });
   ck("duel finished by surrender", r.status === 200 && r.data.view.status === "finished");
-  ck("C payout exact 147 Coin (pari-mutuel - 5% fee)", coinOf("pd_carol") === 147);
-  ck("D lost stake, keeps 50 Coin", coinOf("pd_dave") === 50);
+  ck("C payout exact 147 Gems (900+147=1047, pari-mutuel - 5% fee)", gemsOf("pd_carol") === 1047);
+  ck("D lost stake, keeps 950 Gems", gemsOf("pd_dave") === 950);
   const settleLedger = sq.prepare(
     `SELECT COUNT(*) AS n FROM transactions WHERE kind = 'pred_live_settle'`).get();
   ck("settlement written to ledger", settleLedger.n === 2);
   r = await C("pred/player-duels", "GET");
   const done = r.data.recent.find((d) => d.matchId === matchId);
   ck("recent shows winner + my payout",
-    !!done && done.winnerName === duel.p1Name && done.myPosition.payoutCoin === 147);
+    !!done && done.winnerName === duel.p1Name && done.myPosition.payoutGems === 147);
 
   /* --- early surrender voids + refunds (anti-rig) --- */
   r = await A("pvp/queue/join", "POST", {});
   r = await B("pvp/queue/join", "POST", {});
   const match2 = r.data.view.matchId;
   ck("second match created", r.data.status === "matched" && match2 !== matchId);
-  r = await C("pred/player-duel-bet", "POST", { matchId: match2, pick: "p1", stake: 25 });
-  ck("C bets 25 on second duel", r.status === 200 && coinOf("pd_carol") === 122);
+  r = await C("pred/player-duel-bet", "POST", { matchId: match2, pick: "p1", stake: 50 });
+  ck("C bets 50 Gems on second duel", r.status === 200 && gemsOf("pd_carol") === 997);
   const va2 = await viewOf(A).catch(() => null);
   const vAny = (await A("pvp/state?matchId=" + match2, "GET")).data.view;
   r = await A("pvp/action", "POST",
     { matchId: match2, version: vAny.version, action: { type: "surrender" } });
   ck("instant surrender finishes duel", r.status === 200);
-  ck("early surrender voids market, stake refunded", coinOf("pd_carol") === 147);
+  ck("early surrender voids market, Gems refunded", gemsOf("pd_carol") === 1047);
   r = await C("pred/player-duels", "GET");
   const voided = r.data.recent.find((d) => d.matchId === match2);
   ck("recent shows void result", !!voided && voided.result === "void");
@@ -171,7 +171,7 @@ async function main() {
   ck("betting on bot duel rejected", r.status === 400);
 
   /* --- AI duel simulation: stored winner == settlement winner --- */
-  r = await D("econ/pred-bet", "POST", { kind: "duel", a: 0, b: 1, side: "a", stake: 10 });
+  r = await D("econ/pred-bet", "POST", { kind: "duel", a: 0, b: 1, side: "a", stake: 50, currency: "gems" });
   ck("AI duel bet returns winnerSide for animation",
     r.status === 200 && ["a", "b"].includes(r.data.winnerSide));
   const winnerSide = r.data.winnerSide, betId = r.data.betId;

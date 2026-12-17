@@ -75,23 +75,27 @@ async function main() {
   const epl = r.data.markets.find((m) => m.asset === "EPL");
   ck("football: Arsenal vs Chelsea + badge", !!epl && epl.meta.home === "Arsenal" && !!epl.meta.homeBadge);
 
-  // Coin balances for the new Coin-stake prediction (owner 2026-12-17)
+  // Balances: free players stake Gems (owner 2026-12-17 23:27 WIB)
   for (const u of ["pred_a", "pred_b"]) {
     const uid = db._sqlite.prepare("SELECT id FROM users WHERE username=?").get(u).id;
     db._sqlite.prepare(`INSERT INTO economy (user_id, gems, coin, token_tenths, wins, losses, rp, story, snapshot_at, updated_at)
       VALUES (?, 1000, 1000, 0, 0, 0, 0, 0, ?, ?)
       ON CONFLICT(user_id) DO UPDATE SET coin = 1000`).run(uid, Date.now(), Date.now());
   }
-  r = await A("pred/bet", "POST", { marketId: btc5.id, pick: "yes", stake: 100 });
-  ck("bet COIN yes 100 escrow (coin 1000->900, gems utuh 1000)",
-    r.status === 200 && r.data.currency === "coin" && r.data.state.coin === 900 && r.data.state.gems === 1000);
+  r = await A("pred/bet", "POST", { marketId: btc5.id, pick: "yes", stake: 100, currency: "coin" });
+  ck("free player stake Coin ditolak server 400", r.status === 400);
+  r = await A("pred/bet", "POST", { marketId: btc5.id, pick: "yes", stake: 25, currency: "gems" });
+  ck("free player stake Gems 25 < min 50 ditolak 400", r.status === 400);
+  r = await A("pred/bet", "POST", { marketId: btc5.id, pick: "yes", stake: 100, currency: "gems" });
+  ck("bet GEMS yes 100 escrow (gems 1000->900, coin utuh 1000)",
+    r.status === 200 && r.data.currency === "gems" && r.data.state.gems === 900 && r.data.state.coin === 1000);
   r = await A("pred/bet", "POST", { marketId: btc5.id, pick: "no", stake: 100 });
   ck("bet dobel market sama 409", r.status === 409);
   r = await B("pred/bet", "POST", { marketId: btc5.id, pick: "no", stake: 100 });
-  ck("bet lawan no 100 Coin", r.status === 200 && r.data.state.coin === 900);
+  ck("bet lawan no 100 Gems", r.status === 200 && r.data.state.gems === 900);
   r = await A("pred/markets", "GET");
   const m1 = r.data.markets.find((m) => m.id === btc5.id);
-  ck("pool pari-mutuel coin yes100/no100 yesPct50", m1.pool.coinYes === 100 && m1.pool.coinNo === 100 && m1.yesPct === 50);
+  ck("pool pari-mutuel gems yes100/no100 yesPct50", m1.pool.gemsYes === 100 && m1.pool.gemsNo === 100 && m1.yesPct === 50);
 
   // Holder: link wallet row + token balance, on-chain balanceOf mock = 1
   const hid = db._sqlite.prepare("SELECT id FROM users WHERE username='pred_h'").get().id;
@@ -113,40 +117,40 @@ async function main() {
   ck("resolusi harga nyata: close 110 result yes source Coinbase",
     resolved && resolved.status === "resolved" && resolved.closePrice === 110 && resolved.result === "yes");
   r = await A("me", "GET");
-  ck("pemenang Coin: 900 + 100 stake + 95 profit (fee 5%) = 1095, gems utuh", r.data.state.coin === 1095 && r.data.state.gems === 1000);
+  ck("pemenang Gems: 900 + 100 stake + 95 profit (fee 5%) = 1095, coin utuh", r.data.state.gems === 1095 && r.data.state.coin === 1000);
   r = await B("me", "GET");
-  ck("kalah Coin tetap 900", r.data.state.coin === 900);
+  ck("kalah Gems tetap 900", r.data.state.gems === 900);
   r = await H("me", "GET");
-  ck("holder menang: AEGIS kembali 500 (pool lawan 0) + bonus COIN 2x=200, gems utuh 1000",
-    r.data.state.token === 500 && r.data.state.coin === 200 && r.data.state.gems === 1000);
+  ck("holder menang: AEGIS kembali 500 (pool lawan 0) + bonus GEMS 2x=200 (gems 1000->1200)",
+    r.data.state.token === 500 && r.data.state.gems === 1200);
   r = await A("pred/positions", "GET");
-  ck("posisi tercatat settled payoutCoin 195", r.data.positions[0].status === "settled" && r.data.positions[0].payoutCoin === 195);
-  const coinBefore = (await A("me", "GET")).data.state.coin;
+  ck("posisi tercatat settled payoutGems 195", r.data.positions[0].status === "settled" && r.data.positions[0].payoutGems === 195);
+  const gemsBefore = (await A("me", "GET")).data.state.gems;
   await A("pred/markets", "GET");
   r = await A("me", "GET");
-  ck("settle idempotent saldo tidak dobel", r.data.state.coin === coinBefore);
-  // Coin stake cap 250 for non-holders
+  ck("settle idempotent saldo tidak dobel", r.data.state.gems === gemsBefore);
+  // Gems stake range 50-500 for free players
   r = await A("pred/markets", "GET");
   const eth5 = r.data.markets.find((m) => m.asset === "ETH" && m.meta.label === "5 min" && m.status === "open");
-  r = await A("pred/bet", "POST", { marketId: eth5.id, pick: "yes", stake: 300 });
-  ck("stake Coin 300 > cap 250 ditolak 400", r.status === 400);
-  // Legacy Gems positions (placed before the change) settle in Gems
+  r = await A("pred/bet", "POST", { marketId: eth5.id, pick: "yes", stake: 25 });
+  ck("stake Gems 25 < min 50 ditolak 400", r.status === 400);
+  // Legacy Coin positions (placed before the change) settle in Coin
   const aid = db._sqlite.prepare("SELECT id FROM users WHERE username='pred_a'").get().id;
   const bid = db._sqlite.prepare("SELECT id FROM users WHERE username='pred_b'").get().id;
-  db._sqlite.prepare("UPDATE economy SET gems = 900 WHERE user_id IN (?, ?)").run(aid, bid);
+  db._sqlite.prepare("UPDATE economy SET coin = 900 WHERE user_id IN (?, ?)").run(aid, bid);
   const insPos = db._sqlite.prepare(`INSERT INTO pred_positions
     (user_id, market_id, pick, stake, holder, currency, bonus_currency, status, created_at)
-    VALUES (?, ?, ?, 100, 0, 'gems', 'gems', 'open', ?)`);
+    VALUES (?, ?, ?, 100, 0, 'coin', 'coin', 'open', ?)`);
   insPos.run(aid, eth5.id, "yes", Date.now());
   insPos.run(bid, eth5.id, "no", Date.now());
   db._sqlite.prepare("UPDATE pred_markets SET close_at = ? WHERE id = ?").run(Date.now() - 1000, eth5.id);
   ethPrice = 60;
   await A("pred/markets", "GET");
   r = await A("me", "GET");
-  ck("posisi Gems lama menang settle Gems 900+195=1095 (Coin tidak berubah)",
-    r.data.state.gems === 1095 && r.data.state.coin === coinBefore);
+  ck("posisi Coin lama menang settle Coin 900+195=1095 (Gems tidak berubah)",
+    r.data.state.coin === 1095 && r.data.state.gems === gemsBefore);
   r = await B("me", "GET");
-  ck("posisi Gems lama kalah tetap 900 Gems", r.data.state.gems === 900);
+  ck("posisi Coin lama kalah tetap 900 Coin", r.data.state.coin === 900);
   r = await A("econ/pred-bet", "POST", { kind: "market", eventIdx: 0, dir: "up", stake: 100 });
   ck("market simulasi lama ditutup 410", r.status === 410);
 

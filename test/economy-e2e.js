@@ -121,8 +121,8 @@ async function main() {
   // Prediction: bet deducts, settle before end rejected, settle pays server-side
   const preBet = (await A("me", "GET")).data.state;
   r = await A("econ/pred-bet", "POST", { kind: "duel", a: 0, b: 1, side: "a", stake: 100 });
-  ck("pred duel bet COIN -100 (gems utuh)", r.status === 200 && r.data.currency === "coin" &&
-    r.data.state.coin === preBet.coin - 100 && r.data.state.gems === preBet.gems);
+  ck("pred duel bet GEMS -100 (coin utuh)", r.status === 200 && r.data.currency === "gems" &&
+    r.data.state.gems === preBet.gems - 100 && r.data.state.coin === preBet.coin);
   const betId = r.data.betId;
   r = await A("econ/pred-bet", "POST", { kind: "duel", a: 0, b: 1, side: "a", stake: 100 });
   ck("pred bet dobel event sama 409", r.status === 409);
@@ -132,10 +132,10 @@ async function main() {
   r = await A("econ/pred-settle", "POST", { betId });
   ck("pred settle server memutuskan + payout tercatat",
     r.status === 200 && typeof r.data.won === "boolean");
-  const coinAfterSettle = r.data.state.coin;
+  const coinAfterSettle = r.data.state.gems;
   r = await A("econ/pred-settle", "POST", { betId });
   ck("pred settle ulang idempotent, saldo tidak dobel",
-    r.status === 200 && r.data.already === true && r.data.state.coin === coinAfterSettle);
+    r.status === 200 && r.data.already === true && r.data.state.gems === coinAfterSettle);
 
   // NFT gacha free-grant closed
   r = await A("econ/nft-gacha", "POST", { pack: "myth", kind: "box" });
