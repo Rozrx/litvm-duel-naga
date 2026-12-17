@@ -4920,6 +4920,53 @@ h2.screentitle,#scr-pvp h2.screentitle,.deckhead h2{font-size:20px;letter-spacin
  .nftmisscard{width:min(190px,40dvh);margin-top:8px}
  .nftfinalnote{margin-top:8px;font-size:13px}}
 @media(prefers-reduced-motion:reduce){.nfthero{animation:none}}
+
+/* ===== ARENA PLAYMAT THEMES per side (owner 2026-12-17) =====
+   Cosmetic only: mat halves + centre divider are absolutely positioned
+   overlays, board/zone geometry is untouched. Zones become glass so
+   each duelist's theme shows through their own half of the table. */
+#scr-duel .mat-half{position:absolute;left:0;right:0;height:50%;z-index:0;
+ background-size:cover;background-position:center;pointer-events:none}
+#scr-duel .mat-half.top{top:0;border-radius:22px 22px 0 0}
+#scr-duel .mat-half.bot{bottom:0;border-radius:0 0 22px 22px;background-position:center 62%}
+#scr-duel .mat-half::after{content:"";position:absolute;inset:0;
+ background:linear-gradient(180deg,rgba(2,6,24,.34),rgba(2,6,24,.06) 30%,rgba(2,6,24,.06) 70%,rgba(2,6,24,.38))}
+#scr-duel .mat-tag{position:absolute;z-index:3;left:8px;font-size:9px;font-weight:900;
+ letter-spacing:1px;padding:2px 8px;border-radius:9px;color:#ffe9a8;
+ background:rgba(10,8,2,.62);border:1px solid rgba(245,196,81,.65);
+ text-shadow:0 1px 3px #000;pointer-events:none}
+#scr-duel .mat-tag.top{top:6px}
+#scr-duel .mat-tag.bot{bottom:6px}
+#scr-duel .board .zone{background:rgba(8,14,38,.16);
+ border:1.5px dashed rgba(255,255,255,.48);
+ box-shadow:inset 0 0 14px rgba(0,0,0,.28)}
+#scr-duel .board .zone .zonelabel,#scr-duel .board .fieldzone span{
+ text-shadow:0 1px 4px #000,0 0 8px rgba(0,0,0,.85)}
+#scr-duel .board .fieldzone{background:rgba(8,14,38,.16);
+ border:1.5px dashed rgba(253,230,138,.5)}
+#scr-duel .mat-divider{position:absolute;left:0;right:0;top:50%;z-index:5;
+ transform:translateY(-50%);display:flex;align-items:center;gap:10px;
+ padding:0 10px;pointer-events:none}
+#scr-duel .mat-divider::before,#scr-duel .mat-divider::after{content:"";flex:1;height:2px;
+ background:linear-gradient(90deg,transparent,rgba(245,196,81,.85));
+ filter:drop-shadow(0 0 5px rgba(245,196,81,.7))}
+#scr-duel .mat-divider::after{background:linear-gradient(90deg,rgba(245,196,81,.85),transparent)}
+#scr-duel .mat-divider .phases{display:flex;gap:4px;flex:none;padding:3px;
+ border-radius:16px;background:rgba(4,8,24,.78);
+ border:1px solid rgba(245,196,81,.55);box-shadow:0 4px 14px rgba(0,0,0,.55)}
+#scr-duel .mat-divider .phases span{padding:2px 0;width:32px;text-align:center;
+ border-radius:12px;border:1px solid rgba(255,255,255,.28);font-weight:800;
+ font-size:11px;letter-spacing:.6px;color:#cbd5e1;background:rgba(255,255,255,.05)}
+#scr-duel .mat-divider .phases span.on{background:linear-gradient(180deg,#ffe9a8,#e8a51c);
+ border-color:#ffe9a8;color:#3a1e00;box-shadow:0 0 14px rgba(255,180,60,.7)}
+.matcard{border-radius:16px;overflow:hidden;margin:0 0 14px;border:1px solid rgba(245,196,81,.4);
+ background:rgba(10,14,34,.85)}
+.matcard img{width:100%;height:118px;object-fit:cover;display:block}
+.matcard .matrow{display:flex;align-items:center;gap:10px;padding:10px 12px}
+.matcard .matname{font-weight:900;letter-spacing:.4px}
+.matcard .matsub{font-size:12px;opacity:.78}
+.matcard .matrow>div{flex:1;min-width:0}
+.matcard .matbtn{margin-left:auto;flex:none;width:auto;padding:12px 18px;white-space:nowrap}
 </style>
 
 <style id="ui-polish-v11">
@@ -6741,6 +6788,50 @@ async function buyAegisCoin(){
  syncGems();sfx("coin");renderShop();
  toast("Bought 8 $AEGIS for 50 Coin · balance "+S.token.toLocaleString()+" $AEGIS");
 }
+/* ---- arena playmat themes: your theme on your half, foe's on theirs ---- */
+const PLAYMATS={
+ marble:{name:"Marble Temple",price:500,img:"assets/mat-marble.webp",sub:"Dark marble, gold veins, temple of the gods"},
+ forge:{name:"Dragon Forge",price:800,img:"assets/mat-forge.webp",sub:"Volcanic obsidian, lava cracks, dragon carvings"},
+ cosmic:{name:"Cosmic Void",price:1200,img:"assets/mat-cosmic.webp",sub:"Nebula void, glowing magic circle"}};
+const FOE_MATS={Veyra:"forge",Fenrir:"cosmic",Seraphine:"marble",Nyxara:"cosmic",Bram:"forge",Dorian:"cosmic"};
+function myMat(){return (S.playmats&&S.playmats.equipped)||null}
+function foeMat(){return (D&&D.foe&&D.foe.mat)||null}
+function matHalfHTML(side){
+ const mat=side==="ai"?foeMat():myMat();
+ if(!mat||!PLAYMATS[mat])return "";
+ const pos=side==="ai"?"top":"bot";
+ return `<div class="mat-half ${pos}" style="background-image:url(${PLAYMATS[mat].img})"></div>`+
+  `<span class="mat-tag ${pos}">${PLAYMATS[mat].name.toUpperCase()}</span>`;
+}
+async function buyPlaymat(mat){
+ if(!PLAYMATS[mat])return;
+ try{await lfEcon("/api/econ/playmat-buy",{mat})}
+ catch(e){toast(e.message);sfx("error");return}
+ sfx("coin");renderShop();syncGems();
+ toast(PLAYMATS[mat].name+" arena theme equipped — it shows on your half of the table");
+}
+async function equipPlaymat(mat){
+ try{await lfEcon("/api/econ/playmat-equip",{mat:mat||null})}
+ catch(e){toast(e.message);sfx("error");return}
+ sfx("click");renderShop();
+ toast(mat?PLAYMATS[mat].name+" equipped":"Plain arena equipped");
+}
+function playmatShopHTML(){
+ const owned=(S.playmats&&S.playmats.owned)||[],eq=myMat();
+ const card=(mat)=>{const m=PLAYMATS[mat],own=owned.includes(mat),on=eq===mat;
+  const btn=on?`<button class="bigbtn matbtn" disabled>EQUIPPED</button>`
+   :own?`<button class="bigbtn matbtn" onclick="equipPlaymat('${mat}')">EQUIP</button>`
+   :`<button class="bigbtn matbtn" ${S.coin<m.price?"disabled":""} onclick="buyPlaymat('${mat}')">BUY · ${m.price} COIN</button>`;
+  return `<div class="matcard"><img src="${m.img}" alt="${m.name} arena theme">
+   <div class="matrow"><div><div class="matname">${m.name}</div>
+   <div class="matsub">${m.sub} · permanent</div></div>${btn}</div></div>`};
+ return `<div class="shopsec2"><span class="secic">▦</span><div><div class="secname">Arena Themes</div>
+  <div class="secsub">Your theme covers your half of the table — your opponent sees it, and theirs shows on their half</div></div></div>
+  ${card("marble")}${card("forge")}${card("cosmic")}
+  <div class="panel"><h3>Plain Arena — Free</h3><p>The classic dark table.</p>
+  <button class="bigbtn" style="margin:10px 0 0;width:100%" ${eq?"":'disabled'} onclick="equipPlaymat(null)">${eq?"EQUIP PLAIN ARENA":"EQUIPPED"}</button></div>
+  <div class="panel premium"><h3>Duel Pass — Season 1</h3><p>Exclusive card sleeves and bonus Gems. Coming with the LiteForge Testnet launch.</p></div>`;
+}
 function renderShop(){
  if(!["shop","nft","item","resource","special","history"].includes(S.shopTab))S.shopTab="shop";
  if(!PACKS[S.banner])S.banner="myth";
@@ -6756,9 +6847,7 @@ function renderShop(){
  if(S.shopTab==="nft"){
   body=nftShopHTML();
  }else if(S.shopTab==="item"){
-  body=`<div class="shopsec2"><span class="secic">▦</span><div><div class="secname">Item</div><div class="secsub">Sleeves, arenas and passes</div></div></div>
-   <div class="panel premium"><h3>Duel Pass — Season 1</h3><p>Exclusive card sleeves, a golden arena and bonus Gems. Coming with the LiteForge Testnet launch.</p></div>
-   <div class="panel"><h3>✦ Golden Card Sleeves</h3><p>Shine in every duel. Unlockable with the Duel Pass at Testnet launch.</p></div>`;
+  body=playmatShopHTML();
  }else if(S.shopTab==="resource"){
   body=`<div class="shopsec2"><span class="secic">◆</span><div><div class="secname">Resource</div><div class="secsub">Three currencies — Gems · Coin · $AEGIS</div></div></div>
    <div class="panel premium"><h3>◆ Gems — <span class="gemnum">${S.gems.toLocaleString()}</span></h3>
@@ -7816,7 +7905,7 @@ function beginDuel(cfg){
  cfg=cfg||{};
  const myDeck=(deckTotal()>=20&&deckTotal()<=30)?S.deck:STARTER;
  D={me:newPlayer(myDeck),ai:newPlayer(cfg.deck||AI_DECK,cfg.lp),turn:1,phase:"main",myTurn:true,summonUsed:false,attacker:null,pending:null,busy:false,over:false,justSet:null,trapFx:null,log:"Your move, Duelist.",
-    foe:cfg.foe||{name:"Veyra",title:"Testnet AI",img:"hades"},story:(cfg.story===undefined?null:cfg.story),
+    foe:Object.assign({mat:FOE_MATS[(cfg.foe||{}).name||"Veyra"]||"forge"},cfg.foe||{name:"Veyra",title:"Testnet AI",img:"hades"}),story:(cfg.story===undefined?null:cfg.story),
     pvp:!!cfg.pvp,pvpHost:!!cfg.pvpHost};
  for(let i=0;i<4;i++){drawCard(D.me);drawCard(D.ai)}
  document.querySelectorAll(".screen").forEach(e=>e.classList.remove("on"));
@@ -7941,7 +8030,7 @@ function pileHTML(label,count,grave){
 function fieldHTML(){return `<div class="fieldzone"><span>FIELD<br>ZONE</span></div>`}
 function hudHTML(side){
  const p=D[side],me=side==="me";
- const mid=me?`<div class="phases" aria-label="Turn ${D.turn}, ${D.phase} phase"><span>DP</span><span class="${D.phase==="main"?"on":""}">MP</span><span class="${D.phase==="battle"?"on":""}">BP</span><span>EP</span></div>`
+ const mid=me?`<span style="flex:1"></span>`
   :`<span class="opp-hand" aria-label="Opponent hand: ${D.ai.hand.length} cards">${D.ai.hand.map(()=>backHTML()).join("")}</span>`;
  return `<div class="hud ${me?"me":""}" ${!me?'onclick="directTap()"':""}>
   <img class="hava" src="${esc(me?S.avatar:(pvpCleanAvatar(D.foe.avatar)||A+"hades.webp"))}" alt="">
@@ -7966,6 +8055,8 @@ function renderDuel(){
  $("#scr-duel").innerHTML=`<div class="duelwrap">
   ${hudHTML("ai")}
   <div class="board">
+   ${matHalfHTML("ai")}${matHalfHTML("me")}
+   <div class="mat-divider"><div class="phases" aria-label="Turn ${D.turn}, ${D.phase} phase"><span>DP</span><span class="${D.phase==="main"?"on":""}">MP</span><span class="${D.phase==="battle"?"on":""}">BP</span><span>EP</span></div></div>
    <div class="zrow st opp"><div class="sidegap"></div>${[0,1,2].map(i=>stHTML("ai",i)).join("")}${pileHTML("GRAVE",D.ai.grave,true)}</div>
    <div class="zrow opp">${fieldHTML()}${[0,1,2].map(i=>zoneHTML("ai",i)).join("")}${pileHTML("DECK",D.ai.deck.length)}</div>
    <div class="zrow">${fieldHTML()}${[0,1,2].map(i=>zoneHTML("me",i)).join("")}${pileHTML("DECK",D.me.deck.length)}</div>
@@ -9000,7 +9091,7 @@ async function pvpApplyView(view,animate){
     busy:false,over:view.status==="finished",justSet:null,trapFx:null,
     log:view.log,story:null,pvp:true,pvpServer:true,matchId:view.matchId,
     deadline:view.deadline,firstTurn:view.firstTurn,
-    foe:{name:view.foe.name,
+    foe:{mat:view.foe.mat||null,name:view.foe.name,
      title:view.foe.isBot?"BOT · Server Duelist (no RP)":view.mode==="private"?"Private Duel":"Ranked Duelist",
      img:"hades",avatar:null}};
  renderDuel();pvpTick();

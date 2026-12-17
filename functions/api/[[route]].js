@@ -1023,6 +1023,16 @@ const MIGRATIONS = [
     `CREATE INDEX IF NOT EXISTS idx_aegis_withdrawals_user
      ON aegis_withdrawals (user_id, created_at)`,
   ]},
+  { version: 12, statements: [
+    // ARENA PLAYMAT THEMES (owner order 2026-12-17): cosmetic per-side
+    // arena backgrounds bought with Coin in the Shop, permanent per
+    // account. Your theme shows on YOUR half of the table, the
+    // opponent's theme on theirs. Additive only.
+    `CREATE TABLE IF NOT EXISTS playmats_owned (
+      user_id INTEGER NOT NULL, mat_id TEXT NOT NULL,
+      equipped INTEGER NOT NULL DEFAULT 0, bought_at INTEGER NOT NULL,
+      PRIMARY KEY (user_id, mat_id))`,
+  ]},
 ];
 
 let schemaReady = null;
@@ -1267,6 +1277,27 @@ async function wdProcess(db, row) {
 async function ledger(db, userId, kind, detail) {
   await db.prepare("INSERT INTO transactions (user_id, kind, detail, created_at) VALUES (?, ?, ?, ?)")
     .bind(userId, kind, JSON.stringify(detail), Date.now()).run();
+}
+
+/* ---------- arena playmat themes (Coin sink, cosmetic) ---------- */
+const PLAYMATS = { marble: 500, forge: 800, cosmic: 1200 }; // Coin prices
+async function playmatState(db, userId) {
+  try {
+    const rows = await db.prepare(
+      "SELECT mat_id, equipped FROM playmats_owned WHERE user_id = ?")
+      .bind(userId).all();
+    const owned = [], equipped = { v: null };
+    for (const r of rows.results || []) {
+      if (!(r.mat_id in PLAYMATS)) continue;
+      owned.push(r.mat_id);
+      if (r.equipped) equipped.v = r.mat_id;
+    }
+    return { owned, equipped: equipped.v };
+  } catch (e) { return { owned: [], equipped: null }; } // pre-v12 database
+}
+async function playmatEquipped(db, userId) {
+  if (!userId || userId <= 0) return "cosmic"; // AEGIS Bot wears Cosmic Void
+  return (await playmatState(db, userId)).equipped;
 }
 
 /* ---------- rate limit ---------- */
@@ -1602,6 +1633,7 @@ async function syncMirror(db, user) {
   state.owned = owned; state.wins = econ.wins; state.losses = econ.losses;
   state.rp = econ.rp; state.story = econ.story;
   state.missions = await missionsMirror(db, user.id);
+  state.playmats = await playmatState(db, user.id);
   const confirmed = await db.prepare(
     `SELECT v.card_id, v.token_id, v.tx_hash, v.wallet,
             COALESCE(v.contract_address, ?) AS contract_address
@@ -2251,6 +2283,8 @@ async function pvpCreateMatch(db, a, b, mode) {
     log: `${first.username} goes first.`,
     winner: null, endReason: null, rewards: null, startedAt: now,
     mode: mode || "ranked",
+    mats: { [a.userId]: await playmatEquipped(db, a.userId),
+            [b.userId]: await playmatEquipped(db, b.userId) },
   };
   const id = "pvp_" + randomHex(10);
   await db.prepare(`INSERT INTO pvp_matches
@@ -2435,12 +2469,14 @@ function pvpView(match, userId) {
     myReward: state.rewards ? state.rewards[userId] : null,
     rewardCapped: state.rewards ? !!state.rewards.capped : false,
     me: {
+      mat: (state.mats || {})[userId] || null,
       lp: me.lp, hand: me.hand, deckCount: me.deck.length, grave: me.grave,
       monsters: me.monsters.map((m) => monsterView(m, true)),
       st: me.st.map((s) => (s ? { id: s.id } : null)),
       timeouts: me.timeouts || 0,
     },
     foe: {
+      mat: (state.mats || {})[foeId] || null,
       name: state.names[foeId], isBot: foeId === PVP_BOT_ID,
       lp: foe.lp, handCount: foe.hand.length,
       deckCount: foe.deck.length, grave: foe.grave,
@@ -4633,6 +4669,50 @@ export async function onRequest(context) {
         await recordFail(db, key);
         return false;
       };
+
+      if (route === "econ/playmats" && method === "GET") {
+        return json({ ok: true, prices: PLAYMATS,
+          playmats: await playmatState(db, user.id) });
+      }
+      if (route === "econ/playmat-buy" && method === "POST") {
+        if (await econRate("playmat", 30))
+          return json({ error: "Too many shop actions. Try again in a few minutes." }, 429);
+        const mat = String(body.mat || "");
+        if (!(mat in PLAYMATS)) return json({ error: "Unknown arena theme." }, 400);
+        const price = PLAYMATS[mat];
+        const before = await playmatState(db, user.id);
+        if (before.owned.includes(mat))
+          return json({ error: "You already own this arena theme." }, 409);
+        if (!(await adjustBalance(db, user.id, "coin", -price)))
+          return json({ error: `Not enough Coin — this theme costs ${price} Coin.` }, 400);
+        try {
+          await db.prepare(`INSERT INTO playmats_owned (user_id, mat_id, equipped, bought_at)
+            VALUES (?, ?, 1, ?)`).bind(user.id, mat, Date.now()).run();
+        } catch (e) { // lost a race: refund, never double-charge
+          await adjustBalance(db, user.id, "coin", price);
+          return json({ error: "You already own this arena theme." }, 409);
+        }
+        await db.prepare("UPDATE playmats_owned SET equipped = 0 WHERE user_id = ? AND mat_id != ?")
+          .bind(user.id, mat).run();
+        await ledger(db, user.id, "playmat_buy", { mat, price, currency: "coin" });
+        return json({ ok: true, mat, price, state: await syncMirror(db, user) });
+      }
+      if (route === "econ/playmat-equip" && method === "POST") {
+        if (await econRate("playmat", 30))
+          return json({ error: "Too many shop actions. Try again in a few minutes." }, 429);
+        const mat = body.mat === null ? null : String(body.mat || "");
+        if (mat !== null && !(mat in PLAYMATS))
+          return json({ error: "Unknown arena theme." }, 400);
+        const st = await playmatState(db, user.id);
+        if (mat !== null && !st.owned.includes(mat))
+          return json({ error: "Buy this arena theme in the Shop first." }, 403);
+        await db.prepare("UPDATE playmats_owned SET equipped = 0 WHERE user_id = ?")
+          .bind(user.id).run();
+        if (mat !== null)
+          await db.prepare("UPDATE playmats_owned SET equipped = 1 WHERE user_id = ? AND mat_id = ?")
+            .bind(user.id, mat).run();
+        return json({ ok: true, equipped: mat, state: await syncMirror(db, user) });
+      }
 
       if (route === "econ/pack" && method === "POST") {
         if (await econRate("pack", 60))
