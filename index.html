@@ -4735,19 +4735,47 @@ h2.screentitle,#scr-pvp h2.screentitle,.deckhead h2{font-size:20px;letter-spacin
    sabetan aksi di atas karakter dimatikan. */
 .nftaction::before,.nftaction::after{display:none}
 .artfx .eyeglow,.artfx .spearglow{animation:none;opacity:.5}
-#detailcard{perspective:900px}
-#detailcard .card.nft{transform:rotateX(var(--gy,0deg)) rotateY(var(--gx,0deg));
+#detailcard,.nfthero{perspective:900px}
+#detailcard .card.nft,.nfthero .card.nft{transform:rotateX(var(--gy,0deg)) rotateY(var(--gx,0deg));
  transform-style:preserve-3d;will-change:transform}
-#detailcard .card.nft .artfx{transform:translate(calc(var(--gxn,0)*-7px),calc(var(--gyn,0)*-7px)) scale(1.06)}
-#detailcard .card.nft.gyro-on .foil{animation:none;opacity:.8;
+#detailcard .card.nft .artfx,.nfthero .card.nft .artfx{transform:translate(calc(var(--gxn,0)*-7px),calc(var(--gyn,0)*-7px)) scale(1.06)}
+#detailcard .card.nft.gyro-on .foil,.nfthero .card.nft.gyro-on .foil{animation:none;opacity:.8;
  background-position:calc(50% + var(--gxn,0)*46%) calc(50% - var(--gyn,0)*46%)}
-#detailcard .card.nft.gyro-on .foilshine{animation:nfthue 6.5s linear infinite;
+#detailcard .card.nft.gyro-on .foilshine,.nfthero .card.nft.gyro-on .foilshine{animation:nfthue 6.5s linear infinite;
  background-position:calc(50% + var(--gxn,0)*34%) calc(50% - var(--gyn,0)*34%),
   calc(50% + var(--gxn,0)*52%) 0}
-#detailcard .card.nft.gyro-on .glitter{animation:none;opacity:.7;transform:translate(calc(var(--gxn,0)*5px),calc(var(--gyn,0)*5px))}
+#detailcard .card.nft.gyro-on .glitter,.nfthero .card.nft.gyro-on .glitter{animation:none;opacity:.7;transform:translate(calc(var(--gxn,0)*5px),calc(var(--gyn,0)*5px))}
 @media(prefers-reduced-motion:reduce){
- #detailcard .card.nft{transform:none}
- #detailcard .card.nft .artfx{transform:none}}
+ #detailcard .card.nft,.nfthero .card.nft{transform:none}
+ #detailcard .card.nft .artfx,.nfthero .card.nft .artfx{transform:none}}
+/* ================= REVEAL NFT GACHA · hero + kalah rate =================
+   Tahap akhir sesudah sobek + semua kartu coin: hero NFT UR foil
+   gyro (animasi hanya transform/opacity di pembungkus, gyro di
+   kartu), atau panel jujur kalah rate. Riwayat membuka tahap ini
+   langsung tanpa animasi penuh. */
+#packstage.finalmode{flex-direction:column;align-items:center;padding-bottom:0}
+.nfthero{width:min(68vw,290px,44dvh);margin-top:14px;
+ animation:revealrise .78s cubic-bezier(.22,1.18,.36,1);
+ filter:drop-shadow(0 22px 44px rgba(0,0,0,.75)) drop-shadow(0 0 38px rgba(190,90,255,.55))}
+.nfthero.instant{animation:none}
+.nfthero .card{width:100%}
+.nftfinalnote{margin-top:14px;max-width:540px;text-align:center;color:#dbeafe;
+ font-weight:700;line-height:1.5;text-shadow:0 1px 8px #000}
+.nftfinalnote a{color:#f0abfc}
+.nftmisscard{position:relative;width:min(52vw,210px,34dvh);margin-top:14px;opacity:.85}
+.nftmisscard .card{width:100%;filter:grayscale(.85) brightness(.72)}
+.nftmissstamp{position:absolute;z-index:5;left:50%;top:46%;white-space:nowrap;
+ transform:translate(-50%,-50%) rotate(-12deg);padding:5px 16px;border-radius:8px;
+ border:3px solid #ff5d73;color:#ffd7de;background:rgba(60,4,18,.72);
+ font-weight:900;letter-spacing:2.4px;font-size:15px;text-shadow:0 1px 6px #000}
+.histviewbtn{margin-left:6px;padding:3px 12px;border-radius:999px;cursor:pointer;
+ border:1.5px solid rgba(240,171,252,.8);color:#f5d0fe;font-weight:900;font-size:12.5px;
+ background:linear-gradient(100deg,rgba(124,58,237,.85),rgba(219,39,119,.85))}
+@media(orientation:landscape) and (max-height:600px){
+ .nfthero{width:min(280px,50dvh);margin-top:8px}
+ .nftmisscard{width:min(190px,40dvh);margin-top:8px}
+ .nftfinalnote{margin-top:8px;font-size:13px}}
+@media(prefers-reduced-motion:reduce){.nfthero{animation:none}}
 </style>
 
 <style id="ui-polish-v11">
@@ -5527,7 +5555,7 @@ function closeDetail(){$("#detail").classList.remove("on");stopGyro()}
    miring sekalipun. Tanpa sensor (desktop), gerakan mouse di atas
    overlay dipakai sebagai pengganti. */
 let gyroBase=null,gyroTX=0,gyroTY=0,gyroCX=0,gyroCY=0,gyroRAF=0;
-function gyroCard(){return document.querySelector("#detailcard .card.nft")}
+function gyroCard(){return document.querySelector("#detailcard .card.nft")||document.querySelector("#packstage .nfthero .card.nft")}
 function gyroApply(){
  gyroRAF=0;
  gyroCX+=(gyroTX-gyroCX)*.12;gyroCY+=(gyroTY-gyroCY)*.12;
@@ -5571,7 +5599,8 @@ function stopGyro(){
 }
 document.addEventListener("pointermove",e=>{
  if(e.pointerType!=="mouse"||!gyroCard())return;
- const d=$("#detail");if(!d||!d.classList.contains("on"))return;
+ const d=$("#detail"),pk=$("#packopen");
+ if(!(d&&d.classList.contains("on"))&&!(pk&&pk.classList.contains("on")))return;
  gyroSet((e.clientX/innerWidth-.5)*24,-(e.clientY/innerHeight-.5)*20);
 });
 function showNftDetail(token){
@@ -5896,17 +5925,23 @@ async function buyNftGacha(kind,series,cardId){
   const d=await verifyGachaOrder(order.id,payTx);
   try{localStorage.removeItem("lf_pending_gacha")}catch(e){}
   applyServerState(d.state);
-  const cards=(d.order.resultCards||[]).length;
   if(d.order.resultCardId&&d.voucher){
    sfx("gacha");
    toast("◈ NFT HIT! "+CARDS[d.order.resultCardId].name+" — confirm the free mint in your wallet…",7000);
-   const conf=await mintGachaVoucher(d.voucher);
-   sfx("gacha");renderShop();updateHomeBadges();loadGachaHistory();
-   toast("◈ "+CARDS[d.order.resultCardId].name+" NFT #"+conf.tokenId+" minted on LiteForge testnet!");
-   showNftDetail(conf.tokenId);
+   /* Mint gagal/ditolak bukan alasan reveal hilang: pembayaran dan
+      hasil sudah tercatat server, voucher tersimpan. Reveal tetap
+      jalan dengan status mint pending, tanpa bayar ulang. */
+   let conf=null,mintErr=null;
+   try{conf=await mintGachaVoucher(d.voucher)}catch(me){mintErr=me}
+   renderShop();updateHomeBadges();loadGachaHistory();
+   if(conf){sfx("gacha");
+    toast("◈ "+CARDS[d.order.resultCardId].name+" NFT #"+conf.tokenId+" minted on LiteForge testnet!")}
+   else toast("NFT won, but the mint did not finish: "+((mintErr&&mintErr.message)||mintErr)+
+    " — your voucher is saved, no need to pay again.",8000);
+   showNftGachaReveal(d.order,conf);
   }else{
-   sfx("error");renderShop();updateHomeBadges();loadGachaHistory();
-   toast("No NFT this time ("+odds+"% rate) — "+cards+" coin cards added. zkLTC payment is not refunded.",7000);
+   renderShop();updateHomeBadges();loadGachaHistory();
+   showNftGachaReveal(d.order,null);
   }
  }catch(e){
   sfx("error");renderShop();loadGachaHistory();
@@ -5920,14 +5955,16 @@ async function loadGachaHistory(){
   const r=await fetch("/api/nft-gacha/orders");if(!r.ok)return;
   const d=await r.json();const orders=d.orders||[];
   if(!orders.length){el.innerHTML="";return}
+  window._gachaOrders=orders;
   el.innerHTML=`<div class="shopsec">YOUR NFT GACHA ORDERS</div><div class="panel">`+
-   orders.slice(0,10).map(o=>{
+   orders.slice(0,10).map((o,oi)=>{
     const res=o.status!=="fulfilled"?o.status.replace("_"," ")
       :o.resultCardId?("◈ "+(CARDS[o.resultCardId]?CARDS[o.resultCardId].name:o.resultCardId)+
         (o.mintStatus==="confirmed"?" NFT #"+o.tokenId:" — mint pending"))
       :"no NFT"+(o.resultCards?" · "+o.resultCards.length+" cards":"");
     return `<p style="margin:6px 0"><b>${o.kind.toUpperCase()}</b> ${PACKS[o.series]?PACKS[o.series].name:o.series} · ${o.price} zkLTC · ${esc(res)}`+
-     (o.payTxHash?` · <a href="${LF_CFG.explorerUrl}/tx/${o.payTxHash}" target="_blank" rel="noopener">payment tx</a>`:"")+`</p>`}).join("")+
+     (o.payTxHash?` · <a href="${LF_CFG.explorerUrl}/tx/${o.payTxHash}" target="_blank" rel="noopener">payment tx</a>`:"")+
+     (o.status==="fulfilled"?`<button class="histviewbtn" onclick="viewGachaOrder(${oi})">View reveal</button>`:"")+`</p>`}).join("")+
    `</div>`;
  }catch(e){}
 }
@@ -5939,11 +5976,150 @@ setTimeout(async()=>{
   const d=await verifyGachaOrder(p.orderId,p.txHash);
   localStorage.removeItem("lf_pending_gacha");
   applyServerState(d.state);
-  toast(d.order.resultCardId
-    ?"◈ NFT gacha order verified — "+CARDS[d.order.resultCardId].name+" voucher ready in NFT Gacha"
-    :"NFT gacha order verified — coin cards added",7000);
+  /* Hasil sudah tercatat server; reveal hanya membaca, tidak
+     mengulang grant/pembayaran. Menang tapi belum mint = hero
+     tampil mint pending, voucher tetap tersimpan. */
+  renderShop();loadGachaHistory();
+  showNftGachaReveal(d.order,
+   d.voucher&&d.voucher.tokenId!=null?{tokenId:d.voucher.tokenId,txHash:null}:null);
  }catch(e){}
 },3500);
+/* ================= REVEAL NFT GACHA · sobek + kartu keluar + hero =================
+   Presentasi murni: membaca hasil order yang SUDAH tercatat di server
+   (resultCards / resultCardId / tokenId). Tidak membayar, tidak RNG,
+   tidak grant ulang — refresh dan riwayat aman dibuka berkali-kali.
+   Alur sekelas pack biasa: pack/box NFT -> sobek gaya MFL (strip robek
+   terbang + cahaya meledak + kartu meluncur keluar mengipas, mesin
+   tearPack/showPackFan yang sama) -> SEMUA kartu coin hasil tampil
+   (Box 30 grid bisa digeser, Single 3 kipas, Direct 0) ketuk satu-satu
+   atau Reveal All -> puncaknya hero NFT UR foil gyro + nomor NFT +
+   tautan explorer, atau panel jujur kalah rate tanpa refund.
+   Skip + Close ada di semua tahap; prefers-reduced-motion dan order
+   lama dari riwayat langsung ke hasil akhir. */
+let packCtx=null; /* konteks reveal NFT gacha aktif; null = pack coin biasa */
+let packAutoTear=0,packTearTimer=0,packFinalTimer=0;
+function nftRevealReduced(){
+ return window.matchMedia("(prefers-reduced-motion: reduce)").matches}
+function showNftGachaReveal(order,conf,opt){
+ if(!order)return;
+ opt=opt||{};
+ const cards=(order.resultCards||[]).filter(id=>CARDS[id]);
+ packCtx={kind:order.kind||"single",series:order.series,
+  price:order.price||"",
+  odds:order.odds!=null?order.odds
+   :(order.kind==="box"?NFT_BOX_ODDS:order.kind==="direct"?NFT_DIRECT_ODDS:NFT_PACK_ODDS),
+  resultCardId:order.resultCardId&&CARDS[order.resultCardId]?order.resultCardId:null,
+  targetCardId:order.cardId&&CARDS[order.cardId]?order.cardId:null,
+  tokenId:conf&&conf.tokenId!=null?conf.tokenId
+   :(order.tokenId!=null?order.tokenId:null),
+  mintTx:conf&&conf.txHash?conf.txHash:null,
+  fromHistory:!!opt.final,seenFinal:false,stage:"tear"};
+ packIsNFT=true;
+ packQueue=cards;
+ packTokens=cards.map(()=>null);
+ packIdx=0;
+ packRevealed=cards.map(()=>false);
+ clearTimeout(packAutoTear);clearTimeout(packTearTimer);clearTimeout(packFinalTimer);
+ const p=PACKS[order.series]||PACKS.gods;
+ const stage=$("#packstage");
+ stage.classList.remove("fanmode","finalmode");
+ $("#packopen").classList.add("on");
+ if(opt.final||nftRevealReduced()){showNftRevealFinal(true);return}
+ const sub=packCtx.kind==="box"?"◈ NFT BOX · 100% NFT · 30 CARDS"
+  :packCtx.kind==="direct"?"◈ NFT DIRECT · "+packCtx.odds+"% RATE"
+  :"◈ NFT SINGLE · "+packCtx.odds+"% RATE · 3 CARDS";
+ stage.innerHTML=packCtx.kind==="box"
+  ?`<div class="boxtear nfttear" id="packtear" style="--acc:#d88cff" onclick="tearPack()">
+     <div class="bb-top"></div>
+     <div class="bb-front"><img src="${A}${p.img}.webp" alt="${p.name} NFT booster box">
+       <span class="bb-series">◈ NFT GACHA</span>
+       <span class="bb-name">${p.name}</span>
+       <span class="bb-sub">${sub}</span></div>
+     <div class="bb-side"><span>${p.name}</span></div>
+     <div class="taptear">TAP TO OPEN THE BOX</div></div>`
+  :`<div class="packtear nfttear" id="packtear" style="--acc:#d88cff" onclick="tearPack()">
+     <img src="${A}${p.img}.webp" alt="${p.name} NFT pack"><div class="tearline"></div>
+     <span class="fp-series">◈ NFT GACHA</span>
+     <div class="packname">${p.name}</div><div class="fp-sub">${sub}</div>
+     <div class="taptear">TAP TO TEAR OPEN</div></div>`;
+ $("#packacts").innerHTML=
+  `<button class="actbtn ghost" onclick="skipNftReveal()">Skip ›</button>`+
+  `<button class="actbtn ghost" onclick="closePack()">Close</button>`;
+ sfx("pack");
+ /* Sobek otomatis sebentar lagi supaya animasinya pasti terlihat
+    walau tidak diketuk; ketuk pack = sobek sekarang, Skip = hasil. */
+ const ctx=packCtx;
+ packAutoTear=setTimeout(()=>{
+  if(packCtx===ctx&&packCtx.stage==="tear")tearPack()},1500);
+}
+function skipNftReveal(){
+ if(!packCtx)return;
+ clearTimeout(packAutoTear);clearTimeout(packTearTimer);clearTimeout(packFinalTimer);
+ showNftRevealFinal(false);
+}
+function viewNftRevealCards(){
+ if(!packCtx||!packQueue.length)return;
+ stopGyro();
+ clearTimeout(packFinalTimer);
+ packCtx.stage="cards";
+ packRevealed=packQueue.map(()=>true);
+ showPackFan(); /* semua kartu langsung terbuka, tombol diatur updatePackActs */
+}
+function showNftRevealFinal(instant){
+ if(!packCtx)return;
+ clearTimeout(packAutoTear);clearTimeout(packTearTimer);clearTimeout(packFinalTimer);
+ packCtx.stage="final";packCtx.seenFinal=true;
+ packRevealed=packQueue.map(()=>true);
+ const stage=$("#packstage");
+ stage.classList.remove("fanmode");stage.classList.add("finalmode");
+ const n=packQueue.length;
+ const ur=packQueue.filter(id=>CARDS[id].rar==="UR").length;
+ const sr=packQueue.filter(id=>CARDS[id].rar==="SR").length;
+ const coinLine=n
+  ?n+" coin cards added to your Collection ("+ur+" UR · "+sr+" SR · "+(n-ur-sr)+" R)"
+  :"No coin cards in this order";
+ if(packCtx.resultCardId){
+  const c=CARDS[packCtx.resultCardId],tok=packCtx.tokenId;
+  let tx=packCtx.mintTx;
+  if(!tx&&tok!=null){const mine=S.nfts.find(x=>x.token===tok);
+   if(mine&&mine.tx)tx=mine.tx}
+  const note=tok!=null
+   ?"◈ NFT #"+tok+" · LiteForge testnet"+
+    (tx?' · <a href="'+LF_CFG.explorerUrl+"/tx/"+tx+
+     '" target="_blank" rel="noopener">view mint tx on explorer</a>':"")+
+    " · foil gyro — tilt your phone"
+   :"◈ NFT won — mint pending. Your voucher is saved on the server; "+
+    "finish the mint from NFT Gacha. No need to pay again.";
+  stage.innerHTML=`<i class="packrays"></i>
+   <div class="packtitle pop">◈ NFT HIT — ${esc(c.name.toUpperCase())}!</div>
+   <div class="packsub">${tok!=null?"UR NFT FOIL #"+String(tok).padStart(4,"0"):"UR NFT FOIL · MINT PENDING"}</div>
+   <div class="nfthero${instant?" instant":""}">${cardHTML(packCtx.resultCardId,{nft:true,token:tok||0})}</div>
+   <div class="nftfinalnote"><span class="nftnote">${note}</span>
+   <div>${coinLine}</div></div>`;
+  sfx("gacha");
+  startGyro();
+ }else{
+  const target=packCtx.kind==="direct"&&packCtx.targetCardId
+   ?packCtx.targetCardId:null;
+  stage.innerHTML=`<i class="packrays"></i>
+   <div class="packtitle">NO NFT THIS TIME</div>
+   <div class="packsub">${packCtx.odds}% NFT RATE${packCtx.price?" · "+packCtx.price+" zkLTC":""} · NO REFUND ON A MISS</div>
+   ${target?`<div class="nftmisscard">${cardHTML(target)}<span class="nftmissstamp">NOT MINTED</span></div>`:""}
+   <div class="nftfinalnote"><div>${coinLine}.</div>
+   <div>The ${packCtx.odds}% rate missed this time and the zkLTC payment is not refunded${packCtx.kind!=="box"?" — Booster Box is 100% NFT":""}.</div></div>`;
+  if(!instant)sfx("error");
+ }
+ $("#packacts").innerHTML=
+  (n?`<button class="actbtn blue" onclick="viewNftRevealCards()">View all ${n} coin cards</button>`:"")+
+  (packCtx.resultCardId&&packCtx.tokenId!=null
+   ?`<button class="actbtn" onclick="closePack(true)">Collection › NFT Foil</button>`:"")+
+  `<button class="actbtn${packCtx.resultCardId&&packCtx.tokenId!=null?" ghost":""}" onclick="closePack()">Close</button>`;
+}
+function viewGachaOrder(i){
+ const o=(window._gachaOrders||[])[i];if(!o)return;
+ sfx("click");
+ showNftGachaReveal(o,null,{final:true});
+}
 /* Rate tukar (keputusan Bos): 100 Gems = 25 Coin, fee 10% dibakar, maks 1.000 Gems/hari · 10 $AEGIS = 50 Coin */
 async function exchangeGemsCoin(){
  if(S.gems<100){toast("Need ◆100 Gems to exchange");sfx("error");return}
@@ -6141,6 +6317,7 @@ async function buyPack(pack,n,premium){
  let d;try{d=await lfEcon("/api/econ/pack",{pack,n,premium:!!premium})}
  catch(e){toast(e.message);sfx("error");return}
  S.pack=pack;syncGems();sfx("pack");
+ packCtx=null;clearTimeout(packAutoTear);clearTimeout(packTearTimer);clearTimeout(packFinalTimer);
  packIsNFT=false;
  packQueue=d.cards||[];
  packTokens=packQueue.map(()=>null);
@@ -6159,16 +6336,20 @@ async function buyPack(pack,n,premium){
      <img src="${A}${p.img}.webp" alt="${p.name}"><div class="tearline"></div>
      <span class="fp-series">${p.tag.split("·")[0].trim()}</span>
      <div class="packname">${p.name}</div><div class="fp-sub">${premium?"PREMIUM PACK · UR 15%":"BOOSTER PACK"}</div><div class="taptear">TAP TO TEAR OPEN</div></div>`;
- $("#packstage").classList.remove("fanmode");
+ $("#packstage").classList.remove("fanmode","finalmode");
  $("#packacts").innerHTML="";
  $("#packopen").classList.add("on");renderShop();
 }
 function tearPack(){
  const el=$("#packtear"),stage=$("#packstage");
  if(!el||el.classList.contains("torn"))return;
+ clearTimeout(packAutoTear);
+ if(packCtx)packCtx.stage="tearing";
  el.classList.add("torn");el.onclick=null;
  sfx("tear");setTimeout(()=>sfx("sparkle"),420);setTimeout(()=>sfx("flip"),760);
- if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){setTimeout(showPackFan,120);return}
+ if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+  if(packCtx)showNftRevealFinal(true);else setTimeout(showPackFan,120);
+  return}
  /* strip atas robek terbang seperti MFL: klon pack dipotong bergerigi
     di garis sobek, badan pack jatuh, cahaya meledak dari celahnya */
  const flap=el.cloneNode(true);
@@ -6191,7 +6372,7 @@ function tearPack(){
  ],{duration:820,delay:210,easing:"cubic-bezier(.22,1,.36,1)",fill:"forwards"});
  /* kartu meluncur keluar dari celah robekan, mengipas seperti MFL */
  const pw=el.offsetWidth,ph=el.offsetHeight;
- [-17,0,17].forEach((rot,i)=>{
+ (packCtx&&!packQueue.length?[0]:[-17,0,17]).forEach((rot,i)=>{
   const ec=document.createElement("div");ec.className="emergecard";
   ec.innerHTML=backHTML("");
   ec.style.left=(el.offsetLeft+pw*.265)+"px";
@@ -6216,31 +6397,40 @@ function tearPack(){
    {transform:`translate(calc(-50% + ${Math.cos(ang)*dist}px),calc(-50% + ${Math.sin(ang)*dist-34}px)) scale(.25)`,opacity:0}
   ],{duration:640+Math.random()*380,delay:230,easing:"cubic-bezier(.17,.84,.44,1)",fill:"forwards"});
  }
- setTimeout(showPackFan,1720);
+ const tearCtx=packCtx;
+ packTearTimer=setTimeout(()=>{
+  if(tearCtx&&packCtx!==tearCtx)return; /* Skip/Close sudah jalan */
+  if(packCtx&&packCtx.stage!=="tearing")return;
+  if(packCtx&&!packQueue.length)showNftRevealFinal(false);
+  else showPackFan()},1720);
 }
 /* sesudah sobek: semua kartu keluar mengipas tertutup gaya MFL.
    Ketuk kartu untuk membalik satu-satu, Reveal All membalik
    semuanya dan kartunya TETAP tampil sampai pemain menutupnya. */
 let packRevealed=[];
 function showPackFan(){
- packRevealed=packQueue.map(()=>false);
+ const keepOpen=!!(packCtx&&packCtx.stage==="cards"&&
+  packRevealed.length===packQueue.length);
+ if(!keepOpen)packRevealed=packQueue.map(()=>false);
+ if(packCtx)packCtx.stage="cards";
  const n=packQueue.length,grid=n>3;
  const cards=packQueue.map((id,i)=>{
   const c=CARDS[id];
   const sparkles=(packTokens[i]||c.rar==="UR")?Array.from({length:10},()=>`<span class="sparkle" style="left:${4+Math.random()*92}%;top:${14+Math.random()*76}%;animation-delay:${(Math.random()*.5).toFixed(2)}s"></span>`).join(""):"";
   const rot=grid?0:(i-(n-1)/2)*8,ty=grid?0:Math.abs(i-(n-1)/2)*14;
-  return `<div class="flipcard rar-${c.rar.toLowerCase()}" id="flip-${i}" role="button" aria-label="Tap to reveal card ${i+1}"
+  return `<div class="flipcard rar-${c.rar.toLowerCase()}${packRevealed[i]?" flipped":""}" id="flip-${i}" role="button" aria-label="Tap to reveal card ${i+1}"
    style="--rot:${rot}deg;--ty:${ty}px;--d:${(i*(grid?.035:.16)).toFixed(2)}s;z-index:${i+1}" onclick="flipPackCard(${i})">
    <div class="flipinner"><div class="flipface back">${backHTML("")}</div>
    <div class="flipface front">${cardHTML(id,packTokens[i]?{nft:true,token:packTokens[i]}:undefined)}</div></div>${sparkles}</div>`;
  }).join("");
- const stage=$("#packstage");stage.classList.add("fanmode");
+ const stage=$("#packstage");stage.classList.remove("finalmode");stage.classList.add("fanmode");
  stage.innerHTML=`<i class="packrays"></i><div class="packtitle" id="packtitle">${packIsNFT?"◈ NFT GACHA — TAP TO REVEAL":"TAP A CARD TO REVEAL"}</div>
   <div class="packsub" id="packsub">0 / ${n} revealed</div>
   <div class="${grid?"packgrid":"packfan"}">${cards}</div>`;
  updatePackActs();sfx("draw");
 }
 function flipPackCard(i){
+ if(packCtx&&packCtx.stage!=="cards")return;
  if(packRevealed[i])return;
  packRevealed[i]=true;
  const el=$("#flip-"+i);if(el)el.classList.add("flipped");
@@ -6253,14 +6443,46 @@ function flipPackCard(i){
    t.classList.remove("pop");void t.offsetWidth;t.classList.add("pop")}}
 }
 function revealAllPack(){
+ if(packCtx&&packCtx.stage!=="cards")return;
  const rest=packQueue.map((_,i)=>i).filter(i=>!packRevealed[i]);
  if(!rest.length)return;
  const btn=$("#revealallbtn");if(btn)btn.disabled=true;
  rest.forEach((i,k)=>setTimeout(()=>flipPackCard(i),k*(packQueue.length>3?55:240)));
 }
 function updatePackActs(){
+ if(packCtx&&packCtx.stage!=="cards")return;
  const n=packQueue.length,done=packRevealed.filter(Boolean).length;
  const sub=$("#packsub"),title=$("#packtitle");
+ if(packCtx){
+  /* Reveal NFT gacha: kartu coin dulu semua, hero NFT puncaknya. */
+  if(done<n){
+   if(sub)sub.textContent=done+" / "+n+" revealed";
+   $("#packacts").innerHTML=
+    `<button class="actbtn" id="revealallbtn" onclick="revealAllPack()">Reveal All</button>`+
+    `<button class="actbtn ghost" onclick="skipNftReveal()">Skip ›</button>`+
+    `<button class="actbtn ghost" onclick="closePack()">Close</button>`;
+  }else{
+   const ur=packQueue.filter(id=>CARDS[id].rar==="UR").length;
+   const sr=packQueue.filter(id=>CARDS[id].rar==="SR").length;
+   if(title)title.textContent=packCtx.resultCardId
+    ?"◈ ALL "+n+" COIN CARDS REVEALED":"NO NFT THIS TIME";
+   if(sub)sub.textContent=n+" coin cards · "+ur+" UR · "+sr+" SR · "+(n-ur-sr)+" R"+
+    (packCtx.resultCardId?" · NFT hero next":" · no refund on a miss");
+   $("#packacts").innerHTML=
+    `<button class="actbtn" onclick="showNftRevealFinal(false)">${
+      packCtx.seenFinal?"‹ Back to result"
+      :packCtx.resultCardId?"◈ Reveal NFT hero ›":"See result ›"}</button>`+
+    `<button class="actbtn ghost" onclick="closePack()">Close</button>`;
+   if(!packCtx.seenFinal){
+    /* Puncak otomatis sebentar sesudah kartu terakhir terbuka;
+       tombol di atas untuk langsung, Close untuk batal. */
+    const ctx=packCtx;clearTimeout(packFinalTimer);
+    packFinalTimer=setTimeout(()=>{
+     if(packCtx===ctx&&packCtx.stage==="cards")showNftRevealFinal(false)},1300);
+   }
+  }
+  return;
+ }
  if(done<n){
   if(sub)sub.textContent=`${done} / ${n} revealed`;
   $("#packacts").innerHTML=`<button class="actbtn" id="revealallbtn" onclick="revealAllPack()">Reveal All</button>`;
@@ -6280,7 +6502,17 @@ function updatePackActs(){
  }
 }
 function closePack(viewNft){
+ clearTimeout(packAutoTear);clearTimeout(packTearTimer);clearTimeout(packFinalTimer);
+ stopGyro();
  $("#packopen").classList.remove("on");
+ if(packCtx){
+  const won=!!packCtx.resultCardId,quiet=packCtx.fromHistory;
+  packCtx=null;packIsNFT=false;
+  if(!quiet)toast(won?"◈ UR NFT foil is in Collection › NFT Foil"
+   :"Coin cards added — no NFT this time");
+  if(viewNft){S.colTab="nft";go("collection")}
+  else{renderShop();loadGachaHistory()}
+  return}
  if(packIsNFT){toast(packTokens.some(t=>t)?"◈ UR NFT foil is in Collection › NFT Foil":"Coin cards added — no NFT this time");
   if(viewNft){S.colTab="nft";go("collection")}else renderShop();return}
  toast("Cards added to your Collection");renderShop();
