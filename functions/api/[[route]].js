@@ -387,7 +387,12 @@ function publicConfig() {
     urCards: ALL_UR_CARDS,
     dragonCards: DRAGON_CARDS,
     nftBurn: { aegis: NFT_BURN_AEGIS_TENTHS / 10, deadAddress: BURN_DEAD_ADDRESS,
-      payout: "in-game AEGIS ledger balance (testnet); on-chain AEGIS withdrawal is a later stage" },
+      payout: "in-game AEGIS ledger balance (testnet); withdraw to your linked wallet from the Wallet page" },
+    aegisTokenAddress: AEGIS_TOKEN_ADDRESS,
+    aegisWithdraw: { min: AEGIS_WITHDRAW_MIN_TENTHS / 10,
+      dailyCap: AEGIS_WITHDRAW_DAILY_CAP_TENTHS / 10,
+      treasury: TREASURY_ADDRESS, network: "LitVM LiteForge testnet",
+      gasPayer: "game treasury (testnet)", destination: "linked wallet only" },
     nftMarket: { feePct: NFT_MARKET_FEE_PCT, escrow: null, custody: "testnet escrow",
       aegis: "in-game AEGIS ledger balance",
       aegisMin: NFT_MARKET_AEGIS_MIN_TENTHS / 10, aegisMax: NFT_MARKET_AEGIS_MAX_TENTHS / 10,
@@ -998,6 +1003,23 @@ const MIGRATIONS = [
     `CREATE INDEX IF NOT EXISTS idx_nft_market_status
      ON nft_market_listings (status, created_at)`,
   ]},
+  { version: 11, statements: [
+    // AEGIS WITHDRAWALS (owner order 2026-12-17): ledger debit -> on-chain
+    // transfer from treasury to the linked wallet. One row per attempt,
+    // idempotency_key UNIQUE per user = a retried tap can never debit or
+    // pay twice; tx_hash UNIQUE = one chain tx settles one withdrawal.
+    // Status: pending -> sent -> confirmed | refunded | rejected.
+    // Additive only; no existing table or player data is touched.
+    `CREATE TABLE IF NOT EXISTS aegis_withdrawals (
+      id TEXT PRIMARY KEY, user_id INTEGER NOT NULL, wallet TEXT NOT NULL,
+      amount_tenths INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending',
+      debited INTEGER NOT NULL DEFAULT 0, tx_hash TEXT UNIQUE,
+      idempotency_key TEXT NOT NULL, day TEXT NOT NULL, error TEXT,
+      created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
+      UNIQUE(user_id, idempotency_key))`,
+    `CREATE INDEX IF NOT EXISTS idx_aegis_withdrawals_user
+     ON aegis_withdrawals (user_id, created_at)`,
+  ]},
 ];
 
 let schemaReady = null;
@@ -1023,6 +1045,219 @@ async function ensureSchemaOnce(db) {
     await db.prepare("INSERT OR IGNORE INTO schema_migrations (version, applied_at) VALUES (?, ?)")
       .bind(m.version, Date.now()).run();
   }
+}
+
+
+/* ---------- AEGIS withdraw: ledger -> linked on-chain wallet ----------
+   Flow: validate (linked wallet only, min, daily cap, one in flight)
+   -> pre-check treasury key + on-chain pool -> insert row (idempotent)
+   -> debit ledger (atomic, never negative) -> broadcast ERC-20
+   transfer from treasury -> record tx hash -> verify receipt.
+   Any send failure after the debit refunds the ledger automatically
+   (append-only ledger entry), so player AEGIS can never vanish.
+   Withdrawn AEGIS stays counted as issued in aegis_pools: it moved
+   from the game ledger to the player's wallet, it was not un-issued,
+   so the pool can never re-issue the same AEGIS twice. */
+function wdParseTenths(amount) {
+  if (typeof amount === "string") {
+    const s = amount.trim();
+    if (!/^\d+(\.\d)?$/.test(s)) return null;
+    const [whole, frac = "0"] = s.split(".");
+    return Number(whole) * 10 + Number(frac);
+  }
+  const n = Number(amount);
+  if (!Number.isFinite(n) || n <= 0) return null;
+  const t = Math.round(n * 10);
+  return Math.abs(n * 10 - t) < 1e-9 ? t : null;
+}
+async function treasuryWallet(db) {
+  const row = await db.prepare(
+    "SELECT value FROM secrets WHERE key = 'treasury_key'").first()
+    .catch(() => null);
+  if (!row || !row.value) return null;
+  const address = privKeyToAddress(row.value);
+  if (!address || address.toLowerCase() !== TREASURY_ADDRESS.toLowerCase())
+    return null;
+  return { key: row.value, address: address.toLowerCase() };
+}
+/* Minimal RLP + EIP-155 legacy tx signing with the existing ECDSA
+   (wd-prefixed so this stays independent of other signing helpers). */
+function wdRlp(item) {
+  if (Array.isArray(item)) {
+    const payload = item.map(wdRlp);
+    const total = payload.reduce((a, p) => a + p.length, 0);
+    const head = total < 56 ? Uint8Array.from([0xc0 + total])
+      : Uint8Array.from([0xf7 + total.toString(16).padStart(2, "0").length / 2,
+          ...hexToBytes(total.toString(16).padStart(2, "0"))]);
+    const out = new Uint8Array(head.length + total);
+    out.set(head); let off = head.length;
+    for (const p of payload) { out.set(p, off); off += p.length; }
+    return out;
+  }
+  const bytes = item;
+  if (bytes.length === 1 && bytes[0] < 0x80) return bytes;
+  if (bytes.length < 56)
+    return Uint8Array.from([0x80 + bytes.length, ...bytes]);
+  const lenHex = bytes.length.toString(16).padStart(2, "0");
+  return Uint8Array.from([0xb7 + lenHex.length / 2, ...hexToBytes(lenHex), ...bytes]);
+}
+function wdBigintBytes(v) {
+  let n = BigInt(v);
+  if (n === 0n) return new Uint8Array(0);
+  let hex = n.toString(16);
+  if (hex.length % 2) hex = "0" + hex;
+  return hexToBytes(hex);
+}
+function wdSignLegacyTx(privHex, { nonce, gasPrice, gasLimit, to, value, data }) {
+  const fields = [wdBigintBytes(nonce), wdBigintBytes(gasPrice),
+    wdBigintBytes(gasLimit), hexToBytes(to), wdBigintBytes(value),
+    hexToBytes(data || "0x")];
+  const unsigned = wdRlp([...fields, wdBigintBytes(CHAIN_ID),
+    new Uint8Array(0), new Uint8Array(0)]);
+  const sig = signDigest(privHex, keccak256(unsigned));
+  const r = BigInt("0x" + sig.slice(2, 66)), s = BigInt("0x" + sig.slice(66, 130));
+  const recId = parseInt(sig.slice(130, 132), 16) - 27;
+  const v = BigInt(CHAIN_ID) * 2n + 35n + BigInt(recId);
+  return "0x" + bytesToHex(wdRlp(
+    [...fields, wdBigintBytes(v), wdBigintBytes(r), wdBigintBytes(s)]));
+}
+const wdSleep = (ms) => new Promise((res) => setTimeout(res, ms));
+/* Serialize treasury broadcasts: one nonce stream, no double-send.
+   Lock row in claims (user_id 0), stealable after 60s if a worker died. */
+async function wdLock(db) {
+  for (let i = 0; i < 20; i++) {
+    const ins = await db.prepare(`INSERT OR IGNORE INTO claims
+      (user_id, claim_key, created_at) VALUES (0, 'treasury_tx_lock', ?)`)
+      .bind(Date.now()).run();
+    if (ins.meta && ins.meta.changes === 1) return true;
+    const row = await db.prepare(`SELECT created_at FROM claims
+      WHERE user_id = 0 AND claim_key = 'treasury_tx_lock'`).first();
+    if (row && Date.now() - row.created_at > 60000) {
+      await db.prepare(`DELETE FROM claims
+        WHERE user_id = 0 AND claim_key = 'treasury_tx_lock' AND created_at = ?`)
+        .bind(row.created_at).run();
+      continue;
+    }
+    await wdSleep(500);
+  }
+  return false;
+}
+async function wdUnlock(db) {
+  await db.prepare(
+    "DELETE FROM claims WHERE user_id = 0 AND claim_key = 'treasury_tx_lock'").run();
+}
+async function wdWaitReceipt(txHash, tries = 20) {
+  for (let i = 0; i < tries; i++) {
+    const receipt = await rpcCall("eth_getTransactionReceipt", [txHash])
+      .catch(() => null);
+    if (receipt) return receipt;
+    await wdSleep(1500);
+  }
+  return null;
+}
+function wdPublic(r) {
+  return { id: r.id, amount: r.amount_tenths / 10, wallet: r.wallet,
+    status: r.status, txHash: r.tx_hash, error: r.error,
+    createdAt: r.created_at, updatedAt: r.updated_at };
+}
+async function wdInfo(db, userId) {
+  const row = await db.prepare(
+    `SELECT COALESCE(SUM(amount_tenths),0) AS used FROM aegis_withdrawals
+     WHERE user_id = ? AND day = ? AND status IN ('pending','sent','confirmed')`)
+    .bind(userId, serverDay()).first();
+  const used = row ? row.used : 0;
+  return { min: AEGIS_WITHDRAW_MIN_TENTHS / 10,
+    dailyCap: AEGIS_WITHDRAW_DAILY_CAP_TENTHS / 10,
+    withdrawnToday: used / 10,
+    remainingToday: Math.max(0, AEGIS_WITHDRAW_DAILY_CAP_TENTHS - used) / 10,
+    gasPayer: "game treasury (testnet)", network: "LitVM LiteForge testnet" };
+}
+/* Refund a debited withdrawal exactly once (status guard is atomic). */
+async function wdRefund(db, row, reason) {
+  const upd = await db.prepare(
+    `UPDATE aegis_withdrawals SET status = 'refunded', error = ?, updated_at = ?
+     WHERE id = ? AND status IN ('pending','sent') AND debited = 1`)
+    .bind(reason, Date.now(), row.id).run();
+  if (upd.meta && upd.meta.changes === 1) {
+    await adjustBalance(db, row.user_id, "token_tenths", row.amount_tenths);
+    await ledger(db, row.user_id, "aegis_withdraw_refund",
+      { withdrawId: row.id, amount: row.amount_tenths / 10,
+        wallet: row.wallet, reason });
+    row.status = "refunded"; row.error = reason;
+  }
+  return row;
+}
+async function wdConfirm(db, row) {
+  const upd = await db.prepare(
+    `UPDATE aegis_withdrawals SET status = 'confirmed', updated_at = ?
+     WHERE id = ? AND status IN ('pending','sent')`)
+    .bind(Date.now(), row.id).run();
+  if (upd.meta && upd.meta.changes === 1) {
+    await ledger(db, row.user_id, "aegis_withdraw_confirmed",
+      { withdrawId: row.id, amount: row.amount_tenths / 10,
+        wallet: row.wallet, txHash: row.tx_hash });
+    row.status = "confirmed";
+  }
+  return row;
+}
+/* Verify a sent withdrawal against the chain (resume path). */
+async function wdResume(db, row, tries = 3) {
+  if (row.status !== "sent" || !row.tx_hash) return row;
+  const receipt = await wdWaitReceipt(row.tx_hash, tries);
+  if (!receipt) return row;
+  if (receipt.status === "0x1") return wdConfirm(db, row);
+  return wdRefund(db, row, "On-chain transfer failed; AEGIS returned.");
+}
+/* Broadcast the treasury transfer for a debited row, then verify.
+   The tx hash is computed locally BEFORE sending and recorded first,
+   so an ambiguous RPC error can be resolved by looking the hash up
+   instead of paying twice or refunding a payment that landed. */
+async function wdProcess(db, row) {
+  const treasury = await treasuryWallet(db);
+  if (!treasury)
+    return wdRefund(db, row, "Withdrawals are not configured yet; AEGIS returned.");
+  if (!(await wdLock(db)))
+    return row; // stays pending; a retry resumes it
+  let txHash = row.tx_hash;
+  try {
+    if (!txHash) {
+      const chainIdHex = await rpcCall("eth_chainId", []);
+      if (parseInt(chainIdHex, 16) !== CHAIN_ID)
+        throw new Error("RPC is on the wrong chain.");
+      const nonce = Number(BigInt(await rpcCall(
+        "eth_getTransactionCount", [treasury.address, "pending"])));
+      let gasPrice = BigInt(await rpcCall("eth_gasPrice", [])) * 2n;
+      if (gasPrice < 1000000n) gasPrice = 1000000n;
+      const amountWei = BigInt(row.amount_tenths) * (10n ** 17n);
+      const data = AEGIS_TRANSFER_SELECTOR +
+        row.wallet.toLowerCase().replace("0x", "").padStart(64, "0") +
+        amountWei.toString(16).padStart(64, "0");
+      const raw = wdSignLegacyTx(treasury.key, { nonce, gasPrice,
+        gasLimit: 90000, to: AEGIS_TOKEN_ADDRESS, value: 0n, data });
+      txHash = "0x" + bytesToHex(keccak256(hexToBytes(raw)));
+      await db.prepare(
+        `UPDATE aegis_withdrawals SET tx_hash = ?, status = 'sent', updated_at = ?
+         WHERE id = ? AND status = 'pending'`)
+        .bind(txHash, Date.now(), row.id).run();
+      row.tx_hash = txHash; row.status = "sent";
+      try {
+        await rpcCall("eth_sendRawTransaction", [raw]);
+      } catch (sendErr) {
+        const found = await rpcCall("eth_getTransactionByHash", [txHash])
+          .catch(() => null);
+        if (!found) throw sendErr;
+      }
+    }
+  } catch (e) {
+    await wdUnlock(db);
+    return wdRefund(db, row,
+      "Could not send on-chain; AEGIS returned to your in-game balance.");
+  }
+  await wdUnlock(db);
+  const receipt = await wdWaitReceipt(txHash, 20);
+  if (!receipt) return row; // sent, still confirming; history resumes it
+  if (receipt.status === "0x1") return wdConfirm(db, row);
+  return wdRefund(db, row, "On-chain transfer failed; AEGIS returned.");
 }
 
 /* ---------- ledger ---------- */
@@ -1227,6 +1462,19 @@ const EXCHANGE_AEGIS_COIN = 50;
 const BUY_AEGIS_COIN_COST = 50;
 const BUY_AEGIS_TENTHS = 80; // 8 AEGIS
 const BUY_AEGIS_DAILY_CAP_TENTHS = 400; // max 40 AEGIS/day/account
+/* AEGIS WITHDRAW (owner order 2026-12-17 "wd ke wallet"): in-game ledger
+   AEGIS -> the account's LINKED on-chain wallet only (never a typed
+   address). Sent from the testnet treasury pool wallet; the treasury
+   key lives ONLY in D1 secrets (treasury_key), never in the repo and
+   never returned by any endpoint. For mainnet the treasury becomes the
+   owner's wallet and the signer MUST move to a Pages secret env var,
+   and the on-chain AEGIS liquidity pool must be funded per allocation
+   before withdrawals open to the public. Gas is paid by the treasury,
+   so the player receives the full amount. */
+const AEGIS_TOKEN_ADDRESS = "0x211cA1aa9c5eB62CEC0561f9c4c7688B7320deD9";
+const AEGIS_WITHDRAW_MIN_TENTHS = 100;        // 10 AEGIS minimum
+const AEGIS_WITHDRAW_DAILY_CAP_TENTHS = 100000; // 10,000 AEGIS/day/account
+const AEGIS_TRANSFER_SELECTOR = "0xa9059cbb"; // transfer(address,uint256)
 
 function serverDay() { return new Date().toISOString().slice(0, 10); }
 function rand01() { return crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296; }
@@ -3135,6 +3383,140 @@ export async function onRequest(context) {
       await clearFails(db, rateKey);
       await ledger(db, user.id, "wallet_link", { address, chainId: CHAIN_ID });
       return json({ wallet: { address, chainId: CHAIN_ID } });
+    }
+
+
+    if (route === "wallet/withdrawals" && method === "GET") {
+      const user = await currentUser(db, request);
+      if (!user) return json({ error: "Not logged in." }, 401);
+      const rows = await db.prepare(
+        `SELECT * FROM aegis_withdrawals WHERE user_id = ?
+         ORDER BY created_at DESC LIMIT 20`).bind(user.id).all();
+      const list = rows.results || [];
+      for (const r of list)
+        if (r.status === "sent") await wdResume(db, r, 2);
+      return json({ withdrawals: list.map(wdPublic),
+                    info: await wdInfo(db, user.id) });
+    }
+
+    if (route === "wallet/withdraw" && method === "POST") {
+      const user = await currentUser(db, request);
+      if (!user) return json({ error: "Not logged in." }, 401);
+      const rateKey = `withdraw|${ip}|${user.id}`;
+      if (await rateLimited(db, rateKey))
+        return json({ error: "Too many attempts. Try again in a few minutes." }, 429);
+      const body = await request.json().catch(() => ({}));
+      const tenths = wdParseTenths(body.amount);
+      const idem = typeof body.idempotencyKey === "string"
+        ? body.idempotencyKey.trim() : "";
+      if (tenths === null || tenths <= 0)
+        return json({ error: "Enter a valid AEGIS amount (one decimal max)." }, 400);
+      if (idem.length < 8 || idem.length > 80)
+        return json({ error: "Invalid withdrawal request." }, 400);
+      if (tenths < AEGIS_WITHDRAW_MIN_TENTHS)
+        return json({ error: `Minimum withdrawal is ${AEGIS_WITHDRAW_MIN_TENTHS / 10} AEGIS.` }, 400);
+      const linked = await linkedWallet(db, user.id);
+      if (!linked)
+        return json({ error: "Connect and link your wallet first, then withdraw." }, 400);
+      const dest = linked.address.toLowerCase();
+      /* Destination is ALWAYS the linked wallet. A typed address that
+         differs is rejected outright — withdrawals can never be
+         redirected to someone else's wallet. */
+      const typed = body.address || body.to || body.destination;
+      if (typed && String(typed).toLowerCase() !== dest) {
+        await recordFail(db, rateKey);
+        return json({ error: "Withdrawals go only to your linked wallet " +
+          dest.slice(0, 6) + "…" + dest.slice(-4) + "." }, 400);
+      }
+      await ensureEconomy(db, user);
+      const finish = async (row, status) => {
+        const econ = await db.prepare(
+          "SELECT token_tenths FROM economy WHERE user_id = ?")
+          .bind(user.id).first();
+        return json({ withdrawal: wdPublic(row),
+          token: econ ? econ.token_tenths / 10 : null,
+          info: await wdInfo(db, user.id) }, status);
+      };
+      /* Idempotent retry: same key returns/resumes the same withdrawal,
+         never a second debit or payment. */
+      let row = await db.prepare(
+        `SELECT * FROM aegis_withdrawals
+         WHERE user_id = ? AND idempotency_key = ?`)
+        .bind(user.id, idem).first();
+      if (row) {
+        if (row.status === "sent") row = await wdResume(db, row, 4);
+        else if (row.status === "pending" && row.debited) row = await wdProcess(db, row);
+        return finish(row, row.status === "sent" || row.status === "pending" ? 202 : 200);
+      }
+      /* One withdrawal in flight per account. */
+      const inFlight = await db.prepare(
+        `SELECT * FROM aegis_withdrawals WHERE user_id = ?
+         AND status IN ('pending','sent') ORDER BY created_at DESC LIMIT 1`)
+        .bind(user.id).first();
+      if (inFlight) {
+        const resumed = inFlight.status === "sent"
+          ? await wdResume(db, inFlight, 4) : inFlight;
+        if (resumed.status === "pending" || resumed.status === "sent")
+          return json({ error: "Your previous withdrawal is still processing. " +
+            "Wait for it to finish before starting another.",
+            withdrawal: wdPublic(resumed) }, 409);
+      }
+      const info = await wdInfo(db, user.id);
+      if (tenths > AEGIS_WITHDRAW_DAILY_CAP_TENTHS - info.withdrawnToday * 10)
+        return json({ error: `Daily withdrawal limit is ${info.dailyCap.toLocaleString()} AEGIS. ` +
+          `${info.remainingToday.toLocaleString()} AEGIS left today.` }, 400);
+      /* Pre-checks BEFORE any debit: signer configured for the treasury
+         address, RPC on the right chain, on-chain pool can cover it. */
+      const treasury = await treasuryWallet(db);
+      if (!treasury)
+        return json({ error: "Withdrawals are not configured yet. Your AEGIS stays in game." }, 503);
+      try {
+        const chainIdHex = await rpcCall("eth_chainId", []);
+        if (parseInt(chainIdHex, 16) !== CHAIN_ID) throw new Error("wrong chain");
+        const poolHex = await rpcCall("eth_call",
+          [{ to: AEGIS_TOKEN_ADDRESS,
+             data: "0x70a08231" + treasury.address.replace("0x", "").padStart(64, "0") },
+           "latest"]);
+        if (BigInt(poolHex) < BigInt(tenths) * (10n ** 17n))
+          return json({ error: "The withdrawal pool cannot cover that amount right now." }, 503);
+        const gasHex = await rpcCall("eth_getBalance", [treasury.address, "latest"]);
+        if (BigInt(gasHex) <= 0n)
+          return json({ error: "The withdrawal pool is out of testnet gas right now." }, 503);
+      } catch (e) {
+        return json({ error: "Could not reach the LiteForge network. Nothing was deducted — try again." }, 503);
+      }
+      const now = Date.now();
+      row = { id: "wd_" + randomHex(12), user_id: user.id, wallet: dest,
+        amount_tenths: tenths, status: "pending", debited: 0, tx_hash: null,
+        idempotency_key: idem, day: serverDay(), error: null,
+        created_at: now, updated_at: now };
+      await db.prepare(
+        `INSERT INTO aegis_withdrawals (id, user_id, wallet, amount_tenths,
+           status, debited, tx_hash, idempotency_key, day, error,
+           created_at, updated_at)
+         VALUES (?, ?, ?, ?, 'pending', 0, NULL, ?, ?, NULL, ?, ?)`)
+        .bind(row.id, user.id, dest, tenths, idem, row.day, now, now).run();
+      /* Debit the ledger (atomic: balance can never go negative). */
+      const debited = await adjustBalance(db, user.id, "token_tenths", -tenths);
+      if (!debited) {
+        await db.prepare(
+          `UPDATE aegis_withdrawals SET status = 'rejected',
+             error = 'Insufficient in-game AEGIS balance.', updated_at = ?
+           WHERE id = ?`).bind(Date.now(), row.id).run();
+        row.status = "rejected";
+        await recordFail(db, rateKey);
+        return json({ error: "Not enough in-game AEGIS for that withdrawal.",
+          withdrawal: wdPublic(row) }, 400);
+      }
+      await db.prepare(
+        "UPDATE aegis_withdrawals SET debited = 1, updated_at = ? WHERE id = ?")
+        .bind(Date.now(), row.id).run();
+      row.debited = 1;
+      await ledger(db, user.id, "aegis_withdraw_debit",
+        { withdrawId: row.id, amount: tenths / 10, wallet: dest });
+      row = await wdProcess(db, row);
+      await clearFails(db, rateKey);
+      return finish(row, row.status === "sent" || row.status === "pending" ? 202 : 200);
     }
 
     if (route === "combine" && method === "POST") {
