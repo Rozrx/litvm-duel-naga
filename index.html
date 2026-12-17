@@ -4872,6 +4872,54 @@ body.lf-boot #app{visibility:hidden!important}
 .walletlinks{display:flex;gap:8px;flex-wrap:wrap}
 .walletlinks a{flex:1 1 30%;text-align:center;text-decoration:none;font-weight:900;font-size:13.5px;color:#1c0d04;background:linear-gradient(180deg,#ffe9a8,#f5a612);border-radius:12px;padding:12px 6px}
 .walletlinks a:active{transform:scale(.98)}
+</style><style>
+/* ===== CINEMATIC SUMMON (UR / Ritual / NFT) — Duel Links style ===== */
+#summonfx.cine-on{background:radial-gradient(ellipse 90% 70% at 50% 44%,transparent,rgba(0,0,8,.55) 78%);transition:background .45s}
+#summonfx.cine-on::before{opacity:.85}
+#summonfx.cine-on #summoncard{width:auto;animation:none}
+.cine{position:relative;width:min(94vw,400px);height:min(78vh,620px);display:flex;align-items:center;justify-content:center;pointer-events:none}
+.cine .cine-rays{position:absolute;left:50%;top:44%;width:135vmin;height:135vmin;transform:translate(-50%,-50%);border-radius:50%;opacity:0;
+ background:repeating-conic-gradient(from 0deg,var(--cine-glow) 0 6deg,transparent 6deg 15deg);
+ -webkit-mask-image:radial-gradient(circle,#000 0,transparent 60%);mask-image:radial-gradient(circle,#000 0,transparent 60%);
+ animation:cinerays 9s linear infinite;transition:opacity .5s}
+.cine.rise .cine-rays{opacity:.5}
+@keyframes cinerays{to{transform:translate(-50%,-50%) rotate(360deg)}}
+.cine .cine-ring{position:absolute;left:50%;bottom:9%;width:72%;height:13%;transform:translateX(-50%) scale(.4);border:3px solid var(--cine);border-radius:50%;
+ box-shadow:0 0 34px var(--cine),inset 0 0 26px var(--cine);opacity:0;transition:all .7s cubic-bezier(.22,1.3,.36,1)}
+.cine.rise .cine-ring{opacity:.95;transform:translateX(-50%) scale(1)}
+.cine .cine-card{position:absolute;left:50%;top:50%;width:min(58vw,238px);transform:translate(-50%,-50%) scale(.55) rotateY(42deg);opacity:0;
+ transition:all .62s cubic-bezier(.2,1.35,.35,1);z-index:3;filter:drop-shadow(0 0 30px var(--cine))}
+.cine.zoom .cine-card{transform:translate(-50%,-52%) scale(1) rotateY(0);opacity:1}
+.cine.rise .cine-card{transform:translate(-50%,30%) scale(.44);opacity:.9}
+.cine.out .cine-card{transform:translate(-50%,120%) scale(.3);opacity:0}
+.cine .cine-card .card{width:100%}
+.cine .cine-holo{position:absolute;left:50%;bottom:13%;width:min(96vw,430px);aspect-ratio:1;object-fit:contain;z-index:4;
+ transform:translateX(-50%) translateY(46%) scale(.55);opacity:0;filter:drop-shadow(0 0 26px var(--cine));
+ transition:all .85s cubic-bezier(.22,1.25,.36,1)}
+.cine.rise .cine-holo{transform:translateX(-50%) translateY(0) scale(1);opacity:1}
+.cine.out .cine-holo{transform:translateX(-50%) translateY(30%) scale(.42);opacity:0;transition-duration:.45s}
+.cine .cine-plate{position:absolute;left:50%;bottom:5.5%;transform:translateX(-50%) translateY(18px) scale(.92);z-index:5;opacity:0;
+ width:min(82vw,330px);box-sizing:border-box;text-align:center;padding:10px 18px 12px;border-radius:16px;color:#fff;
+ background:linear-gradient(180deg,rgba(8,10,24,.88),rgba(8,10,24,.72));border:2px solid var(--cine);
+ box-shadow:0 0 28px var(--cine-glow),inset 0 0 18px rgba(255,255,255,.06);transition:all .45s cubic-bezier(.2,1.4,.35,1)}
+.cine.plate .cine-plate{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}
+.cine.out .cine-plate{opacity:0;transform:translateX(-50%) translateY(26px) scale(.9)}
+.cine .cine-stars{color:#ffd94d;font-size:15px;letter-spacing:3px;text-shadow:0 0 10px rgba(255,200,60,.9)}
+.cine .cine-name{font-family:Cinzel,serif;font-weight:900;font-size:clamp(21px,6vw,30px);line-height:1.08;letter-spacing:.4px}
+.cine .cine-stats{margin-top:3px;font-weight:900;font-size:clamp(15px,4.4vw,19px)}
+.cine .cine-stats .a{color:#ffb340}.cine .cine-stats .d{color:#7ac7ff}
+.cine .cine-tag{display:inline-block;margin-top:6px;padding:2px 12px;border-radius:999px;border:1.5px solid var(--cine);
+ color:#fff;font-size:11.5px;font-weight:900;letter-spacing:2px;background:rgba(0,0,0,.45)}
+.cine .cine-p{position:absolute;left:var(--x);bottom:12%;width:7px;height:7px;border-radius:50%;background:var(--cine);
+ box-shadow:0 0 12px var(--cine);opacity:0;z-index:2}
+.cine.rise .cine-p{animation:cinepart 1.5s ease-out var(--d) both}
+@keyframes cinepart{0%{opacity:0;transform:translateY(0) scale(.6)}18%{opacity:1}100%{opacity:0;transform:translateY(-46vh) translateX(var(--drift)) scale(1.25)}}
+.cine .cine-flash{position:absolute;inset:-30%;z-index:6;pointer-events:none;opacity:0;
+ background:radial-gradient(circle at 50% 46%,rgba(255,255,255,.95),var(--cine-glow) 34%,transparent 68%)}
+.cine.rise .cine-flash{animation:cineflash .55s ease-out both}
+@keyframes cineflash{0%{opacity:0}22%{opacity:.9}100%{opacity:0}}
+.cine-skip{position:absolute;right:16px;top:14px;z-index:7;color:rgba(255,255,255,.75);font-size:12px;font-weight:800;letter-spacing:1.5px}
+@media (prefers-reduced-motion:reduce){.cine *{animation:none!important;transition-duration:.15s!important}}
 </style></head>
 <body class="lf-boot">
 <div id="app"></div>
@@ -7223,7 +7271,61 @@ function handTap(i){
  }
  showDetail(h.id,acts);
 }
-async function summonFx(id){$("#summoncard").innerHTML=cardHTML(id);$("#summonfx").classList.add("on");sfx("summon");await sleep(950);$("#summonfx").classList.remove("on")}
+/* ---- CINEMATIC SUMMON: UR / Ritual / NFT only (Duel Links style).
+   Normal cards keep the fast 950ms showcase so duels stay snappy.
+   Tap anywhere to skip. Element energy per monster. ---- */
+const CINE_THEME={
+ zeus:["#ffe94d","rgba(255,220,80,.4)","lightning"],voltragon:["#ffe94d","rgba(122,184,255,.4)","lightning"],
+ hydra:["#35c4ff","rgba(53,196,255,.38)","spell"],poseidon:["#35c4ff","rgba(53,196,255,.38)","spell"],
+ aurelion:["#ffb340","rgba(255,170,60,.42)","fireball"],
+ voidragon:["#b26bff","rgba(140,70,255,.42)","spell"],fenrir:["#9fd8ff","rgba(120,190,255,.38)","spell"],
+ odin:["#c9a6ff","rgba(160,120,255,.4)","spell"],cerberus:["#ff7a3c","rgba(255,110,50,.42)","fireball"]};
+function cineTheme(c){return CINE_THEME[Object.keys(CARDS).find(k=>CARDS[k]===c)]||
+ (c.attr==="FIRE"?["#ff7a3c","rgba(255,110,50,.42)","fireball"]:
+  c.attr==="WATER"?["#35c4ff","rgba(53,196,255,.38)","spell"]:
+  c.attr==="DARK"?["#b26bff","rgba(140,70,255,.42)","spell"]:
+  c.attr==="EARTH"?["#e0a83c","rgba(224,168,60,.4)","spell"]:
+  ["#ffd94d","rgba(255,215,90,.42)","spell"])}
+async function summonFx(id,side){
+ const c=CARDS[id];
+ const nft=(side!=="ai"&&typeof S!=="undefined"&&Array.isArray(S.nfts))?
+   S.nfts.find(n=>n.id===id):null;
+ const big=c&&c.kind==="monster"&&(c.rar==="UR"||c.ritual||nft);
+ const fx=$("#summonfx"),host=$("#summoncard");
+ if(!big){host.innerHTML=cardHTML(id);fx.classList.add("on");sfx("summon");
+  await sleep(950);fx.classList.remove("on");host.innerHTML="";return}
+ const th=cineTheme(c);
+ const parts=Array.from({length:18},(_,i)=>
+  `<i class="cine-p" style="--x:${8+Math.random()*84}%;--d:${(Math.random()*.7).toFixed(2)}s;--drift:${Math.round(Math.random()*90-45)}px"></i>`).join("");
+ host.innerHTML=`<div class="cine" style="--cine:${th[0]};--cine-glow:${th[1]}">
+  <div class="cine-rays"></div><div class="cine-ring"></div>${parts}
+  <div class="cine-card">${cardHTML(id,nft?{nft:true,token:nft.token}:undefined)}</div>
+  <img class="cine-holo" src="${A}holo/${c.img}.webp" alt="" decoding="async">
+  <div class="cine-plate"><div class="cine-stars">${"★".repeat(c.lv)}</div>
+   <div class="cine-name">${c.name}</div>
+   <div class="cine-stats"><span class="a">ATK/${c.atk}</span> · <span class="d">DEF/${c.def}</span></div>
+   <span class="cine-tag">${nft?"◈ NFT SUMMON":c.ritual?"RITUAL SUMMON":"UR SUMMON"}</span></div>
+  <div class="cine-flash"></div></div><div class="cine-skip">TAP TO SKIP</div>`;
+ const cine=host.querySelector(".cine");
+ fx.classList.add("on","cine-on");sfx("summon");
+ const rm=reducedMotion();
+ let skipped=false,resolveSkip;
+ const skipP=new Promise(r=>resolveSkip=r);
+ const onTap=()=>{skipped=true;resolveSkip()};
+ fx.addEventListener("pointerdown",onTap);
+ const wait=ms=>Promise.race([sleep(rm?Math.min(ms,140):ms),skipP]);
+ try{
+  requestAnimationFrame(()=>cine.classList.add("zoom"));
+  await wait(680);if(!skipped){cine.classList.add("rise");sfx(th[2]);
+   try{navigator.vibrate&&navigator.vibrate(55)}catch(e){}}
+  await wait(880);if(!skipped)cine.classList.add("plate");
+  await wait(720);if(!skipped)cine.classList.add("out");
+  await wait(430);
+ }finally{
+  fx.removeEventListener("pointerdown",onTap);
+  fx.classList.remove("on","cine-on");host.innerHTML="";
+ }
+}
 /* ---- SPELL activation showcase + targeted spell effects ---- */
 async function spellCastFx(id){
  const c=CARDS[id];
@@ -7330,7 +7432,7 @@ async function summonFromHand(i,pos){
  if(need){const idx=D.me.monsters.map((m,j)=>m?j:-1).filter(j=>j>=0).sort((a,b)=>atkOf(D.me.monsters[a])-atkOf(D.me.monsters[b])).slice(0,need);
   idx.forEach(j=>{D.me.monsters[j]=null;D.me.grave++});D.log=`Tributed ${need} monster${need>1?"s":""}…`;renderDuel();await sleep(450)}
  D.me.hand.splice(i,1);D.summonUsed=true;missionTrack("summon");
- if(pos==="atk")await summonFx(h.id);
+ if(pos==="atk")await summonFx(h.id,"me");
  const zi=placeMonster(D.me,h.id,pos);
  D.justSummoned={side:"me",i:zi};
  D.log=pos==="atk"?`You summoned ${c.name}!`:`You set a monster face-down.`;
@@ -7369,7 +7471,7 @@ async function ritualSummon(side,spellUid,targetUid){
  p.grave+=1+plan.sel.length;
  D.log=`${side==="me"?"You tribute":foeName()+" tributes"} ${plan.names.join(" + ")} (Lv.${plan.sum})…`;
  renderDuel();fxShake(false);await sleep(650);
- await summonFx(target.id);
+ await summonFx(target.id,side);
  const zi=placeMonster(p,target.id,"atk");
  D.justSummoned={side,i:zi};
  D.log=side==="me"?`Ritual Summon! ${tc.name} descends!`:`${foeName()} Ritual Summons ${tc.name}!`;
@@ -7608,7 +7710,7 @@ async function aiTurn(){
    idx.forEach(j=>{D.ai.monsters[j]=null;D.ai.grave++});D.log=foeName()+" tributes…";renderDuel();await sleep(500)}
   D.ai.hand.splice(D.ai.hand.indexOf(x.h),1);
   const pos=(x.c.atk<1500&&D.me.monsters.some(m=>m&&atkOf(m)>x.c.def))?"def":"atk";
-  if(pos==="atk")await summonFx(x.h.id);
+  if(pos==="atk")await summonFx(x.h.id,"ai");
   const zi=placeMonster(D.ai,x.h.id,pos);
   D.justSummoned={side:"ai",i:zi};
   D.log=pos==="atk"?`${foeName()} summoned ${x.c.name}!`:foeName()+" set a monster.";
