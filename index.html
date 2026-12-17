@@ -5028,29 +5028,32 @@ function missionTrack(id,n){
  const m=initMissions(),def=MISSIONS.find(x=>x.id===id);if(!def)return;
  const before=m.prog[id]||0;
  m.prog[id]=Math.min(def.goal,before+(n||1));
+ if(["summon","attack","spell"].includes(id)&&typeof lfAuthed!=="undefined"&&lfAuthed)
+  lfEcon("/api/econ/mission-progress",{id,n:n||1})
+   .then(d=>{if(d.missions)S.missions=d.missions;updateHomeBadges()}).catch(()=>{});
  if(before<def.goal&&m.prog[id]>=def.goal&&!m.claimed[id]){
   sfx("pack");toast("Mission complete: "+def.name+" — claim ◆ "+def.reward+" in Missions");
  }
  updateHomeBadges();
 }
 function claimableMissions(){const m=initMissions();return MISSIONS.filter(x=>(m.prog[x.id]||0)>=x.goal&&!m.claimed[x.id])}
-function claimMission(id){
- const m=initMissions(),def=MISSIONS.find(x=>x.id===id);
- if(!def||(m.prog[id]||0)<def.goal||m.claimed[id])return;
- m.claimed[id]=true;S.gems+=def.reward;S.coin+=10;sfx("coin");syncGems();renderMissions();updateHomeBadges();
+async function claimMission(id){
+ const def=MISSIONS.find(x=>x.id===id);if(!def)return;
+ try{await lfEcon("/api/econ/mission-claim",{id})}catch(e){toast(e.message);sfx("error");return}
+ sfx("coin");syncGems();renderMissions();updateHomeBadges();
  toast("◆ +"+def.reward+" Gems · Coin +10 claimed");
 }
-function claimAllMissions(){
+async function claimAllMissions(){
  const ready=claimableMissions();if(!ready.length)return;
- const m=initMissions();let total=0;
- ready.forEach(x=>{m.claimed[x.id]=true;total+=x.reward});
- S.gems+=total;S.coin+=10*ready.length;sfx("coin");syncGems();renderMissions();updateHomeBadges();
- toast("◆ +"+total+" Gems · Coin +"+(10*ready.length)+" claimed");
+ let d;try{d=await lfEcon("/api/econ/mission-claim",{id:"all"})}
+ catch(e){toast(e.message);sfx("error");return}
+ sfx("coin");syncGems();renderMissions();updateHomeBadges();
+ toast("◆ +"+d.gems+" Gems · Coin +"+d.coin+" claimed");
 }
-function claimMissionBonus(){
- const m=initMissions();
- if(m.bonus||!MISSIONS.every(x=>m.claimed[x.id]))return;
- m.bonus=true;S.gems+=MISSION_BONUS;S.coin+=50;sfx("coin");setTimeout(()=>sfx("gacha"),260);syncGems();renderMissions();updateHomeBadges();
+async function claimMissionBonus(){
+ try{await lfEcon("/api/econ/mission-claim",{id:"bonus"})}
+ catch(e){toast(e.message);sfx("error");return}
+ sfx("coin");setTimeout(()=>sfx("gacha"),260);syncGems();renderMissions();updateHomeBadges();
  toast("Daily bonus ◆ +"+MISSION_BONUS+" Gems · Coin +50!");
 }
 function renderMissions(){
@@ -5633,76 +5636,26 @@ function nftShopHTML(){
 async function gachaNftBox(pack){return openNftGacha(pack,"box")}
 async function gachaNftPack(pack){return openNftGacha(pack,"ecer")}
 async function openNftGacha(pack,kind){
- if(S.minting)return;
- if(!S.wallet){const ok=await connectWallet();
-  if(ok)toast("Wallet ready — tap GACHA again");return}
- const isBox=kind==="box",odds=isBox?NFT_BOX_ODDS:NFT_PACK_ODDS,
-       price=isBox?NFT_BOX_PRICE:NFT_PACK_PRICE,coinN=isBox?30:3;
- S.minting=true;sfx("spell");renderShop();
- toast(isBox?"Opening NFT Booster Box — 100% NFT…":"Opening NFT Single Pack — NFT rate "+odds+"%…");
- setTimeout(()=>{
-  S.minting=false;packIsNFT=true;S.pack=pack;
-  packQueue=[];for(let i=0;i<coinN;i++)packQueue.push(rollCard(pack,isBox&&i===coinN-1,packQueue));
-  packQueue.forEach(id=>S.owned[id]=(S.owned[id]||0)+1);
-  packTokens=packQueue.map(()=>null);
-  let hit=null;
-  if(Math.random()*100<odds){
-   const pool=nftPool(pack);
-   hit=pool[Math.floor(Math.random()*pool.length)];
-   const token=++S.nftSeq;grantHolderAegis();S.nfts.push({id:hit,token,preview:true});
-   packQueue.push(hit);packTokens.push(token);
-  }
-  S.history.unshift({pack,n:isBox?10:1,cost:price,cards:coinN,nft:kind,
-   ur:packQueue.filter(id=>CARDS[id].rar==="UR").length,hit:hit?1:0});
-  packIdx=0;
-  const p=PACKS[pack];
-  $("#packstage").innerHTML=isBox
-   ?`<div class="boxtear nfttear" id="packtear" style="--acc:#d88cff" onclick="tearPack()" role="button" aria-label="Tap to open the NFT booster box">
-     <div class="bb-top"></div>
-     <div class="bb-front"><img src="${A}${p.img}.webp" alt="${p.name} NFT booster box">
-       <span class="bb-series">◈ NFT GACHA · ${p.tag.split("·")[0].trim()}</span>
-       <span class="bb-name">${p.name}</span>
-       <span class="bb-sub">NFT BOX · 100% NFT</span></div>
-     <div class="bb-side"><span>${p.name}</span></div>
-     <div class="taptear">TAP TO OPEN THE BOX</div></div>`
-   :`<div class="packtear nfttear" id="packtear" style="--acc:#d88cff" onclick="tearPack()" role="button" aria-label="Tap to tear open the NFT single pack">
-     <img src="${A}${p.img}.webp" alt="${p.name} NFT single pack"><div class="tearline"></div>
-     <span class="fp-series">◈ NFT SINGLE · ${p.tag.split("·")[0].trim()}</span>
-     <div class="packname">${p.name}</div><div class="fp-sub">SINGLE PACK · NFT RATE ${NFT_PACK_ODDS}%</div><div class="taptear">TAP TO TEAR OPEN</div></div>`;
-  $("#packstage").classList.remove("fanmode");
-  $("#packacts").innerHTML="";
-  $("#packopen").classList.add("on");sfx("gacha");renderShop();
- },950);
+ /* Paid NFT gacha is not live yet (no payment verification): it must
+    not grant cards/NFT/AEGIS for free. Real NFT path: combine -> mint. */
+ toast("Paid NFT gacha is not live yet — combine UR cards to mint a real NFT");
+ sfx("error");renderShop();
 }
 async function buyNftDirect(id){
- if(S.minting||!CARDS[id]||CARDS[id].rar!=="UR")return;
- if(!S.wallet){const ok=await connectWallet();
-  if(ok)toast("Wallet ready — tap DIRECT BUY again");return}
- S.minting=true;sfx("spell");renderShop();
- toast("Direct buy "+CARDS[id].name+" · "+NFT_DIRECT_PRICE+" zkLTC (50% box) · rate "+NFT_DIRECT_ODDS+"%…");
- setTimeout(()=>{
-  S.minting=false;
-  const hit=Math.random()*100<NFT_DIRECT_ODDS;
-  S.history.unshift({pack:CARDS[id].pack,n:1,cost:NFT_DIRECT_PRICE,cards:hit?1:0,nft:"direct",ur:hit?1:0,hit:hit?1:0});
-  if(hit){
-   const token=++S.nftSeq;grantHolderAegis();S.nfts.push({id,token,preview:true});
-   renderShop();sfx("gacha");
-   showDetail(id,`<span class="nftnote">◈ HIT! NFT #${String(token).padStart(4,"0")} · direct buy ${NFT_DIRECT_PRICE} zkLTC · rate ${NFT_DIRECT_ODDS}% · foil gyro — tilt your phone</span>`,{nft:true,token});
-  }else{
-   renderShop();sfx("error");
-   toast("Missed — "+NFT_DIRECT_ODDS+"% rate · no "+CARDS[id].name+" NFT. The Box is 100% guaranteed.");
-  }
- },950);
+ toast("Paid NFT gacha is not live yet — combine UR cards to mint a real NFT");
+ sfx("error");renderShop();
 }
 /* Rate tukar: ◆2 Gems = 1 Coin · ◈1 $AEGIS = 5 Coin */
-function exchangeGemsCoin(){
+async function exchangeGemsCoin(){
  if(S.gems<100){toast("Need ◆100 Gems to exchange");sfx("error");return}
- S.gems-=100;S.coin+=50;syncGems();sfx("coin");renderShop();
+ try{await lfEcon("/api/econ/exchange",{kind:"gems"})}catch(e){toast(e.message);sfx("error");return}
+ syncGems();sfx("coin");renderShop();
  toast("Exchanged ◆100 Gems → 50 Coin · balance "+S.coin+" Coin");
 }
-function exchangeAegisCoin(){
+async function exchangeAegisCoin(){
  if(S.token<10){toast("Need ◈10 $AEGIS to exchange");sfx("error");return}
- S.token=Math.round((S.token-10)*10)/10;S.coin+=50;syncGems();sfx("coin");renderShop();
+ try{await lfEcon("/api/econ/exchange",{kind:"aegis"})}catch(e){toast(e.message);sfx("error");return}
+ syncGems();sfx("coin");renderShop();
  toast("Exchanged ◈10 $AEGIS → 50 Coin · balance "+S.coin+" Coin");
 }
 function renderShop(){
@@ -5871,18 +5824,17 @@ function rollCard(pack,guaranteeSR,queue,premium){
  return opts[Math.floor(Math.random()*opts.length)];
 }
 let packQueue=[],packIdx=0,packIsNFT=false,packTokens=[];
-function buyPack(pack,n,premium){
+async function buyPack(pack,n,premium){
  const cost=premium?(n===1?30:250):(n===1?50:450);
  if(premium?S.coin<cost:S.gems<cost){
   toast(premium?"Not enough Coin — win duels, claim missions, or exchange Gems in Resource":"Not enough Gems — win a duel!");
   sfx("error");return}
- S.pack=pack;if(premium)S.coin-=cost;else S.gems-=cost;
- syncGems();sfx("pack");missionTrack("pack",n);
+ let d;try{d=await lfEcon("/api/econ/pack",{pack,n,premium:!!premium})}
+ catch(e){toast(e.message);sfx("error");return}
+ S.pack=pack;syncGems();sfx("pack");
  packIsNFT=false;
- packQueue=[];for(let i=0;i<n*3;i++)packQueue.push(rollCard(pack,n===10&&i===n*3-1?(premium?"UR":true):false,packQueue,premium));
+ packQueue=d.cards||[];
  packTokens=packQueue.map(()=>null);
- packQueue.forEach(id=>S.owned[id]=(S.owned[id]||0)+1);
- S.history.unshift({pack,n,cost,premium:!!premium,cards:packQueue.length,ur:packQueue.filter(id=>CARDS[id].rar==="UR").length});
  packIdx=0;
  const p=PACKS[pack];
  $("#packstage").innerHTML=n===10
@@ -6051,6 +6003,15 @@ function combineHTML(){
       :`A linked LitVM wallet is required to combine and mint. <button class="walletbtn" onclick="connectWallet().then(()=>renderCollection())">Connect Wallet</button>`}</p>
   ${rows}</div>`;
 }
+/* SERVER-AUTHORITATIVE ECONOMY: every balance/card change goes through
+   /api/econ/* or /api/market/*; the response state is the truth. */
+async function lfEcon(path,body){
+ const r=await fetch(path,{method:"POST",headers:{"content-type":"application/json"},
+  body:JSON.stringify(body||{})});
+ const d=await r.json().catch(()=>({}));
+ if(!r.ok)throw new Error(d.error||"Server economy error");
+ if(d.state)applyServerState(d.state);
+ return d}
 function applyServerState(state){
  if(!state)return;
  const wallet=S.wallet,minting=S.minting;
@@ -6280,18 +6241,16 @@ const MKT={id:Array.from(crypto.getRandomValues(new Uint8Array(9)),b=>b.toString
 function sellPrice(id){return Math.round({UR:500,SR:200,R:70}[CARDS[id].rar]*0.7/5)*5}
 function marketTab(t){S.marketTab=t;sfx("click");renderMarket()}
 function mktLiveListings(){
- const now=Date.now();
- return Object.values(MKT.listings)
-  .filter(m=>m.sellerId!==MKT.id&&(now-(MKT.presence[m.sellerId]||0)<45000))
+ return Object.values(MKT.listings).filter(m=>!m.mine)
   .sort((a,b)=>({UR:0,SR:1,R:2}[CARDS[a.card].rar]-{UR:0,SR:1,R:2}[CARDS[b.card].rar])||a.price-b.price)}
 function renderMarket(){
  marketConnect();
  $("#mkttab-buy").classList.toggle("on",S.marketTab==="buy");
  $("#mkttab-sell").classList.toggle("on",S.marketTab==="sell");
- const live=mktLiveListings(),mine=Object.values(MKT.mine);
+ const live=mktLiveListings(),mine=Object.values(MKT.listings).filter(m=>m.mine);
  const status=`<div class="mktstatus ${MKT.connected?"live":""}"><span class="dot"></span>${
-   MKT.connected?"Live — "+live.length+" card"+(live.length===1?"":"s")+" for sale by other players"
-   :"Connecting to the player market…"}</div>`;
+   MKT.connected?"Server market — "+live.length+" card"+(live.length===1?"":"s")+" for sale by other players"
+   :"Connecting to the server market…"}</div>`;
  if(S.marketTab==="buy"){
   $("#mktbody").innerHTML=status+(live.length?`<div class="mktgrid">${live.map(m=>`
    <div class="cell">${S.owned[m.card]?`<span class="ownbadge">owned ×${S.owned[m.card]}</span>`:""}
@@ -6327,16 +6286,12 @@ function marketBuyDetail(lid){
  const can=S.gems>=m.price;
  showDetail(m.card,`<button class="actbtn" ${can?"":"disabled"} onclick="marketBuy('${lid}')">${can?"BUY FOR ◆ "+m.price+" · from "+esc(m.seller):"NEED ◆ "+(m.price-S.gems)+" MORE GEMS"}</button>`);
 }
-function marketBuy(lid){
+async function marketBuy(lid){
  const m=MKT.listings[lid];if(!m){closeDetail();toast("That card was just sold");renderMarket();return}
  if(S.gems<m.price){toast("Not enough Gems — win a duel or sell a card");sfx("error");return}
- if(!MKT.connected){toast("Marketplace is offline — check your connection");sfx("error");return}
- S.gems-=m.price;S.owned[m.card]=(S.owned[m.card]||0)+1;
+ try{await lfEcon("/api/market/buy",{listingId:lid})}
+ catch(e){toast(e.message);sfx("error");marketConnect(true);return}
  delete MKT.listings[lid];
- /* kabari penjual + hapus listing supaya tidak dibeli dua kali */
- MKT.mq.publish(MKT_TOPIC+"/inbox/"+m.sellerId,JSON.stringify(
-  {t:"sold",lid,card:m.card,price:m.price,buyer:S.name}),{qos:1});
- MKT.mq.publish(MKT_TOPIC+"/listing/"+lid,"",{retain:true,qos:1});
  closeDetail();sfx("coin");syncGems();renderMarket();updateHomeBadges();
  toast("Bought "+CARDS[m.card].name+" from "+m.seller+" — added to your Collection!");
 }
@@ -6345,24 +6300,20 @@ function marketSellDetail(id){
  const warn=spare<=0&&inDeck>0?`<span style="font-weight:800;color:#ffd28a">This copy is in your deck — listing it removes it from the deck.</span>`:"";
  showDetail(id,warn+`<button class="actbtn" onclick="marketSell('${id}')">LIST FOR ◆ ${sellPrice(id)}</button>`);
 }
-function marketSell(id){
+async function marketSell(id){
  if(!S.owned[id])return;
- if(!MKT.connected){toast("Marketplace is connecting — try again in a moment");sfx("error");return}
- const price=sellPrice(id);
- S.owned[id]--;if(!S.owned[id])delete S.owned[id];
+ let d;try{d=await lfEcon("/api/market/list",{cardId:id})}
+ catch(e){toast(e.message);sfx("error");return}
+ MKT.listings[d.listingId]={lid:d.listingId,card:id,seller:S.name,price:d.price,mine:true};
  if((S.deck[id]||0)>(S.owned[id]||0)){S.deck[id]=S.owned[id]||0;if(!S.deck[id])delete S.deck[id]}
- const lid=MKT.id+"-"+Date.now().toString(36)+Math.floor(Math.random()*999);
- const m={lid,card:id,seller:S.name,sellerId:MKT.id,price,ts:Date.now()};
- MKT.mine[lid]=m;MKT.listings[lid]=m;
- MKT.mq.publish(MKT_TOPIC+"/listing/"+lid,JSON.stringify(m),{retain:true,qos:1});
  closeDetail();sfx("confirm");renderMarket();updateHomeBadges();
- toast(CARDS[id].name+" listed for ◆ "+price+" — other duelists can buy it now!");
+ toast(CARDS[id].name+" listed for ◆ "+d.price+" — other duelists can buy it now!");
 }
-function marketCancel(lid){
- const m=MKT.mine[lid];if(!m)return;
- delete MKT.mine[lid];delete MKT.listings[lid];
- S.owned[m.card]=(S.owned[m.card]||0)+1;
- if(MKT.mq&&MKT.connected)MKT.mq.publish(MKT_TOPIC+"/listing/"+lid,"",{retain:true,qos:1});
+async function marketCancel(lid){
+ const m=MKT.listings[lid];if(!m)return;
+ try{await lfEcon("/api/market/cancel",{listingId:lid})}
+ catch(e){toast(e.message);sfx("error");return}
+ delete MKT.listings[lid];
  sfx("click");renderMarket();updateHomeBadges();
  toast(CARDS[m.card].name+" is back in your Collection");
 }
@@ -6372,51 +6323,23 @@ function mktPresence(){
  if(MKT.mq&&MKT.connected)
   MKT.mq.publish(MKT_TOPIC+"/presence/"+MKT.id,JSON.stringify({id:MKT.id,ts:Date.now()}),{retain:true,qos:1});
 }
-function marketConnect(){
- if(MKT.mq||!window.mqtt)return;
- const mq=MKT.mq=window.mqtt.connect(MKT_BROKERS[MKT.broker],{
-  clientId:"lfm-"+MKT.id,clean:true,connectTimeout:8000,reconnectPeriod:4000});
- mq.on("connect",()=>{
+let mktLastFetch=0;
+async function marketConnect(force){
+ if(!force&&Date.now()-mktLastFetch<8000)return;
+ mktLastFetch=Date.now();
+ /* Server escrow marketplace: listings live in D1, cards/Gems move
+    only through /api/market/*. No public MQTT broker anymore. */
+ try{
+  const r=await fetch("/api/market/listings");
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.error||"market offline");
+  MKT.listings={};MKT.mine={};
+  (d.listings||[]).forEach(m=>{
+   const row={lid:m.id,card:m.card,seller:m.seller,price:m.price,mine:!!m.mine};
+   MKT.listings[m.id]=row;if(m.mine)MKT.mine[m.id]=row});
   MKT.connected=true;
-  mq.subscribe([MKT_TOPIC+"/listing/#",MKT_TOPIC+"/presence/#",MKT_TOPIC+"/inbox/"+MKT.id],{qos:1});
-  mktPresence();
-  clearInterval(MKT.heart);MKT.heart=setInterval(mktPresence,15000);
-  /* terbitkan ulang listing sendiri sesudah reconnect */
-  Object.values(MKT.mine).forEach(m=>mq.publish(MKT_TOPIC+"/listing/"+m.lid,JSON.stringify(m),{retain:true,qos:1}));
-  if($("#scr-market").classList.contains("on"))renderMarket();
- });
- mq.on("message",(topic,payload)=>{
-  const text=payload.toString();
-  if(topic.startsWith(MKT_TOPIC+"/listing/")){
-   const lid=topic.slice((MKT_TOPIC+"/listing/").length);
-   if(!text){delete MKT.listings[lid];}
-   else{let m;try{m=JSON.parse(text)}catch(e){return}
-    if(m&&m.lid===lid&&/^[A-Za-z0-9-]{1,80}$/.test(lid)&&CARDS[m.card]
-       &&typeof m.sellerId==="string"&&/^[A-Za-z0-9-]{1,40}$/.test(m.sellerId)
-       &&isFinite(m.price)&&m.price>=10&&m.price<=2000)
-     MKT.listings[lid]={lid,card:m.card,seller:String(m.seller||"Duelist").slice(0,16),
-      sellerId:m.sellerId.slice(0,40),price:Math.round(m.price),ts:Number(m.ts)||0};
-    else return}
-  }else if(topic.startsWith(MKT_TOPIC+"/presence/")){
-   const pid=topic.slice((MKT_TOPIC+"/presence/").length);
-   if(!/^[A-Za-z0-9-]{1,40}$/.test(pid))return;
-   if(!text){delete MKT.presence[pid]}
-   else{let m;try{m=JSON.parse(text)}catch(e){return}
-    if(m&&m.id===pid)MKT.presence[pid]=Number(m.ts)||0;else return}
-  }else if(topic===MKT_TOPIC+"/inbox/"+MKT.id){
-   let m;try{m=JSON.parse(text)}catch(e){return}
-   if(!m||m.t!=="sold"||!MKT.mine[m.lid])return;
-   const mine=MKT.mine[m.lid];delete MKT.mine[m.lid];delete MKT.listings[m.lid];
-   S.gems+=mine.price;sfx("coin");syncGems();
-   toast(String(m.buyer||"A duelist").slice(0,16)+" bought your "+CARDS[mine.card].name+" for ◆ "+mine.price+"!");
-  }else return;
-  if($("#scr-market").classList.contains("on"))renderMarket();
- });
- mq.on("close",()=>{MKT.connected=false;
-  if($("#scr-market").classList.contains("on"))renderMarket()});
- mq.on("error",()=>{
-  if(!MKT.connected&&MKT.broker<MKT_BROKERS.length-1){
-   MKT.broker++;try{mq.end(true)}catch(e){}MKT.mq=null;marketConnect()}});
+ }catch(e){MKT.connected=false}
+ if($("#scr-market").classList.contains("on"))renderMarket();
 }
 window.addEventListener("beforeunload",()=>{
  if(MKT.mq&&MKT.connected){
@@ -7081,15 +7004,13 @@ function checkEnd(){
  if(D.ai.lp>0&&D.me.lp>0)return false;
  D.over=true;const win=D.ai.lp<=0,storyIdx=D.story,foe=D.foe,isPvp=!!D.pvp;
  if(isPvp)pvpSendState(true);
- const reward=win?300:100,coinReward=win?15:5;S.gems+=reward;S.coin+=coinReward;if(win)S.wins++;else S.losses++;
- const rpGain=win?40:10,tierBefore=tierOf(S.rp);S.rp+=rpGain;const tierAfter=tierOf(S.rp);
- missionTrack("duel");if(win)missionTrack("win");
- let storyBonus=0,storyCard=null,firstClear=false;
- if(win&&storyIdx!==null&&storyIdx===S.story){
-  firstClear=true;const c=CHAPTERS[storyIdx];
-  storyBonus=c.reward;S.gems+=storyBonus;S.story++;
-  if(c.card){storyCard=c.card;S.owned[c.card]=(S.owned[c.card]||0)+1}
- }
+ const reward=win?300:100,coinReward=win?15:5;
+ const rpGain=win?40:10,tierBefore=tierOf(S.rp);
+ let storyBonus=0,storyCard=null,firstClear=false,tierAfter=tierBefore;
+ lfEcon("/api/econ/duel-result",{win,storyIdx})
+  .then(d=>{storyBonus=d.storyBonus||0;storyCard=d.storyCard||null;firstClear=!!d.firstClear;
+   tierAfter=tierOf(S.rp);syncGems();updateHomeBadges()})
+  .catch(e=>toast(e.message));
  syncGems();updateHomeBadges();
  const chap=storyIdx!==null?CHAPTERS[storyIdx]:null;
  setTimeout(()=>{
@@ -7466,8 +7387,8 @@ const PRED={round:1,eventIdx:0,filter:"all",open:56,
  hist:[52,54,53,55,54,56,55,54,56,57,55,56,58,56,55,56,57,56,55,56],poolUp:56,
  bets:{},lastMkt:null,selM:"up",selD:"a",duelBet:null,lastDuel:null,timer:null,
  duel:{a:0,b:1,hpA:100,hpB:100,phase:"open",log:"Pick the winner of this ranked duel, then place your prediction."}};
-function predIsHolder(){return S.nfts.length>0}
-function grantHolderAegis(){if(!S.nfts.length)S.token+=500}
+function predIsHolder(){return S.nfts.some(n=>n&&n.onchain)}
+function grantHolderAegis(){/* server grants holder AEGIS once on mint confirm, from the finite ecosystem pool */}
 function predStakeAmt(){return predIsHolder()?S.predTokenStake:S.predStake}
 function predProfit(stake,mult){return Math.round(stake*(mult-1))}
 function predWinText(stake,mult){
@@ -7541,27 +7462,24 @@ function predPaint(){
   el.textContent=Math.max(1,Math.min(99,u+off))+"¢"});
 }
 function predPay(stake,mult,label,holder){
+ /* Display only: server settles predictions and pays from its pools. */
  const profit=predProfit(stake,mult);
- if(holder){
-  S.token=Math.round((S.token+stake+profit)*10)/10;S.gems+=stake*2;
-  return {win:true,text:label+" — ◈ "+(stake+profit)+" $AEGIS (stake back + profit) + ◆ "+(stake*2)+" Gems bonus (2x stake)!"};
- }
- S.gems+=stake+profit;
- return {win:true,text:label+" — +◆ "+profit+" Gems (◆ "+(stake+profit)+" total back)"};
+ return {win:true,text:label+" — payout is settled by the server"};
 }
-function placeMarketBet(dir){
+async function placeMarketBet(dir){
  const idx=PRED.eventIdx%PRED_EVENTS.length;
  if(PRED.bets[idx]){toast("You already have an open position on this market");return}
  const holder=predIsHolder(),stake=predStakeAmt();
  if(holder?S.token<stake:S.gems<stake){
   toast(holder?"Not enough $AEGIS — win predictions to earn more token":"Not enough Gems — win duels to earn more Gems");
   sfx("error");return}
- if(holder)S.token=Math.round((S.token-stake)*10)/10;else S.gems-=stake;
+ let d;try{d=await lfEcon("/api/econ/pred-bet",{kind:"market",eventIdx:idx,dir,stake})}
+ catch(e){toast(e.message);sfx("error");return}
  syncGems();sfx("confirm");
  const cents=Math.round(dir==="up"?PRED.poolUp:100-PRED.poolUp);
- PRED.bets[idx]={dir,stake,holder,cents,mult:predMult(cents),q:predEvent().q};
+ PRED.bets[idx]={dir,stake,holder:d.holder,cents,mult:d.mult,q:predEvent().q,betId:d.betId,settleAfter:d.settleAfter};
  PRED.lastMkt=null;
- toast("Prediction placed: "+(dir==="up"?"Yes":"No")+" "+(holder?"◈ ":"◆ ")+stake+(holder?" $AEGIS":"")+" @ "+cents+"¢ — ends in "+fmtCountdown(predEnds(predEvent())-Date.now()));
+ toast("Prediction placed: "+(dir==="up"?"Yes":"No")+" "+(d.holder?"◈ ":"◆ ")+stake+(d.holder?" $AEGIS":"")+" @ "+cents+"¢ — ends in "+fmtCountdown(predEnds(predEvent())-Date.now()));
  renderPredict();
 }
 function settleEvent(i){
@@ -7569,15 +7487,18 @@ function settleEvent(i){
  const px=(i===PRED.eventIdx%PRED_EVENTS.length)?PRED.poolUp:(ev._px!=null?ev._px:ev.chance);
  const happened=Math.random()*100<px;
  if(bet){
-  const won=(bet.dir==="up")===happened;
-  PRED.lastMkt=won
-   ?predPay(bet.stake,bet.mult,"Demo resolution: "+(happened?"YES":"NO")+" — \u201c"+ev.q+"\u201d",bet.holder)
-   :{win:false,text:"Demo resolution: "+(happened?"YES":"NO")+" — \u201c"+ev.q+"\u201d "+(bet.holder?"◈ ":"◆ ")+bet.stake+(bet.holder?" $AEGIS":"")+" lost."};
-  S.predHist.unshift({kind:"◆ Event",pick:(bet.dir==="up"?"Yes":"No")+" @ "+bet.cents+"¢",
-   stake:bet.stake,unit:bet.holder?"◈":"◆",win:won,res:PRED.lastMkt.text});
-  delete PRED.bets[i];syncGems();
-  if(predOnScreen())sfx(won?"pack":"error");
-  toast(won?"Event prediction WON! Check Predictions":"Event prediction lost — see Predictions");
+  delete PRED.bets[i];
+  predSettleServer(bet,d=>{
+   const won=!!(d&&d.won);
+   PRED.lastMkt=won
+    ?{win:true,text:"Server resolution: your pick was RIGHT — payout ◆ "+((d.payout||{}).gems||0)+" Gems"+(((d.payout||{}).token)?" + ◈ "+d.payout.token+" $AEGIS":"")}
+    :{win:false,text:"Server resolution: your pick missed. "+(bet.holder?"◈ ":"◆ ")+bet.stake+(bet.holder?" $AEGIS":"")+" lost."};
+   S.predHist.unshift({kind:"◆ Event",pick:(bet.dir==="up"?"Yes":"No")+" @ "+bet.cents+"¢",
+    stake:bet.stake,unit:bet.holder?"◈":"◆",win:won,res:PRED.lastMkt.text});
+   syncGems();
+   if(predOnScreen()){sfx(won?"pack":"error");renderPredict()}
+   toast(won?"Event prediction WON! Check Predictions":"Event prediction lost — see Predictions");
+  });
  }
  /* ronde baru untuk event yang sama — layar tidak melompat */
  ev._ends=null;ev._px=Math.max(8,Math.min(92,ev.chance+(Math.random()-.5)*6));
@@ -7587,7 +7508,7 @@ function settleEvent(i){
  }
  if(predOnScreen())renderPredict();
 }
-function placeDuelBet(side){
+async function placeDuelBet(side){
  const d=PRED.duel;
  if(d.phase!=="open"){toast("A duel is already running — wait for the next one");return}
  if(PRED.duelBet){toast("Your Duel prediction is already placed");return}
@@ -7595,14 +7516,25 @@ function placeDuelBet(side){
  if(holder?S.token<stake:S.gems<stake){
   toast(holder?"Not enough $AEGIS — win predictions to earn more token":"Not enough Gems — win duels to earn more Gems");
   sfx("error");return}
- if(holder)S.token=Math.round((S.token-stake)*10)/10;else S.gems-=stake;
+ let r;try{r=await lfEcon("/api/econ/pred-bet",{kind:"duel",a:d.a,b:d.b,side,stake})}
+ catch(e){toast(e.message);sfx("error");return}
  syncGems();sfx("confirm");
  const f=PRED_FIGHTERS[side==="a"?d.a:d.b];
- PRED.duelBet={side,stake,holder,odds:f.odds,name:f.name};
+ PRED.duelBet={side,stake,holder:r.holder,odds:r.mult,name:f.name,betId:r.betId,settleAfter:r.settleAfter};
  PRED.lastDuel=null;d.phase="fighting";
  d.log="Duel started! "+PRED_FIGHTERS[d.a].name+" vs "+PRED_FIGHTERS[d.b].name+" — your pick: "+f.name;
- toast("Duel prediction placed: "+f.name+" "+(holder?"◈ ":"◆ ")+stake+(holder?" $AEGIS":""));
+ toast("Duel prediction placed: "+f.name+" "+(r.holder?"◈ ":"◆ ")+stake+(r.holder?" $AEGIS":""));
  renderPredict();
+}
+async function predSettleServer(bet,onDone){
+ if(!bet||!bet.betId){if(onDone)onDone(null);return}
+ try{
+  const d=await lfEcon("/api/econ/pred-settle",{betId:bet.betId});
+  syncGems();if(onDone)onDone(d);
+ }catch(e){
+  if(/not ended/i.test(e.message)){setTimeout(()=>predSettleServer(bet,onDone),5000);return}
+  toast(e.message);if(onDone)onDone(null);
+ }
 }
 function duelStep(){
  const d=PRED.duel,A=PRED_FIGHTERS[d.a],B=PRED_FIGHTERS[d.b];
@@ -7617,14 +7549,17 @@ function duelStep(){
  d.phase="done";
  const winner=d.hpB<=0?"a":"b",wf=winner==="a"?A:B,bet=PRED.duelBet;
  if(bet){
-  const won=bet.side===winner;
-  PRED.lastDuel=won
-   ?predPay(bet.stake,bet.odds,wf.name+" won the duel — your pick was RIGHT",bet.holder)
-   :{win:false,text:wf.name+" won the duel — your pick "+bet.name+" missed. "+(bet.holder?"◈ ":"◆ ")+bet.stake+(bet.holder?" $AEGIS":"")+" lost."};
-  S.predHist.unshift({kind:"⚔ Duel",pick:bet.name,stake:bet.stake,unit:bet.holder?"◈":"◆",win:won,res:PRED.lastDuel.text});
-  PRED.duelBet=null;syncGems();
-  if(predOnScreen())sfx(won?"pack":"error");
-  toast(won?"Duel prediction WON! Check Predictions":"Duel prediction lost — see Predictions");
+  PRED.duelBet=null;
+  predSettleServer(bet,d2=>{
+   const won=!!(d2&&d2.won);
+   PRED.lastDuel=won
+    ?{win:true,text:"Server resolution: your pick was RIGHT — payout ◆ "+(((d2||{}).payout||{}).gems||0)+" Gems"+((((d2||{}).payout||{}).token)?" + ◈ "+d2.payout.token+" $AEGIS":"")}
+    :{win:false,text:"Server resolution: your pick "+bet.name+" missed. "+(bet.holder?"◈ ":"◆ ")+bet.stake+(bet.holder?" $AEGIS":"")+" lost."};
+   S.predHist.unshift({kind:"⚔ Duel",pick:bet.name,stake:bet.stake,unit:bet.holder?"◈":"◆",win:won,res:PRED.lastDuel.text});
+   syncGems();
+   if(predOnScreen()){sfx(won?"pack":"error");renderPredict()}
+   toast(won?"Duel prediction WON! Check Predictions":"Duel prediction lost — see Predictions");
+  });
  }
  d.log="★ "+wf.name+" won the duel!";
  if(predOnScreen())renderPredict();
@@ -8805,7 +8740,10 @@ async function lfSave(force){
  try{
   const r=await fetch("/api/state",{method:"PUT",headers:{"content-type":"application/json"},
    body:JSON.stringify({state:S}),keepalive:true});
-  if(r.ok)lfLastSaved=text;
+  if(r.ok){const d=await r.json().catch(()=>null);
+   if(d&&d.state){for(const f of["gems","coin","token","owned","wins","losses","rp","story","missions","nfts"])
+     S[f]=d.state[f];syncGems()}
+   lfLastSaved=JSON.stringify(S)}
  }catch(e){}}
 setInterval(()=>lfSave(false),4000);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)lfSave(true)});

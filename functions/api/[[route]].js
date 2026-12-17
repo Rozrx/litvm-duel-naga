@@ -37,7 +37,7 @@ const UR_CARDS = ["hydra", "fenrir", "cerberus", "zeus", "odin", "poseidon"];
 
 function emptyState(username) {
   return {
-    gems: WELCOME_GEMS, owned: {}, deck: {}, wins: 0, losses: 0,
+    gems: WELCOME_GEMS, coin: 0, token: 0, owned: {}, deck: {}, wins: 0, losses: 0, nfts: [],
     pack: "myth", sound: true, music: true, bgmStyle: "epic",
     filter: "all", shopTab: "shop", shopRar: "all", banner: "myth",
     history: [], rp: 0, story: 0, missions: null,
@@ -320,6 +320,12 @@ function publicConfig() {
     currency: { name: "zkLTC", symbol: "zkLTC", decimals: 18 },
     contractAddress: CONTRACT_ADDRESS,
     urCards: UR_CARDS,
+    serverEconomy: true,
+    aegisTotalSupply: AEGIS_TOTAL_SUPPLY,
+    aegisAllocation: AEGIS_ALLOCATION,
+    nftBurnAegis: NFT_BURN_AEGIS_TENTHS / 10,
+    predFeePct: PRED_FEE_PCT,
+    packCost: PACK_COST,
   };
 }
 async function rpcCall(method, params) {
@@ -375,6 +381,58 @@ const MIGRATIONS = [
     // endpoint. For mainnet, move this to a Pages secret env var.
     `CREATE TABLE IF NOT EXISTS secrets (
       key TEXT PRIMARY KEY, value TEXT NOT NULL, created_at INTEGER NOT NULL)`,
+  ]},
+  { version: 4, statements: [
+    // SERVER-AUTHORITATIVE ECONOMY (owner order 2026-12-17): balances and
+    // card ownership live in these tables, never in the client state blob.
+    // AEGIS is finite: total supply is fixed at 10,000,000,000 (owner
+    // decision, no mint after deploy); in-game AEGIS payouts come from the
+    // treasury pool tracked in aegis_pool and reconcile to that supply.
+    `CREATE TABLE IF NOT EXISTS economy (
+      user_id INTEGER PRIMARY KEY, gems INTEGER NOT NULL DEFAULT 0,
+      coin INTEGER NOT NULL DEFAULT 0, token_tenths INTEGER NOT NULL DEFAULT 0,
+      wins INTEGER NOT NULL DEFAULT 0, losses INTEGER NOT NULL DEFAULT 0,
+      rp INTEGER NOT NULL DEFAULT 0, story INTEGER NOT NULL DEFAULT 0,
+      snapshot_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)`,
+    `CREATE TABLE IF NOT EXISTS cards_owned (
+      user_id INTEGER NOT NULL, card_id TEXT NOT NULL, qty INTEGER NOT NULL,
+      PRIMARY KEY (user_id, card_id))`,
+    `CREATE TABLE IF NOT EXISTS mission_progress (
+      user_id INTEGER NOT NULL, day TEXT NOT NULL, mission_id TEXT NOT NULL,
+      prog INTEGER NOT NULL DEFAULT 0, claimed INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (user_id, day, mission_id))`,
+    `CREATE TABLE IF NOT EXISTS claims (
+      user_id INTEGER NOT NULL, claim_key TEXT NOT NULL,
+      created_at INTEGER NOT NULL, PRIMARY KEY (user_id, claim_key))`,
+    `CREATE TABLE IF NOT EXISTS pred_bets (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL,
+      kind TEXT NOT NULL, event_idx INTEGER NOT NULL, pick TEXT NOT NULL,
+      stake INTEGER NOT NULL, holder INTEGER NOT NULL, mult REAL NOT NULL,
+      chance INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'open',
+      settle_after INTEGER NOT NULL, created_at INTEGER NOT NULL,
+      settled_at INTEGER, result TEXT)`,
+    `CREATE TABLE IF NOT EXISTS market_listings (
+      id TEXT PRIMARY KEY, seller_id INTEGER NOT NULL, card_id TEXT NOT NULL,
+      price INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'open',
+      buyer_id INTEGER, created_at INTEGER NOT NULL, sold_at INTEGER)`,
+    // AEGIS allocation (owner-approved direction 2026-12-17): fixed 10B
+    // supply, closed loop. 40% ecosystem/reward, 25% prediction,
+    // 15% locked liquidity, 10% treasury reserve, 10% team/dev vesting.
+    // Locked pools are never issued by game endpoints.
+    `CREATE TABLE IF NOT EXISTS aegis_pools (
+      pool TEXT PRIMARY KEY, cap_tenths INTEGER NOT NULL,
+      issued_tenths INTEGER NOT NULL DEFAULT 0)`,
+    `INSERT OR IGNORE INTO aegis_pools (pool, cap_tenths, issued_tenths) VALUES
+      ('ecosystem', 40000000000, 0), ('prediction', 25000000000, 0),
+      ('liquidity_locked', 15000000000, 0), ('treasury_reserve', 10000000000, 0),
+      ('team_vesting', 10000000000, 0)`,
+    // NFT burn -> 10,000 AEGIS from ecosystem pool (owner decision).
+    // Contract has no burn function yet; burn implementation is the next
+    // stage. This table makes the claim once-per-tokenId when it lands.
+    `CREATE TABLE IF NOT EXISTS nft_burn_claims (
+      token_id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL,
+      wallet TEXT NOT NULL, tx_hash TEXT, amount_tenths INTEGER NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending', created_at INTEGER NOT NULL)`,
   ]},
 ];
 
@@ -518,10 +576,241 @@ async function currentUser(db, request) {
   const m = cookie.match(/(?:^|;\s*)lf_session=([0-9a-f]{64})/);
   if (!m) return null;
   const row = await db.prepare(
-    `SELECT u.id, u.username, u.state, u.legacy_claimed_at FROM sessions s JOIN users u ON u.id = s.user_id
+    `SELECT u.id, u.username, u.state, u.legacy_claimed_at, u.created_at FROM sessions s JOIN users u ON u.id = s.user_id
      WHERE s.token_hash = ? AND s.expires_at > ?`)
     .bind(await sha256(m[1]), Date.now()).first();
   return row || null;
+}
+
+
+/* ---------- SERVER-AUTHORITATIVE ECONOMY ----------
+   Owner order 2026-12-17 (security first): Gems/Coin/$AEGIS balances and
+   card ownership are decided ONLY here. The client state blob is a mirror
+   for display + non-economy progress (deck layout, settings, profile).
+   PUT /api/state ignores every economy field.
+   AEGIS: total supply fixed at 10,000,000,000, no mint after deploy
+   (owner decision 2026-12-17). In-game AEGIS is issued from the finite
+   treasury pool (aegis_pool.issued_tenths) and returns to it when spent
+   in-game, so sum(player AEGIS) + pool remainder reconciles to supply.
+   The AEGIS token contract itself is NOT deployed yet. */
+const AEGIS_TOTAL_SUPPLY = 10000000000;
+const AEGIS_SUPPLY_TENTHS = AEGIS_TOTAL_SUPPLY * 10;
+const HOLDER_AEGIS_GRANT_TENTHS = 5000; // 500 AEGIS, once, from ecosystem pool
+const NFT_BURN_AEGIS_TENTHS = 100000; // 10,000 AEGIS per burned NFT (next stage)
+const PRED_FEE_PCT = 5; // prediction fee returns to the pool
+const AEGIS_ALLOCATION = { ecosystem: 40, prediction: 25, liquidity_locked: 15,
+                           treasury_reserve: 10, team_vesting: 10 };
+const CARD_POOL = [
+  ["hydra","UR","myth"],["fenrir","UR","myth"],["medusa","SR","myth"],["cerberus","UR","myth"],
+  ["minotaur","R","myth"],["pegasus","R","myth"],["griffin","R","myth"],["sphinx","R","myth"],
+  ["harpy","R","myth"],["ritelabyrinth","SR","myth"],["wratholympus","SR","myth"],["shattersnare","R","myth"],
+  ["ambrosia","R","myth"],["oracledelphi","R","myth"],["mirrormedusa","SR","myth"],["sealfates","SR","myth"],
+  ["webarachne","R","myth"],["curselabyrinth","R","myth"],
+  ["zeus","UR","gods"],["odin","UR","gods"],["poseidon","UR","gods"],["hades","SR","gods"],
+  ["athena","R","gods"],["ares","R","gods"],["artemis","R","gods"],["anubis","R","gods"],
+  ["amaterasu","R","gods"],["ritepantheon","SR","gods"],["divinethunderbolt","SR","gods"],
+  ["banishomen","R","gods"],["blessingathena","R","gods"],["nectargods","R","gods"],
+  ["mirroraegis","SR","gods"],["decreefate","SR","gods"],["chainshades","R","gods"],["cursetartarus","R","gods"],
+];
+const CARD_INFO = Object.fromEntries(CARD_POOL.map(([id, rar, pack]) => [id, { rar, pack }]));
+const PACK_COST = { normal: { 1: 50, 10: 450 }, premium: { 1: 30, 10: 250 } }; // gems / coin
+const MISSIONS_DEF = [
+  { id: "win", goal: 1, reward: 100 }, { id: "duel", goal: 3, reward: 150 },
+  { id: "summon", goal: 8, reward: 100 }, { id: "attack", goal: 10, reward: 100 },
+  { id: "spell", goal: 3, reward: 100 }, { id: "pack", goal: 2, reward: 100 },
+];
+const MISSION_BONUS_GEMS = 300;
+const CHAPTER_REWARDS = [200, 250, 300, 400, 500, 800];
+const CHAPTER_CARDS = { 5: "fenrir" };
+const DUEL_REWARD = { win: { gems: 300, coin: 15, rp: 40 }, lose: { gems: 100, coin: 5, rp: 10 } };
+const DUEL_REWARD_MIN_INTERVAL_MS = 30000;
+const DUEL_REWARD_DAILY_CAP = 30;
+const PRED_EVENTS_DEF = [
+  { chance: 56, horizon: "day" }, { chance: 34, horizon: "day24" },
+  { chance: 47, horizon: "week" }, { chance: 53, horizon: "day" },
+  { chance: 41, horizon: "week" }, { chance: 55, horizon: "usclose" },
+  { chance: 68, horizon: "quarter" }, { chance: 44, horizon: "match" },
+  { chance: 38, horizon: "match" }, { chance: 46, horizon: "match" },
+  { chance: 29, horizon: "season" },
+];
+const PRED_FIGHTER_ODDS = [1.6, 2.3, 1.55, 2.4, 1.7, 2.15];
+const SELL_PRICE = { UR: 350, SR: 140, R: 50 }; // matches frontend sellPrice()
+
+function serverDay() { return new Date().toISOString().slice(0, 10); }
+function rand01() { return crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296; }
+function clampInt(v, lo, hi) {
+  const n = Math.floor(Number(v) || 0);
+  return Math.max(lo, Math.min(hi, n));
+}
+
+async function ensureEconomy(db, user) {
+  let econ = await db.prepare("SELECT * FROM economy WHERE user_id = ?").bind(user.id).first();
+  if (econ) return econ;
+  // One-time opening-balance snapshot from the pre-v4 state blob.
+  // Nothing is lost or reduced: whatever the player had becomes the
+  // server balance, recorded in the ledger as economy_snapshot.
+  const st = JSON.parse(user.state || "{}");
+  const gems = clampInt(st.gems, 0, 10000000);
+  const coin = clampInt(st.coin, 0, 10000000);
+  const tokenTenths = clampInt(Math.round((Number(st.token) || 0) * 10), 0, 1000000000);
+  const now = Date.now();
+  const ins = await db.prepare(`INSERT OR IGNORE INTO economy
+    (user_id, gems, coin, token_tenths, wins, losses, rp, story, snapshot_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    .bind(user.id, gems, coin, tokenTenths, clampInt(st.wins, 0, 1000000),
+      clampInt(st.losses, 0, 1000000), clampInt(st.rp, 0, 10000000),
+      clampInt(st.story, 0, 100000), now, now).run();
+  if (ins.meta && ins.meta.changes === 1) {
+    const owned = {};
+    for (const [cardId, qty] of Object.entries(st.owned || {})) {
+      if (!CARD_INFO[cardId]) continue;
+      const q = clampInt(qty, 0, 9999);
+      if (q > 0) {
+        owned[cardId] = q;
+        await db.prepare("INSERT OR IGNORE INTO cards_owned (user_id, card_id, qty) VALUES (?, ?, ?)")
+          .bind(user.id, cardId, q).run();
+      }
+    }
+    if (tokenTenths > 0)
+      await db.prepare(
+        "UPDATE aegis_pools SET issued_tenths = issued_tenths + ? WHERE pool = 'ecosystem'")
+        .bind(tokenTenths).run();
+    await ledger(db, user.id, "economy_snapshot",
+      { gems, coin, token: tokenTenths / 10, owned, wins: clampInt(st.wins, 0, 1000000),
+        losses: clampInt(st.losses, 0, 1000000), rp: clampInt(st.rp, 0, 10000000),
+        story: clampInt(st.story, 0, 100000) });
+  }
+  econ = await db.prepare("SELECT * FROM economy WHERE user_id = ?").bind(user.id).first();
+  return econ;
+}
+
+async function loadOwned(db, userId) {
+  const rows = await db.prepare("SELECT card_id, qty FROM cards_owned WHERE user_id = ? AND qty > 0")
+    .bind(userId).all();
+  const owned = {};
+  for (const r of rows.results || []) owned[r.card_id] = r.qty;
+  return owned;
+}
+async function adjustBalance(db, userId, field, delta) {
+  if (!["gems", "coin", "token_tenths"].includes(field)) return false;
+  const upd = await db.prepare(
+    `UPDATE economy SET ${field} = ${field} + ?, updated_at = ? WHERE user_id = ? AND ${field} + ? >= 0`)
+    .bind(delta, Date.now(), userId, delta).run();
+  return !!(upd.meta && upd.meta.changes === 1);
+}
+async function adjustCards(db, userId, cardId, delta) {
+  if (delta > 0) {
+    await db.prepare(`INSERT INTO cards_owned (user_id, card_id, qty) VALUES (?, ?, ?)
+      ON CONFLICT(user_id, card_id) DO UPDATE SET qty = qty + ?`)
+      .bind(userId, cardId, delta, delta).run();
+    return true;
+  }
+  const upd = await db.prepare(
+    "UPDATE cards_owned SET qty = qty + ? WHERE user_id = ? AND card_id = ? AND qty + ? >= 0")
+    .bind(delta, userId, cardId, delta).run();
+  return !!(upd.meta && upd.meta.changes === 1);
+}
+/* AEGIS finite pool: issue = treasury -> player, return = player -> treasury. */
+async function aegisIssue(db, tenths, pool = "ecosystem") {
+  if (tenths <= 0) return true;
+  const upd = await db.prepare(
+    `UPDATE aegis_pools SET issued_tenths = issued_tenths + ?
+     WHERE pool = ? AND issued_tenths + ? <= cap_tenths`)
+    .bind(tenths, pool, tenths).run();
+  return !!(upd.meta && upd.meta.changes === 1);
+}
+async function aegisReturn(db, tenths, pool = "ecosystem") {
+  if (tenths <= 0) return;
+  await db.prepare(
+    "UPDATE aegis_pools SET issued_tenths = MAX(0, issued_tenths - ?) WHERE pool = ?")
+    .bind(tenths, pool).run();
+}
+async function missionsMirror(db, userId) {
+  const day = serverDay();
+  const rows = await db.prepare(
+    "SELECT mission_id, prog, claimed FROM mission_progress WHERE user_id = ? AND day = ?")
+    .bind(userId, day).all();
+  const prog = {}, claimed = {};
+  let bonus = false;
+  for (const r of rows.results || []) {
+    if (r.mission_id === "__bonus") { bonus = !!r.claimed; continue; }
+    prog[r.mission_id] = r.prog;
+    if (r.claimed) claimed[r.mission_id] = true;
+  }
+  return { date: day, prog, claimed, bonus };
+}
+async function missionProgress(db, userId, missionId, add) {
+  const def = MISSIONS_DEF.find((m) => m.id === missionId);
+  if (!def) return;
+  const day = serverDay();
+  await db.prepare(`INSERT INTO mission_progress (user_id, day, mission_id, prog, claimed)
+    VALUES (?, ?, ?, ?, 0) ON CONFLICT(user_id, day, mission_id)
+    DO UPDATE SET prog = MIN(?, prog + ?)`)
+    .bind(userId, day, missionId, Math.min(def.goal, add), def.goal, add).run();
+}
+/* Mirror server economy into the state blob the frontend renders.
+   On-chain NFTs only: preview NFTs from the old client gacha are not
+   server truth and are dropped from the mirror. */
+async function syncMirror(db, user) {
+  const econ = await ensureEconomy(db, user);
+  const owned = await loadOwned(db, user.id);
+  const state = JSON.parse(user.state || "{}");
+  state.gems = econ.gems; state.coin = econ.coin; state.token = econ.token_tenths / 10;
+  state.owned = owned; state.wins = econ.wins; state.losses = econ.losses;
+  state.rp = econ.rp; state.story = econ.story;
+  state.missions = await missionsMirror(db, user.id);
+  const confirmed = await db.prepare(
+    `SELECT card_id, token_id, tx_hash, wallet FROM mint_vouchers
+     WHERE user_id = ? AND status = 'confirmed'`).bind(user.id).all();
+  state.nfts = (confirmed.results || []).map((v) => ({
+    id: v.card_id, token: v.token_id, onchain: true,
+    tx: v.tx_hash, contract: CONTRACT_ADDRESS, wallet: v.wallet,
+  }));
+  if (state.deck && typeof state.deck === "object")
+    for (const k of Object.keys(state.deck))
+      if ((state.deck[k] || 0) > (owned[k] || 0)) state.deck[k] = owned[k] || 0;
+  const text = JSON.stringify(state);
+  if (text !== user.state)
+    await db.prepare("UPDATE users SET state = ? WHERE id = ?").bind(text, user.id).run();
+  user.state = text;
+  return state;
+}
+function rollCardServer(pack, guarantee, queue, premium) {
+  const pool = CARD_POOL.filter((c) => c[2] === pack);
+  const r = rand01() * 100;
+  let rar = premium ? (r < 15 ? "UR" : r < 60 ? "SR" : "R")
+                    : (r < 5 ? "UR" : r < 30 ? "SR" : "R");
+  if (guarantee === "UR") rar = "UR";
+  else if (guarantee && rar === "R") rar = "SR";
+  let opts = pool.filter((c) => c[1] === rar);
+  if (!opts.length) opts = pool;
+  if (queue && queue.length) {
+    const counts = {};
+    queue.forEach((id) => counts[id] = (counts[id] || 0) + 1);
+    const min = Math.min(...opts.map((c) => counts[c[0]] || 0));
+    opts = opts.filter((c) => (counts[c[0]] || 0) === min);
+  }
+  return opts[Math.floor(rand01() * opts.length)][0];
+}
+function predEndsServer(horizon) {
+  const n = new Date(), y = n.getUTCFullYear(), m = n.getUTCMonth(), d = n.getUTCDate();
+  let t;
+  if (horizon === "day") t = Date.UTC(y, m, d + 1);
+  else if (horizon === "day24") t = Date.now() + 864e5;
+  else if (horizon === "week") t = Date.UTC(y, m, d + (((7 - n.getUTCDay()) % 7) || 7));
+  else if (horizon === "usclose") {
+    t = Date.UTC(y, m, d, 21);
+    while (t <= Date.now() || [0, 6].includes(new Date(t).getUTCDay())) t += 864e5;
+  }
+  else if (horizon === "quarter") t = Date.UTC(y, Math.floor(m / 3) * 3 + 3, 1);
+  else if (horizon === "season") {
+    t = Date.UTC(y, 4, 31, 19); if (t <= Date.now()) t = Date.UTC(y + 1, 4, 31, 19);
+  }
+  else { // match: next Saturday 19:00 UTC (matches frontend timer)
+    t = Date.UTC(y, m, d + (((6 - n.getUTCDay()) % 7 + 7) % 7), 19);
+    if (t <= Date.now()) t += 7 * 864e5;
+  }
+  return t;
 }
 
 export async function onRequest(context) {
@@ -557,6 +846,10 @@ export async function onRequest(context) {
         throw e;
       }
       await recordFail(db, rateKey); // count creations too: stops account spam
+      await db.prepare(`INSERT OR IGNORE INTO economy
+        (user_id, gems, coin, token_tenths, wins, losses, rp, story, snapshot_at, updated_at)
+        VALUES (?, ?, 0, 0, 0, 0, 0, 0, ?, ?)`)
+        .bind(info.meta.last_row_id, WELCOME_GEMS, Date.now(), Date.now()).run();
       await ledger(db, info.meta.last_row_id, "register", { gems: WELCOME_GEMS });
       const cookie = await startSession(db, info.meta.last_row_id);
       return json({ username: name, state }, 201, { "set-cookie": cookie });
@@ -576,7 +869,9 @@ export async function onRequest(context) {
       }
       await clearFails(db, rateKey);
       const cookie = await startSession(db, row.id);
-      return json({ username: row.username, state: JSON.parse(row.state) }, 200, { "set-cookie": cookie });
+      const fresh = await db.prepare("SELECT id, username, state, legacy_claimed_at, created_at FROM users WHERE id = ?")
+        .bind(row.id).first();
+      return json({ username: row.username, state: await syncMirror(db, fresh) }, 200, { "set-cookie": cookie });
     }
 
     if (route === "logout" && method === "POST") {
@@ -591,7 +886,7 @@ export async function onRequest(context) {
     if (route === "me" && method === "GET") {
       const user = await currentUser(db, request);
       if (!user) return json({ error: "Not logged in." }, 401);
-      return json({ username: user.username, state: JSON.parse(user.state) });
+      return json({ username: user.username, state: await syncMirror(db, user) });
     }
 
     if (route === "state" && method === "PUT") {
@@ -600,33 +895,46 @@ export async function onRequest(context) {
       const body = await request.json().catch(() => null);
       if (!body || typeof body.state !== "object" || body.state === null)
         return json({ error: "Missing state." }, 400);
-      const invalid = validateState(body.state);
-      if (invalid) return json({ error: invalid }, 400);
-      const text = JSON.stringify(body.state);
-      if (text.length > 512000) return json({ error: "State too large." }, 413);
-      const before = JSON.parse(user.state);
-      // UPDATE-SAFETY GUARD (owner rule): a fresh/empty client state must
-      // never erase existing server progress. Frontend updates, upgrades or
-      // new features deploy independently of D1 and cannot wipe accounts.
-      const beforeOwned = ownedTotal(before), afterOwned = ownedTotal(body.state);
-      const beforeNfts = (before.nfts || []).length, afterNfts = (body.state.nfts || []).length;
-      if ((beforeOwned >= 3 && afterOwned === 0) ||
-          (beforeNfts > 0 && afterNfts === 0) ||
-          ((Number(before.wins) || 0) > 0 && (Number(body.state.wins) || 0) === 0 && afterOwned === 0))
-        return json({ error: "Save rejected: it would erase existing progress on the server." }, 409);
-      // On-chain NFTs are server-recorded truth: a client save can
-      // neither delete them nor forge new ones.
-      const serverOnchain = (before.nfts || []).filter((n) => n && n.onchain);
-      if (Array.isArray(body.state.nfts) || serverOnchain.length) {
-        const kept = (body.state.nfts || []).filter((n) => !(n && n.onchain));
-        body.state.nfts = [...kept, ...serverOnchain];
+      if (JSON.stringify(body.state).length > 512000)
+        return json({ error: "State too large." }, 413);
+      // SERVER-AUTHORITATIVE ECONOMY: gems/coin/token/owned/wins/losses/
+      // rp/story/missions/nfts from the client are IGNORED. Only
+      // non-economy progress (deck layout, settings, profile) is saved.
+      const serverState = await syncMirror(db, user);
+      const client = body.state;
+      const next = { ...serverState };
+      for (const f of ["sound", "music", "bgmStyle", "filter", "deckFilter",
+                       "shopTab", "shopRar", "banner", "marketTab", "colTab",
+                       "profTab", "predTab", "pack"])
+        if (client[f] !== undefined) next[f] = client[f];
+      if (typeof client.name === "string" && client.name.trim())
+        next.name = client.name.slice(0, 16);
+      if (typeof client.avatar === "string" && client.avatar.length <= 220000 &&
+          (client.avatar.startsWith("assets/") || client.avatar.startsWith("data:image/")))
+        next.avatar = client.avatar;
+      for (const f of ["predStake", "predTokenStake"])
+        if (client[f] !== undefined) next[f] = clampInt(client[f], 10, 500);
+      if (client.deck && typeof client.deck === "object" && !Array.isArray(client.deck)) {
+        const deck = {};
+        let deckTotal = 0;
+        for (const [cardId, qty] of Object.entries(client.deck)) {
+          if (!CARD_INFO[cardId]) continue;
+          const q = clampInt(qty, 0, Math.min(3, serverState.owned[cardId] || 0));
+          if (q > 0) { deck[cardId] = q; deckTotal += q; }
+        }
+        if (deckTotal <= 30) next.deck = deck;
       }
-      const finalText = JSON.stringify(body.state);
-      if (finalText.length > 512000) return json({ error: "State too large." }, 413);
-      await db.prepare("UPDATE users SET state = ? WHERE id = ?").bind(finalText, user.id).run();
-      const diff = stateDiff(before, body.state);
-      if (Object.keys(diff).length) await ledger(db, user.id, "state", diff);
-      return json({ ok: true });
+      for (const f of ["history", "predHist"])
+        if (Array.isArray(client[f])) next[f] = client[f].slice(0, 60);
+      const text = JSON.stringify(next);
+      if (text.length > 512000) return json({ error: "State too large." }, 413);
+      await db.prepare("UPDATE users SET state = ? WHERE id = ?").bind(text, user.id).run();
+      user.state = text;
+      const attempted = ["gems", "coin", "token", "owned", "wins", "losses", "rp", "story"]
+        .some((f) => client[f] !== undefined &&
+          JSON.stringify(client[f]) !== JSON.stringify(serverState[f]));
+      return json({ ok: true, state: await syncMirror(db, user),
+                    economyIgnored: attempted });
     }
 
     if (route === "claim-legacy" && method === "POST") {
@@ -634,19 +942,63 @@ export async function onRequest(context) {
       if (!user) return json({ error: "Not logged in." }, 401);
       if (user.legacy_claimed_at)
         return json({ error: "Legacy data was already claimed for this account." }, 409);
+      // Only accounts that existed before the server-economy migration
+      // (v4) may import old local data. New accounts cannot farm a forged
+      // local save into server balances.
+      const v4 = await db.prepare(
+        "SELECT applied_at FROM schema_migrations WHERE version = 4").first();
+      if (v4 && user.created_at && user.created_at > v4.applied_at)
+        return json({ error: "Legacy import is only for accounts created before the server economy update." }, 403);
       const body = await request.json().catch(() => null);
       if (!body || typeof body.state !== "object" || body.state === null)
         return json({ error: "Missing state." }, 400);
       const invalid = validateState(body.state);
       if (invalid) return json({ error: invalid }, 400);
-      const before = JSON.parse(user.state);
-      const merged = mergeLegacy(before, body.state);
-      const text = JSON.stringify(merged);
-      if (text.length > 512000) return json({ error: "State too large." }, 413);
-      await db.prepare("UPDATE users SET state = ?, legacy_claimed_at = ? WHERE id = ? AND legacy_claimed_at IS NULL")
-        .bind(text, Date.now(), user.id).run();
-      await ledger(db, user.id, "legacy_claim", stateDiff(before, merged));
-      return json({ username: user.username, state: merged });
+      const econ = await ensureEconomy(db, user);
+      const legacy = body.state;
+      const target = {
+        gems: Math.max(econ.gems, clampInt(legacy.gems, 0, 50000)),
+        coin: Math.max(econ.coin, clampInt(legacy.coin, 0, 10000)),
+        token_tenths: Math.max(econ.token_tenths,
+          clampInt(Math.round((Number(legacy.token) || 0) * 10), 0, 50000)),
+        wins: Math.max(econ.wins, clampInt(legacy.wins, 0, 100000)),
+        losses: Math.max(econ.losses, clampInt(legacy.losses, 0, 100000)),
+        rp: Math.max(econ.rp, clampInt(legacy.rp, 0, 1000000)),
+        story: Math.max(econ.story, clampInt(legacy.story, 0, 1000)),
+      };
+      const tokenDelta = target.token_tenths - econ.token_tenths;
+      if (tokenDelta > 0 && !(await aegisIssue(db, tokenDelta)))
+        return json({ error: "AEGIS treasury pool cannot cover this import." }, 409);
+      const upd = await db.prepare(`UPDATE users SET legacy_claimed_at = ?
+        WHERE id = ? AND legacy_claimed_at IS NULL`).bind(Date.now(), user.id).run();
+      if (!upd.meta || upd.meta.changes !== 1) {
+        if (tokenDelta > 0) await aegisReturn(db, tokenDelta);
+        return json({ error: "Legacy data was already claimed for this account." }, 409);
+      }
+      await db.prepare(`UPDATE economy SET gems = ?, coin = ?, token_tenths = ?,
+        wins = ?, losses = ?, rp = ?, story = ?, updated_at = ? WHERE user_id = ?`)
+        .bind(target.gems, target.coin, target.token_tenths, target.wins,
+          target.losses, target.rp, target.story, Date.now(), user.id).run();
+      const ownedBefore = await loadOwned(db, user.id);
+      const ownedAfter = { ...ownedBefore };
+      for (const [cardId, qty] of Object.entries(legacy.owned || {})) {
+        if (!CARD_INFO[cardId]) continue;
+        const q = Math.max(ownedBefore[cardId] || 0, clampInt(qty, 0, 999));
+        if (q > (ownedBefore[cardId] || 0)) {
+          ownedAfter[cardId] = q;
+          await adjustCards(db, user.id, cardId, q - (ownedBefore[cardId] || 0));
+        }
+      }
+      await ledger(db, user.id, "legacy_claim", {
+        gems: target.gems - econ.gems, coin: target.coin - econ.coin,
+        token: tokenDelta / 10,
+        ownedTotal: Object.values(ownedAfter).reduce((a, b) => a + b, 0) -
+                    Object.values(ownedBefore).reduce((a, b) => a + b, 0),
+      });
+      const fresh = await db.prepare(
+        "SELECT id, username, state, legacy_claimed_at, created_at FROM users WHERE id = ?")
+        .bind(user.id).first();
+      return json({ username: user.username, state: await syncMirror(db, fresh) });
     }
 
     if (route === "config" && method === "GET") {
@@ -736,31 +1088,30 @@ export async function onRequest(context) {
         .first();
       if (!signerRow) return json({ error: "Mint signer is not configured yet." }, 503);
 
-      const state = JSON.parse(user.state);
-      const owned = Number((state.owned || {})[cardId]) || 0;
-      const coin = Number(state.coin) || 0;
+      const econ = await ensureEconomy(db, user);
+      const ownedMap = await loadOwned(db, user.id);
+      const owned = ownedMap[cardId] || 0;
+      const coin = econ.coin;
       if (owned < COMBINE_REQUIRED)
         return json({ error: `Need ${COMBINE_REQUIRED} copies of this UR card to combine (you have ${owned}).` }, 400);
       if (coin < COMBINE_COST)
         return json({ error: `Need ${COMBINE_COST} Coin to combine.` }, 400);
 
-      // Burn first, server-side. Optimistic guard on the exact state we
-      // read so a concurrent save cannot double-spend the cards.
-      state.owned[cardId] = owned - COMBINE_REQUIRED;
-      state.coin = coin - COMBINE_COST;
-      if (state.deck && state.deck[cardId] > state.owned[cardId])
-        state.deck[cardId] = state.owned[cardId];
-      const upd = await db.prepare("UPDATE users SET state = ? WHERE id = ? AND state = ?")
-        .bind(JSON.stringify(state), user.id, user.state).run();
-      if (!upd.meta || upd.meta.changes !== 1)
-        return json({ error: "Your save changed just now. Try combine again." }, 409);
+      // Burn first, server-side, from the authoritative tables.
+      // Guarded updates make double-spend impossible.
+      if (!(await adjustCards(db, user.id, cardId, -COMBINE_REQUIRED)))
+        return json({ error: "Not enough copies on the server." }, 409);
+      if (!(await adjustBalance(db, user.id, "coin", -COMBINE_COST))) {
+        await adjustCards(db, user.id, cardId, COMBINE_REQUIRED); // refund cards
+        return json({ error: "Not enough Coin on the server." }, 409);
+      }
 
       const roll = crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296 * 100;
       const success = roll < COMBINE_ODDS;
       if (!success) {
         await ledger(db, user.id, "combine_fail",
           { cardId, burned: COMBINE_REQUIRED, coin: COMBINE_COST, odds: COMBINE_ODDS });
-        return json({ success: false, state, combineRequired: COMBINE_REQUIRED,
+        return json({ success: false, state: await syncMirror(db, user), combineRequired: COMBINE_REQUIRED,
                       combineCost: COMBINE_COST, combineOdds: COMBINE_ODDS });
       }
       const nonce = BigInt("0x" + randomHex(16)).toString(10);
@@ -773,7 +1124,7 @@ export async function onRequest(context) {
         .bind(user.id, wallet.address, cardId, nonce, expiry, signature, Date.now()).run();
       await ledger(db, user.id, "combine_success",
         { cardId, burned: COMBINE_REQUIRED, coin: COMBINE_COST, voucherId: ins.meta.last_row_id });
-      return json({ success: true, state,
+      return json({ success: true, state: await syncMirror(db, user),
         voucher: { id: ins.meta.last_row_id, contractAddress: CONTRACT_ADDRESS,
           chainId: CHAIN_ID, to: wallet.address, cardId, nonce, expiry, signature } });
     }
@@ -794,10 +1145,10 @@ export async function onRequest(context) {
         "SELECT * FROM mint_vouchers WHERE id = ? AND user_id = ?")
         .bind(voucherId, user.id).first();
       if (!voucher) return json({ error: "Voucher not found for this account." }, 404);
-      const state = JSON.parse(user.state);
       if (voucher.status === "confirmed") {
         if (voucher.tx_hash === txHash)
-          return json({ ok: true, already: true, tokenId: voucher.token_id, state });
+          return json({ ok: true, already: true, tokenId: voucher.token_id,
+                        state: await syncMirror(db, user) });
         return json({ error: "Voucher already confirmed with another transaction." }, 409);
       }
       let receipt;
@@ -825,20 +1176,404 @@ export async function onRequest(context) {
         "SELECT id FROM mint_vouchers WHERE token_id = ? AND status = 'confirmed' AND id != ?")
         .bind(tokenId, voucherId).first();
       if (clash) return json({ error: "That token is already recorded." }, 409);
-      state.nfts = Array.isArray(state.nfts) ? state.nfts : [];
-      if (!state.nfts.some((n) => n && n.onchain && Number(n.token) === tokenId)) {
-        state.nfts.push({ id: voucher.card_id, token: tokenId, onchain: true,
-          tx: txHash, contract: CONTRACT_ADDRESS, wallet: voucher.wallet });
-      }
       await db.prepare(`UPDATE mint_vouchers SET status = 'confirmed', tx_hash = ?,
         token_id = ?, confirmed_at = ? WHERE id = ? AND status = 'pending'`)
         .bind(txHash, tokenId, Date.now(), voucherId).run();
-      await db.prepare("UPDATE users SET state = ? WHERE id = ?")
-        .bind(JSON.stringify(state), user.id).run();
       await ledger(db, user.id, "mint_confirmed",
         { cardId: voucher.card_id, tokenId, txHash, voucherId });
-      return json({ ok: true, tokenId, txHash, state,
+      // First on-chain NFT: one-time holder AEGIS grant from the finite
+      // treasury pool (fixed 10B supply, never newly minted).
+      await ensureEconomy(db, user);
+      const grant = await db.prepare(`INSERT OR IGNORE INTO claims
+        (user_id, claim_key, created_at) VALUES (?, 'holder_aegis', ?)`)
+        .bind(user.id, Date.now()).run();
+      if (grant.meta && grant.meta.changes === 1) {
+        if (await aegisIssue(db, HOLDER_AEGIS_GRANT_TENTHS)) {
+          await adjustBalance(db, user.id, "token_tenths", HOLDER_AEGIS_GRANT_TENTHS);
+          await ledger(db, user.id, "holder_aegis_grant",
+            { token: HOLDER_AEGIS_GRANT_TENTHS / 10, source: "treasury_pool" });
+        }
+      }
+      return json({ ok: true, tokenId, txHash, state: await syncMirror(db, user),
         explorerUrl: EXPLORER_URL + "/tx/" + txHash });
+    }
+
+
+    /* ---------- SERVER-AUTHORITATIVE ECONOMY ENDPOINTS ---------- */
+    if (route.startsWith("econ/") || route.startsWith("market/")) {
+      const user = await currentUser(db, request);
+      if (!user) return json({ error: "Not logged in." }, 401);
+      await ensureEconomy(db, user);
+      const body = method === "POST" ? await request.json().catch(() => ({})) : {};
+      const econRate = async (bucket, max) => {
+        const key = `econ|${bucket}|${user.id}`;
+        const row = await db.prepare(
+          "SELECT fails, window_start FROM auth_attempts WHERE key = ?").bind(key).first();
+        if (row && Date.now() - row.window_start <= RATE_WINDOW_MS && row.fails >= max)
+          return true;
+        await recordFail(db, key);
+        return false;
+      };
+
+      if (route === "econ/pack" && method === "POST") {
+        if (await econRate("pack", 60))
+          return json({ error: "Too many pack openings. Try again in a few minutes." }, 429);
+        const pack = String(body.pack || "");
+        const n = body.n === 10 ? 10 : body.n === 1 ? 1 : 0;
+        const premium = !!body.premium;
+        if (!["myth", "gods"].includes(pack) || !n)
+          return json({ error: "Invalid pack." }, 400);
+        const cost = premium ? PACK_COST.premium[n] : PACK_COST.normal[n];
+        const field = premium ? "coin" : "gems";
+        if (!(await adjustBalance(db, user.id, field, -cost)))
+          return json({ error: premium ? "Not enough Coin." : "Not enough Gems." }, 400);
+        const cards = [];
+        for (let i = 0; i < n * 3; i++)
+          cards.push(rollCardServer(pack,
+            n === 10 && i === n * 3 - 1 ? (premium ? "UR" : true) : false, cards, premium));
+        for (const cardId of cards) await adjustCards(db, user.id, cardId, 1);
+        await missionProgress(db, user.id, "pack", n);
+        await ledger(db, user.id, "pack_open",
+          { pack, n, premium, cost, currency: field, cards });
+        const state = await syncMirror(db, user);
+        state.history = [{ pack, n, cost, premium, cards: cards.length,
+          ur: cards.filter((id) => CARD_INFO[id].rar === "UR").length },
+          ...(state.history || [])].slice(0, 60);
+        await db.prepare("UPDATE users SET state = ? WHERE id = ?")
+          .bind(JSON.stringify(state), user.id).run();
+        user.state = JSON.stringify(state);
+        return json({ ok: true, cards, cost, currency: field, state });
+      }
+
+      if (route === "econ/exchange" && method === "POST") {
+        if (await econRate("exchange", 60))
+          return json({ error: "Too many exchanges. Try again in a few minutes." }, 429);
+        if (body.kind === "gems") {
+          if (!(await adjustBalance(db, user.id, "gems", -100)))
+            return json({ error: "Need 100 Gems to exchange." }, 400);
+          await adjustBalance(db, user.id, "coin", 50);
+          await ledger(db, user.id, "exchange", { from: "gems", amount: 100, coin: 50 });
+        } else if (body.kind === "aegis") {
+          if (!(await adjustBalance(db, user.id, "token_tenths", -100)))
+            return json({ error: "Need 10 $AEGIS to exchange." }, 400);
+          await aegisReturn(db, 100); // spent AEGIS returns to treasury pool
+          await adjustBalance(db, user.id, "coin", 50);
+          await ledger(db, user.id, "exchange", { from: "aegis", amount: 10, coin: 50 });
+        } else return json({ error: "Invalid exchange." }, 400);
+        return json({ ok: true, state: await syncMirror(db, user) });
+      }
+
+      if (route === "econ/duel-result" && method === "POST") {
+        // Duel gameplay is client-side (no PvP server yet), so the result
+        // claim is bounded: fixed rewards, min interval, daily cap.
+        const win = !!body.win;
+        const storyIdx = Number.isInteger(body.storyIdx) ? body.storyIdx : null;
+        const day = serverDay();
+        const lastKey = `duel_last|${day}`;
+        const last = await db.prepare(
+          "SELECT created_at FROM claims WHERE user_id = ? AND claim_key = ?")
+          .bind(user.id, lastKey).first();
+        if (last && Date.now() - last.created_at < DUEL_REWARD_MIN_INTERVAL_MS)
+          return json({ error: "Duel reward cooldown. Wait a few seconds." }, 429);
+        const countKey = `duel_count|${day}`;
+        const counted = await db.prepare(
+          "SELECT created_at FROM claims WHERE user_id = ? AND claim_key = ?")
+          .bind(user.id, countKey).first();
+        const todayCount = counted ? Number(counted.created_at) : 0;
+        if (todayCount >= DUEL_REWARD_DAILY_CAP)
+          return json({ error: "Daily duel reward cap reached." }, 429);
+        await db.prepare(`INSERT INTO claims (user_id, claim_key, created_at)
+          VALUES (?, ?, ?) ON CONFLICT(user_id, claim_key) DO UPDATE SET created_at = ?`)
+          .bind(user.id, lastKey, Date.now(), Date.now()).run();
+        await db.prepare(`INSERT INTO claims (user_id, claim_key, created_at)
+          VALUES (?, ?, ?) ON CONFLICT(user_id, claim_key) DO UPDATE SET created_at = ?`)
+          .bind(user.id, countKey, todayCount + 1, todayCount + 1).run();
+        const reward = win ? DUEL_REWARD.win : DUEL_REWARD.lose;
+        await adjustBalance(db, user.id, "gems", reward.gems);
+        await adjustBalance(db, user.id, "coin", reward.coin);
+        await db.prepare(`UPDATE economy SET wins = wins + ?, losses = losses + ?,
+          rp = rp + ?, updated_at = ? WHERE user_id = ?`)
+          .bind(win ? 1 : 0, win ? 0 : 1, reward.rp, Date.now(), user.id).run();
+        await missionProgress(db, user.id, "duel", 1);
+        if (win) await missionProgress(db, user.id, "win", 1);
+        let storyBonus = 0, storyCard = null, firstClear = false;
+        if (win && storyIdx !== null && storyIdx >= 0 && storyIdx < CHAPTER_REWARDS.length) {
+          const econ = await db.prepare("SELECT story FROM economy WHERE user_id = ?")
+            .bind(user.id).first();
+          if (econ && econ.story === storyIdx) {
+            firstClear = true;
+            storyBonus = CHAPTER_REWARDS[storyIdx];
+            await adjustBalance(db, user.id, "gems", storyBonus);
+            await db.prepare("UPDATE economy SET story = story + 1 WHERE user_id = ?")
+              .bind(user.id).run();
+            if (CHAPTER_CARDS[storyIdx]) {
+              storyCard = CHAPTER_CARDS[storyIdx];
+              await adjustCards(db, user.id, storyCard, 1);
+            }
+          }
+        }
+        await ledger(db, user.id, "duel_reward",
+          { win, gems: reward.gems, coin: reward.coin, rp: reward.rp,
+            storyIdx, storyBonus, storyCard });
+        return json({ ok: true, reward, storyBonus, storyCard, firstClear,
+                      state: await syncMirror(db, user) });
+      }
+
+      if (route === "econ/mission-progress" && method === "POST") {
+        // Only in-duel action missions are client-reported; duel/win/pack
+        // progress is generated by server endpoints above. Bounded + daily.
+        const id = String(body.id || "");
+        if (!["summon", "attack", "spell"].includes(id))
+          return json({ error: "Invalid mission." }, 400);
+        if (await econRate("mission-progress", 120))
+          return json({ error: "Too many mission updates." }, 429);
+        await missionProgress(db, user.id, id, clampInt(body.n, 1, 3));
+        return json({ ok: true, missions: await missionsMirror(db, user.id) });
+      }
+
+      if (route === "econ/mission-claim" && method === "POST") {
+        if (await econRate("mission-claim", 30))
+          return json({ error: "Too many claims. Try again in a few minutes." }, 429);
+        const day = serverDay();
+        const claimOne = async (def) => {
+          const row = await db.prepare(`SELECT prog, claimed FROM mission_progress
+            WHERE user_id = ? AND day = ? AND mission_id = ?`)
+            .bind(user.id, day, def.id).first();
+          if (!row || row.prog < def.goal || row.claimed) return 0;
+          const upd = await db.prepare(`UPDATE mission_progress SET claimed = 1
+            WHERE user_id = ? AND day = ? AND mission_id = ? AND claimed = 0`)
+            .bind(user.id, day, def.id).run();
+          if (!upd.meta || upd.meta.changes !== 1) return 0;
+          await adjustBalance(db, user.id, "gems", def.reward);
+          await adjustBalance(db, user.id, "coin", 10);
+          await ledger(db, user.id, "mission_claim",
+            { mission: def.id, gems: def.reward, coin: 10 });
+          return def.reward;
+        };
+        let gems = 0, coin = 0;
+        if (body.id === "all") {
+          for (const def of MISSIONS_DEF) {
+            const g = await claimOne(def);
+            if (g) { gems += g; coin += 10; }
+          }
+          if (!gems) return json({ error: "No missions ready to claim." }, 400);
+        } else if (body.id === "bonus") {
+          const rows = await db.prepare(`SELECT mission_id, claimed FROM mission_progress
+            WHERE user_id = ? AND day = ?`).bind(user.id, day).all();
+          const claimedIds = new Set((rows.results || [])
+            .filter((r) => r.claimed).map((r) => r.mission_id));
+          if (!MISSIONS_DEF.every((d) => claimedIds.has(d.id)) || claimedIds.has("__bonus"))
+            return json({ error: "Daily bonus is not ready yet." }, 400);
+          await db.prepare(`INSERT INTO mission_progress
+            (user_id, day, mission_id, prog, claimed) VALUES (?, ?, '__bonus', 1, 1)`)
+            .bind(user.id, day).run();
+          gems = MISSION_BONUS_GEMS; coin = 50;
+          await adjustBalance(db, user.id, "gems", gems);
+          await adjustBalance(db, user.id, "coin", coin);
+          await ledger(db, user.id, "mission_bonus", { gems, coin });
+        } else {
+          const def = MISSIONS_DEF.find((d) => d.id === body.id);
+          if (!def) return json({ error: "Invalid mission." }, 400);
+          gems = await claimOne(def);
+          if (!gems) return json({ error: "Mission is not ready or already claimed." }, 400);
+          coin = 10;
+        }
+        return json({ ok: true, gems, coin, state: await syncMirror(db, user) });
+      }
+
+      if (route === "econ/pred-bet" && method === "POST") {
+        if (await econRate("pred-bet", 30))
+          return json({ error: "Too many predictions. Try again in a few minutes." }, 429);
+        const kind = body.kind === "duel" ? "duel" : body.kind === "market" ? "market" : null;
+        const stake = clampInt(body.stake, 0, 500);
+        if (!kind || stake < 10) return json({ error: "Invalid prediction stake." }, 400);
+        const confirmed = await db.prepare(
+          `SELECT COUNT(*) AS n FROM mint_vouchers
+           WHERE user_id = ? AND status = 'confirmed'`).bind(user.id).first();
+        const holder = !!(confirmed && confirmed.n > 0);
+        let eventIdx = 0, pick = "", chance = 50, mult = 1, settleAfter = 0;
+        if (kind === "market") {
+          eventIdx = clampInt(body.eventIdx, 0, PRED_EVENTS_DEF.length - 1);
+          pick = body.dir === "down" ? "down" : "up";
+          const ev = PRED_EVENTS_DEF[eventIdx];
+          chance = pick === "up" ? ev.chance : 100 - ev.chance;
+          const cents = Math.max(5, chance);
+          mult = Math.max(1.05, Math.round((100 / cents) * 95) / 100);
+          settleAfter = predEndsServer(ev.horizon);
+        } else {
+          const a = clampInt(body.a, 0, PRED_FIGHTER_ODDS.length - 1);
+          const b = clampInt(body.b, 0, PRED_FIGHTER_ODDS.length - 1);
+          pick = body.side === "b" ? "b" : "a";
+          eventIdx = a * 10 + b;
+          mult = PRED_FIGHTER_ODDS[pick === "a" ? a : b];
+          chance = Math.round(100 / mult);
+          settleAfter = Date.now() + 15000;
+        }
+        const open = await db.prepare(`SELECT id FROM pred_bets WHERE user_id = ?
+          AND kind = ? AND event_idx = ? AND status = 'open'`)
+          .bind(user.id, kind, eventIdx).first();
+        if (open) return json({ error: "You already have an open position here." }, 409);
+        // Holder profit is paid from the finite AEGIS treasury pool:
+        // refuse bets the pool could not pay out.
+        if (holder) {
+          const profitTenths = Math.floor(Math.round(stake * (mult - 1)) * (100 - PRED_FEE_PCT) / 100) * 10;
+          const pool = await db.prepare(
+            "SELECT issued_tenths, cap_tenths FROM aegis_pools WHERE pool = 'prediction'").first();
+          if (!pool || pool.issued_tenths + profitTenths > pool.cap_tenths)
+            return json({ error: "AEGIS treasury pool cannot cover this prediction." }, 409);
+          if (!(await adjustBalance(db, user.id, "token_tenths", -stake * 10)))
+            return json({ error: "Not enough $AEGIS." }, 400);
+          await aegisReturn(db, stake * 10, "prediction"); // stake escrowed in pool
+        } else if (!(await adjustBalance(db, user.id, "gems", -stake))) {
+          return json({ error: "Not enough Gems." }, 400);
+        }
+        const ins = await db.prepare(`INSERT INTO pred_bets
+          (user_id, kind, event_idx, pick, stake, holder, mult, chance, status,
+           settle_after, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?)`)
+          .bind(user.id, kind, eventIdx, pick, stake, holder ? 1 : 0, mult,
+            chance, settleAfter, Date.now()).run();
+        await ledger(db, user.id, "pred_bet",
+          { betId: ins.meta.last_row_id, kind, eventIdx, pick, stake, holder, mult });
+        return json({ ok: true, betId: ins.meta.last_row_id, holder, stake, mult,
+                      settleAfter, state: await syncMirror(db, user) });
+      }
+
+      if (route === "econ/pred-settle" && method === "POST") {
+        const betId = Number(body.betId);
+        if (!Number.isInteger(betId) || betId <= 0)
+          return json({ error: "Invalid prediction." }, 400);
+        const bet = await db.prepare(
+          "SELECT * FROM pred_bets WHERE id = ? AND user_id = ?")
+          .bind(betId, user.id).first();
+        if (!bet) return json({ error: "Prediction not found." }, 404);
+        if (bet.status !== "open")
+          return json({ ok: true, already: true, result: bet.result,
+                        state: await syncMirror(db, user) });
+        if (Date.now() < bet.settle_after)
+          return json({ error: "Prediction has not ended yet.", settleAfter: bet.settle_after }, 409);
+        // Server decides the outcome (simulation feed for now; the bet,
+        // stake and payout are real server economy either way).
+        const won = rand01() * 100 < bet.chance;
+        const upd = await db.prepare(`UPDATE pred_bets SET status = 'settled',
+          settled_at = ?, result = ? WHERE id = ? AND status = 'open'`)
+          .bind(Date.now(), won ? "win" : "lose", betId).run();
+        if (!upd.meta || upd.meta.changes !== 1)
+          return json({ ok: true, already: true, state: await syncMirror(db, user) });
+        let payout = { gems: 0, token: 0 };
+        if (won && bet.holder) {
+          const grossProfit = Math.round(bet.stake * (bet.mult - 1));
+          const profit = Math.floor(grossProfit * (100 - PRED_FEE_PCT) / 100);
+          // Stake returns from escrow; net profit is issued from the
+          // finite prediction pool (5% fee stays in the pool);
+          // Gems bonus is 2x stake (owner concept).
+          if (await aegisIssue(db, (bet.stake + profit) * 10, "prediction")) {
+            await adjustBalance(db, user.id, "token_tenths", (bet.stake + profit) * 10);
+            payout.token = bet.stake + profit;
+          } else if (await aegisIssue(db, bet.stake * 10, "prediction")) {
+            await adjustBalance(db, user.id, "token_tenths", bet.stake * 10);
+            payout.token = bet.stake;
+          }
+          payout.gems = bet.stake * 2;
+          await adjustBalance(db, user.id, "gems", payout.gems);
+        } else if (won) {
+          const grossProfit = Math.round(bet.stake * (bet.mult - 1));
+          payout.gems = bet.stake + Math.floor(grossProfit * (100 - PRED_FEE_PCT) / 100);
+          await adjustBalance(db, user.id, "gems", payout.gems);
+        } // lost holder stake already sits in the prediction pool (escrow)
+        await ledger(db, user.id, "pred_settle",
+          { betId, kind: bet.kind, won, stake: bet.stake, holder: !!bet.holder, payout });
+        const state = await syncMirror(db, user);
+        state.predHist = [{ kind: bet.kind, pick: bet.pick, stake: bet.stake,
+          unit: bet.holder ? "◈" : "◆", win: won,
+          res: won ? "Prediction won" : "Prediction lost" },
+          ...(state.predHist || [])].slice(0, 60);
+        await db.prepare("UPDATE users SET state = ? WHERE id = ?")
+          .bind(JSON.stringify(state), user.id).run();
+        user.state = JSON.stringify(state);
+        return json({ ok: true, won, payout, state });
+      }
+
+      if (route === "econ/nft-gacha" && method === "POST") {
+        // Paid NFT gacha is NOT live: no payment verification exists yet,
+        // so it must not grant cards/NFT/AEGIS for free. The real NFT
+        // path today is combine -> mint. (Security-first owner order.)
+        return json({ error: "Paid NFT gacha is not live yet. Combine UR cards to mint a real NFT." }, 503);
+      }
+
+      /* ----- server marketplace (escrow; replaces public MQTT) ----- */
+      if (route === "market/listings" && method === "GET") {
+        const rows = await db.prepare(`SELECT m.id, m.card_id, m.price, m.seller_id,
+          u.username AS seller, m.created_at FROM market_listings m
+          JOIN users u ON u.id = m.seller_id WHERE m.status = 'open'
+          ORDER BY m.created_at DESC LIMIT 200`).all();
+        return json({ listings: (rows.results || []).map((r) => ({
+          id: r.id, card: r.card_id, price: r.price, seller: r.seller,
+          mine: r.seller_id === user.id, createdAt: r.created_at })) });
+      }
+      if (route === "market/list" && method === "POST") {
+        if (await econRate("market", 60))
+          return json({ error: "Too many market actions." }, 429);
+        const cardId = String(body.cardId || "");
+        if (!CARD_INFO[cardId]) return json({ error: "Invalid card." }, 400);
+        const price = SELL_PRICE[CARD_INFO[cardId].rar];
+        if (!(await adjustCards(db, user.id, cardId, -1)))
+          return json({ error: "You do not own that card on the server." }, 400);
+        const id = "m" + randomHex(8);
+        await db.prepare(`INSERT INTO market_listings
+          (id, seller_id, card_id, price, status, created_at)
+          VALUES (?, ?, ?, ?, 'open', ?)`)
+          .bind(id, user.id, cardId, price, Date.now()).run();
+        await ledger(db, user.id, "market_list", { listingId: id, cardId, price });
+        return json({ ok: true, listingId: id, price, state: await syncMirror(db, user) });
+      }
+      if (route === "market/buy" && method === "POST") {
+        if (await econRate("market", 60))
+          return json({ error: "Too many market actions." }, 429);
+        const listing = await db.prepare(
+          "SELECT * FROM market_listings WHERE id = ? AND status = 'open'")
+          .bind(String(body.listingId || "")).first();
+        if (!listing) return json({ error: "That card was just sold." }, 404);
+        if (listing.seller_id === user.id)
+          return json({ error: "You cannot buy your own listing." }, 400);
+        if (!(await adjustBalance(db, user.id, "gems", -listing.price)))
+          return json({ error: "Not enough Gems." }, 400);
+        const upd = await db.prepare(`UPDATE market_listings SET status = 'sold',
+          buyer_id = ?, sold_at = ? WHERE id = ? AND status = 'open'`)
+          .bind(user.id, Date.now(), listing.id).run();
+        if (!upd.meta || upd.meta.changes !== 1) {
+          await adjustBalance(db, user.id, "gems", listing.price); // refund
+          return json({ error: "That card was just sold." }, 409);
+        }
+        await adjustCards(db, user.id, listing.card_id, 1);
+        await db.prepare(`INSERT OR IGNORE INTO economy
+          (user_id, gems, coin, token_tenths, wins, losses, rp, story, snapshot_at, updated_at)
+          SELECT id, 0, 0, 0, 0, 0, 0, 0, ?, ? FROM users WHERE id = ?`)
+          .bind(Date.now(), Date.now(), listing.seller_id).run();
+        await adjustBalance(db, listing.seller_id, "gems", listing.price);
+        await ledger(db, user.id, "market_buy",
+          { listingId: listing.id, cardId: listing.card_id, price: listing.price,
+            sellerId: listing.seller_id });
+        await ledger(db, listing.seller_id, "market_sold",
+          { listingId: listing.id, cardId: listing.card_id, price: listing.price,
+            buyerId: user.id });
+        return json({ ok: true, card: listing.card_id, price: listing.price,
+                      state: await syncMirror(db, user) });
+      }
+      if (route === "market/cancel" && method === "POST") {
+        const upd = await db.prepare(`UPDATE market_listings SET status = 'cancelled'
+          WHERE id = ? AND seller_id = ? AND status = 'open'`)
+          .bind(String(body.listingId || ""), user.id).run();
+        if (!upd.meta || upd.meta.changes !== 1)
+          return json({ error: "Listing not found." }, 404);
+        const listing = await db.prepare(
+          "SELECT card_id FROM market_listings WHERE id = ?")
+          .bind(String(body.listingId || "")).first();
+        await adjustCards(db, user.id, listing.card_id, 1);
+        await ledger(db, user.id, "market_cancel",
+          { listingId: String(body.listingId || ""), cardId: listing.card_id });
+        return json({ ok: true, state: await syncMirror(db, user) });
+      }
+      return json({ error: "Not found." }, 404);
     }
 
     return json({ error: "Not found." }, 404);

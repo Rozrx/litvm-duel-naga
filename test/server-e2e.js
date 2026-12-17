@@ -58,7 +58,7 @@ async function main() {
   // patched handler copy
   let handlerSrc = fs.readFileSync(path.join(__dirname, "..", "functions", "api", "[[route]].js"), "utf8");
   handlerSrc = handlerSrc
-    .replace("const CONTRACT_ADDRESS = null;", `const CONTRACT_ADDRESS = "${contractAddress}";`)
+    .replace(/const CONTRACT_ADDRESS = "[^"]+";/, `const CONTRACT_ADDRESS = "${contractAddress}";`)
     .replace('const RPC_URL = "https://rpc.testnet.liteforge.zeeve.net/";', `const RPC_URL = "${rpcUrl}";`);
   const tmpFile = path.join(os.tmpdir(), "lf-route-test.mjs");
   fs.writeFileSync(tmpFile, handlerSrc);
@@ -108,10 +108,18 @@ async function main() {
   r = await call("wallet", "GET");
   ck("GET /api/wallet shows linked", r.data.wallet.address === playerWallet.address.toLowerCase());
 
-  // give test account UR copies + coin via PUT state (measured test path)
+  // Server-authoritative economy: forged PUT state must NOT grant cards.
   const st = { ...state0, coin: 100000, owned: { hydra: 500 }, deck: {}, nfts: [] };
   r = await call("state", "PUT", { state: st });
-  ck("PUT state with 500 hydra", r.status === 200);
+  ck("PUT state palsu 500 hydra diabaikan server",
+    r.status === 200 && r.data.economyIgnored === true && !r.data.state.owned.hydra);
+  // Seed UR copies + coin directly in server tables (measured test path,
+  // simulating cards legitimately earned through server endpoints).
+  const uid = db._sqlite.prepare("SELECT id FROM users WHERE username='ujiryu_local'").get().id;
+  db._sqlite.prepare("UPDATE economy SET coin = 100000 WHERE user_id = ?").run(uid);
+  db._sqlite.prepare("INSERT INTO cards_owned (user_id, card_id, qty) VALUES (?, 'hydra', 500)").run(uid);
+  r = await call("me", "GET");
+  ck("seed server hydra=500 coin=100000", r.data.state.owned.hydra === 500 && r.data.state.coin === 100000);
 
   // combine until success (25% odds, production odds unchanged)
   let voucher = null, attempts = 0, lastState = null;
