@@ -21,3 +21,22 @@
 - Deploy: constructor(signerAddress, "https://liteforge-duel-arena.pages.dev/metadata/"),
   then set `CONTRACT_ADDRESS` in the API file and push (push = Pages deploy).
   Do not push the frontend before the contract is deployed.
+
+## AEGIS token — LitVM LiteForge testnet
+
+- Contract: `Aegis.sol` (ERC-20, name "Aegis", symbol "AEGIS", 18 decimals).
+  Fixed supply 10,000,000,000 AEGIS minted once in the constructor to the
+  treasury; NO mint function, no pause/blacklist/drain, no owner. Only
+  supply change possible is `burn()` of one's own tokens.
+- Deployed 17 Dec 2026: `0x211cA1aa9c5eB62CEC0561f9c4c7688B7320deD9`
+  (deploy tx `0xaa633703cc006c8bbe6ce7bd6f65ff0165a0af364ea1c6720fae739ae416c0cd`,
+  block 82245697). Source verified on the explorer (solc v0.8.26,
+  shanghai, optimizer 200).
+- Treasury (testnet): `0xa661Bf4b21cd782A4D4D84BeE10957ad5873Cf27` holds the
+  full 10B. Planned allocation: 40% ecosystem/rewards pool, 25% prediction
+  pool, 15% liquidity (locked), 10% treasury reserve, 10% team/dev vesting
+  (locked). On-chain pool distribution is a later stage; in-game AEGIS
+  balances are server-ledger based and must reconcile to this fixed supply.
+- Burning a UR NFT in-game pays 10,000 AEGIS from the ecosystem pool
+  (server-verified burn tx, one claim per tokenId) — implementation stage
+  after the server economy work.
