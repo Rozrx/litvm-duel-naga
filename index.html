@@ -2204,6 +2204,31 @@ img{image-rendering:auto}
 @keyframes chargepulse{from{transform:scale(1.03)}to{transform:scale(1.09)}}
 .dmgpop.crit{font-size:40px;color:#fff;text-shadow:0 0 18px #ff5a00,0 0 34px rgba(255,90,0,.8),0 3px 0 #7a1e00}
 .hudpop.crit{font-size:34px}
+/* ===== ANIMASI SERANGAN: ghost hologram melesat, tebasan elemen,
+   damage melayang, LP menghitung turun, monster kalah berkeping.
+   PERFORMA (perintah Bos: jangan sampai lag): hanya transform/opacity
+   (GPU-composited), tanpa filter blur/drop-shadow di elemen bergerak,
+   partikel sedikit & mati di mode fx-low. ===== */
+.atkfx{position:fixed;inset:0;z-index:64;pointer-events:auto}
+.atkfx>*{position:fixed;pointer-events:none;will-change:transform,opacity}
+.atkfx-aura{border-radius:50%;background:radial-gradient(circle,var(--atk-glow) 0%,transparent 68%)}
+.atkfx-ghost{object-fit:cover;object-position:center 42%}
+.atkfx-trail{height:9px;border-radius:99px;transform-origin:0 50%;
+ background:linear-gradient(90deg,transparent,var(--atk) 55%,#fff)}
+.atkfx-flash{border-radius:50%;
+ background:radial-gradient(circle,rgba(255,255,255,.95),var(--atk-glow) 42%,transparent 70%)}
+.atkfx-slash{height:7px;border-radius:99px;
+ background:linear-gradient(90deg,transparent,#fff 32%,var(--atk) 58%,transparent)}
+.atkfx-ring{border:3px solid var(--atk);border-radius:50%}
+.atkfx-dmg{font-family:Cinzel,serif;font-weight:900;font-size:34px;color:#ffdf6b;
+ text-shadow:0 0 14px #ff5a00,0 3px 0 #7a1e00;white-space:nowrap}
+.atkfx-dmg.crit{font-size:44px;color:#fff}
+.atkfx-dmg.small{font-size:21px;color:#fff;text-shadow:0 0 12px var(--atk),0 2px 0 #1a0b33}
+.atkfx-shard{width:9px;height:9px;background:var(--atk)}
+.zone.atkfx-dim .holo{opacity:.12}
+body.fx-low .cine .cine-rays{animation:none;opacity:.28}
+body.fx-low .cine.rise .cine-rays{opacity:.28}
+@media (prefers-reduced-motion:reduce){.atkfx>*{will-change:auto}}
 .lpbar i{transition:width .9s cubic-bezier(.22,1.2,.36,1)}
 .hud.lphit{animation:lphit2 .55s cubic-bezier(.22,1,.36,1)}
 @keyframes lphit2{16%{transform:translateX(-6px)}40%{transform:translateX(6px)}66%{transform:translateX(-3px)}100%{transform:none}}
@@ -4954,30 +4979,30 @@ body.lf-boot #app{visibility:hidden!important}
 #summonfx.cine-on::before{opacity:.85}
 #summonfx.cine-on #summoncard{width:auto;animation:none}
 .cine{position:relative;width:min(94vw,400px);height:min(78vh,620px);display:flex;align-items:center;justify-content:center;pointer-events:none}
-.cine .cine-rays{position:absolute;left:50%;top:44%;width:135vmin;height:135vmin;transform:translate(-50%,-50%);border-radius:50%;opacity:0;
+.cine .cine-rays{position:absolute;left:50%;top:44%;width:104vmin;height:104vmin;will-change:transform,opacity;transform:translate(-50%,-50%);border-radius:50%;opacity:0;
  background:repeating-conic-gradient(from 0deg,var(--cine-glow) 0 6deg,transparent 6deg 15deg);
  -webkit-mask-image:radial-gradient(circle,#000 0,transparent 60%);mask-image:radial-gradient(circle,#000 0,transparent 60%);
  animation:cinerays 9s linear infinite;transition:opacity .5s}
 .cine.rise .cine-rays{opacity:.5}
 @keyframes cinerays{to{transform:translate(-50%,-50%) rotate(360deg)}}
 .cine .cine-ring{position:absolute;left:50%;bottom:9%;width:72%;height:13%;transform:translateX(-50%) scale(.4);border:3px solid var(--cine);border-radius:50%;
- box-shadow:0 0 34px var(--cine),inset 0 0 26px var(--cine);opacity:0;transition:all .7s cubic-bezier(.22,1.3,.36,1)}
+ box-shadow:0 0 34px var(--cine),inset 0 0 26px var(--cine);opacity:0;transition:transform .7s cubic-bezier(.22,1.3,.36,1),opacity .7s;will-change:transform,opacity}
 .cine.rise .cine-ring{opacity:.95;transform:translateX(-50%) scale(1)}
 .cine .cine-card{position:absolute;left:50%;top:50%;width:min(58vw,238px);transform:translate(-50%,-50%) scale(.55) rotateY(42deg);opacity:0;
- transition:all .62s cubic-bezier(.2,1.35,.35,1);z-index:3;filter:drop-shadow(0 0 30px var(--cine))}
+ transition:transform .62s cubic-bezier(.2,1.35,.35,1),opacity .62s;z-index:3;box-shadow:0 0 42px var(--cine-glow);will-change:transform,opacity}
 .cine.zoom .cine-card{transform:translate(-50%,-52%) scale(1) rotateY(0);opacity:1}
 .cine.rise .cine-card{transform:translate(-50%,30%) scale(.44);opacity:.9}
 .cine.out .cine-card{transform:translate(-50%,120%) scale(.3);opacity:0}
 .cine .cine-card .card{width:100%}
 .cine .cine-holo{position:absolute;left:50%;bottom:13%;width:min(96vw,430px);aspect-ratio:1;object-fit:contain;z-index:4;
- transform:translateX(-50%) translateY(46%) scale(.55);opacity:0;filter:drop-shadow(0 0 26px var(--cine));
- transition:all .85s cubic-bezier(.22,1.25,.36,1)}
+ transform:translateX(-50%) translateY(46%) scale(.55);opacity:0;
+ transition:transform .85s cubic-bezier(.22,1.25,.36,1),opacity .85s;will-change:transform,opacity}
 .cine.rise .cine-holo{transform:translateX(-50%) translateY(0) scale(1);opacity:1}
 .cine.out .cine-holo{transform:translateX(-50%) translateY(30%) scale(.42);opacity:0;transition-duration:.45s}
 .cine .cine-plate{position:absolute;left:50%;bottom:5.5%;transform:translateX(-50%) translateY(18px) scale(.92);z-index:5;opacity:0;
  width:min(82vw,330px);box-sizing:border-box;text-align:center;padding:10px 18px 12px;border-radius:16px;color:#fff;
  background:linear-gradient(180deg,rgba(8,10,24,.88),rgba(8,10,24,.72));border:2px solid var(--cine);
- box-shadow:0 0 28px var(--cine-glow),inset 0 0 18px rgba(255,255,255,.06);transition:all .45s cubic-bezier(.2,1.4,.35,1)}
+ box-shadow:0 0 28px var(--cine-glow),inset 0 0 18px rgba(255,255,255,.06);transition:transform .45s cubic-bezier(.2,1.4,.35,1),opacity .45s;will-change:transform,opacity}
 .cine.plate .cine-plate{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}
 .cine.out .cine-plate{opacity:0;transform:translateX(-50%) translateY(26px) scale(.9)}
 .cine .cine-stars{color:#ffd94d;font-size:15px;letter-spacing:3px;text-shadow:0 0 10px rgba(255,200,60,.9)}
@@ -7832,7 +7857,7 @@ function zoneHTML(side,i){
  const p=D[side],m=p.monsters[i];
  const targetable=D.myTurn&&D.phase==="battle"&&D.attacker!==null&&side==="ai"&&m;
  const pendingTarget=D.pending&&((D.pending.fx==="destroy"&&side==="ai"&&m)||(D.pending.fx==="boost"&&side==="me"&&m));
- if(!m)return `<div class="zone ${side==="ai"?"opp":""}"><span class="diamond">✦</span><span class="zonelabel">MONSTER<br>ZONE</span></div>`;
+ if(!m)return `<div class="zone ${side==="ai"?"opp":""}" data-zone="${side}-${i}"><span class="diamond">✦</span><span class="zonelabel">MONSTER<br>ZONE</span></div>`;
  const c=CARDS[m.id];
  if(!m.faceup)return `<div class="zone occupied ${side==="ai"?"opp":""} defpos ${targetable?"targetable":""}" data-zone="${side}-${i}" onclick="zoneTap('${side}',${i})">${backHTML("setcard")}</div>`;
  return `<div class="zone occupied ${side==="ai"?"opp":""} ${m.pos==="def"?"defpos":""} ${pendingTarget?"spelltgt":targetable?"targetable":""} ${side==="me"&&D.attacker===i?"attacker":""} ${D.justSummoned&&D.justSummoned.side===side&&D.justSummoned.i===i?"justsummoned":""} ${m.atkMod>0?"boosted":""}" data-zone="${side}-${i}" onclick="zoneTap('${side}',${i})">
@@ -7842,7 +7867,7 @@ function zoneHTML(side,i){
 }
 function stHTML(side,i){
  const s=D[side].st[i];
- if(!s)return `<div class="zone st ${side==="ai"?"opp":""}"><span class="diamond">✧</span><span class="zonelabel">SPELL &amp;<br>TRAP ZONE</span></div>`;
+ if(!s)return `<div class="zone st ${side==="ai"?"opp":""}" data-st="${side}-${i}"><span class="diamond">✧</span><span class="zonelabel">SPELL &amp;<br>TRAP ZONE</span></div>`;
  const just=D.justSet&&D.justSet.side===side&&D.justSet.i===i?" justset":"";
  const trig=D.trapFx&&D.trapFx.side===side&&D.trapFx.i===i?" traptrigger":"";
  const plate=side==="me"?`<div class="stplate">${CARDS[s.id].name}</div>`:`<div class="stplate">SET CARD</div>`;
@@ -7959,7 +7984,7 @@ async function summonFx(id,side){
  if(!big){host.innerHTML=cardHTML(id);fx.classList.add("on");sfx("summon");
   await sleep(950);fx.classList.remove("on");host.innerHTML="";return}
  const th=cineTheme(c);
- const parts=Array.from({length:18},(_,i)=>
+ const parts=Array.from({length:Math.round(16*FXQ)},(_,i)=>
   `<i class="cine-p" style="--x:${8+Math.random()*84}%;--d:${(Math.random()*.7).toFixed(2)}s;--drift:${Math.round(Math.random()*90-45)}px"></i>`).join("");
  host.innerHTML=`<div class="cine" style="--cine:${th[0]};--cine-glow:${th[1]}">
   <div class="cine-rays"></div><div class="cine-ring"></div>${parts}
@@ -7991,14 +8016,14 @@ async function summonFx(id,side){
  }
 }
 /* ---- SPELL activation showcase + targeted spell effects ---- */
-async function spellCastFx(id){
+async function spellCastFx(id,ms){
  const c=CARDS[id];
  $("#spellstage").innerHTML=`
   <div class="magiccircle"><i></i><i></i><i></i><b>✦</b></div>
   <div class="spellcard">${cardHTML(id)}</div>
   <div class="spelllabel"><div class="sk">✦ SPELL ACTIVATED ✦</div><div class="sn">${c.name}</div></div>`;
  $("#spellfx").classList.add("on");sfx("spell");
- await sleep(reducedMotion()?250:1180);
+ await sleep(reducedMotion()?250:(ms||1180));
  $("#spellfx").classList.remove("on");
 }
 function fxRise(el,colors,n,petals){
@@ -8261,23 +8286,200 @@ function dmgPop(side,txt){
  const el=zones[1]||zones[0];if(!el)return;
  const d=document.createElement("div");d.className="dmgpop"+(Math.abs(parseInt(txt))>=1000?" crit":"");d.textContent=txt;el.appendChild(d);setTimeout(()=>d.remove(),1300);
 }
-/* Monster menerjang ke arah targetnya (visual saja, tanpa suara serang —
-   permintaan Bos: yang bunyi hanya efek destroy). Resolve di titik benturan. */
-async function fxLunge(el,targetEl){
- if(!el||reducedMotion()){await sleep(reducedMotion()?60:300);return}
- let dx=0,dy=el.closest(".zone.opp")?64:-64;
- if(targetEl){const a=el.getBoundingClientRect(),b=targetEl.getBoundingClientRect();
-  dx=(b.left+b.width/2-(a.left+a.width/2))*.52;
-  dy=(b.top+b.height/2-(a.top+a.height/2))*.52}
- el.style.zIndex=15;
- el.animate([
-  {transform:"translate(0,0) scale(1)",offset:0},
-  {transform:`translate(${-dx*.14}px,${-dy*.14}px) scale(.95)`,offset:.24},
-  {transform:`translate(${dx}px,${dy}px) scale(1.15) rotate(${dx>=0?2:-2}deg)`,offset:.56},
-  {transform:`translate(${dx*.92}px,${dy*.92}px) scale(1.11)`,offset:.68},
-  {transform:"translate(0,0) scale(1)",offset:1}
- ],{duration:820,easing:"cubic-bezier(.22,1,.36,1)"}).onfinish=()=>{el.style.zIndex=""};
- await sleep(460);
+/* ===== ANIMASI SERANGAN (duel AI + PvP, pemain + lawan/bot) =====
+   Ghost hologram penyerang melesat dari zonanya ke target (monster
+   lawan / plat LP untuk serangan langsung), tebasan energi sesuai
+   elemen penyerang (tema sama dgn summon sinematik), target bergetar
+   + kilat benturan, angka damage melayang, LP menghitung turun,
+   monster kalah hancur berkeping cahaya. Total ±1,0 detik, ketuk =
+   skip, reduced-motion = tanpa gerak. Tanpa suara serang (permintaan
+   Bos lama); yang bunyi hanya destroy.
+   PERFORMA: hanya transform/opacity, tanpa filter di elemen bergerak,
+   partikel sedikit; perangkat lambat / frame drop terdeteksi ->
+   fx-low (tanpa trail, keping lebih sedikit, rays summon diam). */
+let fxLow=(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory&&navigator.deviceMemory<=3);
+if(fxLow)document.body.classList.add("fx-low");
+function fxNoteFrames(deltas){
+ if(fxLow||deltas.length<14)return;
+ const avg=deltas.reduce((a,b)=>a+b,0)/deltas.length;
+ if(avg>27){fxLow=true;document.body.classList.add("fx-low")}
+}
+async function chargeFx(side,i){
+ const el=zoneEl(side,i);
+ if(!el||reducedMotion()){await sleep(reducedMotion()?60:220);return}
+ el.classList.add("charging");await sleep(320);el.classList.remove("charging");
+}
+async function attackFx(o){
+ const att=CARDS[o.attId];if(!att)return;
+ const th=cineTheme(att),col=th[0],glow=th[1];
+ const attEl=zoneEl(o.attSide,o.attIdx);
+ const direct=o.defIdx===null||o.defIdx===undefined;
+ const tgtEl=direct?hudEl(o.defSide):zoneEl(o.defSide,o.defIdx);
+ if(!attEl||!tgtEl){await sleep(80);return}
+ const ar=attEl.getBoundingClientRect(),tr=tgtEl.getBoundingClientRect();
+ const lp=o.lp||{},lpEls={};
+ for(const side of["me","ai"]){
+  if(!lp[side]||lp[side][0]===lp[side][1])continue;
+  const h=hudEl(side);if(!h)continue;
+  const b=h.querySelector(".lp b"),bar=h.querySelector(".lpbar i");
+  lpEls[side]={b,bar,from:lp[side][0],to:lp[side][1]};
+  if(b)b.textContent=Math.max(0,lp[side][0]);
+  if(bar){bar.style.transition="none";bar.style.transformOrigin="0 50%";
+   bar.style.width=Math.max(0,Math.min(100,lp[side][0]/40))+"%"}
+ }
+ const finishLp=()=>{for(const side in lpEls){const e=lpEls[side];
+  if(e.b)e.b.textContent=Math.max(0,e.to);
+  if(e.bar){e.bar.style.transition="";e.bar.style.transform="";e.bar.style.transformOrigin="";
+   e.bar.style.width=Math.max(0,Math.min(100,e.to/40))+"%"}}};
+ const defLoss=lp[o.defSide]?lp[o.defSide][0]-lp[o.defSide][1]:0;
+ const attLoss=lp[o.attSide]?lp[o.attSide][0]-lp[o.attSide][1]:0;
+ const ov=document.createElement("div");ov.className="atkfx";
+ ov.style.setProperty("--atk",col);ov.style.setProperty("--atk-glow",glow);
+ document.body.appendChild(ov);
+ let skipped=false,resolveSkip;const skipP=new Promise(r=>resolveSkip=r);
+ ov.addEventListener("pointerdown",()=>{skipped=true;resolveSkip()},{once:true});
+ const wait=ms=>Promise.race([sleep(ms),skipP]);
+ const ax=ar.left+ar.width/2,ay=ar.top+ar.height*0.30;
+ const tx=tr.left+tr.width/2,ty=direct?tr.top+tr.height/2:tr.top+tr.height*0.32;
+ const dmgEl=(txt,x,y,cls)=>{
+  const d=document.createElement("div");d.className="atkfx-dmg"+(cls?" "+cls:"");
+  d.textContent=txt;d.style.left=x+"px";d.style.top=y+"px";ov.appendChild(d);
+  d.animate([
+   {transform:"translate(-50%,10px) scale(.6)",opacity:0},
+   {transform:"translate(-50%,-6px) scale(1.18)",opacity:1,offset:.28},
+   {transform:"translate(-50%,-16px) scale(1)",opacity:1,offset:.55},
+   {transform:"translate(-50%,-44px) scale(1)",opacity:0}
+  ],{duration:640,easing:"cubic-bezier(.22,1,.36,1)"});
+ };
+ if(reducedMotion()){
+  if(defLoss>0)dmgEl("-"+defLoss,tx,ty-30,defLoss>=1000?"crit":"");
+  else if(attLoss>0)dmgEl("-"+attLoss,tx,ty-30,attLoss>=1000?"crit":"");
+  else if(o.label)dmgEl(o.label,tx,ty-30,"small");
+  await wait(340);finishLp();ov.remove();return;
+ }
+ const S=Math.min(ar.width*1.3,196);
+ const dx=tx-ax,dy=ty-ay,reach=o.half?0.45:0.94;
+ const ghost=document.createElement("img");ghost.className="atkfx-ghost";
+ ghost.src=A+"holo/"+att.img+".webp";ghost.alt="";ghost.decoding="async";
+ ghost.style.cssText=`left:${ax-S/2}px;top:${ay-S/2}px;width:${S}px;height:${S}px`;
+ const aura=document.createElement("div");aura.className="atkfx-aura";
+ aura.style.cssText=`left:${ax-S*0.64}px;top:${ay-S*0.64}px;width:${S*1.28}px;height:${S*1.28}px`;
+ ov.append(aura,ghost);
+ attEl.classList.add("atkfx-dim");
+ const attDestroyed=(o.destroyed||[]).some(d=>d.side===o.attSide&&d.i===o.attIdx);
+ const rot=Math.max(-8,Math.min(8,dx*0.035));
+ const dur=o.fast?840:1040,tImpact=Math.round(dur*0.44);
+ const deltas=[];let lastT=performance.now(),monitoring=true;
+ const mon=t=>{if(!monitoring)return;deltas.push(t-lastT);lastT=t;requestAnimationFrame(mon)};
+ requestAnimationFrame(mon);
+ if(!fxLow&&!o.half){
+  const len=Math.hypot(dx,dy)*reach,ang=Math.atan2(dy,dx);
+  const trail=document.createElement("div");trail.className="atkfx-trail";
+  trail.style.cssText=`left:${ax}px;top:${ay}px;width:${len}px`;
+  ov.insertBefore(trail,aura);
+  trail.animate([
+   {transform:`rotate(${ang}rad) scaleX(0)`,opacity:0},
+   {transform:`rotate(${ang}rad) scaleX(1)`,opacity:.85,offset:.55},
+   {transform:`rotate(${ang}rad) scaleX(1)`,opacity:0}
+  ],{duration:dur*0.42,delay:dur*0.14,easing:"cubic-bezier(.22,1,.36,1)",fill:"both"});
+ }
+ const endKf=attDestroyed
+  ?{transform:`translate(${dx*reach}px,${dy*reach+30}px) scale(1.34) rotate(${rot}deg)`,opacity:0}
+  :{transform:"translate(0,0) scale(1)",opacity:1};
+ ghost.animate([
+  {transform:`translate(${-dx*0.07}px,${-dy*0.07}px) scale(.93)`,opacity:1,offset:0},
+  {transform:"translate(0,0) scale(1.05)",opacity:1,offset:.16},
+  {transform:`translate(${dx*reach}px,${dy*reach}px) scale(1.3) rotate(${rot}deg)`,opacity:1,offset:.44},
+  {transform:`translate(${dx*reach*0.9}px,${dy*reach*0.9}px) scale(1.12) rotate(${rot*0.6}deg)`,opacity:attDestroyed?.85:1,offset:.58},
+  {...endKf,offset:1}
+ ],{duration:dur*0.92,easing:"cubic-bezier(.3,.7,.3,1)",fill:"both"});
+ aura.animate([
+  {transform:`translate(${-dx*0.07}px,${-dy*0.07}px) scale(.8)`,opacity:.55,offset:0},
+  {transform:"translate(0,0) scale(1.05)",opacity:.9,offset:.16},
+  {transform:`translate(${dx*reach}px,${dy*reach}px) scale(1.3)`,opacity:.95,offset:.44},
+  {transform:`translate(${dx*reach*0.9}px,${dy*reach*0.9}px) scale(1.15)`,opacity:.5,offset:.58},
+  attDestroyed
+   ?{transform:`translate(${dx*reach}px,${dy*reach}px) scale(1.7)`,opacity:0,offset:1}
+   :{transform:"translate(0,0) scale(.9)",opacity:0,offset:1}
+ ],{duration:dur*0.92,easing:"cubic-bezier(.3,.7,.3,1)",fill:"both"});
+ await wait(tImpact);
+ if(!skipped){
+  /* ---- benturan ---- */
+  const flash=document.createElement("div");flash.className="atkfx-flash";
+  const FS=S*(direct?1.15:1.3);
+  flash.style.cssText=`left:${tx-FS/2}px;top:${ty-FS/2}px;width:${FS}px;height:${FS}px`;
+  ov.appendChild(flash);
+  flash.animate([{transform:"scale(.45)",opacity:.95},{transform:"scale(1.25)",opacity:0}],
+   {duration:400,easing:"cubic-bezier(.22,1,.36,1)",fill:"both"});
+  for(const[deg,delay]of[[-32,0],[24,70]]){
+   const sl=document.createElement("div");sl.className="atkfx-slash";
+   const W=tr.width*(direct?0.9:1.3);
+   sl.style.cssText=`left:${tx-W/2}px;top:${ty}px;width:${W}px`;
+   ov.appendChild(sl);
+   sl.animate([
+    {transform:`rotate(${deg}deg) scaleX(.2)`,opacity:0},
+    {transform:`rotate(${deg}deg) scaleX(1)`,opacity:.95,offset:.35},
+    {transform:`rotate(${deg}deg) scaleX(1.06)`,opacity:0}
+   ],{duration:420,delay,easing:"cubic-bezier(.22,1,.36,1)",fill:"both"});
+  }
+  const ring=document.createElement("div");ring.className="atkfx-ring";
+  const RS=tr.width*0.72;
+  ring.style.cssText=`left:${tx-RS/2}px;top:${ty-RS/2}px;width:${RS}px;height:${RS}px`;
+  ov.appendChild(ring);
+  ring.animate([{transform:"scale(.55)",opacity:.9},{transform:"scale(1.9)",opacity:0}],
+   {duration:520,easing:"cubic-bezier(.22,1,.36,1)",fill:"both"});
+  if(direct){tgtEl.classList.add("lphit");setTimeout(()=>tgtEl.classList.remove("lphit"),620)}
+  else{tgtEl.classList.add("hit");setTimeout(()=>tgtEl.classList.remove("hit"),560)}
+  fxShake(defLoss>=1500||attLoss>=1500||direct);
+  try{navigator.vibrate&&navigator.vibrate(direct||defLoss>=1500?45:25)}catch(e){}
+  if(defLoss>0)dmgEl("-"+defLoss,tx,ty-S*0.52,defLoss>=1000?"crit":"");
+  if(attLoss>0)dmgEl("-"+attLoss,tx,ty-S*0.52-(defLoss>0?46:0),attLoss>=1000?"crit":"");
+  if(!defLoss&&!attLoss&&o.label)dmgEl(o.label,tx,ty-S*0.52,"small");
+  else if(o.label&&(o.destroyed||[]).length)dmgEl(o.label,tx,ty+S*0.34,"small");
+  /* monster kalah hancur berkeping cahaya */
+  const dead=(o.destroyed||[]).filter(d=>!(d.side===o.attSide&&d.i===o.attIdx));
+  if((o.destroyed||[]).length)sfx("destroy");
+  for(const d of dead){
+   const zel=zoneEl(d.side,d.i);if(!zel||!CARDS[d.id])continue;
+   const zr=zel.getBoundingClientRect(),zx=zr.left+zr.width/2,zy=zr.top+zr.height*0.30;
+   const dg=document.createElement("img");dg.className="atkfx-ghost";
+   dg.src=A+"holo/"+CARDS[d.id].img+".webp";dg.alt="";dg.decoding="async";
+   dg.style.cssText=`left:${zx-S/2}px;top:${zy-S/2}px;width:${S}px;height:${S}px`;
+   ov.appendChild(dg);
+   dg.animate([
+    {transform:"translate(0,0) scale(1)",opacity:1},
+    {transform:"translate(0,8px) scale(1.14)",opacity:.75,offset:.35},
+    {transform:"translate(0,34px) scale(1.32)",opacity:0}
+   ],{duration:560,easing:"cubic-bezier(.22,1,.36,1)",fill:"both"});
+   const n=fxLow?4:8;
+   for(let k=0;k<n;k++){
+    const sh=document.createElement("div");sh.className="atkfx-shard";
+    sh.style.left=zx+"px";sh.style.top=zy+"px";ov.appendChild(sh);
+    const ang=Math.random()*Math.PI*2,dist=42+Math.random()*84;
+    sh.animate([
+     {transform:"translate(-50%,-50%) rotate(0deg) scale(1)",opacity:1},
+     {transform:`translate(calc(-50% + ${Math.cos(ang)*dist}px),calc(-50% + ${Math.sin(ang)*dist+44}px)) rotate(${Math.round(Math.random()*480-240)}deg) scale(.35)`,opacity:0}
+    ],{duration:540+Math.random()*220,easing:"cubic-bezier(.17,.84,.44,1)",fill:"both"});
+   }
+  }
+  /* LP menghitung turun */
+  for(const side in lpEls){
+   const e=lpEls[side],t0=performance.now();
+   if(e.bar&&e.from>0)e.bar.animate(
+    [{transform:"scaleX(1)"},{transform:`scaleX(${Math.max(0,e.to)/e.from})`}],
+    {duration:460,easing:"cubic-bezier(.22,1,.36,1)",fill:"forwards"});
+   const step=t=>{
+    if(!ov.isConnected)return;
+    const k=Math.min(1,(t-t0)/460);
+    if(e.b)e.b.textContent=Math.max(0,Math.round(e.from+(e.to-e.from)*k));
+    if(k<1)requestAnimationFrame(step);
+   };
+   requestAnimationFrame(step);
+  }
+ }
+ await wait(dur-tImpact);
+ monitoring=false;fxNoteFrames(deltas.slice(2));
+ finishLp();ov.remove();attEl.classList.remove("atkfx-dim");
 }
 async function resolveAttack(attSide,attIdx,defIdx){
  const defSide=attSide==="me"?"ai":"me";
@@ -8285,12 +8487,15 @@ async function resolveAttack(attSide,attIdx,defIdx){
  if(!att||att.attacked)return;
  if(attSide==="me")missionTrack("attack");
  D.busy=true;att.attacked=true;D.attacker=null;renderDuel();
- /* trap check (Counter Traps never spring on attacks — they negate Traps) */
+ const lpFrom={me:D.me.lp,ai:D.ai.lp};
+ /* trap check (Counter Traps never spring on attacks — they negate Traps).
+    Urutan terbaca: serangan mulai (charge) -> trap aktif -> hasil. */
  const trapIdx=B.st.findIndex(s=>s&&CARDS[s.id].fx!=="counter");
  if(trapIdx>=0&&Math.random()<0.92){
   const trap=B.st[trapIdx];
+  await chargeFx(attSide,attIdx);
   D.trapFx={side:defSide,i:trapIdx};D.log="A Trap Card springs from behind the monsters!";renderDuel();sfx("trap");
-  fxImpact(document.querySelector(`[data-st="${defSide}-${trapIdx}"]`),"#d9a6ff");fxShake(false);await sleep(680);
+  fxImpact(document.querySelector(`[data-st="${defSide}-${trapIdx}"]`),"#d9a6ff");fxShake(false);await sleep(520);
   D.trapFx=null;B.st[trapIdx]=null;B.grave++;renderDuel();
   await summonFx(trap.id);
   /* counter trap check: attacker side may negate this Trap */
@@ -8299,44 +8504,54 @@ async function resolveAttack(attSide,attIdx,defIdx){
    const ctr=A.st[ctrIdx];
    D.trapFx={side:attSide,i:ctrIdx};D.log=`Counter Trap! ${CARDS[ctr.id].name} negates ${CARDS[trap.id].name}!`;
    renderDuel();sfx("spell");
-   fxImpact(document.querySelector(`[data-st="${attSide}-${ctrIdx}"]`),"#7dffce");fxShake(false);await sleep(680);
+   fxImpact(document.querySelector(`[data-st="${attSide}-${ctrIdx}"]`),"#7dffce");fxShake(false);await sleep(520);
    D.trapFx=null;A.st[ctrIdx]=null;A.grave++;renderDuel();
    await summonFx(ctr.id);
-   D.log=`${CARDS[trap.id].name} is negated — the attack continues!`;renderDuel();await sleep(450);
-  }else if(CARDS[trap.id].fx==="mirror"){D.log=`${CARDS[trap.id].name} destroys the attacker!`;await destroyMonster(attSide,attIdx);D.busy=false;renderDuel();checkEnd();return}
-  else if(CARDS[trap.id].fx==="weaken"){att.atkMod=(att.atkMod||0)-800;D.log=`${CARDS[trap.id].name}: ${CARDS[att.id].name} loses 800 ATK!`;renderDuel();fxParticles(zoneEl(attSide,attIdx),"#d9a6ff",14,54);await sleep(550)}
-  else{att.pos="def";drawCard(B);D.log=`${CARDS[trap.id].name} negates the attack!`;D.busy=false;renderDuel();fxImpact(zoneEl(attSide,attIdx),"#9fd8ff");checkEnd();return}
+   D.log=`${CARDS[trap.id].name} is negated — the attack continues!`;renderDuel();await sleep(380);
+  }else if(CARDS[trap.id].fx==="mirror"){
+   D.log=`${CARDS[trap.id].name} destroys the attacker!`;
+   A.monsters[attIdx]=null;A.grave++;renderDuel();
+   await attackFx({attSide,attIdx,attId:att.id,defSide,defIdx,
+    destroyed:[{side:attSide,i:attIdx,id:att.id}],label:"DESTROYED"});
+   D.busy=false;renderDuel();checkEnd();return}
+  else if(CARDS[trap.id].fx==="weaken"){att.atkMod=(att.atkMod||0)-800;D.log=`${CARDS[trap.id].name}: ${CARDS[att.id].name} loses 800 ATK!`;renderDuel();fxParticles(zoneEl(attSide,attIdx),"#d9a6ff",12,54);await sleep(460)}
+  else{att.pos="def";drawCard(B);D.log=`${CARDS[trap.id].name} negates the attack!`;renderDuel();
+   await attackFx({attSide,attIdx,attId:att.id,defSide,defIdx,half:true,label:"NEGATED"});
+   D.busy=false;renderDuel();checkEnd();return}
  }
- const el=document.querySelector(`[data-zone="${attSide}-${attIdx}"]`);
- if(el){el.classList.add("charging");fxParticles(el,"#ffe27a",15,60)}
- await sleep(380);
- if(el)el.classList.remove("charging");
- const tgtEl=defIdx===null?hudEl(defSide):document.querySelector(`[data-zone="${defSide}-${defIdx}"]`);
- await fxLunge(el,tgtEl);
+ /* hitung hasil + mutasi state, render papan final, lalu animasi
+    serangan sebagai ghost di atasnya (LP dihitung turun dari lpFrom) */
+ let destroyed=[],label=null,flipAfter=false;
+ const def=defIdx===null?null:B.monsters[defIdx];
+ const defId=def?def.id:null;
  if(defIdx===null){
   B.lp-=atkOf(att);D.log=`${CARDS[att.id].name} attacks directly for ${atkOf(att)}!`;
-  renderDuel();fxImpact(hudEl(defSide),"#ff8a5a");fxShards(hudEl(defSide),"#ff8a5a");
-  fxShake(atkOf(att)>=2000);hudPop(defSide,"-"+atkOf(att));
-  await sleep(760);
  }else{
-  const def=B.monsters[defIdx];const wasFacedown=!def.faceup;def.faceup=true;
-  if(wasFacedown){renderDuel();await sleep(340)}
-  const el2=document.querySelector(`[data-zone="${defSide}-${defIdx}"]`);
-  if(el2){el2.classList.add("hit");fxImpact(el2,"#ffd28a")}
-  fxShake(false);await sleep(340);
+  const wasFacedown=!def.faceup;
   if(def.pos==="atk"){
    const diff=atkOf(att)-atkOf(def);
-   if(diff>0){B.lp-=diff;queuePop(defSide,"-"+diff);D.log=`${CARDS[att.id].name} destroys ${CARDS[def.id].name}! ${diff} damage.`;dmgPop(defSide,"-"+diff);await destroyMonster(defSide,defIdx)}
-   else if(diff<0){A.lp+=diff;queuePop(attSide,""+diff);D.log=`${CARDS[def.id].name} wins the clash! ${-diff} damage.`;dmgPop(attSide,""+diff);await destroyMonster(attSide,attIdx)}
-   else{D.log="Both monsters are destroyed!";await destroyMonster(defSide,defIdx);await destroyMonster(attSide,attIdx)}
+   if(diff>0){B.lp-=diff;destroyed=[{side:defSide,i:defIdx,id:def.id}];
+    D.log=`${CARDS[att.id].name} destroys ${CARDS[def.id].name}! ${diff} damage.`}
+   else if(diff<0){A.lp+=diff;destroyed=[{side:attSide,i:attIdx,id:att.id}];
+    D.log=`${CARDS[def.id].name} wins the clash! ${-diff} damage.`}
+   else{destroyed=[{side:defSide,i:defIdx,id:def.id},{side:attSide,i:attIdx,id:att.id}];
+    label="BOTH DESTROYED";D.log="Both monsters are destroyed!"}
   }else{
    const diff=atkOf(att)-CARDS[def.id].def;
-   if(diff>0){D.log=`${CARDS[att.id].name} breaks through the defense!`;await destroyMonster(defSide,defIdx)}
-   else if(diff<0){A.lp+=diff;queuePop(attSide,""+diff);D.log=`The defense holds! ${-diff} damage.`;dmgPop(attSide,""+diff);
-    const ae=zoneEl(attSide,attIdx);if(ae){ae.classList.add("hit");fxImpact(ae,"#9fd8ff")}await sleep(640)}
-   else{D.log="Attack blocked — equal strength.";await sleep(620)}
+   if(diff>0){destroyed=[{side:defSide,i:defIdx,id:def.id}];
+    D.log=`${CARDS[att.id].name} breaks through the defense!`}
+   else if(diff<0){A.lp+=diff;D.log=`The defense holds! ${-diff} damage.`}
+   else{label="BLOCKED";D.log="Attack blocked — equal strength."}
   }
+  if(wasFacedown&&!destroyed.some(d=>d.side===defSide))flipAfter=true;
+  else def.faceup=true;
  }
+ destroyed.forEach(d=>{D[d.side].monsters[d.i]=null;D[d.side].grave++});
+ renderDuel();
+ await attackFx({attSide,attIdx,attId:att.id,defSide,defIdx,defId,
+  direct:defIdx===null,destroyed,label,
+  lp:{me:[lpFrom.me,D.me.lp],ai:[lpFrom.ai,D.ai.lp]}});
+ if(flipAfter&&def)def.faceup=true;
  D.busy=false;renderDuel();checkEnd();
 }
 function toBattle(){if(D.pvpServer){if(D.firstTurn){toast("No attacks on the first turn");return}pvpAction({type:"battle"});return}
@@ -8715,6 +8930,9 @@ async function pvpApplyView(view,animate){
  const prevAttacker=D&&D.pvpServer?D.attacker:null;
  const prevPending=D&&D.pvpServer?D.pending:null;
  const wasMyTurn=D&&D.pvpServer?D.myTurn:null;
+ const prevSnap=(D&&D.pvpServer&&D.matchId===view.matchId)?{
+  me:{lp:D.me.lp,monsters:D.me.monsters.map(m=>m?{...m}:null)},
+  ai:{lp:D.ai.lp,monsters:D.ai.monsters.map(m=>m?{...m}:null)}}:null;
  D={me:{lp:view.me.lp,hand:view.me.hand,deck:new Array(view.me.deckCount).fill(null),
      grave:view.me.grave,monsters:view.me.monsters,st:view.me.st},
     ai:{lp:view.foe.lp,hand:new Array(view.foe.handCount).fill({}),
@@ -8734,14 +8952,22 @@ async function pvpApplyView(view,animate){
  if(fresh.length)PVP.lastEventSeq=fresh[fresh.length-1].seq;
  if(animate&&fresh.length){
   PVP.busy=true;
+  const sim=prevSnap;
   try{
-   for(const ev of fresh){
+   for(let ei=0;ei<fresh.length;ei++){
+    const ev=fresh[ei];
     if(ev.type==="summon"&&ev.cardId&&CARDS[ev.cardId]){
      await summonFx(ev.cardId,ev.mine?"me":"ai");
      renderDuel();
-    }else if((ev.type==="spell"||ev.type==="trap")&&ev.cardId&&CARDS[ev.cardId]){
+     if(sim){const sd=ev.mine?"me":"ai",z=sim[sd].monsters.findIndex(m=>!m);
+      if(z>=0)sim[sd].monsters[z]={id:ev.cardId,faceup:true,pos:"atk",atkMod:0,attacked:false}}
+    }else if(ev.type==="spell"&&ev.cardId&&CARDS[ev.cardId]){
      await spellCastFx(ev.cardId);renderDuel();
-    }else if(ev.type==="attack"){sfx("attack");fxShake(true);await sleep(420)}
+    }else if(ev.type==="trap"&&ev.cardId&&CARDS[ev.cardId]){
+     await pvpTrapFx(ev,fresh[ei+1],sim,view);renderDuel();
+    }else if(ev.type==="attack"){
+     await pvpAttackFx(ev,sim);renderDuel();
+    }
     else if(ev.type==="turn"&&view.myTurn){banner("YOUR TURN");sfx("draw")}
    }
   }finally{PVP.busy=false}
@@ -8750,6 +8976,92 @@ async function pvpApplyView(view,animate){
  if(view.status==="finished"&&!PVP.resultShown){
   PVP.resultShown=true;pvpStopPoll();
   setTimeout(()=>pvpShowResult(view),700);
+ }
+}
+/* Animasi serangan PvP dari event server. State final sudah ter-render;
+   penyerang/target/damage/monster hancur diturunkan dari pesan event
+   (format tetap dari server) + snapshot papan sebelum state baru,
+   lalu ghost attackFx dimainkan di atas papan final. Snapshot `sim`
+   dimajukan tiap event supaya antrean aksi bot/lawan tetap urut. */
+function pvpFindAtt(sim,side,cardId){
+ let i=sim[side].monsters.findIndex(m=>m&&m.id===cardId&&!m.attacked);
+ if(i<0)i=sim[side].monsters.findIndex(m=>m&&m.id===cardId);
+ return i<0?1:i;
+}
+async function pvpAttackFx(ev,sim){
+ const attSide=ev.mine?"me":"ai",defSide=ev.mine?"ai":"me";
+ if(!sim||!CARDS[ev.cardId]){fxShake(true);await sleep(300);return}
+ const msg=ev.msg||"";
+ let destroyed=[],label=null,direct=false;
+ const lpLoss={me:0,ai:0};
+ const dmgM=msg.match(/(\d+) damage/);
+ const directM=msg.match(/attacks directly for (\d+)/);
+ if(directM){direct=true;lpLoss[defSide]=+directM[1]}
+ else if(/destroy each other/.test(msg)){destroyed=["def","att"];label="BOTH DESTROYED"}
+ else if(/wins the clash/.test(msg)){destroyed=["att"];if(dmgM)lpLoss[attSide]=+dmgM[1]}
+ else if(/breaks through/.test(msg)){destroyed=["def"]}
+ else if(/defense holds/.test(msg)){if(dmgM)lpLoss[attSide]=+dmgM[1]}
+ else if(/blocked/.test(msg)){label="BLOCKED"}
+ else if(/destroys/.test(msg)){destroyed=["def"];if(dmgM)lpLoss[defSide]=+dmgM[1]}
+ const attIdx=pvpFindAtt(sim,attSide,ev.cardId);
+ let defIdx=null,defId=null;
+ if(!direct){
+  defIdx=sim[defSide].monsters.findIndex(m=>m&&m.id&&msg.includes(CARDS[m.id].name));
+  if(defIdx<0)defIdx=sim[defSide].monsters.findIndex(m=>m&&m.pos==="def");
+  if(defIdx<0)defIdx=sim[defSide].monsters.findIndex(Boolean);
+  if(defIdx>=0&&sim[defSide].monsters[defIdx])defId=sim[defSide].monsters[defIdx].id;
+  if(!defId){const byName=Object.keys(CARDS).find(k=>msg.includes(CARDS[k].name)&&k!==ev.cardId);
+   if(byName)defId=byName}
+ }
+ const dest=destroyed.map(w=>w==="att"
+  ?{side:attSide,i:attIdx,id:ev.cardId}
+  :{side:defSide,i:defIdx,id:defId}).filter(d=>d.i!==null&&d.i>=0&&d.id);
+ await attackFx({attSide,attIdx,attId:ev.cardId,defSide,defIdx,defId,direct,
+  destroyed:dest,label,
+  lp:{me:[sim.me.lp,sim.me.lp-lpLoss.me],ai:[sim.ai.lp,sim.ai.lp-lpLoss.ai]}});
+ sim.me.lp-=lpLoss.me;sim.ai.lp-=lpLoss.ai;
+ if(sim[attSide].monsters[attIdx])sim[attSide].monsters[attIdx].attacked=true;
+ dest.forEach(d=>sim[d.side].monsters[d.i]=null);
+ if(defIdx!==null&&sim[defSide].monsters[defIdx])sim[defSide].monsters[defIdx].faceup=true;
+}
+/* Trap PvP saat serangan: serangan mulai (charge) -> trap tampil ->
+   hasil (mirror: penyerang hancur; snare: dinegasi; weaken/counter:
+   serangan lanjut di event berikutnya). */
+async function pvpTrapFx(ev,next,sim,view){
+ const trap=CARDS[ev.cardId];
+ if(!sim){await spellCastFx(ev.cardId,820);return}
+ const defSide=ev.mine?"me":"ai",attSide=ev.mine?"ai":"me";
+ const countered=/negates it/.test(ev.msg||"");
+ let attId=null,attIdx=1;
+ if(next&&next.type==="attack"&&next.cardId){
+  attId=next.cardId;attIdx=pvpFindAtt(sim,attSide,attId);
+ }else{
+  const viewMons=attSide==="me"?view.me.monsters:view.foe.monsters;
+  attIdx=sim[attSide].monsters.findIndex((m,i)=>m&&m.id&&!viewMons[i]);
+  if(attIdx<0)attIdx=sim[attSide].monsters.findIndex((m,i)=>
+   m&&m.id&&viewMons[i]&&viewMons[i].pos==="def"&&viewMons[i].attacked&&!m.attacked);
+  if(attIdx<0)attIdx=sim[attSide].monsters.findIndex(m=>m&&m.id&&!m.attacked);
+  if(attIdx<0)attIdx=1;
+  const am=sim[attSide].monsters[attIdx];attId=am?am.id:null;
+ }
+ const defIdx=sim[defSide].monsters.findIndex(Boolean);
+ await chargeFx(attSide,attIdx);
+ await spellCastFx(ev.cardId,820);
+ if(countered||trap.fx==="weaken"){
+  if(trap.fx==="weaken"&&sim[attSide].monsters[attIdx])
+   sim[attSide].monsters[attIdx].atkMod=(sim[attSide].monsters[attIdx].atkMod||0)-800;
+  return; /* hasil serangan di event attack berikutnya */
+ }
+ if(!attId)return;
+ if(trap.fx==="mirror"){
+  await attackFx({attSide,attIdx,attId,defSide,defIdx:defIdx<0?null:defIdx,
+   destroyed:[{side:attSide,i:attIdx,id:attId}],label:"DESTROYED"});
+  sim[attSide].monsters[attIdx]=null;
+ }else{ /* snare */
+  await attackFx({attSide,attIdx,attId,defSide,defIdx:defIdx<0?null:defIdx,
+   half:true,label:"NEGATED"});
+  const am=sim[attSide].monsters[attIdx];
+  if(am){am.pos="def";am.attacked=true}
  }
 }
 async function pvpAction(action){
