@@ -13339,6 +13339,21 @@ body.fx-low #scr-shop .pricebtn .coin{animation-duration:7s}
  .lfshow-lab b{font-size:14px}
  .lfshow-thumb{width:64px}}
 @media(max-width:340px){.lfshow-thumb{width:58px}.lfshow-strip{gap:7px}}
+
+/* ===== ARENA HP: hologram pas zona monster (Bos 18 Des) =====
+   Di HP hologram 176% lebar zona meluber menimpa baris spell/label
+   tema; di pad rapi karena mejanya lebih lega. Khusus <=767px:
+   hologram selebar jarak antar-kolom, kaki di atas plat, kepala
+   hanya masuk celah tengah — ukuran meja/zona tidak berubah. */
+@media(max-width:767px){
+ #scr-duel .holo{bottom:34%;width:min(112cqw,84cqh)}
+ #scr-duel .zone.defpos .holo{bottom:34%;width:min(100cqw,76cqh)}
+ #scr-duel .holo::before{inset:-2% -3% 2%}
+ #scr-duel .nameplate{width:calc(100% + 6px);max-width:calc(100% + 6px)}
+ #scr-duel .mat-tag{z-index:7}
+ #scr-duel .nameplate .npname{font-size:min(9.5px,11cqw)}
+ #scr-duel .nameplate .npstats{font-size:min(9px,10.5cqw);gap:3px}
+}
 </style>
 </body>
 </html>
