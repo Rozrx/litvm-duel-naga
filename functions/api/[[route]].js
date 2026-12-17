@@ -5078,10 +5078,9 @@ export async function onRequest(context) {
         await missionProgress(db, user.id, "pack", n);
         await ledger(db, user.id, "pack_open",
           { pack, n, premium, cost, currency: field, cards });
+        // history comes from the ledger via syncMirror — no manual
+        // prepend (that duplicated the newest entry).
         const state = await syncMirror(db, user);
-        state.history = [{ pack, n, cost, premium, cards: cards.length,
-          ur: cards.filter((id) => CARD_INFO[id].rar === "UR").length },
-          ...(state.history || [])].slice(0, 60);
         await db.prepare("UPDATE users SET state = ? WHERE id = ?")
           .bind(JSON.stringify(state), user.id).run();
         user.state = JSON.stringify(state);
