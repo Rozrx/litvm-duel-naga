@@ -107,6 +107,7 @@ function emptyState(username) {
     pack: "myth", sound: true, music: true, bgmStyle: "epic",
     filter: "all", shopTab: "shop", shopRar: "all", banner: "myth",
     history: [], rp: 0, story: 0, missions: null,
+    playmats: { owned: [], equipped: null },
     name: username, avatar: "assets/hero.webp",
   };
 }
