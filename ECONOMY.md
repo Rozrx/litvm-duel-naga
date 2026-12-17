@@ -56,6 +56,28 @@ ignores every economy field.
   as placed (`currency`/`bonus_currency` recorded per position).
 - Marketplace: server escrow listings (UR 350 / SR 140 / R 50 Gems).
   Public MQTT market removed.
+- NFT Marketplace LIVE (2026-12-17, testnet escrow — custodial, NOT
+  trustless; UI says so): players list v1/LFDRAGON UR NFTs for AEGIS
+  (in-game ledger balance, consistent with burn payouts) or zkLTC
+  (plain transfer to escrow, RPC-verified like the gacha). Why escrow
+  and not a marketplace contract: a ledger-AEGIS price cannot settle
+  atomically in a contract, so a contract would still need a server
+  release key — same custody plus approval risk. This design uses NO
+  approvals at all: seller plain-transferFrom's the NFT to the
+  dedicated escrow wallet `0xccd5285CE6b72a5736CfDfbBBaD310D8FeEd5A1A`
+  (key only in D1 `secrets.market_escrow_key`, separate from the
+  voucher signer), server verifies ownerOf/cardOf/Transfer log, buyer
+  pays, server releases the NFT to the buyer's linked wallet and pays
+  the seller minus the **5% market fee** (`NFT_MARKET_FEE_PCT`, single
+  server constant; AEGIS fee returns to the ecosystem pool, zkLTC fee
+  stays in the escrow pool). While listed the NFT cannot be burned or
+  double-sold (seller no longer owns it on-chain; one active listing
+  per NFT enforced by partial unique index). zkLTC listings reserve
+  for one buyer (15 min) so two buyers cannot both pay. Cancel returns
+  the NFT from escrow. Every step is in `nft_market_listings` (v10
+  additive) + the append-only ledger; settlement steps are recorded
+  and idempotent (retry can never double-pay). Mainnet should move to
+  a marketplace contract with exact-token approval.
 - Paid NFT gacha: locked (503) until real payment verification exists;
   it must never grant cards/NFT/AEGIS for free.
 - Welcome Gems: 1,000 (not yet owner-approved, unchanged).

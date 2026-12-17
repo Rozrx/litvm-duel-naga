@@ -3699,6 +3699,31 @@ button{transition:transform .3s cubic-bezier(.22,1,.36,1),background .3s ease,bo
 .burnbtn{display:block;width:100%;margin-top:7px;padding:9px 8px;border-radius:10px;border:1.5px solid #ff8a5c;background:linear-gradient(180deg,#7a2408,#4a1204);color:#ffd9c4;font-weight:900;font-size:12.5px;cursor:pointer}
 .burnbtn:active{transform:scale(.98)}
 .nftmeta{display:block;margin-top:5px;font-size:11px;font-weight:700;color:#cdb8ff;text-align:center}
+/* ---- NFT marketplace (testnet escrow) ---- */
+.mkttabs{grid-template-columns:1fr 1fr 1fr}
+.sellbtn{display:block;width:100%;margin-top:7px;padding:9px 8px;border-radius:10px;border:1.5px solid #2ee6a8;background:linear-gradient(180deg,#0da678,#067a56);color:#eafff5;font-weight:900;font-size:12.5px;cursor:pointer}
+.sellbtn:active{transform:scale(.98)}
+.listedbadge{display:block;width:100%;margin-top:7px;padding:9px 8px;border-radius:10px;border:1.5px solid #f0abfc;background:linear-gradient(180deg,#4a1160,#2a0a3d);color:#f3d1ff;font-weight:900;font-size:12px;text-align:center;cursor:pointer}
+.nftmkt-note{margin:0 0 14px;padding:13px 14px;border-radius:14px;background:rgba(46,16,80,.55);border:1px solid rgba(216,140,255,.45);color:#e9d5ff;font-size:13.5px;line-height:1.55;text-align:left}
+.nftmkt-note b{color:#fff}
+.nftmkt-price{margin-top:6px;text-align:center;font-weight:900;font-size:15px;color:#ffd28a}
+.nftmkt-price small{display:block;font-size:11px;font-weight:700;color:#cdb8ff}
+.nftmkt-hist{margin-top:8px}
+.nftmkt-row{display:flex;gap:10px;align-items:center;padding:10px 12px;margin-bottom:8px;border-radius:13px;background:rgba(8,20,48,.75);border:1px solid rgba(120,160,255,.25);text-align:left}
+.nftmkt-row img{width:44px;height:60px;object-fit:cover;border-radius:8px;flex:none}
+.nftmkt-row .hn{flex:1;min-width:0}
+.nftmkt-row .hn b{display:block;font-size:14px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nftmkt-row .hn small{display:block;font-size:12px;color:#a9c6ee;line-height:1.45}
+.nftmkt-row .hn a{color:#9fd8ff}
+.nftmkt-row .st{flex:none;font-weight:900;font-size:12px;padding:6px 9px;border-radius:999px;background:rgba(255,255,255,.08);color:#dbe7ff;text-transform:uppercase}
+.nftmkt-row .st.sold{background:rgba(46,230,168,.18);color:#8ff5cf}
+.nftmkt-row .st.open{background:rgba(240,171,252,.18);color:#f3d1ff}
+.sellform{margin-top:10px;padding:13px;border-radius:14px;background:rgba(8,10,28,.82);border:1px solid rgba(216,140,255,.5);text-align:left}
+.sellform .currow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.sellform .curbtn{height:46px;border-radius:12px;border:1.5px solid #35579b;background:rgba(8,20,48,.9);color:#dbe7ff;font-weight:900;font-size:15px;cursor:pointer}
+.sellform .curbtn.on{background:linear-gradient(180deg,#a855f7,#6d28d9);border-color:#e9d5ff;color:#fff}
+.sellform input{width:100%;box-sizing:border-box;height:50px;border-radius:12px;border:1.5px solid #35579b;background:#060b24;color:#fff;font-size:19px;font-weight:800;padding:0 14px}
+.sellform p{margin:9px 0 0;font-size:13px;line-height:1.5;color:#cdb8ff}
 /* ---- shop: NFT gacha Booster Box + beli langsung ---- */
 .shopsec2.nftsec{background:linear-gradient(90deg,rgba(76,29,149,.92),rgba(30,10,64,.55) 72%,transparent);
  border-color:rgba(216,140,255,.65)}
@@ -3732,6 +3757,55 @@ button{transition:transform .3s cubic-bezier(.22,1,.36,1),background .3s ease,bo
  border:1.5px solid rgba(240,171,252,.85);box-shadow:0 10px 24px rgba(168,85,247,.45)}
 .directbtn small{display:block;font-size:10.5px;letter-spacing:.6px;color:#ffe9a8}
 .directbtn:disabled{filter:grayscale(.8) brightness(.7);cursor:default}
+
+/* ===== WALLET page (In-Game vs On-Chain, owner order 2026-12-17) ===== */
+.walletwrap{padding:2px 14px 22px;max-width:640px;margin:0 auto;width:100%;box-sizing:border-box}
+.wsec{margin:0 0 14px;background:rgba(8,20,48,.88);border:1px solid #24457e;border-radius:16px;padding:16px}
+.wsec.chain{border-color:rgba(240,171,252,.45);background:linear-gradient(165deg,rgba(88,28,135,.30),rgba(8,6,34,.94) 65%)}
+.wsec h3{margin:0 0 2px;font-family:Cinzel,serif;letter-spacing:1px;font-size:18px;color:#fff;display:flex;align-items:center;gap:8px}
+.wsec .wsub{margin:0 0 12px;color:#a9c6ee;font-size:13.5px;font-weight:600;line-height:1.45}
+.wgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.wasset{background:rgba(4,12,32,.72);border:1px solid rgba(125,190,255,.28);border-radius:13px;padding:11px 13px;min-width:0}
+.wasset small{display:block;color:#8fb4e8;font-size:11.5px;font-weight:800;letter-spacing:.8px;text-transform:uppercase}
+.wasset b{display:block;color:#fff;font-size:20px;font-weight:900;margin-top:2px;word-break:break-word}
+.wasset b .unit{font-size:13px;color:#c4b5fd;font-weight:800}
+.wasset .wnote{display:block;color:#7d93bd;font-size:12px;font-weight:600;margin-top:1px}
+.waddr{display:flex;align-items:center;gap:8px;background:rgba(20,4,44,.75);border:1px solid rgba(240,171,252,.45);
+ border-radius:12px;padding:10px 12px;margin-bottom:12px}
+.waddr code{flex:1;min-width:0;word-break:break-all;color:#f0abfc;font-size:13px;font-weight:700;line-height:1.35}
+.wcopy{flex:none;border:1px solid rgba(240,171,252,.6);background:rgba(255,255,255,.07);color:#fff;border-radius:999px;
+ padding:8px 14px;font-weight:900;font-size:13px;cursor:pointer}
+.wrow{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+.wrow .walletbtn{flex:1;min-width:130px;text-align:center}
+.wrow .walletbtn:disabled{filter:grayscale(.7) brightness(.75);cursor:default;transform:none}
+.wstatus{margin:10px 0 0;color:#c9d9f6;font-size:13.5px;font-weight:700;line-height:1.45}
+.wstatus.err{color:#fda4af}
+.wnfts{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:12px;margin-top:12px}
+.wnft{background:rgba(4,12,32,.72);border:1px solid rgba(240,171,252,.35);border-radius:13px;padding:9px;text-align:center}
+.wnft .card{width:100%}
+.wnft b{display:block;color:#fff;font-size:14px;margin-top:7px;line-height:1.25}
+.wnft small{display:block;color:#c4b5fd;font-size:12px;font-weight:700;margin-top:1px}
+.wnft a{display:inline-block;margin-top:6px;color:#7dd3fc;font-size:12.5px;font-weight:800;text-decoration:none}
+.wempty{margin:12px 0 0;color:#a9c6ee;font-weight:600;font-size:14px;line-height:1.5}
+.wdbox{margin-top:14px;border-top:1px solid rgba(240,171,252,.3);padding-top:14px}
+.wdbox h4{margin:0 0 4px;font-family:Cinzel,serif;letter-spacing:.8px;font-size:16px;color:#fff}
+.wdbox p{margin:0 0 10px;color:#c9d9f6;font-size:13.5px;font-weight:600;line-height:1.5}
+.wdrow{display:flex;gap:9px}
+.wdrow input{flex:1;min-width:0;background:rgba(4,12,32,.85);border:1.5px solid rgba(240,171,252,.55);
+ border-radius:12px;color:#fff;font-size:17px;font-weight:800;padding:11px 13px}
+.wdrow .walletbtn{flex:none}
+.wdhist{margin-top:14px}
+.wdhist h4{margin:0 0 8px;font-family:Cinzel,serif;letter-spacing:.8px;font-size:15px;color:#fff}
+.wditem{display:flex;align-items:center;gap:9px;background:rgba(4,12,32,.72);
+ border:1px solid rgba(125,190,255,.25);border-radius:12px;padding:9px 12px;margin-bottom:8px}
+.wditem .wdamt{color:#fff;font-weight:900;font-size:15px;white-space:nowrap}
+.wditem .wdmeta{flex:1;min-width:0;color:#8fb4e8;font-size:12px;font-weight:700;line-height:1.4}
+.wditem .wdmeta a{color:#7dd3fc;text-decoration:none;font-weight:800}
+.wdbadge{flex:none;font-size:11px;font-weight:900;letter-spacing:.6px;padding:4px 9px;border-radius:999px;
+ background:rgba(125,190,255,.16);color:#bae6fd;border:1px solid rgba(125,190,255,.5)}
+.wdbadge.ok{background:rgba(52,211,153,.16);color:#6ee7b7;border-color:rgba(52,211,153,.55)}
+.wdbadge.bad{background:rgba(244,114,182,.14);color:#f9a8d4;border-color:rgba(244,114,182,.5)}
+.walletic{width:20px;height:20px;display:block}
 .walletpanel{margin-top:14px;padding:16px;border-radius:18px;
  background:linear-gradient(150deg,rgba(76,29,149,.5),rgba(8,12,38,.92) 62%);
  border:1px solid rgba(216,140,255,.6);box-shadow:0 16px 38px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.16)}
@@ -5145,6 +5219,7 @@ function topbar(back){
  <span class="pill gem"><span class="dia">◆</span><b class="gemnum">${S.gems.toLocaleString()}</b></span>
  <span class="pill" title="Coin — premium gacha & combine"><span class="coinic">C</span><b class="coinnum">${S.coin.toLocaleString()}</b></span>
  <span class="pill" title="$AEGIS — our token on LitVM testnet">${AEGIS_IC}<b class="tokennum">${S.token.toLocaleString()}</b></span>
+ <button class="iconbtn" onclick="go('wallet')" aria-label="Wallet" title="Wallet"><svg class="walletic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg></button>
  <button class="iconbtn soundbtn" onclick="toggleSound(this)" aria-label="Sound">${S.sound?"♪":"—"}</button></div>`;
 }
 function toggleSound(el){S.sound=!S.sound;syncSoundBtns();bgmApply();if(S.sound)sfx("click");toast(S.sound?"Sound on":"Sound off")}
@@ -5166,7 +5241,7 @@ function go(name){
  if(!["market","duel"].includes(S.predTab))S.predTab="market";
  if(!["shop","nft","item","resource","special","history"].includes(S.shopTab))S.shopTab="shop";
  const render={collection:renderCollection,deck:renderDeck,market:renderMarket,
-  profile:renderProfile,shop:renderShop,missions:renderMissions,rank:renderRank,
+  profile:renderProfile,wallet:renderWallet,shop:renderShop,missions:renderMissions,rank:renderRank,
   story:renderStory,pvp:renderPvp,predict:renderPredict,home:updateHomeBadges}[name];
  if(render){try{render()}catch(e){
   /* render gagal sekali: reset tab lalu coba lagi, jangan tampil kosong */
@@ -5530,12 +5605,17 @@ function buildScreens(){
     <div class="mkttabs">
      <button id="mkttab-buy" onclick="marketTab('buy')">BUY CARDS</button>
      <button id="mkttab-sell" onclick="marketTab('sell')">SELL CARDS</button>
+     <button id="mkttab-nft" onclick="marketTab('nft')">◈ NFT MARKET</button>
     </div>
     <div id="mktbody"></div>
    </div></div></section>
  <section class="screen" id="scr-profile">
    ${topbar(true)}<h2 class="screentitle">Profile</h2>
    <div class="scroll" id="profilebody"></div></section>
+ <section class="screen" id="scr-wallet" style="background:radial-gradient(120% 70% at 50% 0%,#2a1052,#04081a 65%)">
+   ${topbar(true)}<h2 class="screentitle">WALLET</h2>
+   <p class="sub">Your assets in the game, and in your on-chain wallet.</p>
+   <div class="scroll"><div class="walletwrap" id="walletbody"></div></div></section>
  <section class="screen" id="scr-story">
    ${topbar(true)}<h2 class="screentitle">STORY</h2><p class="sub">The Shattered Pantheon — clear chapters to earn Gems and unlock the next foe.</p>
    <div class="scroll"><div class="stwrap" id="storywrap"></div></div></section>
@@ -5662,13 +5742,16 @@ function nftSeriesLabel(n){const pk=CARDS[n.id]&&PACKS[CARDS[n.id].pack];
  return (pk?pk.name:"UR")+" · "+(nftIsDragon(n)?"Dragon NFT (LFDRAGON)":"NFT v1")}
 function nftMetaHTML(n){return `<span class="nftmeta">${nftSeriesLabel(n)} · #${n.token}</span>`}
 function burnBtnHTML(n){if(!n||!n.onchain)return "";
+ if(n.listed)return `<button class="listedbadge" onclick="event.stopPropagation();marketTab('nft');go('market')">◈ LISTED · ${n.listed.price} ${n.listed.currency==="aegis"?"AEGIS":"zkLTC"}</button>`;
  return `<button class="burnbtn" onclick="event.stopPropagation();burnNft(${n.token},'${n.contract||""}')">🔥 BURN → 10,000 AEGIS</button>`}
+function sellBtnHTML(n){if(!n||!n.onchain||n.listed)return "";
+ return `<button class="sellbtn" onclick="event.stopPropagation();sellNftForm(${n.token},'${n.contract||""}')">◈ SELL NFT</button>`}
 function showNftDetail(token,contract){
  const n=S.nfts.find(x=>x.token===token&&(!contract||!x.contract||
   x.contract.toLowerCase()===String(contract).toLowerCase()))||
   S.nfts.find(x=>x.token===token);if(!n)return;
  const cAddr=n.contract||(nftIsDragon(n)?LF_CFG.dragonContractAddress:LF_CFG.contractAddress);
- showDetail(n.id,`<span class="nftnote">◈ NFT #${n.token} · ${nftSeriesLabel(n)} · ${n.onchain?`LiteForge testnet · <a href="${LF_CFG.explorerUrl}/tx/${n.tx}" target="_blank" rel="noopener">mint tx</a>${cAddr?` · <a href="${LF_CFG.explorerUrl}/address/${cAddr}" target="_blank" rel="noopener">NFT contract</a>`:""}`:"preview NFT (gacha) — not on-chain"} · foil gyro — tilt your phone</span>${n.onchain?burnBtnHTML(n):""}`,{nft:true,token:n.token});
+ showDetail(n.id,`<span class="nftnote">◈ NFT #${n.token} · ${nftSeriesLabel(n)} · ${n.onchain?`LiteForge testnet · <a href="${LF_CFG.explorerUrl}/tx/${n.tx}" target="_blank" rel="noopener">mint tx</a>${cAddr?` · <a href="${LF_CFG.explorerUrl}/address/${cAddr}" target="_blank" rel="noopener">NFT contract</a>`:""}`:"preview NFT (gacha) — not on-chain"} · foil gyro — tilt your phone</span>${n.onchain?burnBtnHTML(n)+sellBtnHTML(n):""}`,{nft:true,token:n.token});
 }
 /* BURN NFT -> 10,000 AEGIS (in-game ledger, testnet). Dragon NFT burns
    via burn(tokenId); v1 NFT has no burn function, so it is sent to the
@@ -5695,7 +5778,7 @@ async function finishBurnClaim(contract,tokenId,txHash){
  renderCollection();if(typeof renderShop==="function")renderShop();
  if(typeof renderProfile==="function")renderProfile();updateHomeBadges();
  sfx("gacha");
- toast("🔥 NFT burned — +10,000 AEGIS added to your in-game balance (testnet ledger). On-chain AEGIS withdrawal comes in a later stage.",8000);
+ toast("🔥 NFT burned — +10,000 AEGIS added to your in-game balance (testnet ledger). Withdraw it to your linked wallet from the Wallet page.",8000);
  return d;
 }
 async function burnNft(token,contract){
@@ -5725,7 +5808,7 @@ async function burnNft(token,contract){
   (dragon
    ?"Your wallet will call burn("+token+") on the Dragon NFT contract "+cAddr+". The NFT is destroyed permanently."
    :"This NFT is from the first contract, which has no burn function. Your wallet will transfer it to the dead address "+dead+". It can never come back — that is the burn proof.")
-  +"\n\nYou receive 10,000 AEGIS into your in-game balance (testnet ledger, from the ecosystem pool). Withdrawing AEGIS on-chain to your wallet is a later stage — this does NOT send AEGIS to your wallet today."
+  +"\n\nYou receive 10,000 AEGIS into your in-game balance (testnet ledger, from the ecosystem pool). This does NOT send AEGIS to your wallet directly — withdraw it from the Wallet page after the burn."
   +"\n\nThis cannot be undone. The NFT disappears from your collection and holder benefits end if it was your only NFT."
   +"\n\nIn MetaMask check: recipient = NFT contract "+cAddr+", amount = 0 zkLTC (gas only), function = "+(dragon?"burn":"transferFrom to the dead address")+" — never an approval."))return;
  lfBurnBusy=true;
@@ -5918,12 +6001,286 @@ function walletPanelHTML(){
   </div>
   <p><a href="https://explorer.testnet.liteforge.zeeve.net/token/${AEGIS_TOKEN_ADDRESS}" target="_blank" rel="noopener">$AEGIS token on LiteForge explorer</a> · <a href="/token/aegis.json" target="_blank" rel="noopener">Token metadata</a></p>
   ${LF_CFG.contractAddress?`<p><a href="${LF_CFG.explorerUrl}/address/${LF_CFG.contractAddress}" target="_blank" rel="noopener">NFT v1 contract</a>${LF_CFG.dragonContractAddress?` · <a href="${LF_CFG.explorerUrl}/address/${LF_CFG.dragonContractAddress}" target="_blank" rel="noopener">Dragon NFT contract (LFDRAGON)</a>`:""} on LiteForge explorer</p>
-  <p><b>🔥 Burn NFT → 10,000 AEGIS:</b> burn any UR NFT from Collection to receive 10,000 AEGIS into your in-game balance (testnet ledger, ecosystem pool). Dragon NFT uses its burn function; v1 NFT is sent to the dead address. Permanent, once per NFT. On-chain AEGIS withdrawal to your wallet is a later stage.</p>`:""}
+  <p><b>🔥 Burn NFT → 10,000 AEGIS:</b> burn any UR NFT from Collection to receive 10,000 AEGIS into your in-game balance (testnet ledger, ecosystem pool). Dragon NFT uses its burn function; v1 NFT is sent to the dead address. Permanent, once per NFT. Withdraw AEGIS to your linked wallet from the Wallet page.</p>`:""}
   <div class="coinvsnft">
    <div><b>▦ Booster Box — 100% NFT</b><span>10 packs / 30 coin cards and a GUARANTEED real NFT, random from the 3 UR of that series. NFT is UR tier only — just 3 NFT exist in each series pack.</span></div>
    <div class="nftside"><b>${AEGIS_IC} Single &amp; Direct — Gacha</b><span>Single Pack: tiny ${NFT_PACK_ODDS}% NFT rate + 3 coin cards. Direct buy: pick your NFT for ${NFT_DIRECT_PRICE} zkLTC (50% of box price) but only ${NFT_DIRECT_ODDS}% rate — MOBA gacha style, not guaranteed. Miss the rate and the zkLTC is NOT refunded.</span></div>
   </div>
 </div>`;
+}
+
+/* ================= WALLET PAGE (owner order 2026-12-17) =================
+   Two clearly separated views: IN-GAME assets (server ledger balances,
+   card collection, NFTs recorded on the account) and ON-CHAIN WALLET
+   assets read live from the LiteForge RPC (zkLTC, AEGIS ERC-20, NFTs
+   actually owned by the linked wallet). On-chain numbers are never
+   invented: an RPC failure shows an honest error + Refresh. */
+let lfWalletChain={addr:null,loading:false,error:null,zkltc:null,aegis:null,nfts:null,at:0};
+let lfWithdraw={info:null,history:null,error:null,busy:false};
+function fmtWeiExact(wei,maxFrac){
+ const v=BigInt(wei),base=10n**18n,whole=v/base;
+ let frac=(v%base).toString().padStart(18,"0").replace(/0+$/,"");
+ let more=false;
+ if(frac.length>(maxFrac||6)){more=/[1-9]/.test(frac.slice(maxFrac||6));
+  frac=frac.slice(0,maxFrac||6).replace(/0+$/,"");}
+ return whole.toLocaleString("en-US")+(frac?"."+frac:"")+(more?"…":"");
+}
+function fmtLedgerAegis(v){
+ const t=Math.round((Number(v)||0)*10)/10;
+ return t.toLocaleString("en-US",{maximumFractionDigits:1});
+}
+async function lfRpc(method,params){
+ const r=await fetch(LF_CFG.rpcUrl,{method:"POST",
+  headers:{"content-type":"application/json"},
+  body:JSON.stringify({jsonrpc:"2.0",id:1,method,params})});
+ const d=await r.json().catch(()=>null);
+ if(!d||d.error)throw new Error("RPC error");
+ return d.result;
+}
+async function lfRpcBatch(calls){
+ const r=await fetch(LF_CFG.rpcUrl,{method:"POST",
+  headers:{"content-type":"application/json"},
+  body:JSON.stringify(calls.map((c,i)=>({jsonrpc:"2.0",id:i,method:c[0],params:c[1]})))});
+ const d=await r.json().catch(()=>null);
+ if(!Array.isArray(d))throw new Error("RPC error");
+ const out=new Array(calls.length).fill(null);
+ for(const item of d)if(item&&typeof item.id==="number"&&!item.error)out[item.id]=item.result;
+ return out;
+}
+function lfPadAddr(a){return a.toLowerCase().replace("0x","").padStart(64,"0")}
+function lfDecAbiString(hexData){
+ try{const h=String(hexData||"").replace(/^0x/,"");
+  if(h.length<128)return null;
+  const off=Number(BigInt("0x"+h.slice(0,64)))*2;
+  const len=Number(BigInt("0x"+h.slice(off,off+64)));
+  if(!(len>=0&&len<=128))return null;
+  const bytes=Uint8Array.from(h.slice(off+64,off+64+len*2).match(/../g).map(x=>parseInt(x,16)));
+  return new TextDecoder().decode(bytes);
+ }catch(e){return null}
+}
+async function loadWalletChain(force){
+ const w=S.wallet;
+ if(!w||!w.linked)return;
+ const addr=w.addr.toLowerCase();
+ if(lfWalletChain.loading)return;
+ if(!force&&lfWalletChain.addr===addr&&lfWalletChain.at&&
+    Date.now()-lfWalletChain.at<30000)return;
+ lfWalletChain={addr,loading:true,error:null,zkltc:null,aegis:null,nfts:null,at:0};
+ paintWalletChain();
+ try{
+  await loadLfConfig();
+  const v1=LF_CFG.contractAddress||"0x82867295C582e14AaE15e4dBc60BdE340B226B09";
+  const dragon=LF_CFG.dragonContractAddress||"0x0b665C05d30d44ecD9346f211927557B610a69b0";
+  const contracts=[{addr:v1,label:"NFT v1"},{addr:dragon,label:"Dragon NFT (LFDRAGON)"}];
+  const [zkHex,aegisHex]=await Promise.all([
+   lfRpc("eth_getBalance",[addr,"latest"]),
+   lfRpc("eth_call",[{to:AEGIS_TOKEN_ADDRESS,data:"0x70a08231"+lfPadAddr(addr)},"latest"])]);
+  /* NFT contracts are not enumerable (no tokenOfOwnerByIndex), so read
+     ownership from chain: scan ownerOf over minted tokenIds (supply is
+     small on testnet; capped) plus every NFT recorded on the account,
+     and show only tokens whose ownerOf is this wallet. */
+  const nfts=[];
+  for(const c of contracts){
+   const supplyHex=await lfRpc("eth_call",[{to:c.addr,data:"0x18160ddd"},"latest"])
+    .catch(()=>null);
+   let hi=supplyHex?Number(BigInt(supplyHex)):0;
+   for(const n of S.nfts)
+    if(n.contract&&n.contract.toLowerCase()===c.addr.toLowerCase())
+     hi=Math.max(hi,Number(n.token)||0);
+   hi=Math.min(hi,600);
+   if(hi<1)continue;
+   const ids=Array.from({length:hi},(_,i)=>i+1);
+   const owners=[];
+   for(let i=0;i<ids.length;i+=100)
+    owners.push(...await lfRpcBatch(ids.slice(i,i+100).map(id=>
+     ["eth_call",[{to:c.addr,data:"0x6352211e"+BigInt(id).toString(16).padStart(64,"0")},"latest"]])));
+   const mine=ids.filter((id,i)=>owners[i]&&
+    ("0x"+String(owners[i]).slice(-40)).toLowerCase()===addr);
+   if(!mine.length)continue;
+   const cards=await lfRpcBatch(mine.map(id=>
+    ["eth_call",[{to:c.addr,data:"0xc22b8d82"+BigInt(id).toString(16).padStart(64,"0")},"latest"]]));
+   mine.forEach((id,i)=>{
+    const rec=S.nfts.find(n=>n.token===id&&n.contract&&
+     n.contract.toLowerCase()===c.addr.toLowerCase());
+    const cardId=lfDecAbiString(cards[i])||(rec&&rec.id)||null;
+    nfts.push({contract:c.addr,label:c.label,token:id,cardId});
+   });
+  }
+  lfWalletChain={addr,loading:false,error:null,
+   zkltc:BigInt(zkHex),aegis:BigInt(aegisHex),nfts,at:Date.now()};
+ }catch(e){
+  lfWalletChain={addr,loading:false,
+   error:"Couldn't load on-chain balances. Check your connection and tap Refresh.",
+   zkltc:null,aegis:null,nfts:null,at:0};
+ }
+ paintWalletChain();
+}
+function walletChainHTML(){
+ const w=S.wallet,lc=lfWalletChain;
+ if(!w||!w.linked)return `<div class="wsec chain"><h3>⬡ On-Chain Wallet</h3>
+  <p class="wsub">Connect your wallet to see your zkLTC, $AEGIS and NFTs on LiteForge testnet.</p>
+  <button class="walletbtn" style="width:100%" onclick="connectWallet().then(()=>renderWallet())">CONNECT WALLET</button></div>`;
+ const bal=(v,unit)=>lc.loading?`<b>…</b>`
+  :v===null?`<b>—</b>`
+  :`<b>${fmtWeiExact(v)} <span class="unit">${unit}</span></b>`;
+ const nftHTML=lc.loading?`<p class="wstatus">Loading your on-chain NFTs…</p>`
+  :lc.nfts===null?""
+  :lc.nfts.length?`<div class="wnfts">${lc.nfts.map(n=>{
+     const card=n.cardId&&CARDS[n.cardId];
+     return `<div class="wnft">${card?cardHTML(n.cardId,{nft:true,token:n.token}):""}
+      <b>${card?esc(card.name):"NFT"}</b><small>${n.label} · #${n.token}</small>
+      <a href="${LF_CFG.explorerUrl}/token/${n.contract}/instance/${n.token}" target="_blank" rel="noopener">View on explorer ↗</a></div>`}).join("")}</div>`
+  :`<p class="wempty">No NFTs in this wallet yet. Mint one from Combine or the NFT Gacha in the Shop.</p>`;
+ return `<div class="wsec chain"><h3>⬡ On-Chain Wallet</h3>
+  <p class="wsub">Real assets in your wallet on LitVM LiteForge testnet — separate from your in-game balances above.</p>
+  <div class="waddr"><code>${esc(w.addr)}</code>
+   <button class="wcopy" onclick="copyWalletAddr()">Copy</button></div>
+  <div class="wgrid">
+   <div class="wasset"><small>zkLTC Balance</small>${bal(lc.zkltc,"zkLTC")}
+    <span class="wnote">LiteForge testnet</span></div>
+   <div class="wasset"><small>$AEGIS On-Chain</small>${bal(lc.aegis,"AEGIS")}
+    <span class="wnote">In your wallet, not in game</span></div>
+  </div>
+  ${lc.error?`<p class="wstatus err">⚠ ${esc(lc.error)}</p>`
+   :lc.loading?`<p class="wstatus">Loading on-chain balances…</p>`:""}
+  <h4 style="margin:16px 0 0;font-family:Cinzel,serif;letter-spacing:.8px;color:#fff">My On-Chain NFTs${lc.nfts?` — ${lc.nfts.length}`:""}</h4>
+  ${nftHTML}
+  ${withdrawHTML()}
+  <div class="wrow">
+   <button class="walletbtn ghost" onclick="refreshWallet()" ${lc.loading?"disabled":""}>↻ Refresh</button>
+   <button class="walletbtn ghost" onclick="addAegisToWallet()">Add $AEGIS to Wallet</button>
+   <button class="walletbtn ghost" onclick="disconnectWallet();renderWallet()">Disconnect</button>
+  </div>
+  <p class="wstatus"><a href="${LF_CFG.explorerUrl}/address/${w.addr}" target="_blank" rel="noopener" style="color:#7dd3fc">View wallet on LiteForge explorer ↗</a></p>
+ </div>`;
+}
+function paintWalletChain(){
+ const el=document.getElementById("wallet-chain");
+ if(el)el.innerHTML=walletChainHTML();
+}
+function copyWalletAddr(){
+ const addr=S.wallet&&S.wallet.addr;if(!addr)return;
+ const done=()=>{sfx("confirm");toast("Wallet address copied")};
+ if(navigator.clipboard&&navigator.clipboard.writeText)
+  navigator.clipboard.writeText(addr).then(done).catch(()=>fallbackCopy(addr,done));
+ else fallbackCopy(addr,done);
+}
+function fallbackCopy(text,done){
+ const ta=document.createElement("textarea");ta.value=text;
+ ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);
+ ta.select();try{document.execCommand("copy");done()}
+ catch(e){toast("Copy failed — long-press the address to copy it")}
+ ta.remove();
+}
+function refreshWallet(){sfx("click");loadWalletChain(true);loadWithdrawals()}
+/* ---- Withdraw AEGIS: in-game ledger -> linked on-chain wallet ---- */
+function withdrawHTML(){
+ const info=lfWithdraw.info;
+ const min=info?info.min:((LF_CFG.aegisWithdraw||{}).min??10);
+ const cap=info?info.dailyCap:((LF_CFG.aegisWithdraw||{}).dailyCap??10000);
+ const left=info?info.remainingToday:null;
+ const hist=lfWithdraw.history;
+ const badge=s=>s==="confirmed"?`<span class="wdbadge ok">SENT ✓</span>`
+  :s==="refunded"?`<span class="wdbadge bad">REFUNDED</span>`
+  :s==="rejected"?`<span class="wdbadge bad">REJECTED</span>`
+  :`<span class="wdbadge">PROCESSING</span>`;
+ const histHTML=hist===null?""
+  :hist.length?`<div class="wdhist"><h4>Withdrawal History</h4>${hist.map(h=>
+    `<div class="wditem"><span class="wdamt">${fmtLedgerAegis(h.amount)} AEGIS</span>
+     <span class="wdmeta">${new Date(h.createdAt).toLocaleString()} · to ${shortAddr(h.wallet)}
+     ${h.txHash?`· <a href="${LF_CFG.explorerUrl}/tx/${h.txHash}" target="_blank" rel="noopener">tx ↗</a>`:""}
+     ${h.status==="refunded"?"· returned to your in-game balance":""}</span>${badge(h.status)}</div>`).join("")}</div>`
+  :`<div class="wdhist"><h4>Withdrawal History</h4><p class="wempty">No withdrawals yet.</p></div>`;
+ return `<div class="wdbox"><h4>Withdraw $AEGIS to Wallet</h4>
+  <p>Move AEGIS from your in-game balance to your linked wallet above (LiteForge testnet).
+   Minimum <b>${min.toLocaleString()} AEGIS</b> · daily limit <b>${cap.toLocaleString()} AEGIS</b>${left!==null?` · <b>${fmtLedgerAegis(left)} AEGIS</b> left today`:""}.
+   Network fee is paid by the game treasury — you receive the full amount.</p>
+  <div class="wdrow">
+   <input id="wd-amount" type="number" inputmode="decimal" min="${min}" step="0.1"
+    placeholder="Amount (AEGIS)" aria-label="Withdrawal amount in AEGIS">
+   <button class="walletbtn" onclick="doWithdraw()" ${lfWithdraw.busy?"disabled":""}>${lfWithdraw.busy?"SENDING…":"WITHDRAW"}</button>
+  </div>
+  ${lfWithdraw.error?`<p class="wstatus err">⚠ ${esc(lfWithdraw.error)}</p>`:""}
+  ${histHTML}</div>`;
+}
+async function loadWithdrawals(){
+ if(!S.wallet||!S.wallet.linked)return;
+ try{
+  const r=await fetch("/api/wallet/withdrawals");
+  const d=await r.json().catch(()=>({}));
+  if(r.ok){lfWithdraw.info=d.info||null;lfWithdraw.history=d.withdrawals||[];}
+ }catch(e){}
+ paintWalletChain();
+}
+async function doWithdraw(){
+ if(lfWithdraw.busy)return;
+ const inp=document.getElementById("wd-amount");
+ const amount=inp?inp.value.trim():"";
+ const info=lfWithdraw.info||LF_CFG.aegisWithdraw||{};
+ const min=info.min??10;
+ if(!/^\d+(\.\d)?$/.test(amount)||Number(amount)<min){
+  toast("Enter at least "+min+" AEGIS (one decimal max)",4500);sfx("error");return}
+ if(Number(amount)>S.token){
+  toast("Not enough in-game AEGIS — your balance is "+fmtLedgerAegis(S.token),4500);
+  sfx("error");return}
+ if(!confirm("Withdraw "+amount+" AEGIS from your in-game balance to your linked wallet "+
+   shortAddr(S.wallet.addr)+" on LiteForge testnet?\n\n"+
+   "Daily limit: "+(info.dailyCap??10000).toLocaleString()+" AEGIS. "+
+   "Network fee is paid by the game treasury."))
+  return;
+ lfWithdraw.busy=true;lfWithdraw.error=null;paintWalletChain();
+ try{
+  const key=(crypto.randomUUID?crypto.randomUUID():
+   "wd-"+Date.now()+"-"+Math.random().toString(36).slice(2));
+  const r=await fetch("/api/wallet/withdraw",{method:"POST",
+   headers:{"content-type":"application/json"},
+   body:JSON.stringify({amount,idempotencyKey:key})});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.error||"Withdrawal failed — tap Withdraw to try again");
+  if(typeof d.token==="number"){S.token=d.token;syncGems()}
+  if(d.withdrawal&&d.withdrawal.status==="confirmed"){
+   sfx("gacha");toast("✓ "+fmtLedgerAegis(d.withdrawal.amount)+
+    " AEGIS sent to your wallet",6000);
+  }else if(d.withdrawal&&d.withdrawal.status==="refunded"){
+   sfx("error");toast("Withdrawal could not be sent — AEGIS returned to your in-game balance",6000);
+  }else toast("Withdrawal is processing — check the history below in a moment",6000);
+ }catch(e){
+  lfWithdraw.error=String((e&&e.message)||e);sfx("error");
+ }finally{
+  lfWithdraw.busy=false;
+  await loadWithdrawals();loadWalletChain(true);renderWalletKeepChain();
+ }
+}
+function renderWalletKeepChain(){
+ const el=document.getElementById("wallet-ingame");
+ if(el)el.innerHTML=walletInGameHTML();
+ paintWalletChain();
+}
+function walletInGameHTML(){
+ const copies=Object.values(S.owned||{}).reduce((a,b)=>a+(Number(b)||0),0);
+ const kinds=Object.keys(S.owned||{}).filter(id=>S.owned[id]>0).length;
+ return `<div class="wsec"><h3>◆ In-Game Assets</h3>
+  <p class="wsub">Balances inside your game account. These live in the game, not in your wallet.</p>
+  <div class="wgrid">
+   <div class="wasset"><small>◆ Gems</small><b>${S.gems.toLocaleString()}</b>
+    <span class="wnote">Win duels to earn more</span></div>
+   <div class="wasset"><small>Coin</small><b>${S.coin.toLocaleString()}</b>
+    <span class="wnote">Premium gacha &amp; combine</span></div>
+   <div class="wasset"><small>$AEGIS In Game</small><b>${fmtLedgerAegis(S.token)} <span class="unit">AEGIS</span></b>
+    <span class="wnote">Withdrawable to your wallet below</span></div>
+   <div class="wasset"><small>Card Collection</small><b>${copies.toLocaleString()} <span class="unit">cards</span></b>
+    <span class="wnote">${kinds} different cards</span></div>
+   <div class="wasset"><small>NFTs On Account</small><b>◈ ${S.nfts.length}</b>
+    <span class="wnote">Recorded to this account</span></div>
+   <div class="wasset"><small>Account</small><b style="font-size:17px">${esc(S.name)}</b>
+    <span class="wnote">Lv. ${playerLevel()} · ${S.rp.toLocaleString()} RP</span></div>
+  </div></div>`;
+}
+function renderWallet(){
+ const el=document.getElementById("walletbody");if(!el)return;
+ el.innerHTML=`<div id="wallet-ingame">${walletInGameHTML()}</div>
+  <div id="wallet-chain">${walletChainHTML()}</div>`;
+ if(S.wallet&&S.wallet.linked){loadWalletChain(false);loadWithdrawals()}
 }
 function nftBoxProd([k,pk]){
  /* Paid zkLTC gacha LIVE: order -> pay treasury -> server verifies
@@ -6803,7 +7160,7 @@ function renderCollection(){
    ?`${S.nfts.length} NFT foil card${S.nfts.length>1?"s":""} in your LitVM wallet · burn any NFT for 10,000 AEGIS (in-game)`
    :"NFT foil cards live here, separate from coin cards";
   $("#colgrid").innerHTML=combineHTML()+(mine.length?mine.map(n=>`<div class="cell" onclick="sfx('click');showNftDetail(${n.token},'${n.contract||""}')">
-    <span class="ownbadge">#${String(n.token).padStart(4,"0")}</span>${cardHTML(n.id,{nft:true,token:n.token})}${nftMetaHTML(n)}${burnBtnHTML(n)}</div>`).join("")
+    <span class="ownbadge">#${String(n.token).padStart(4,"0")}</span>${cardHTML(n.id,{nft:true,token:n.token})}${nftMetaHTML(n)}${burnBtnHTML(n)}${sellBtnHTML(n)}</div>`).join("")
    :`<div class="nftempty"><h3>◈ No NFT foil cards yet</h3>
      <p>NFT is UR tier only — 3 per series. Booster Box (${NFT_BOX_PRICE} zkLTC) is 100% NFT, Single Pack only ${NFT_PACK_ODDS}%, direct buy ${NFT_DIRECT_PRICE} zkLTC (50% of box) at ${NFT_DIRECT_ODDS}% rate.</p>
      <button class="walletbtn" onclick="openNftShop()">OPEN NFT GACHA</button></div>`);
@@ -6927,9 +7284,11 @@ function mktLiveListings(){
  return Object.values(MKT.listings).filter(m=>!m.mine)
   .sort((a,b)=>({UR:0,SR:1,R:2}[CARDS[a.card].rar]-{UR:0,SR:1,R:2}[CARDS[b.card].rar])||a.price-b.price)}
 function renderMarket(){
- marketConnect();
  $("#mkttab-buy").classList.toggle("on",S.marketTab==="buy");
  $("#mkttab-sell").classList.toggle("on",S.marketTab==="sell");
+ const nftTab=$("#mkttab-nft");if(nftTab)nftTab.classList.toggle("on",S.marketTab==="nft");
+ if(S.marketTab==="nft"){renderNftMarket();return}
+ marketConnect();
  const live=mktLiveListings(),mine=Object.values(MKT.listings).filter(m=>m.mine);
  const status=`<div class="mktstatus ${MKT.connected?"live":""}"><span class="dot"></span>${
    MKT.connected?"Server market — "+live.length+" card"+(live.length===1?"":"s")+" for sale by other players"
@@ -7000,6 +7359,299 @@ async function marketCancel(lid){
  sfx("click");renderMarket();updateHomeBadges();
  toast(CARDS[m.card].name+" is back in your Collection");
 }
+/* ================= NFT MARKETPLACE · testnet escrow =================
+   Listed NFTs are held by the escrow wallet until sold or cancelled.
+   AEGIS prices settle from the in-game AEGIS balance; zkLTC prices are
+   a plain transfer to escrow, verified on-chain. Market fee 5%.
+   No approvals ever — only plain transfers. Custodial testnet escrow,
+   stated honestly in the UI; not trustless. */
+let NFTMKT={listings:[],history:[],escrow:null,feePct:5,loaded:false,busy:false};
+function nftPriceLabel(l){return l.currency==="aegis"
+ ?Number(l.price).toLocaleString()+" AEGIS":l.price+" zkLTC"}
+function nftContractLabel(l){return (l.series==="dragon"?"Dragon NFT (LFDRAGON)":"NFT v1")+
+ " · "+shortAddr(l.contractAddress)}
+let nftMktLoading=null;
+async function loadNftMarket(){
+ if(nftMktLoading)return nftMktLoading;
+ nftMktLoading=(async()=>{
+ await loadLfConfig();
+ const [a,b]=await Promise.all([
+  fetch("/api/nft-market/listings").then(r=>r.json()).catch(()=>({})),
+  fetch("/api/nft-market/history").then(r=>r.json()).catch(()=>({}))]);
+ NFTMKT.listings=a.listings||[];NFTMKT.history=b.history||[];
+ NFTMKT.escrow=a.escrow||b.escrow||(LF_CFG.nftMarket&&LF_CFG.nftMarket.escrow)||null;
+ NFTMKT.feePct=a.feePct||5;NFTMKT.loaded=true;
+ })();
+ try{await nftMktLoading}finally{nftMktLoading=null}
+}
+async function renderNftMarket(){
+ const body=$("#mktbody");if(!body)return;
+ if(!NFTMKT.loaded)body.innerHTML=`<div class="mktstatus"><span class="dot"></span>Loading NFT marketplace…</div>`;
+ try{await loadNftMarket()}catch(e){}
+ if(S.marketTab!=="nft")return;
+ const mine=NFTMKT.history.filter(h=>h.role==="seller"&&
+  ["awaiting_escrow","open","reserved","sold_pending_release","returning"].includes(h.status));
+ const hist=NFTMKT.history.filter(h=>!mine.includes(h));
+ const cell=l=>`<div class="cell">
+   <span class="ownbadge">#${String(l.tokenId).padStart(4,"0")}</span>
+   <div onclick="sfx('click');showDetail('${l.cardId}')">${cardHTML(l.cardId,{nft:true,token:l.tokenId})}</div>
+   <div class="mktseller">${esc(CARDS[l.cardId].name.split(",")[0])} #${l.tokenId} · ${l.series==="dragon"?"LFDRAGON":"NFT v1"}</div>
+   <div class="mktseller">${shortAddr(l.contractAddress)} · Seller <b>${esc(l.seller||"")}</b></div>
+   <div class="nftmkt-price">${nftPriceLabel(l)}<small>${l.currency==="aegis"?"in-game AEGIS balance":"plain zkLTC transfer"} · fee ${NFTMKT.feePct}%</small></div>
+   ${l.mine?`<button class="mktbtn cant" onclick="cancelNftListing('${l.id}')">CANCEL LISTING</button>`
+    :`<button class="mktbtn sell" onclick="buyNftListing('${l.id}')">BUY NFT</button>`}
+  </div>`;
+ const histRow=h=>`<div class="nftmkt-row">
+   <img src="${A}${CARDS[h.cardId].img}.webp" alt="">
+   <div class="hn"><b>${esc(CARDS[h.cardId].name)} #${h.tokenId} · ${nftPriceLabel(h)}</b>
+    <small>${h.role==="seller"?"You sold":"You bought"} · ${nftContractLabel(h)}${
+     h.status==="sold"?` · fee ${h.fee} · seller got ${h.sellerNet} ${h.currency==="aegis"?"AEGIS":"zkLTC"}`:""}${
+     h.releaseTxHash?` · <a href="${LF_CFG.explorerUrl}/tx/${h.releaseTxHash}" target="_blank" rel="noopener">NFT transfer</a>`:""}${
+     h.payoutTxHash?` · <a href="${LF_CFG.explorerUrl}/tx/${h.payoutTxHash}" target="_blank" rel="noopener">payout</a>`:""}${
+     h.returnTxHash?` · <a href="${LF_CFG.explorerUrl}/tx/${h.returnTxHash}" target="_blank" rel="noopener">return</a>`:""}</small></div>
+   <span class="st ${h.status}">${h.status.replace(/_/g," ")}</span></div>`;
+ body.innerHTML=`
+  <div class="nftmkt-note"><b>◈ NFT Marketplace — testnet escrow.</b>
+   A listed NFT is held by the escrow wallet ${NFTMKT.escrow?shortAddr(NFTMKT.escrow):""}
+   until it sells or the seller cancels. Pay with <b>AEGIS</b> (your in-game balance)
+   or <b>zkLTC</b> (plain transfer). Market fee <b>${NFTMKT.feePct}%</b> — the seller
+   receives the rest. The NFT lands in your linked wallet. No approvals, ever.
+   ${S.wallet&&S.wallet.linked?`Your wallet: <b>${shortAddr(S.wallet.addr)}</b> · AEGIS balance <b>${Number(S.token).toLocaleString()}</b>`
+    :`<button class="walletbtn" style="margin-top:8px" onclick="connectWallet().then(()=>renderNftMarket())">CONNECT WALLET</button>`}
+   <br>Sell yours from <b>Collection → NFT Foil → SELL NFT</b>.</div>
+  <div class="decksec">NFTS FOR SALE <small>${NFTMKT.listings.length} listed</small></div>
+  ${NFTMKT.listings.length?`<div class="mktgrid">${NFTMKT.listings.map(cell).join("")}</div>`
+   :`<div class="panel" style="margin:0"><h3>No NFTs for sale right now</h3>
+     <p>When a duelist lists a UR NFT it appears here. Be first — sell one from your Collection.</p></div>`}
+  ${mine.length?`<div class="decksec">MY LISTINGS <small>cancel anytime before it sells</small></div>
+   <div class="nftmkt-hist">${mine.map(h=>`<div class="nftmkt-row">
+    <img src="${A}${CARDS[h.cardId].img}.webp" alt="">
+    <div class="hn"><b>${esc(CARDS[h.cardId].name)} #${h.tokenId} · ${nftPriceLabel(h)}</b>
+     <small>${h.status==="awaiting_escrow"?"Waiting for your escrow deposit — finish listing to go live"
+      :h.status==="reserved"?"A buyer reserved it and is paying"
+      :h.status==="sold_pending_release"?"Sold — settlement in progress"
+      :"Live in escrow"}</small></div>
+    ${h.status==="awaiting_escrow"
+      ?`<button class="mktbtn sell" style="width:auto;padding:0 14px" onclick="finishNftListing('${h.id}')">SEND TO ESCROW</button>`:""}
+    ${h.status!=="sold_pending_release"
+      ?`<button class="mktbtn cant" style="width:auto;padding:0 14px" onclick="cancelNftListing('${h.id}')">CANCEL</button>`
+      :`<button class="mktbtn sell" style="width:auto;padding:0 14px" onclick="settleNftListing('${h.id}')">SETTLE</button>`}
+   </div>`).join("")}</div>`:""}
+  ${hist.length?`<div class="decksec">MY NFT MARKET HISTORY</div>
+   <div class="nftmkt-hist">${hist.map(histRow).join("")}</div>`:""}`;
+ syncGems();
+}
+function findNftListing(id){return NFTMKT.listings.find(l=>l.id===id)||
+ NFTMKT.history.find(h=>h.id===id)}
+async function nftMarketPost(path,body){
+ const r=await fetch(path,{method:"POST",headers:{"content-type":"application/json"},
+  body:JSON.stringify(body||{})});
+ const d=await r.json().catch(()=>({}));
+ if(d.state)applyServerState(d.state);
+ return {status:r.status,ok:r.ok,data:d};
+}
+async function ensureLinkedWallet(){
+ await loadLfConfig();
+ if(S.wallet&&S.wallet.linked)return true;
+ const ok=await connectWallet();
+ if(ok)toast("Wallet linked — tap again to continue");
+ return false;
+}
+async function walletSendChecked(tx,label){
+ if(!window.ethereum||!window.ethereum.request)
+  throw new Error("No wallet in this browser — open the game in MetaMask");
+ const acc=await window.ethereum.request({method:"eth_requestAccounts"});
+ const linked=(S.wallet.addr||"").toLowerCase();
+ if(!acc||acc[0].toLowerCase()!==linked)
+  throw new Error("Switch your wallet to the linked address "+shortAddr(linked));
+ await ensureLiteForgeChain();
+ toast(label,6000);
+ return window.ethereum.request({method:"eth_sendTransaction",params:[tx]});
+}
+/* ---- Sell from Collection ---- */
+let sellCur="aegis";
+function sellNftForm(token,contract){
+ const n=S.nfts.find(x=>x.token===token&&(!contract||!x.contract||
+  x.contract.toLowerCase()===String(contract).toLowerCase()));
+ if(!n||!n.onchain){toast("That NFT is not in your collection");sfx("error");return}
+ if(n.listed){marketTab("nft");go("market");return}
+ sellCur="aegis";
+ showDetail(n.id,`<div class="sellform">
+  <b style="color:#fff">◈ Sell ${esc(CARDS[n.id].name)} NFT #${token}</b>
+  <p>${nftSeriesLabel(n)} · testnet escrow · market fee 5%</p>
+  <div class="currow" style="margin-top:10px">
+   <button class="curbtn on" id="sellcur-aegis" onclick="sellCurPick('aegis')">AEGIS</button>
+   <button class="curbtn" id="sellcur-zkltc" onclick="sellCurPick('zkltc')">zkLTC</button>
+  </div>
+  <input id="sellprice" inputmode="decimal" placeholder="Price in AEGIS (min 10)" autocomplete="off">
+  <p id="sellhint">Paid from the buyer's in-game AEGIS balance. You receive 95% into your in-game balance.</p>
+  <button class="actbtn" style="width:100%;margin-top:12px" onclick="listNftForSale(${token},'${n.contract||""}')">LIST FOR SALE</button>
+  <p>Your wallet sends the NFT to the escrow wallet (plain transfer, gas only, never an approval). Cancel anytime before it sells and the NFT comes back.</p>
+ </div>`,{nft:true,token});
+}
+function sellCurPick(c){sellCur=c;sfx("click");
+ $("#sellcur-aegis").classList.toggle("on",c==="aegis");
+ $("#sellcur-zkltc").classList.toggle("on",c==="zkltc");
+ $("#sellprice").placeholder=c==="aegis"?"Price in AEGIS (min 10)":"Price in zkLTC (min 0.001)";
+ $("#sellhint").textContent=c==="aegis"
+  ?"Paid from the buyer's in-game AEGIS balance. You receive 95% into your in-game balance."
+  :"Paid by plain zkLTC transfer to escrow. You receive 95% to your wallet.";}
+async function listNftForSale(token,contract){
+ if(NFTMKT.busy)return;
+ const price=($("#sellprice").value||"").trim();
+ if(!price){toast("Enter a price first");sfx("error");return}
+ const n=S.nfts.find(x=>x.token===token);
+ if(!(await ensureLinkedWallet()))return;
+ const curLabel=sellCur==="aegis"?"AEGIS":"zkLTC";
+ if(!confirm("List "+CARDS[n.id].name+" NFT #"+token+" for "+price+" "+curLabel+"?\n\n"+
+  "Market fee 5% — you receive 95% when it sells.\n"+
+  "Your wallet will transfer the NFT to the marketplace escrow wallet (testnet escrow, plain transfer, gas only, never an approval). "+
+  "While listed you cannot burn it. Cancel anytime before it sells and the NFT returns to your wallet."))return;
+ NFTMKT.busy=true;
+ try{
+  const r=await nftMarketPost("/api/nft-market/list-intent",
+   {contractAddress:contract,tokenId:token,currency:sellCur,price});
+  if(!r.ok)throw new Error(r.data.error||"Could not create the listing");
+  try{localStorage.setItem("lf_pending_nft_list",JSON.stringify(
+   {listingId:r.data.listing.id,contract,tokenId:token,escrow:r.data.escrow}))}catch(e){}
+  closeDetail();
+  await depositNftToEscrow(r.data.listing.id,contract,token,r.data.escrow,r.data.deposit);
+ }catch(e){sfx("error");
+  toast((e&&e.code===4001)?"Rejected in wallet — NFT not listed, nothing charged."
+   :("List NFT: "+((e&&e.message)||e)),8000);
+ }finally{NFTMKT.busy=false}
+}
+async function depositNftToEscrow(listingId,contract,token,escrow,deposit){
+ const linked=(S.wallet.addr||"").toLowerCase();
+ const data=(deposit&&deposit.data)||("0x23b872dd"+
+  linked.replace("0x","").padStart(64,"0")+
+  escrow.toLowerCase().replace("0x","").padStart(64,"0")+
+  BigInt(token).toString(16).padStart(64,"0"));
+ const txHash=await walletSendChecked({from:linked,to:contract,value:"0x0",data},
+  "MetaMask: transfer NFT to escrow "+shortAddr(escrow)+", value 0 zkLTC (gas only) — never an approval");
+ try{localStorage.setItem("lf_pending_nft_list",JSON.stringify(
+  {listingId,contract,tokenId:token,escrow,txHash}))}catch(e){}
+ toast("Deposit sent — verifying escrow on-chain…",6000);
+ await verifyNftDeposit(listingId,txHash);
+}
+async function verifyNftDeposit(listingId,txHash){
+ for(let i=0;i<30;i++){
+  const r=await nftMarketPost("/api/nft-market/confirm-escrow",{listingId,txHash});
+  if(r.ok){try{localStorage.removeItem("lf_pending_nft_list")}catch(e){}
+   sfx("gacha");toast("◈ NFT listed in the marketplace — buyers can see it now!",7000);
+   NFTMKT.loaded=false;marketTab("nft");go("market");renderCollection();return r.data}
+  if(r.status!==409&&r.status!==502)throw new Error(r.data.error||"Deposit verification failed");
+  toast("Verifying escrow deposit… do not send the NFT again",4000);
+  await new Promise(res=>setTimeout(res,2500));
+ }
+ throw new Error("Deposit sent but not verified yet — open NFT Market → My Listings to finish");
+}
+async function finishNftListing(listingId){
+ if(NFTMKT.busy)return;
+ const h=findNftListing(listingId);if(!h)return;
+ if(!(await ensureLinkedWallet()))return;
+ NFTMKT.busy=true;
+ try{
+  let pend=null;try{pend=JSON.parse(localStorage.getItem("lf_pending_nft_list")||"null")}catch(e){}
+  if(pend&&pend.listingId===listingId&&pend.txHash)
+   await verifyNftDeposit(listingId,pend.txHash);
+  else await depositNftToEscrow(listingId,h.contractAddress,h.tokenId,NFTMKT.escrow,null);
+ }catch(e){sfx("error");toast("Finish listing: "+((e&&e.message)||e),8000)}
+ finally{NFTMKT.busy=false;renderNftMarket()}
+}
+async function cancelNftListing(listingId){
+ if(NFTMKT.busy)return;
+ const h=findNftListing(listingId);
+ if(!confirm("Cancel this listing?"+(h?"\n\n"+CARDS[h.cardId].name+" NFT #"+h.tokenId+
+  " returns from escrow to your wallet.":"")))return;
+ NFTMKT.busy=true;
+ try{
+  for(let i=0;i<20;i++){
+   const r=await nftMarketPost("/api/nft-market/cancel",{listingId});
+   if(r.ok){sfx("confirm");toast("Listing cancelled — NFT is back in your wallet",7000);
+    try{localStorage.removeItem("lf_pending_nft_list")}catch(e){}
+    break}
+   if(r.status!==202&&r.status!==502)throw new Error(r.data.error||"Cancel failed");
+   toast("Returning NFT from escrow…",4000);
+   await new Promise(res=>setTimeout(res,2500));
+   if(i===19)throw new Error("Return still mining — tap Cancel again shortly");
+  }
+ }catch(e){sfx("error");toast("Cancel: "+((e&&e.message)||e),8000)}
+ finally{NFTMKT.busy=false;NFTMKT.loaded=false;renderNftMarket();renderCollection()}
+}
+async function settleNftListing(listingId){
+ const r=await nftMarketPost("/api/nft-market/settle",{listingId});
+ if(r.ok){sfx("gacha");toast("◈ Sale settled — NFT delivered",7000)}
+ else toast(r.data.error||"Settlement pending",7000);
+ NFTMKT.loaded=false;renderNftMarket();renderCollection();
+}
+/* ---- Buy ---- */
+async function buyNftListing(listingId){
+ if(NFTMKT.busy)return;
+ const l=findNftListing(listingId);if(!l){toast("That NFT was just sold");renderNftMarket();return}
+ if(!(await ensureLinkedWallet()))return;
+ const name=CARDS[l.cardId].name+" NFT #"+l.tokenId;
+ if(l.currency==="aegis"){
+  if(!confirm("Buy "+name+" for "+Number(l.price).toLocaleString()+" AEGIS?\n\n"+
+   "Paid from your in-game AEGIS balance ("+Number(S.token).toLocaleString()+" now). "+
+   "The NFT is released from testnet escrow to your linked wallet "+shortAddr(S.wallet.addr)+"."))return;
+  NFTMKT.busy=true;
+  try{
+   for(let i=0;i<20;i++){
+    const r=await nftMarketPost("/api/nft-market/buy",{listingId});
+    if(r.ok){sfx("gacha");toast("◈ "+name+" is yours — check Collection → NFT Foil!",8000);break}
+    if(r.status!==202&&r.status!==502)throw new Error(r.data.error||"Buy failed");
+    toast("Releasing NFT from escrow… do not pay again",4000);
+    await new Promise(res=>setTimeout(res,2500));
+    if(i===19)throw new Error("Release still mining — open My NFT Market History to settle");
+   }
+  }catch(e){sfx("error");toast("Buy NFT: "+((e&&e.message)||e),8000)}
+  finally{NFTMKT.busy=false;NFTMKT.loaded=false;renderNftMarket();renderCollection();updateHomeBadges()}
+  return;
+ }
+ if(!confirm("Buy "+name+" for "+l.price+" zkLTC?\n\n"+
+  "Your wallet sends exactly "+l.price+" zkLTC to the escrow wallet. "+
+  "The NFT is then released to your linked wallet "+shortAddr(S.wallet.addr)+". "+
+  "Pay the exact amount — a wrong amount does not buy the NFT."))return;
+ NFTMKT.busy=true;
+ try{
+  const r=await nftMarketPost("/api/nft-market/buy",{listingId});
+  if(!r.ok)throw new Error(r.data.error||"Could not reserve this NFT");
+  const linked=(S.wallet.addr||"").toLowerCase();
+  const txHash=await walletSendChecked(
+   {from:linked,to:r.data.pay.to,value:r.data.pay.valueHex},
+   "MetaMask: pay exactly "+l.price+" zkLTC to escrow "+shortAddr(r.data.pay.to));
+  try{localStorage.setItem("lf_pending_nft_buy",JSON.stringify({listingId,txHash}))}catch(e){}
+  toast("Payment sent — verifying on-chain, do not pay again…",6000);
+  await verifyNftBuy(listingId,txHash,name);
+ }catch(e){sfx("error");
+  toast((e&&e.code===4001)?"Rejected in wallet — NFT not bought, nothing charged."
+   :("Buy NFT: "+((e&&e.message)||e)),8000);
+ }finally{NFTMKT.busy=false;NFTMKT.loaded=false;renderNftMarket();renderCollection();updateHomeBadges()}
+}
+async function verifyNftBuy(listingId,txHash,name){
+ for(let i=0;i<30;i++){
+  const r=await nftMarketPost("/api/nft-market/buy-verify",{listingId,txHash});
+  if(r.ok){try{localStorage.removeItem("lf_pending_nft_buy")}catch(e){}
+   sfx("gacha");toast("◈ "+(name||"NFT")+" is yours — check Collection → NFT Foil!",8000);return r.data}
+  if(r.status!==409&&r.status!==502&&r.status!==202)
+   throw new Error(r.data.error||"Payment verification failed");
+  toast("Verifying payment + releasing NFT… do not pay again",4000);
+  await new Promise(res=>setTimeout(res,2500));
+ }
+ throw new Error("Payment sent but not verified yet — reopen NFT Market, your payment is saved");
+}
+/* Resume verifying a deposit/payment sent in an earlier session. */
+setTimeout(async()=>{
+ try{
+  const p=JSON.parse(localStorage.getItem("lf_pending_nft_list")||"null");
+  if(p&&p.listingId&&p.txHash)await verifyNftDeposit(p.listingId,p.txHash);
+ }catch(e){}
+ try{
+  const p=JSON.parse(localStorage.getItem("lf_pending_nft_buy")||"null");
+  if(p&&p.listingId&&p.txHash)await verifyNftBuy(p.listingId,p.txHash);
+ }catch(e){}
+},5000);
 /* koneksi marketplace: dibuka sekali, tetap hidup supaya penjualan
    tetap masuk walau pemain pindah layar. */
 function mktPresence(){
@@ -8688,7 +9340,10 @@ function renderProfile(){
   Click, coin and UI sounds — Kenney (kenney.nl), CC0.
   Pack tear by freemaster2 and card flip by Splashdust — Freesound, CC0.</p></div>`;
  }else{
-  body=stats+nftCase+`<div class="panel"><h3>Predictions — Market &amp; Duel</h3>
+  body=stats+`<div class="panel"><h3>Wallet — In-Game &amp; On-Chain</h3>
+  <p>◆ ${S.gems.toLocaleString()} Gems · Coin ${S.coin.toLocaleString()} · $AEGIS ${S.token.toLocaleString()} in game${S.wallet&&S.wallet.linked?` · wallet <b>${shortAddr(S.wallet.addr)}</b> linked`:" · wallet not connected yet"}. See every asset you own and withdraw AEGIS to your wallet.</p>
+  <button class="bigbtn blue" style="margin:12px 0 0;width:100%" onclick="go('wallet')">Open Wallet</button></div>`
+  +nftCase+`<div class="panel"><h3>Predictions — Market &amp; Duel</h3>
   <p>Everyone can enter. ${S.nfts.length
     ?`You are an NFT holder: stake <b>$AEGIS</b> (balance ◈ ${S.token.toLocaleString()}) — win token back + profit plus Gems bonus 2x your stake.`
     :`Without an NFT, stake Coin (10–250) and win Coin. NFT holders stake $AEGIS and win token + Coin 2x.`}</p>
