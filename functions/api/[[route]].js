@@ -326,6 +326,9 @@ function publicConfig() {
     nftBurnAegis: NFT_BURN_AEGIS_TENTHS / 10,
     predFeePct: PRED_FEE_PCT,
     packCost: PACK_COST,
+    exchange: { gemsCost: EXCHANGE_GEMS_COST, gemsCoin: EXCHANGE_GEMS_COIN,
+      gemsFeePct: EXCHANGE_GEMS_FEE_PCT, gemsDailyCap: EXCHANGE_GEMS_DAILY_CAP,
+      aegisCost: EXCHANGE_AEGIS_COST_TENTHS / 10, aegisCoin: EXCHANGE_AEGIS_COIN },
   };
 }
 async function rpcCall(method, params) {
@@ -635,6 +638,15 @@ const PRED_EVENTS_DEF = [
 ];
 const PRED_FIGHTER_ODDS = [1.6, 2.3, 1.55, 2.4, 1.7, 2.15];
 const SELL_PRICE = { UR: 350, SR: 140, R: 50 }; // matches frontend sellPrice()
+/* Exchange (owner decision 2026-12-17): free Gems->Coin must feel good
+   but never beat buying/minting. 100 Gems = 25 Coin, 10% fee burned,
+   max 1,000 Gems/day/account. AEGIS->Coin stays better: 10 = 50 Coin. */
+const EXCHANGE_GEMS_COST = 100;
+const EXCHANGE_GEMS_COIN = 25;
+const EXCHANGE_GEMS_FEE_PCT = 10;
+const EXCHANGE_GEMS_DAILY_CAP = 1000;
+const EXCHANGE_AEGIS_COST_TENTHS = 100; // 10 AEGIS
+const EXCHANGE_AEGIS_COIN = 50;
 
 function serverDay() { return new Date().toISOString().slice(0, 10); }
 function rand01() { return crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296; }
@@ -1249,16 +1261,32 @@ export async function onRequest(context) {
         if (await econRate("exchange", 60))
           return json({ error: "Too many exchanges. Try again in a few minutes." }, 429);
         if (body.kind === "gems") {
-          if (!(await adjustBalance(db, user.id, "gems", -100)))
-            return json({ error: "Need 100 Gems to exchange." }, 400);
-          await adjustBalance(db, user.id, "coin", 50);
-          await ledger(db, user.id, "exchange", { from: "gems", amount: 100, coin: 50 });
+          const day = serverDay();
+          const capKey = `exchange_gems|${day}`;
+          const usedRow = await db.prepare(
+            "SELECT created_at FROM claims WHERE user_id = ? AND claim_key = ?")
+            .bind(user.id, capKey).first();
+          const usedToday = usedRow ? Number(usedRow.created_at) : 0;
+          if (usedToday + EXCHANGE_GEMS_COST > EXCHANGE_GEMS_DAILY_CAP)
+            return json({ error: `Daily exchange cap reached (${EXCHANGE_GEMS_DAILY_CAP} Gems/day).` }, 429);
+          if (!(await adjustBalance(db, user.id, "gems", -EXCHANGE_GEMS_COST)))
+            return json({ error: `Need ${EXCHANGE_GEMS_COST} Gems to exchange.` }, 400);
+          await db.prepare(`INSERT INTO claims (user_id, claim_key, created_at)
+            VALUES (?, ?, ?) ON CONFLICT(user_id, claim_key) DO UPDATE SET created_at = ?`)
+            .bind(user.id, capKey, usedToday + EXCHANGE_GEMS_COST,
+              usedToday + EXCHANGE_GEMS_COST).run();
+          await adjustBalance(db, user.id, "coin", EXCHANGE_GEMS_COIN);
+          await ledger(db, user.id, "exchange", { from: "gems",
+            amount: EXCHANGE_GEMS_COST, coin: EXCHANGE_GEMS_COIN,
+            feeBurned: EXCHANGE_GEMS_COST * EXCHANGE_GEMS_FEE_PCT / 100,
+            usedToday: usedToday + EXCHANGE_GEMS_COST });
         } else if (body.kind === "aegis") {
-          if (!(await adjustBalance(db, user.id, "token_tenths", -100)))
+          if (!(await adjustBalance(db, user.id, "token_tenths", -EXCHANGE_AEGIS_COST_TENTHS)))
             return json({ error: "Need 10 $AEGIS to exchange." }, 400);
-          await aegisReturn(db, 100); // spent AEGIS returns to treasury pool
-          await adjustBalance(db, user.id, "coin", 50);
-          await ledger(db, user.id, "exchange", { from: "aegis", amount: 10, coin: 50 });
+          await aegisReturn(db, EXCHANGE_AEGIS_COST_TENTHS); // back to ecosystem pool
+          await adjustBalance(db, user.id, "coin", EXCHANGE_AEGIS_COIN);
+          await ledger(db, user.id, "exchange",
+            { from: "aegis", amount: 10, coin: EXCHANGE_AEGIS_COIN });
         } else return json({ error: "Invalid exchange." }, 400);
         return json({ ok: true, state: await syncMirror(db, user) });
       }

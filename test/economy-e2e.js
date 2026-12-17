@@ -91,15 +91,15 @@ async function main() {
 
   // Exchange
   r = await A("econ/exchange", "POST", { kind: "gems" });
-  ck("exchange 100 gems -> +50 coin (2195/138)",
-    r.status === 200 && r.data.state.gems === 2195 && r.data.state.coin === 138);
+  ck("exchange 100 gems -> +25 coin fee 10% (2195/113)",
+    r.status === 200 && r.data.state.gems === 2195 && r.data.state.coin === 113);
   r = await A("econ/exchange", "POST", { kind: "aegis" });
   ck("exchange aegis: token 9 < 10 ditolak", r.status === 400);
 
   // Duel reward + cooldown + story sequential
   r = await A("econ/duel-result", "POST", { win: true, storyIdx: 4 });
   ck("duel win: +300 gems +15 coin, story4 first-clear +500",
-    r.status === 200 && r.data.state.gems === 2995 && r.data.state.coin === 153 &&
+    r.status === 200 && r.data.state.gems === 2995 && r.data.state.coin === 128 &&
     r.data.storyBonus === 500 && r.data.state.story === 5 && r.data.state.wins === 11);
   r = await A("econ/duel-result", "POST", { win: true, storyIdx: 4 });
   ck("duel reward cooldown 30dtk: klaim berulang 429", r.status === 429);
@@ -185,6 +185,16 @@ async function main() {
     ["economy_snapshot", "pack_open", "exchange", "duel_reward", "mission_claim",
      "pred_bet", "pred_settle", "market_list", "market_buy", "market_sold"]
       .every((k) => kinds.includes(k)));
+
+  // Exchange daily cap: already used 100 today, 9 more OK, 11th rejected
+  let capOk = true;
+  for (let i = 0; i < 9; i++) {
+    r = await A("econ/exchange", "POST", { kind: "gems" });
+    if (r.status !== 200) capOk = false;
+  }
+  ck("exchange sampai cap 1000 gems/hari OK", capOk);
+  r = await A("econ/exchange", "POST", { kind: "gems" });
+  ck("exchange lewat cap harian 429", r.status === 429);
 
   console.log(`\n${pass} PASS, ${fail} FAIL`);
   process.exit(fail ? 1 : 0);

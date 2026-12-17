@@ -5645,12 +5645,12 @@ async function buyNftDirect(id){
  toast("Paid NFT gacha is not live yet — combine UR cards to mint a real NFT");
  sfx("error");renderShop();
 }
-/* Rate tukar: ◆2 Gems = 1 Coin · ◈1 $AEGIS = 5 Coin */
+/* Rate tukar (keputusan Bos): 100 Gems = 25 Coin, fee 10% dibakar, maks 1.000 Gems/hari · 10 $AEGIS = 50 Coin */
 async function exchangeGemsCoin(){
  if(S.gems<100){toast("Need ◆100 Gems to exchange");sfx("error");return}
  try{await lfEcon("/api/econ/exchange",{kind:"gems"})}catch(e){toast(e.message);sfx("error");return}
  syncGems();sfx("coin");renderShop();
- toast("Exchanged ◆100 Gems → 50 Coin · balance "+S.coin+" Coin");
+ toast("Exchanged ◆100 Gems → 25 Coin (10 Gems fee burned) · balance "+S.coin+" Coin");
 }
 async function exchangeAegisCoin(){
  if(S.token<10){toast("Need ◈10 $AEGIS to exchange");sfx("error");return}
@@ -5682,8 +5682,8 @@ function renderShop(){
    <button class="bigbtn" style="margin:12px 0 0;width:100%" onclick="startDuel()">DUEL NOW · EARN GEMS + COIN</button></div>
    <div class="panel premium"><h3><span class="coinic">C</span> Coin — <span class="coinnum">${S.coin.toLocaleString()}</span></h3>
    <p>Premium currency. Earn Coin from duels (<b>+15</b> victory, <b>+5</b> defeat) and missions (<b>+10</b> each). Spend on <b>Premium Gacha</b> (30 Coin pack UR 15% · 250 Coin box, 1 UR guaranteed) and the <b>Combine 10 → NFT</b> fee (100 Coin).</p>
-   <p style="margin-top:10px">Exchange rate: <b>◆2 Gems = 1 Coin</b> — one victory (◆300) is worth 150 Coin.</p>
-   <button class="bigbtn" style="margin:10px 0 0;width:100%" ${S.gems<100?"disabled":""} onclick="exchangeGemsCoin()">EXCHANGE ◆100 GEMS → 50 COIN</button>
+   <p style="margin-top:10px">Exchange rate: <b>◆100 Gems = 25 Coin</b> · 10% fee burned · max ◆1,000 Gems/day.</p>
+   <button class="bigbtn" style="margin:10px 0 0;width:100%" ${S.gems<100?"disabled":""} onclick="exchangeGemsCoin()">EXCHANGE ◆100 GEMS → 25 COIN</button>
    <button class="bigbtn" style="margin:10px 0 0;width:100%" onclick="shopTab('shop')">OPEN PREMIUM GACHA</button></div>
    <div class="panel premium"><h3>◈ $AEGIS — ${S.token.toLocaleString()}</h3>
    <p>Our token on LitVM. NFT holders stake $AEGIS in Predictions and win token + Gems 2x. First NFT grants a ◈500 welcome balance.</p>
