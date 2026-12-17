@@ -5999,7 +5999,7 @@ setTimeout(async()=>{
 },4000);
 function openNftShop(){S.shopTab="nft";go("shop")}
 /* shop */
-function shopTab(t){if(t==="market"){go("market");return}
+function shopTab(t){
  if(!["shop","nft","item","resource","special","history"].includes(t))t="shop";
  S.shopTab=t;sfx("click");renderShop();
  const sc=$("#scr-shop .shopscroll");if(sc)sc.scrollTop=0}
@@ -6856,7 +6856,7 @@ function playmatShopHTML(){
 function renderShop(){
  if(!["shop","nft","item","resource","special","history"].includes(S.shopTab))S.shopTab="shop";
  if(!PACKS[S.banner])S.banner="myth";
- const tabs=[["shop","▤","Shop"],["nft",'<img src="assets/aegis-token.svg" alt="">',"NFT Gacha"],["market","⇄","Market"],["item","▦","Item"],["resource","◆","Resource"],["special","★","Special"],["history","☰","History"]];
+ const tabs=[["shop","▤","Shop"],["nft",'<img src="assets/aegis-token.svg" alt="">',"NFT Gacha"],["item","▦","Item"],["resource","◆","Resource"],["special","★","Special"],["history","☰","History"]];
  $("#shopnav").innerHTML=tabs.map(([k,ic,l])=>`<button class="navtab ${S.shopTab===k?"on":""}" onclick="shopTab('${k}')"><span class="nic">${ic}</span>${l}</button>`).join("");
  {const on=$("#shopnav .navtab.on");if(on)on.scrollIntoView({block:"nearest",inline:"center",behavior:"smooth"})}
  const order={UR:0,SR:1,R:2};
