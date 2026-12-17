@@ -13783,5 +13783,84 @@ body.fx-low .magiccircle i{animation-duration:9s}
  #scr-duel .holo::before,#scr-duel .holo .beam,#scr-duel .holo .beam::after,
  #scr-duel .holo .spark{animation:none!important}}
 </style>
+<style id="lf-duel-perf">
+/* ===== DUEL PERF: detail besar tetap, layer animasi diringankan =====
+   Bos 18 Des 04:12: hologram sudah bagus, animasi bikin lag.
+   Terukur 6 monster: 32 animasi bersamaan (float+aura napas+beam
+   pulse+rayrise mask+spark x2 per monster) + dots matchfx tersembunyi.
+   Sekarang per monster hanya 2 gerak: float hologram + 1 spark.
+   Aura/beam/garis ray TETAP tampil detail, tapi statis (raster sekali,
+   ikut layer induk) — bukan dianimasikan sendiri-sendiri. Filter img
+   dimatikan di HP (repaint per frame), will-change hanya di .holo
+   (bukan 4 layer per monster), transisi zona tanpa box-shadow paint,
+   animasi layar/overlay tak terlihat di-pause. Ukuran hologram
+   154cqw TIDAK berubah. */
+#scr-duel:not(.on) *,#matchfx:not(.on) *,.overlay:not(.on) *{
+ animation-play-state:paused!important}
+body.lf-hidden #scr-duel *,body.lf-hidden .overlay *,
+body.lf-hidden .banner *{animation-play-state:paused!important}
+body:has(#scr-duel.on) .lf-amb .aur{animation-play-state:paused}
+.cine:not(.rise) .cine-rays{animation-play-state:paused}
+@media(max-width:767px){
+ /* aura + beam detail statis: visual sama, nol animasi sendiri */
+ #scr-duel .holo::before{animation:none;opacity:.92;will-change:auto;
+  inset:-4% -10% -2%}
+ #scr-duel .holo .beam{animation:none;opacity:.95;will-change:auto;
+  transform:translateX(-50%)}
+ #scr-duel .holo .beam::after{animation:none;opacity:.38;will-change:auto}
+ /* spark: 1 per monster (sebelumnya 2), tetap naik halus */
+ #scr-duel .holo .spark.s3{display:none}
+ #scr-duel .holo .spark{will-change:auto}
+ /* filter warna di img bergerak = repaint tiap frame di GPU HP */
+ #scr-duel .holo img,#scr-duel .zone.opp .holo img,
+ #scr-duel .zone.attacker .holo img{filter:none}
+ #scr-duel .zone.charging .holo img{
+  filter:drop-shadow(0 0 10px rgba(255,230,150,.95))}
+ /* satu layer komposit per hologram saja */
+ #scr-duel .holo{will-change:transform;backface-visibility:hidden;
+  -webkit-backface-visibility:hidden}
+ /* attacker: glow statis, bukan box-shadow berdenyut (paint) */
+ #scr-duel .zone.attacker{animation:none;
+  box-shadow:0 0 26px rgba(255,200,70,.75),0 6px 18px rgba(0,0,0,.5)}
+ /* transisi zona: transform/opacity saja, tanpa shadow/border paint */
+ #scr-duel .zone{transition:transform .4s var(--lf-ease),
+  opacity .4s var(--lf-ease)}
+ #scr-duel .zone.occupied{box-shadow:0 0 18px rgba(var(--hr),var(--hg),var(--hb),.38),
+  0 4px 12px rgba(0,0,0,.45)}
+ /* foil kartu tangan diam di arena (background-position = paint) */
+ #scr-duel .handcard .card .foil{animation:none}
+ /* rays summon lebih kecil di HP: raster conic tidak selayar penuh */
+ .cine .cine-rays{width:76vmin;height:76vmin;will-change:auto}
+ .cine.rise .cine-rays{will-change:transform,opacity}
+}
+</style>
+<script>
+/* Duel perf adaptif: tab tersembunyi = pause animasi arena; bila frame
+   duel rata-rata lambat di HP pemain, turun ke fx-low otomatis
+   (detail hologram tetap tampil, spark/gerak ekstra mati). */
+(function(){
+"use strict";
+document.addEventListener("visibilitychange",function(){
+ document.body.classList.toggle("lf-hidden",document.hidden)});
+var deltas=[],last=0,checking=false;
+function frame(t){
+ requestAnimationFrame(frame);
+ var duel=document.getElementById("scr-duel");
+ if(document.hidden||!duel||!duel.classList.contains("on")||
+    document.body.classList.contains("fx-low")){last=0;deltas=[];return}
+ if(last){var d=t-last;if(d>0&&d<120)deltas.push(d)}
+ last=t;
+ if(deltas.length>=150&&!checking){
+  checking=true;
+  var avg=deltas.reduce(function(a,b){return a+b},0)/deltas.length;
+  deltas=[];
+  if(avg>23){document.body.classList.add("fx-low");
+   try{fxLow=true}catch(e){}}
+  setTimeout(function(){checking=false},6000);
+ }
+}
+requestAnimationFrame(frame);
+})();
+</script>
 </body>
 </html>
