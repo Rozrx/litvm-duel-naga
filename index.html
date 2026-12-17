@@ -10557,14 +10557,38 @@ function profTab(k){
  S.profTab=k;sfx("click");renderProfile();
  const b=$("#profilebody");if(b)b.scrollTop=0;
 }
+
+/* NFT Showcase gaya Hall of Legends (referensi Bos 18 Des) */
+let lfShowSel=0,lfTiltOn=false;
+function lfShowPick(i){lfShowSel=i;sfx("click");renderProfile()}
+function lfFlavor(c){const parts=String(c.desc||"").split(". ").filter(Boolean);
+ return parts.length>1?parts[parts.length-1].replace(/\.?$/,"."):(c.desc||"")}
+function lfTiltToggle(btn){lfTiltOn=!lfTiltOn;sfx("click");
+ if(btn){btn.classList.toggle("on",lfTiltOn);btn.innerHTML="&#10022; Foil Tilt"+(lfTiltOn?" \u00b7 On":"")}
+ const card=document.querySelector(".lfshow-feat .lfshow-tilt");
+ if(card&&!lfTiltOn)card.style.transform=""}
+function lfTiltMove(e){if(!lfTiltOn)return;const el=e.currentTarget;
+ const r=el.getBoundingClientRect();
+ const x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
+ const card=el.querySelector(".lfshow-tilt");
+ if(card)card.style.transform="perspective(700px) rotateY("+(x*16).toFixed(1)+"deg) rotateX("+(-y*12).toFixed(1)+"deg)"}
+function lfTiltEnd(e){const card=e.currentTarget.querySelector(".lfshow-tilt");
+ if(card)card.style.transform=""}
 function renderProfile(){
  const ownedCount=Object.keys(CARDS).filter(id=>S.owned[id]>0).length;
  const t=tierOf(S.rp),m=initMissions(),claimed=MISSIONS.filter(x=>m.claimed[x.id]).length;
  const wr=(S.wins+S.losses)?Math.round(S.wins/(S.wins+S.losses)*100)+"%":"—";
- const feat=S.nfts[0]||null;
- const slots=[0,1,2].map(i=>S.nfts[i]
-   ?`<div class="slot" onclick="sfx('click');showNftDetail(${S.nfts[i].token},'${S.nfts[i].contract||""}')"><span class="ownbadge">#${String(S.nfts[i].token).padStart(4,"0")}</span>${cardHTML(S.nfts[i].id,{nft:true,token:S.nfts[i].token})}</div>`
-   :`<div class="slot empty" aria-label="Empty NFT slot">◈</div>`).join("");
+ if(lfShowSel>=S.nfts.length)lfShowSel=0;
+ const feat=S.nfts[lfShowSel]||null;
+ const featCard=feat?CARDS[feat.id]:null;
+ const featTok=feat?String(feat.token).padStart(4,"0"):"";
+ const showStrip=S.nfts.map((n,i)=>`<button class="lfshow-thumb${i===lfShowSel?" sel":""}" onclick="lfShowPick(${i})" aria-label="Show ${CARDS[n.id].name} NFT #${n.token}">
+   <span class="lfshow-timg">${cardHTML(n.id,{nft:true,token:n.token})}</span>
+   <span class="lfshow-tname">${CARDS[n.id].name.split(/[\s,]/)[0]}</span>
+   <span class="lfshow-ttok">#${String(n.token).padStart(4,"0")}</span>
+   ${i===lfShowSel?'<span class="lfshow-tsel">SELECTED</span>':""}</button>`).join("")
+  +`<button class="lfshow-thumb empty" onclick="openNftShop()" aria-label="Get another NFT">
+   <span class="lfshow-plus">+</span><span class="lfshow-tname">UNLOCK</span><span class="lfshow-ttok">SLOT</span></button>`;
  const banner=`
  <div class="profbanner"><div class="af-in">
   <button class="profgear" onclick="profTab('settings')" aria-label="Settings">⚙</button>
@@ -10587,30 +10611,40 @@ function renderProfile(){
   <div><b>${ownedCount}/${Object.keys(CARDS).length}</b><small>CARDS</small></div>
   <div class="nftstat"><b>◈ ${S.nfts.length}</b><small>NFT UR</small></div>
  </div>`;
- const nftCase=feat?`<div class="nftcase"><div class="af-in">
-  <div class="nftcase-head"><h3>NFT Showcase</h3>
-   <span class="casecount">${S.nfts.length} NFT · UR only</span></div>
-  <div class="nftcase-body">
-   <div class="featured" onclick="sfx('click');showNftDetail(${feat.token},'${feat.contract||""}')">
-    ${cardHTML(feat.id,{nft:true,token:feat.token})}</div>
-   <div class="nftcase-side">
-    <div class="fname">${CARDS[feat.id].name}</div>
-    <div class="fmeta">NFT #${String(feat.token).padStart(4,"0")} · UR full-art foil & effects · highest tier, only 3 per series. Tap the card to see it up close.</div>
-    <div class="nftslots">${slots}</div>
+ const nftCase=feat?`<div class="nftcase lfshow"><div class="af-in">
+  <div class="lfshow-head"><span>THE MYTHIC SHOWCASE \u00b7 HALL OF LEGENDS</span></div>
+  <div class="lfshow-main">
+   <div class="lfshow-feat" onpointermove="lfTiltMove(event)" onpointerleave="lfTiltEnd(event)">
+    <span class="lfshow-spark s1">\u2726</span><span class="lfshow-spark s2">\u2726</span><span class="lfshow-spark s3">\u2726</span>
+    <div class="lfshow-tilt" onclick="sfx('click');showNftDetail(${feat.token},'${feat.contract||""}')">${cardHTML(feat.id,{nft:true,token:feat.token})}</div>
+    <div class="lfshow-podium"><i class="ring r1"></i><i class="ring r2"></i><i class="core"></i></div>
+    <button class="lfshow-tiltbtn${lfTiltOn?" on":""}" onclick="lfTiltToggle(this)">&#10022; Foil Tilt${lfTiltOn?" \u00b7 On":""}</button>
+   </div>
+   <div class="lfshow-info">
+    <div class="lfshow-name">${featCard.name} <span class="lfshow-star">\u2726</span></div>
+    <div class="lfshow-chip">NFT #${featTok} \u00b7 ${PACKS[featCard.pack]?PACKS[featCard.pack].name:"LiteForge"} \u00b7 UR</div>
+    <p class="lfshow-flavor">${lfFlavor(featCard)}</p>
+    <div class="lfshow-stats">
+     <div class="lfshow-stat atk"><span class="lfshow-ic">\u26a1</span><span class="lfshow-lab">ATK<b>${featCard.atk.toLocaleString()}</b></span></div>
+     <div class="lfshow-stat def"><span class="lfshow-ic">\u26e8</span><span class="lfshow-lab">DEF<b>${featCard.def.toLocaleString()}</b></span></div>
+    </div>
+    <div class="lfshow-verified"><span class="lfshow-check">\u2713</span> Blockchain Verified \u00b7 Token ID #${featTok}</div>
    </div>
   </div>
+  <div class="lfshow-strip">${showStrip}</div>
   <div class="nftcase-btns">
-   <button class="walletbtn" onclick="openNftShop()">Gacha Box · 100% NFT</button>
+   <button class="walletbtn" onclick="openNftShop()">Gacha Box \u00b7 100% NFT</button>
    <button class="walletbtn ghost" onclick="S.colTab='nft';go('collection',true)">View NFT</button>
   </div>
  </div></div>`
- :`<div class="nftcase"><div class="af-in">
-  <div class="nftcase-head"><h3>NFT Showcase</h3>
-   <span class="casecount">0 NFT · UR only</span></div>
-  <div class="nftemptycase"><span class="eic">◈</span><b>No NFT yet</b>
+ :`<div class="nftcase lfshow"><div class="af-in">
+  <div class="lfshow-head"><span>THE MYTHIC SHOWCASE \u00b7 HALL OF LEGENDS</span></div>
+  <div class="nftemptycase"><span class="eic">\u25c8</span><b>No NFT yet</b>
    <p>Your showcase is empty. Booster Box (${NFT_BOX_PRICE} zkLTC) always drops an NFT (${NFT_BOX_ODDS}% drop rate), Single Pack drop rate is ${NFT_PACK_ODDS}%, Direct Buy costs ${NFT_DIRECT_PRICE} zkLTC (half the box price) with a ${NFT_DIRECT_ODDS}% drop rate.</p></div>
+  <div class="lfshow-strip"><button class="lfshow-thumb empty" onclick="openNftShop()" aria-label="Get your first NFT">
+   <span class="lfshow-plus">+</span><span class="lfshow-tname">UNLOCK</span><span class="lfshow-ttok">SLOT</span></button></div>
   <div class="nftcase-btns">
-   <button class="walletbtn" onclick="openNftShop()">Gacha Box · 100% NFT</button>
+   <button class="walletbtn" onclick="openNftShop()">Gacha Box \u00b7 100% NFT</button>
    <button class="walletbtn ghost" onclick="S.colTab='nft';go('collection',true)">View NFT</button>
   </div>
  </div></div>`;
@@ -13165,6 +13199,115 @@ body.fx-low #scr-shop .pricebtn .coin{animation-duration:7s}
 @media (prefers-reduced-motion:reduce){
  .lfmodal,.lfmodal-ic,.lfmodal-ok::after{animation:none!important}
  #toast{transition:opacity .15s ease}}
+
+/* ===== NFT SHOWCASE Hall of Legends (referensi Bos 18 Des) ===== */
+.nftcase.lfshow .af-in{padding:16px 14px 14px;border-radius:20px;overflow:hidden;
+ background:radial-gradient(70% 55% at 24% 42%,rgba(245,180,60,.20),transparent 65%),
+ radial-gradient(60% 50% at 85% 15%,rgba(56,189,248,.14),transparent 60%),
+ linear-gradient(165deg,rgba(16,24,58,.96),rgba(5,8,26,.98));
+ border:1px solid rgba(255,210,122,.45);
+ box-shadow:0 18px 44px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.14)}
+.lfshow-head{text-align:center;margin:2px 0 14px;position:relative}
+.lfshow-head span{font-family:Cinzel,serif;font-weight:900;font-size:12.5px;letter-spacing:2.2px;
+ color:#ffd98a;text-shadow:0 2px 14px rgba(245,180,60,.45);white-space:nowrap}
+.lfshow-head::before,.lfshow-head::after{content:"";position:absolute;top:50%;width:14%;height:1px;
+ background:linear-gradient(90deg,transparent,rgba(255,210,122,.8))}
+.lfshow-head::before{left:0}.lfshow-head::after{right:0;transform:scaleX(-1)}
+.lfshow-main{display:flex;gap:16px;align-items:flex-start}
+.lfshow-feat{flex:none;width:min(40vw,168px);position:relative;text-align:center}
+.lfshow-tilt{transition:transform .18s ease-out;cursor:pointer;position:relative;z-index:2;
+ filter:drop-shadow(0 14px 26px rgba(0,0,0,.6)) drop-shadow(0 0 18px rgba(245,180,60,.35))}
+.lfshow-tilt .card{width:100%}
+.lfshow-podium{position:relative;height:44px;margin-top:-16px;z-index:1}
+.lfshow-podium .ring{position:absolute;left:50%;transform:translateX(-50%);border-radius:50%;
+ border:2px solid rgba(255,210,122,.85)}
+.lfshow-podium .r1{width:118%;height:34px;top:2px;
+ background:radial-gradient(50% 50% at 50% 50%,rgba(255,220,150,.95),rgba(245,166,18,.55) 55%,rgba(120,70,0,.25) 78%,transparent);
+ box-shadow:0 0 34px rgba(245,180,60,.75),0 10px 24px rgba(0,0,0,.55),inset 0 0 18px rgba(255,240,200,.8)}
+.lfshow-podium .r2{width:88%;height:24px;top:7px;border-color:rgba(255,240,200,.9);
+ box-shadow:inset 0 0 14px rgba(255,220,150,.85)}
+.lfshow-podium .core{position:absolute;left:50%;top:11px;transform:translateX(-50%);
+ width:34%;height:14px;border-radius:50%;
+ background:radial-gradient(50% 50% at 50% 50%,#fff7dd,rgba(255,210,122,.0) 75%)}
+.lfshow-spark{position:absolute;color:#ffe9a8;text-shadow:0 0 12px rgba(255,210,122,.95);
+ animation:lfShowTwinkle 2.6s ease-in-out infinite;z-index:3;pointer-events:none}
+.lfshow-spark.s1{left:-4px;top:16%;font-size:17px}
+.lfshow-spark.s2{right:-2px;top:34%;font-size:13px;animation-delay:.8s}
+.lfshow-spark.s3{left:6%;top:58%;font-size:11px;animation-delay:1.5s}
+@keyframes lfShowTwinkle{0%,100%{opacity:.35;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}}
+.lfshow-tiltbtn{margin-top:8px;padding:7px 14px;border-radius:999px;cursor:pointer;
+ font-size:12px;font-weight:800;color:#cfe6ff;background:rgba(10,22,52,.72);
+ border:1px solid rgba(125,211,252,.55);transition:transform .15s ease,filter .15s ease}
+.lfshow-tiltbtn.on{color:#2a1600;background:linear-gradient(180deg,#ffe9a8,#ffb340);
+ border-color:#ffd28a;box-shadow:0 6px 18px rgba(255,180,60,.45)}
+.lfshow-tiltbtn:active{transform:scale(.95)}
+.lfshow-info{flex:1;min-width:0;padding-top:4px}
+.lfshow-name{font-family:Cinzel,serif;font-weight:900;font-size:clamp(21px,5.6vw,30px);
+ line-height:1.12;color:#ffd98a;text-shadow:0 3px 18px rgba(245,180,60,.4)}
+.lfshow-star{color:#ffe9a8;font-size:.72em}
+.lfshow-chip{display:inline-block;margin-top:10px;padding:6px 12px;border-radius:999px;
+ font-size:12px;font-weight:800;color:#dbeafe;background:rgba(14,30,70,.72);
+ border:1px solid rgba(125,211,252,.45)}
+.lfshow-flavor{margin:12px 0 0;font-style:italic;font-size:14.5px;line-height:1.5;color:#e6eefc}
+.lfshow-stats{display:flex;gap:18px;margin-top:16px;flex-wrap:wrap}
+.lfshow-stat{display:flex;align-items:center;gap:9px}
+.lfshow-ic{width:46px;height:46px;flex:none;border-radius:50%;display:grid;place-items:center;
+ font-size:21px;background:rgba(8,16,42,.85)}
+.lfshow-stat.atk .lfshow-ic{color:#ffd98a;border:2px solid rgba(255,210,122,.9);
+ box-shadow:0 0 16px rgba(245,180,60,.5),inset 0 0 12px rgba(245,180,60,.3)}
+.lfshow-stat.def .lfshow-ic{color:#bfe9ff;border:2px solid rgba(125,211,252,.9);
+ box-shadow:0 0 16px rgba(56,189,248,.5),inset 0 0 12px rgba(56,189,248,.3)}
+.lfshow-lab{font-size:11px;font-weight:900;letter-spacing:1.6px;color:#a9c6ee;line-height:1.15}
+.lfshow-lab b{display:block;font-size:25px;letter-spacing:0;color:#fff}
+.lfshow-verified{display:inline-flex;align-items:center;gap:8px;margin-top:16px;
+ padding:8px 13px;border-radius:12px;font-size:12.5px;font-weight:800;color:#d9fbe8;
+ background:rgba(6,40,30,.62);border:1px solid rgba(52,211,153,.55)}
+.lfshow-check{width:19px;height:19px;flex:none;border-radius:50%;display:grid;place-items:center;
+ font-size:12px;color:#052e1b;background:linear-gradient(180deg,#6ee7b7,#10b981)}
+.lfshow-strip{display:flex;gap:10px;margin-top:16px;padding:12px 2px 6px;overflow-x:auto;
+ border-top:1px solid rgba(255,210,122,.28);scrollbar-width:none}
+.lfshow-strip::-webkit-scrollbar{display:none}
+.lfshow-thumb{flex:none;width:76px;padding:6px 6px 8px;border-radius:14px;cursor:pointer;
+ display:flex;flex-direction:column;align-items:center;gap:2px;color:#dbeafe;
+ background:rgba(10,20,50,.66);border:1.5px solid rgba(125,170,255,.35);
+ transition:transform .15s ease,border-color .15s ease,box-shadow .15s ease}
+.lfshow-thumb:active{transform:scale(.96)}
+.lfshow-thumb.sel{border-color:#ffd28a;box-shadow:0 0 0 1px rgba(255,210,122,.7),0 8px 22px rgba(245,180,60,.4)}
+.lfshow-timg{display:block;width:100%;border-radius:9px;overflow:hidden;pointer-events:none}
+.lfshow-timg .card{width:100%}
+.lfshow-tname{font-size:11.5px;font-weight:900;color:#fff;max-width:100%;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lfshow-ttok{font-size:10.5px;font-weight:800;color:#a9c6ee}
+.lfshow-tsel{margin-top:3px;padding:2px 9px;border-radius:999px;font-size:9px;font-weight:900;
+ letter-spacing:1px;color:#2a1600;background:linear-gradient(180deg,#ffe9a8,#ffb340)}
+.lfshow-thumb.empty{justify-content:center;min-height:118px;border-style:dashed;
+ border-color:rgba(255,210,122,.5);color:#ffd98a}
+.lfshow-plus{font-size:26px;font-weight:300;line-height:1.2}
+@media(max-width:430px){
+ .lfshow-head span{font-size:10.5px;letter-spacing:1.6px}
+ .lfshow-main{gap:12px}.lfshow-feat{width:min(38vw,148px)}
+ .lfshow-flavor{font-size:13px}.lfshow-lab b{font-size:21px}
+ .lfshow-ic{width:40px;height:40px;font-size:18px}
+ .lfshow-stats{gap:12px}.lfshow-verified{font-size:11.5px;padding:7px 10px}}
+@media(min-width:768px){
+ .lfshow-feat{width:230px}.lfshow-main{gap:28px}
+ .lfshow-name{font-size:38px}.lfshow-flavor{font-size:16.5px}
+ .lfshow-thumb{width:96px}.lfshow-head span{font-size:15px}}
+@media (prefers-reduced-motion:reduce){
+ .lfshow-spark{animation:none}.lfshow-tilt{transition:none}}
+
+/* showcase poles: tabs sticky opak, podium tidak kepotong, ATK/DEF sebaris HP */
+#scr-profile .proftabs{background:rgba(4,10,32,.97)}
+.lfshow-podium .r1{width:104%}
+@media(max-width:430px){
+ .lfshow-stats{flex-wrap:nowrap;gap:10px}
+ .lfshow-stat{gap:6px}.lfshow-ic{width:36px;height:36px;font-size:16px}
+ .lfshow-lab{font-size:9.5px}.lfshow-lab b{font-size:18px}}
+
+@media(max-width:430px){
+ .lfshow-feat{width:min(36vw,140px)}.lfshow-main{gap:11px}
+ .lfshow-stats{gap:8px}.lfshow-ic{width:32px;height:32px;font-size:14px}
+ .lfshow-lab b{font-size:16px}.lfshow-head::before,.lfshow-head::after{width:7%}}
 </style>
 </body>
 </html>
