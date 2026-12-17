@@ -34,6 +34,23 @@ const EXPLORER_URL = "https://explorer.testnet.liteforge.zeeve.net";
 const FAUCET_URL = "https://faucet.testnet.liteforge.zeeve.net/";
 const CONTRACT_ADDRESS = "0x82867295C582e14AaE15e4dBc60BdE340B226B09"; // LitVM testnet deploy 2026-12-17
 const UR_CARDS = ["hydra", "fenrir", "cerberus", "zeus", "odin", "poseidon"];
+/* Paid NFT gacha (owner order 2026-12-17: "aku mau coba mint kok masih
+   coming soon"). Real zkLTC payment, verified on-chain before anything
+   is issued. Prices/odds are exactly what the shop has always shown.
+   Treasury is the testnet test wallet; mainnet switches to the owner's
+   wallet. Dragon UR are NOT in the NFT contract yet, so the dragon
+   series is never sold here (NFT MINT COMING NEXT). */
+const TREASURY_ADDRESS = "0xa661Bf4b21cd782A4D4D84BeE10957ad5873Cf27";
+const NFT_GACHA = {
+  box:    { priceWei: "500000000000000000", price: "0.50", odds: 100, cards: 30 },
+  single: { priceWei: "50000000000000000",  price: "0.05", odds: 5,   cards: 3 },
+  direct: { priceWei: "250000000000000000", price: "0.25", odds: 20,  cards: 0 },
+};
+const NFT_GACHA_SERIES = {
+  myth: ["hydra", "fenrir", "cerberus"],
+  gods: ["zeus", "odin", "poseidon"],
+};
+const NFT_GACHA_ORDER_TTL_MS = 30 * 60 * 1000;
 
 function emptyState(username) {
   return {
@@ -320,6 +337,10 @@ function publicConfig() {
     currency: { name: "zkLTC", symbol: "zkLTC", decimals: 18 },
     contractAddress: CONTRACT_ADDRESS,
     urCards: UR_CARDS,
+    nftGacha: { treasury: TREASURY_ADDRESS, series: Object.keys(NFT_GACHA_SERIES),
+      box: { price: NFT_GACHA.box.price, odds: NFT_GACHA.box.odds, cards: NFT_GACHA.box.cards },
+      single: { price: NFT_GACHA.single.price, odds: NFT_GACHA.single.odds, cards: NFT_GACHA.single.cards },
+      direct: { price: NFT_GACHA.direct.price, odds: NFT_GACHA.direct.odds, cards: NFT_GACHA.direct.cards } },
     serverEconomy: true,
     aegisTotalSupply: AEGIS_TOTAL_SUPPLY,
     aegisAllocation: AEGIS_ALLOCATION,
@@ -461,6 +482,22 @@ const MIGRATIONS = [
     `CREATE TABLE IF NOT EXISTS price_cache (
       asset TEXT PRIMARY KEY, price REAL NOT NULL, source TEXT NOT NULL,
       fetched_at INTEGER NOT NULL, meta TEXT)`,
+  ]},
+  { version: 6, statements: [
+    // PAID NFT GACHA (owner order 2026-12-17): zkLTC payment orders,
+    // verified on-chain. pay_tx_hash UNIQUE = one payment, one order,
+    // forever. Status flow: awaiting_payment -> paid -> fulfilling ->
+    // fulfilled (expired only marks an unpaid order past its TTL; a
+    // real payment made after order creation is still honored).
+    `CREATE TABLE IF NOT EXISTS nft_gacha_orders (
+      id TEXT PRIMARY KEY, user_id INTEGER NOT NULL, wallet TEXT NOT NULL,
+      kind TEXT NOT NULL, series TEXT NOT NULL, card_id TEXT,
+      price_wei TEXT NOT NULL, treasury TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'awaiting_payment',
+      pay_tx_hash TEXT UNIQUE, roll REAL, result_card_id TEXT,
+      result_cards TEXT, voucher_id INTEGER,
+      created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL,
+      paid_at INTEGER, fulfilled_at INTEGER)`,
   ]},
 ];
 
@@ -1111,6 +1148,99 @@ async function isNftHolderOnChain(db, userId) {
            wallet: wallet ? wallet.address : null, via: "mint-record" };
 }
 
+/* ---------- PAID NFT GACHA helpers ---------- */
+function gachaOrderPublic(o) {
+  if (!o) return null;
+  return { id: o.id, kind: o.kind, series: o.series, cardId: o.card_id,
+    price: NFT_GACHA[o.kind] ? NFT_GACHA[o.kind].price : null,
+    priceWei: o.price_wei, treasury: o.treasury, wallet: o.wallet,
+    status: o.status, payTxHash: o.pay_tx_hash, roll: o.roll,
+    resultCardId: o.result_card_id,
+    resultCards: o.result_cards ? JSON.parse(o.result_cards) : null,
+    voucherId: o.voucher_id, createdAt: o.created_at, expiresAt: o.expires_at,
+    odds: NFT_GACHA[o.kind] ? NFT_GACHA[o.kind].odds : null };
+}
+async function gachaVoucher(db, user, order) {
+  // Reuse the voucher already issued for this order (idempotent retry).
+  if (order.voucher_id) {
+    const v = await db.prepare("SELECT * FROM mint_vouchers WHERE id = ?")
+      .bind(order.voucher_id).first();
+    if (v) return { id: v.id, contractAddress: CONTRACT_ADDRESS, chainId: CHAIN_ID,
+      to: v.wallet, cardId: v.card_id, nonce: v.nonce, expiry: v.expiry,
+      signature: v.signature, status: v.status, tokenId: v.token_id };
+  }
+  const signerRow = await db.prepare("SELECT value FROM secrets WHERE key = 'voucher_signer_key'")
+    .first();
+  if (!signerRow) return null;
+  const nonce = BigInt("0x" + randomHex(16)).toString(10);
+  const expiry = Math.floor(Date.now() / 1000) + 7 * 86400; // paid: 7 days to mint
+  const digest = voucherDigest(CONTRACT_ADDRESS, CHAIN_ID, order.wallet,
+    order.result_card_id, nonce, expiry);
+  const signature = signDigest(signerRow.value, eip191Hash(digest));
+  const ins = await db.prepare(`INSERT INTO mint_vouchers
+    (user_id, wallet, card_id, nonce, expiry, signature, status, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, 'pending', ?)`)
+    .bind(user.id, order.wallet, order.result_card_id, nonce, expiry, signature, Date.now()).run();
+  await db.prepare("UPDATE nft_gacha_orders SET voucher_id = ? WHERE id = ?")
+    .bind(ins.meta.last_row_id, order.id).run();
+  order.voucher_id = ins.meta.last_row_id;
+  return { id: ins.meta.last_row_id, contractAddress: CONTRACT_ADDRESS, chainId: CHAIN_ID,
+    to: order.wallet, cardId: order.result_card_id, nonce, expiry, signature,
+    status: "pending", tokenId: null };
+}
+/* Fulfill a PAID order exactly once: server RNG at the shown odds,
+   coin cards granted server-side, NFT win issues a mint voucher.
+   The plan (roll/cards/result) is stored before granting and the grant
+   is guarded by a claims row, so refresh/retry can never double-issue. */
+async function fulfillGachaOrder(db, user, order) {
+  if (order.status === "fulfilled") {
+    const voucher = order.result_card_id ? await gachaVoucher(db, user, order) : null;
+    return { order: gachaOrderPublic(order), voucher, already: true };
+  }
+  const claim = await db.prepare(`UPDATE nft_gacha_orders SET status = 'fulfilling'
+    WHERE id = ? AND status IN ('paid','fulfilling')`).bind(order.id).run();
+  if (!claim.meta || claim.meta.changes !== 1)
+    return { error: "Order is not paid yet.", status: 409 };
+  order = await db.prepare("SELECT * FROM nft_gacha_orders WHERE id = ?").bind(order.id).first();
+  if (order.roll === null || order.roll === undefined) {
+    const def = NFT_GACHA[order.kind];
+    const roll = rand01() * 100;
+    const won = roll < def.odds;
+    const resultCardId = !won ? null
+      : order.kind === "direct" ? order.card_id
+      : NFT_GACHA_SERIES[order.series][Math.floor(rand01() * 3)];
+    const cards = [];
+    for (let i = 0; i < def.cards; i++) cards.push(rollCardServer(order.series, false, cards, false));
+    await db.prepare(`UPDATE nft_gacha_orders SET roll = ?, result_card_id = ?,
+      result_cards = ? WHERE id = ?`)
+      .bind(roll, resultCardId, JSON.stringify(cards), order.id).run();
+    order.roll = roll; order.result_card_id = resultCardId;
+    order.result_cards = JSON.stringify(cards);
+  }
+  const grant = await db.prepare(`INSERT OR IGNORE INTO claims
+    (user_id, claim_key, created_at) VALUES (?, ?, ?)`)
+    .bind(user.id, "gacha_grant_" + order.id, Date.now()).run();
+  if (grant.meta && grant.meta.changes === 1) {
+    await ensureEconomy(db, user);
+    for (const cardId of JSON.parse(order.result_cards || "[]"))
+      await adjustCards(db, user.id, cardId, 1);
+    await missionProgress(db, user.id, "pack", 1);
+    await ledger(db, user.id, "nft_gacha_fulfilled",
+      { orderId: order.id, kind: order.kind, series: order.series,
+        priceWei: order.price_wei, payTxHash: order.pay_tx_hash,
+        roll: order.roll, odds: NFT_GACHA[order.kind].odds,
+        resultCardId: order.result_card_id,
+        cards: JSON.parse(order.result_cards || "[]") });
+  }
+  const voucher = order.result_card_id ? await gachaVoucher(db, user, order) : null;
+  if (order.result_card_id && !voucher)
+    return { error: "Mint signer is not configured yet. Your paid order is safe — retry shortly.", status: 503 };
+  await db.prepare(`UPDATE nft_gacha_orders SET status = 'fulfilled', fulfilled_at = ?
+    WHERE id = ?`).bind(Date.now(), order.id).run();
+  order.status = "fulfilled";
+  return { order: gachaOrderPublic(order), voucher };
+}
+
 export async function onRequest(context) {
   const { request, env, params } = context;
   if (!env.DB) return json({ error: "Account server is not configured yet (missing D1 binding DB)." }, 503);
@@ -1497,6 +1627,153 @@ export async function onRequest(context) {
     }
 
 
+
+    /* ---------- PAID NFT GACHA (real zkLTC, verified on-chain) ---------- */
+    if (route === "nft-gacha/order" && method === "POST") {
+      const user = await currentUser(db, request);
+      if (!user) return json({ error: "Login to your game account first." }, 401);
+      const body = await request.json().catch(() => ({}));
+      const kind = String(body.kind || "");
+      const series = String(body.series || "");
+      const cardId = body.cardId ? String(body.cardId) : null;
+      if (!NFT_GACHA[kind]) return json({ error: "Invalid gacha kind." }, 400);
+      if (series === "dragon")
+        return json({ error: "Dragon UR NFT mint is coming next — dragon gacha is not sold yet." }, 400);
+      if (!NFT_GACHA_SERIES[series]) return json({ error: "Invalid series." }, 400);
+      if (kind === "direct" && !NFT_GACHA_SERIES[series].includes(cardId))
+        return json({ error: "Pick one of the 3 UR NFT of that series." }, 400);
+      const wallet = await linkedWallet(db, user.id);
+      if (!wallet) return json({ error: "Connect and link your wallet first." }, 400);
+      if (!CONTRACT_ADDRESS) return json({ error: "NFT contract is not deployed yet." }, 503);
+      const signerRow = await db.prepare("SELECT value FROM secrets WHERE key = 'voucher_signer_key'")
+        .first();
+      if (!signerRow) return json({ error: "Mint signer is not configured yet." }, 503);
+      // Reuse an identical still-open order instead of spamming new ones.
+      const open = await db.prepare(`SELECT * FROM nft_gacha_orders
+        WHERE user_id = ? AND kind = ? AND series = ? AND IFNULL(card_id,'') = IFNULL(?,'')
+          AND status = 'awaiting_payment' AND expires_at > ?
+        ORDER BY created_at DESC LIMIT 1`)
+        .bind(user.id, kind, series, cardId, Date.now()).first();
+      if (open) return json({ order: gachaOrderPublic(open), reused: true,
+        pay: { to: open.treasury, valueWei: open.price_wei,
+               valueHex: "0x" + BigInt(open.price_wei).toString(16), chainId: CHAIN_ID } });
+      const id = "g" + randomHex(12);
+      const now = Date.now();
+      await db.prepare(`INSERT INTO nft_gacha_orders
+        (id, user_id, wallet, kind, series, card_id, price_wei, treasury,
+         status, created_at, expires_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'awaiting_payment', ?, ?)`)
+        .bind(id, user.id, wallet.address, kind, series, kind === "direct" ? cardId : null,
+          NFT_GACHA[kind].priceWei, TREASURY_ADDRESS.toLowerCase(), now,
+          now + NFT_GACHA_ORDER_TTL_MS).run();
+      await ledger(db, user.id, "nft_gacha_order",
+        { orderId: id, kind, series, cardId, priceWei: NFT_GACHA[kind].priceWei,
+          treasury: TREASURY_ADDRESS, wallet: wallet.address });
+      const order = await db.prepare("SELECT * FROM nft_gacha_orders WHERE id = ?").bind(id).first();
+      return json({ order: gachaOrderPublic(order),
+        pay: { to: TREASURY_ADDRESS, valueWei: NFT_GACHA[kind].priceWei,
+               valueHex: "0x" + BigInt(NFT_GACHA[kind].priceWei).toString(16),
+               chainId: CHAIN_ID } }, 201);
+    }
+
+    if (route === "nft-gacha/verify" && method === "POST") {
+      const user = await currentUser(db, request);
+      if (!user) return json({ error: "Login to your game account first." }, 401);
+      const rateKey = `gacha|${ip}|${user.id}`;
+      if (await rateLimited(db, rateKey))
+        return json({ error: "Too many failed verifications. Try again in a few minutes." }, 429);
+      const body = await request.json().catch(() => ({}));
+      const orderId = String(body.orderId || "");
+      const txHash = String(body.txHash || "").toLowerCase();
+      let order = await db.prepare(
+        "SELECT * FROM nft_gacha_orders WHERE id = ? AND user_id = ?")
+        .bind(orderId, user.id).first();
+      if (!order) return json({ error: "Order not found for this account." }, 404);
+      if (order.status === "fulfilled" || order.status === "paid" || order.status === "fulfilling") {
+        const done = await fulfillGachaOrder(db, user, order);
+        if (done.error) return json({ error: done.error }, done.status || 409);
+        return json({ ok: true, already: !!done.already, order: done.order,
+                      voucher: done.voucher, state: await syncMirror(db, user) });
+      }
+      if (!/^0x[0-9a-f]{64}$/.test(txHash))
+        return json({ error: "Invalid payment transaction hash." }, 400);
+      const used = await db.prepare(
+        "SELECT id FROM nft_gacha_orders WHERE pay_tx_hash = ?").bind(txHash).first();
+      if (used) return json({ error: "That payment transaction was already used for another order." }, 409);
+      // Fail closed: every fact below comes from the chain, never the client.
+      let tx, receipt, block, chainIdHex;
+      try {
+        chainIdHex = await rpcCall("eth_chainId", []);
+        tx = await rpcCall("eth_getTransactionByHash", [txHash]);
+        receipt = await rpcCall("eth_getTransactionReceipt", [txHash]);
+        if (receipt && receipt.blockNumber)
+          block = await rpcCall("eth_getBlockByNumber", [receipt.blockNumber, false]);
+      } catch (e) {
+        return json({ error: "Could not reach the LiteForge RPC. Your payment is safe — tap Verify again." }, 502);
+      }
+      if (parseInt(chainIdHex, 16) !== CHAIN_ID)
+        return json({ error: "RPC is on the wrong chain. Try again shortly." }, 502);
+      if (!tx || !receipt)
+        return json({ error: "Payment not mined yet. Wait a few seconds and tap Verify again — do not pay again." }, 409);
+      const reject = async (msg) => { await recordFail(db, rateKey); return json({ error: msg }, 400); };
+      if (receipt.status !== "0x1") return reject("Payment transaction failed on-chain. No NFT was issued.");
+      if ((tx.from || "").toLowerCase() !== order.wallet.toLowerCase())
+        return reject("Payment must come from your linked wallet " + order.wallet + ".");
+      if ((tx.to || "").toLowerCase() !== order.treasury.toLowerCase())
+        return reject("Payment recipient is not the game treasury.");
+      if (BigInt(tx.value || "0x0") !== BigInt(order.price_wei))
+        return reject("Payment amount must be exactly " + NFT_GACHA[order.kind].price + " zkLTC for this order.");
+      if (tx.input && tx.input !== "0x")
+        return reject("Payment must be a plain zkLTC transfer.");
+      const blockTimeMs = block && block.timestamp ? Number(BigInt(block.timestamp)) * 1000 : 0;
+      if (!blockTimeMs)
+        return json({ error: "Could not read the payment block time. Tap Verify again." }, 502);
+      if (blockTimeMs < order.created_at - 120000)
+        return reject("That payment was made before this order was created.");
+      let claimed;
+      try {
+        claimed = await db.prepare(`UPDATE nft_gacha_orders
+          SET status = 'paid', pay_tx_hash = ?, paid_at = ?
+          WHERE id = ? AND status IN ('awaiting_payment','expired')`)
+          .bind(txHash, Date.now(), order.id).run();
+      } catch (e) {
+        return json({ error: "That payment transaction was already used for another order." }, 409);
+      }
+      if (!claimed.meta || claimed.meta.changes !== 1) {
+        order = await db.prepare("SELECT * FROM nft_gacha_orders WHERE id = ?").bind(order.id).first();
+        if (!order || (order.status !== "paid" && order.status !== "fulfilling" && order.status !== "fulfilled"))
+          return json({ error: "Order state changed. Tap Verify again." }, 409);
+      } else {
+        await clearFails(db, rateKey);
+        await ledger(db, user.id, "nft_gacha_paid",
+          { orderId: order.id, kind: order.kind, series: order.series,
+            priceWei: order.price_wei, payTxHash: txHash, blockTimeMs });
+        order = await db.prepare("SELECT * FROM nft_gacha_orders WHERE id = ?").bind(order.id).first();
+      }
+      const done = await fulfillGachaOrder(db, user, order);
+      if (done.error) return json({ error: done.error }, done.status || 409);
+      return json({ ok: true, order: done.order, voucher: done.voucher,
+                    state: await syncMirror(db, user) });
+    }
+
+    if (route === "nft-gacha/orders" && method === "GET") {
+      const user = await currentUser(db, request);
+      if (!user) return json({ error: "Not logged in." }, 401);
+      const rows = await db.prepare(`SELECT * FROM nft_gacha_orders
+        WHERE user_id = ? ORDER BY created_at DESC LIMIT 30`).bind(user.id).all();
+      const orders = [];
+      for (const o of rows.results || []) {
+        const pub = gachaOrderPublic(o);
+        if (o.status === "fulfilled" && o.result_card_id && o.voucher_id) {
+          const v = await db.prepare(
+            "SELECT status, token_id, expiry FROM mint_vouchers WHERE id = ?")
+            .bind(o.voucher_id).first();
+          if (v) { pub.mintStatus = v.status; pub.tokenId = v.token_id; pub.voucherExpiry = v.expiry; }
+        }
+        orders.push(pub);
+      }
+      return json({ orders });
+    }
 
     /* ---------- LIVE PREDICTION MARKETS ---------- */
     if (route === "pred/markets" && method === "GET") {
@@ -1974,10 +2251,9 @@ export async function onRequest(context) {
       }
 
       if (route === "econ/nft-gacha" && method === "POST") {
-        // Paid NFT gacha is NOT live: no payment verification exists yet,
-        // so it must not grant cards/NFT/AEGIS for free. The real NFT
-        // path today is combine -> mint. (Security-first owner order.)
-        return json({ error: "Paid NFT gacha is not live yet. Combine UR cards to mint a real NFT." }, 503);
+        // Superseded by /api/nft-gacha/order + /verify (real zkLTC
+        // payment verified on-chain). This legacy route grants nothing.
+        return json({ error: "Use the NFT Gacha buy buttons — payment is verified on-chain." }, 410);
       }
 
       /* ----- server marketplace (escrow; replaces public MQTT) ----- */

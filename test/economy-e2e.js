@@ -138,7 +138,7 @@ async function main() {
 
   // NFT gacha free-grant closed
   r = await A("econ/nft-gacha", "POST", { pack: "myth", kind: "box" });
-  ck("NFT gacha berbayar belum live: 503 tanpa grant", r.status === 503);
+  ck("legacy econ/nft-gacha 410 tanpa grant (live via /nft-gacha/order+verify)", r.status === 410);
 
   // Market escrow between two accounts
   r = await B("register", "POST", { username: "econ_b", password: "testpass123" });
