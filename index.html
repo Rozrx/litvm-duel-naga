@@ -8102,11 +8102,12 @@ function readSession(){
  const b=lsGet(LS_SES,null);return b&&(b.user||b.guest)?b:null}
 /* ---- Daftar / masuk dengan Google ---- */
 let googleScriptPromise=null,googleInited=false;
-function googleBtnHTML(force){
+function googleBtnHTML(force){return "";/* Google sign-in removed: username-only accounts (server) */
+ if(false){
  const g='<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>';
  const btn='<button class="authgoogle" onclick="googleSignIn()">'+g+'Continue with Google</button>';
  return (!force&&GOOGLE_CLIENT_ID)?'<div id="google-btn"></div>'
-  :(force?'<div id="google-btn">'+btn+'</div>':btn)}
+  :(force?'<div id="google-btn">'+btn+'</div>':btn)}}
 function loadGoogleScript(){
  if(window.google&&google.accounts&&google.accounts.id)return Promise.resolve(true);
  if(googleScriptPromise)return googleScriptPromise;
@@ -8212,7 +8213,13 @@ async function handleGoogleCredential(resp){
  }finally{AUTH.busy=false}
 }
 function showAuth(tab,closable){
+ /* Server accounts only: the old on-device auth UI is disabled.
+    The local vault stays readable for the one-time legacy import. */
  AUTH.tab=tab||AUTH.tab;AUTH.closable=!!closable;
+ hideAuth();
+ const lf=document.getElementById("lfauth");
+ if(lf){lf.style.display="flex";if(typeof lfMode==="function")lfMode(AUTH.tab==="register"?"register":"login")}
+ return;
  let el=document.getElementById("auth");
  if(!el){el=document.createElement("div");el.id="auth";document.body.appendChild(el)}
  const reg=AUTH.tab==="register";
@@ -8424,9 +8431,13 @@ function importBackup(input){
     showAuth("login",AUTH.closable);
    const u=document.getElementById("auth-user");
    if(u)u.value=restoredName;
+   if(typeof lfAuthed!=="undefined"&&lfAuthed&&typeof lfMaybeImportLegacy==="function")
+    lfMaybeImportLegacy(true);
   }else if(guestRestored){
-   toast("Guest progress restored — tap Play as Guest.");
-   if(!AUTH.user&&!AUTH.guest)showAuth("login",false)}
+   toast("Guest progress restored.");
+   if(typeof lfAuthed!=="undefined"&&lfAuthed&&typeof lfMaybeImportLegacy==="function")
+    lfMaybeImportLegacy(true);
+   else if(!AUTH.user&&!AUTH.guest)showAuth("login",false)}
  };
  reader.onerror=function(){toast("That backup file could not be read.")};
  reader.readAsText(f)}
@@ -8438,7 +8449,7 @@ function accountBarHTML(){
  if(AUTH.user)return`<div class="accountbar">${ic}
   <div class="abtxt"><b>${esc(AUTH.provider==="google"&&AUTH.email?AUTH.email:AUTH.user)}</b>
   <small id="save-status">${esc(saveStatusText())}</small></div>
-  ${actions}<button class="logoutbtn" onclick="logout()">Logout</button></span></div>`;
+  ${actions}<button class="logoutbtn" onclick="lfLogout()">Logout</button></span></div>`;
  return`<div class="accountbar">${ic}
   <div class="abtxt"><b>Guest</b>
   <small id="save-status">${esc(saveStatusText())}</small></div>
@@ -8514,10 +8525,11 @@ else setTimeout(preloadArt,1200);
  <input id="lf-pass" type="password" autocomplete="current-password" placeholder="Password (min. 6 characters)">
  <button class="go" id="lf-go" onclick="lfSubmit()">LOGIN</button>
  <p class="err" id="lf-err"></p>
+ <p class="note">Played before on this device? Login or Register here, then your old cards and Gems on this device will be offered for one-time import into your server account. Backup file from another device: Profile → Restore after login.</p>
  <p class="note">New account starts empty: no cards, no history. You get ◆ 1,000 welcome Gems to open packs in the Shop, then build a 20-30 card deck to duel. Progress is saved on the server.</p>
 </div></div>
 <script>
-let lfAuthed=false,lfLastSaved="",lfModeName="login";
+let lfAuthed=false,lfLastSaved="",lfModeName="login",lfUsername=null,lfImportChecked=false;
 function lfMode(m){lfModeName=m;
  document.getElementById("lf-tab-login").classList.toggle("on",m==="login");
  document.getElementById("lf-tab-register").classList.toggle("on",m==="register");
@@ -8530,9 +8542,11 @@ function lfApply(data){
   name:data.username,avatar:"assets/hero.webp"};
  S=Object.assign(d,data.state||{});
  if(!S.name)S.name=data.username;
- lfAuthed=true;lfLastSaved=JSON.stringify(S);
- document.getElementById("lfauth").style.display="none";
- buildScreens();updateHomeBadges();if(typeof syncProfile==="function")syncProfile();}
+ lfAuthed=true;lfUsername=data.username;lfLastSaved=JSON.stringify(S);
+ AUTH.user=data.username;AUTH.guest=false;AUTH.provider=null;AUTH.email=null;
+ document.getElementById("lfauth").style.display="none";hideAuth();
+ buildScreens();updateHomeBadges();if(typeof syncProfile==="function")syncProfile();
+ if(!lfImportChecked){lfImportChecked=true;setTimeout(()=>lfMaybeImportLegacy(false),600)}}
 async function lfSubmit(){
  const u=document.getElementById("lf-user").value.trim(),p=document.getElementById("lf-pass").value;
  const btn=document.getElementById("lf-go"),err=document.getElementById("lf-err");
@@ -8545,6 +8559,47 @@ async function lfSubmit(){
   lfApply(data);toast("Welcome, "+data.username+"!");
  }catch(e){err.textContent="Cannot reach the account server. Check your connection."}
  finally{btn.disabled=false}}
+function lfLegacyCandidate(){
+ try{
+  const read=readVaultMerged(),vault=read.vault,cands=[];
+  Object.values(vault.accounts||{}).forEach(a=>{if(a&&a.save)cands.push({label:a.name,save:a.save})});
+  if(vault.guest&&vault.guest.save)cands.push({label:"Guest",save:vault.guest.save});
+  const orphan=lsGet(LS_ORPHAN,null);
+  if(orphan&&orphan.save)cands.push({label:orphan.user||"Guest",save:orphan.save});
+  const score=c=>{const sv=c.save||{};
+   const owned=Object.values(sv.owned||{}).reduce((t,n)=>t+(+n||0),0);
+   return owned*1000+(+sv.gems||0)+(+sv.coin||0)*10+(+sv.token||0)*100+(+sv.wins||0)*50+((sv.nfts||[]).length)*5000};
+  const hasProgress=c=>{const sv=c.save||{};
+   const owned=Object.values(sv.owned||{}).reduce((t,n)=>t+(+n||0),0);
+   return owned>0||(+sv.wins||0)>0||(+sv.gems||0)>1000||(+sv.coin||0)>50||(+sv.token||0)>0||((sv.nfts||[]).length)>0};
+  const usable=cands.filter(hasProgress);
+  if(!usable.length)return null;
+  const mine=usable.find(c=>lfUsername&&c.label.toLowerCase()===lfUsername.toLowerCase());
+  return mine||usable.sort((a,b)=>score(b)-score(a))[0];
+ }catch(e){return null}}
+async function lfMaybeImportLegacy(force){
+ if(!lfAuthed||!lfUsername)return;
+ const flag="liteforge_legacy_claimed_"+lfUsername.toLowerCase();
+ if(!force){try{if(localStorage.getItem(flag))return}catch(e){}}
+ const cand=lfLegacyCandidate();if(!cand)return;
+ const sv=cand.save;
+ const owned=Object.values(sv.owned||{}).reduce((t,n)=>t+(+n||0),0);
+ const msg="Old progress found on this device ("+cand.label+"): "+
+  owned+" cards, "+(+sv.gems||0)+" Gems, "+(+sv.coin||0)+" Coin, "+
+  (+sv.token||0)+" AEGIS, "+(+sv.wins||0)+" wins.\n\n"+
+  "Import it into your server account \""+lfUsername+"\"? "+
+  "This is one-time only and never removes anything from your server account.";
+ if(!confirm(msg))return;
+ try{
+  const r=await fetch("/api/claim-legacy",{method:"POST",
+   headers:{"content-type":"application/json"},body:JSON.stringify({state:sv})});
+  const data=await r.json().catch(()=>({}));
+  if(r.ok){try{localStorage.setItem(flag,"1")}catch(e){}
+   lfImportChecked=true;lfApply(data);toast("Old progress imported into your server account!");return}
+  if(r.status===409){try{localStorage.setItem(flag,"1")}catch(e){}
+   toast("Legacy data was already claimed for this account.");return}
+  toast(data.error||"Import failed. Your old data is still on this device.");
+ }catch(e){toast("Cannot reach the account server. Import not done.")}}
 async function lfLogout(){
  await lfSave(true);
  try{await fetch("/api/logout",{method:"POST"})}catch(e){}
