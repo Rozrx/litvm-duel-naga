@@ -7476,7 +7476,7 @@ function lfApply(data){
  S=Object.assign(d,data.state||{});
  if(!S.name)S.name=data.username;
  lfAuthed=true;lfLastSaved=JSON.stringify(S);
- document.getElementById("lfauth").classList.remove("on");
+ document.getElementById("lfauth").style.display="none";
  buildScreens();updateHomeBadges();if(typeof syncProfile==="function")syncProfile();}
 async function lfSubmit(){
  const u=document.getElementById("lf-user").value.trim(),p=document.getElementById("lf-pass").value;
@@ -7512,7 +7512,7 @@ document.getElementById("lf-pass").addEventListener("keydown",e=>{if(e.key==="En
   const r=await fetch("/api/me");
   if(r.ok){lfApply(await r.json());return}
  }catch(e){}
- document.getElementById("lfauth").classList.add("on");
+ document.getElementById("lfauth").style.display="flex";
 })();
 </script></body>
 </html>
