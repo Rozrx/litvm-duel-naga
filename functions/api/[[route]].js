@@ -878,7 +878,7 @@ function predEndsServer(horizon) {
 const PRED_STAKE_MIN = 10, PRED_STAKE_MAX = 500;
 const PRICE_TTL_MS = { BTC: 10000, ETH: 10000, SPX: 60000, AAPL: 60000 };
 async function fetchJson(url, headers) {
-  const r = await fetch(url, { headers: { "user-agent": "LiteForgeDuelArena/1.0", ...(headers || {}) } });
+  const r = await fetch(url, { headers: { "user-agent": "Mozilla/5.0 (compatible; LiteForgeDuelArena/1.0)", ...(headers || {}) } });
   if (!r.ok) throw new Error("feed " + r.status);
   return r.json();
 }
@@ -1511,9 +1511,10 @@ export async function onRequest(context) {
         () => ensureDailyStockMarket(db, "AAPL"),
         () => ensureFootballMarket(db),
       ];
+      const feedErrors = [];
       for (const make of specs) {
         try { const m = await make(); if (m) markets.push(m); }
-        catch (e) { /* feed down for this category: skip, never fake */ }
+        catch (e) { feedErrors.push(String(e && e.message || e).slice(0, 120)); }
       }
       // Recently resolved markets stay visible for proof/history.
       const resolved = await db.prepare(`SELECT * FROM pred_markets
@@ -1557,7 +1558,7 @@ export async function onRequest(context) {
       }
       let holderInfo = { holder: false, wallet: null };
       if (user) holderInfo = await isNftHolderOnChain(db, user.id);
-      return json({ markets: out, holder: holderInfo.holder,
+      return json({ markets: out, feedErrors, holder: holderInfo.holder,
                     wallet: holderInfo.wallet, serverTime: Date.now(),
                     stakeMin: PRED_STAKE_MIN, stakeMax: PRED_STAKE_MAX,
                     feePct: PRED_FEE_PCT });
