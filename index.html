@@ -4933,7 +4933,7 @@ h2.screentitle,#scr-pvp h2.screentitle,.deckhead h2{font-size:20px;letter-spacin
  background:linear-gradient(180deg,rgba(2,6,24,.34),rgba(2,6,24,.06) 30%,rgba(2,6,24,.06) 70%,rgba(2,6,24,.38))}
 /* label tema duduk di celah tengah antar sisi (kiri=lawan, kanan=kita),
    sejajar pembatas fase — tidak menimpa zona mana pun */
-#scr-duel .mat-tag{position:absolute;z-index:6;top:calc(50% + clamp(16px,6%,34px));
+#scr-duel .mat-tag{position:absolute;z-index:1;top:calc(50% + 4px);
  transform:translateY(-50%);font-size:8.5px;font-weight:900;
  letter-spacing:.8px;padding:2px 7px;border-radius:9px;color:#ffe9a8;
  background:rgba(10,8,2,.55);border:1px solid rgba(245,196,81,.5);
@@ -4947,7 +4947,7 @@ h2.screentitle,#scr-pvp h2.screentitle,.deckhead h2{font-size:20px;letter-spacin
 /* pembatas fase di celah tengah antar baris monster (zona lawan menempel
    di bawah barisnya, zona kita punya ruang kepala) — bukan di 50% persis
    yang menimpa tepi bawah zona monster lawan */
-#scr-duel .mat-divider{position:absolute;left:0;right:0;top:calc(50% + clamp(16px,6%,34px));z-index:5;
+#scr-duel .mat-divider{position:absolute;left:0;right:0;top:calc(50% + 4px);z-index:1;
  transform:translateY(-50%);display:flex;align-items:center;gap:10px;
  padding:0 10px;pointer-events:none}
 #scr-duel .mat-divider::before,#scr-duel .mat-divider::after{content:"";flex:1;height:2px;
@@ -4962,6 +4962,20 @@ h2.screentitle,#scr-pvp h2.screentitle,.deckhead h2{font-size:20px;letter-spacin
  font-size:10.5px;letter-spacing:.6px;color:#cbd5e1;background:rgba(255,255,255,.05)}
 #scr-duel .mat-divider .phases span.on{background:linear-gradient(180deg,#ffe9a8,#e8a51c);
  border-color:#ffe9a8;color:#3a1e00;box-shadow:0 0 14px rgba(255,180,60,.7)}
+/* jarak Spell<->Monster simetris kedua sisi (keluhan Bos 22:00 WIB:
+   Spell Zone lawan terlalu jauh, terukur 82px vs 13,3px sisi pemain).
+   Zona tidak berubah ukuran: Spell lawan menempel bawah barisnya,
+   monster lawan naik ke tengah barisnya, monster pemain naik sedikit —
+   jarak kedua sisi sama-sama ~34px, celah tengah tetap lega buat
+   pembatas. Pembatas + label tema z-index 1: selalu DI BAWAH baris
+   monster (z 5/6), hologram, lunge serangan (z 9), summon sinematik
+   dan atkfx — tidak pernah menutupi animasi monster. */
+#scr-duel .board .zrow.st.opp>.zone,#scr-duel .board .zrow.st.opp>.pile,
+#scr-duel .board .zrow.st.opp>.sidegap{align-self:end}
+#scr-duel .board .zrow.opp:not(.st)>.zone,#scr-duel .board .zrow.opp:not(.st)>.pile,
+#scr-duel .board .zrow.opp:not(.st)>.fieldzone{align-self:center;transform:translateY(-6px)}
+#scr-duel .board .zrow:not(.opp):not(.st)>.zone,#scr-duel .board .zrow:not(.opp):not(.st)>.pile,
+#scr-duel .board .zrow:not(.opp):not(.st)>.fieldzone{margin-bottom:clamp(10px,2.5dvh,21px)}
 .matcard{border-radius:16px;overflow:hidden;margin:0 0 14px;border:1px solid rgba(245,196,81,.4);
  background:rgba(10,14,34,.85)}
 .matcard img{width:100%;height:118px;object-fit:cover;display:block}
@@ -8028,7 +8042,7 @@ function pileHTML(label,count,grave){
 function fieldHTML(){return `<div class="fieldzone"><span>FIELD<br>ZONE</span></div>`}
 function hudHTML(side){
  const p=D[side],me=side==="me";
- const mid=me?`<span style="flex:1"></span>`
+ const mid=me?`<span style="flex:1"></span><div class="phases" aria-label="Turn ${D.turn}, ${D.phase} phase"><span>DP</span><span class="${D.phase==="main"?"on":""}">MP</span><span class="${D.phase==="battle"?"on":""}">BP</span><span>EP</span></div>`
   :`<span class="opp-hand" aria-label="Opponent hand: ${D.ai.hand.length} cards">${D.ai.hand.map(()=>backHTML()).join("")}</span>`;
  return `<div class="hud ${me?"me":""}" ${!me?'onclick="directTap()"':""}>
   <img class="hava" src="${esc(me?S.avatar:(pvpCleanAvatar(D.foe.avatar)||A+"hades.webp"))}" alt="">
@@ -8054,7 +8068,7 @@ function renderDuel(){
   ${hudHTML("ai")}
   <div class="board">
    ${matHalfHTML("ai")}${matHalfHTML("me")}
-   <div class="mat-divider"><div class="phases" aria-label="Turn ${D.turn}, ${D.phase} phase"><span>DP</span><span class="${D.phase==="main"?"on":""}">MP</span><span class="${D.phase==="battle"?"on":""}">BP</span><span>EP</span></div></div>
+   <div class="mat-divider" aria-hidden="true"></div>
    <div class="zrow st opp"><div class="sidegap"></div>${[0,1,2].map(i=>stHTML("ai",i)).join("")}${pileHTML("GRAVE",D.ai.grave,true)}</div>
    <div class="zrow opp">${fieldHTML()}${[0,1,2].map(i=>zoneHTML("ai",i)).join("")}${pileHTML("DECK",D.ai.deck.length)}</div>
    <div class="zrow">${fieldHTML()}${[0,1,2].map(i=>zoneHTML("me",i)).join("")}${pileHTML("DECK",D.me.deck.length)}</div>
