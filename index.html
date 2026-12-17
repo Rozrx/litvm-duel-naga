@@ -4872,11 +4872,6 @@ body.lf-boot #app{visibility:hidden!important}
 .nftprod .pricebtn:disabled{filter:none;opacity:.92;background:linear-gradient(180deg,#3a2c55,#241a3d);color:#d9c8ff;border-color:rgba(190,160,255,.55);box-shadow:none;cursor:not-allowed}
 .nftprod .stage .boosterbox,.nftprod .stage .foilpack{cursor:default}
 .directbtn:disabled{filter:none;opacity:.92;cursor:not-allowed}
-.wallethint{margin-top:10px;padding:12px;border-radius:14px;background:rgba(8,10,28,.72);border:1px solid rgba(150,180,255,.35);text-align:left}
-.wallethint p{margin:0 0 10px;font-size:13.5px;line-height:1.5;color:#dbe7ff}
-.walletlinks{display:flex;gap:8px;flex-wrap:wrap}
-.walletlinks a{flex:1 1 30%;text-align:center;text-decoration:none;font-weight:900;font-size:13.5px;color:#1c0d04;background:linear-gradient(180deg,#ffe9a8,#f5a612);border-radius:12px;padding:12px 6px}
-.walletlinks a:active{transform:scale(.98)}
 </style><style>
 /* ===== CINEMATIC SUMMON (UR / Ritual / NFT) — Duel Links style ===== */
 #summonfx.cine-on{background:radial-gradient(ellipse 90% 70% at 50% 44%,transparent,rgba(0,0,8,.55) 78%);transition:background .45s}
@@ -5828,28 +5823,19 @@ async function ensureLiteForgeChain(){
  const cid=await eth.request({method:"eth_chainId"});
  if(parseInt(cid,16)!==LF_CFG.chainId)throw new Error("Wrong network — switch to LitVM LiteForge (chain "+LF_CFG.chainId+")");
 }
-function walletDeepLinks(){
- const url=location.origin+location.pathname,host=location.host+location.pathname;
- return `<div class="wallethint" id="wallet-hint">
-  <p><b>No wallet in this browser.</b> Chrome cannot connect a wallet by itself. Open this game inside your wallet app browser, then tap Connect Wallet there. Your game account stays the same — just login again in the wallet browser.</p>
-  <div class="walletlinks">
-   <a href="https://metamask.app.link/dapp/${host}">MetaMask</a>
-   <a href="https://link.trustwallet.com/open_url?coin_id=60&amp;url=${encodeURIComponent(url)}">Trust Wallet</a>
-   <a href="https://www.okx.com/download?deeplink=${encodeURIComponent("okx://wallet/dapp/url?dappUrl="+encodeURIComponent(url))}">OKX Wallet</a>
-  </div>
-  <p style="margin:10px 0 0">Never enter a seed phrase or private key anywhere. Connecting only asks for a free signature.</p>
- </div>`;
-}
-function showWalletHelp(){
- sfx("error");
- const old=document.getElementById("wallet-hint");if(old)old.remove();
- const panel=document.querySelector(".walletpanel")||document.querySelector("#screen-shop .walletpanel");
- if(panel){panel.insertAdjacentHTML("beforeend",walletDeepLinks());
-  const h=document.getElementById("wallet-hint");if(h)h.scrollIntoView({behavior:"smooth",block:"center"});}
- toast("No wallet in this browser — open the game in MetaMask / Trust / OKX wallet browser");
+function openInMetaMask(){
+ /* No injected wallet (plain Chrome): one path only — reopen this game
+    inside the MetaMask app browser, where Connect works directly. */
+ toast("Opening in MetaMask…");
+ const t=setTimeout(()=>{if(document.visibilityState==="visible")
+  toast("MetaMask not installed — install it, then tap Connect Wallet again",5000)},2500);
+ document.addEventListener("visibilitychange",function h(){
+  if(document.visibilityState==="hidden"){clearTimeout(t);
+   document.removeEventListener("visibilitychange",h)}});
+ location.href="https://metamask.app.link/dapp/"+location.host+location.pathname;
 }
 async function connectWallet(){
- if(!window.ethereum||!window.ethereum.request){showWalletHelp();return false}
+ if(!window.ethereum||!window.ethereum.request){openInMetaMask();return false}
  let stage="connect account";
  try{
   await loadLfConfig();
@@ -5881,7 +5867,7 @@ async function connectWallet(){
   if(now&&now[0]&&now[0].toLowerCase()!==addr){
    toast("Active wallet account changed — tap Connect Wallet again with "+shortAddr(addr)+" selected",6000);
    sfx("error");return false}
-  toast("MetaMask will ask you to SIGN a free message to link this wallet — no payment, no approval, no seed phrase",6000);
+  toast("Sign the free message in MetaMask to link your wallet",5000);
   const msgHex="0x"+[...new TextEncoder().encode(nd.message)].map(b=>b.toString(16).padStart(2,"0")).join("");
   const signature=await window.ethereum.request({method:"personal_sign",params:[msgHex,signAddr]});
   const lr=await fetch("/api/wallet/link",{method:"POST",headers:{"content-type":"application/json"},
@@ -5903,7 +5889,7 @@ function disconnectWallet(){S.wallet=null;sfx("click");toast("Wallet disconnecte
  if(typeof renderProfile==="function")try{renderProfile()}catch(e){}}
 const AEGIS_TOKEN_ADDRESS="0x211cA1aa9c5eB62CEC0561f9c4c7688B7320deD9";
 async function addAegisToWallet(){
- if(!window.ethereum||!window.ethereum.request){showWalletHelp();return false}
+ if(!window.ethereum||!window.ethereum.request){openInMetaMask();return false}
  try{
   await ensureLiteForgeChain();
   const ok=await window.ethereum.request({method:"wallet_watchAsset",params:{type:"ERC20",options:{
@@ -5921,24 +5907,23 @@ function walletPanelHTML(){
  const w=S.wallet;
  return `<div class="walletpanel">
   <h3>${AEGIS_IC_LG} LitVM Wallet — LiteForge Testnet</h3>
-  <p>${w&&w.linked?`Wallet linked to your account. Combine ${LF_CFG.combineRequired??"…"} copies of a UR card to mint its real testnet NFT (free mint, gas only). Paid zkLTC gacha below is LIVE on testnet: payment is verified on-chain before anything is issued.`
-      :"Connect your EVM wallet on the LitVM LiteForge testnet (chain 4441) to link it to your account and mint combine NFTs. Coin packs never need a wallet."}</p>
+  ${w&&w.linked?"":`<p>Connect your wallet to mint NFTs.</p>`}
   <div class="walletrow">${w&&w.linked
-   ?`<span class="walletaddr addr">${esc(w.addr)}</span>
-     <button class="walletbtn ghost" onclick="disconnectWallet()">Disconnect</button>`
-   :`<button class="walletbtn" onclick="connectWallet()">Connect Wallet</button>`}
+   ?`<span class="walletaddr addr">${shortAddr(w.addr)}</span>
+     <button class="walletbtn ghost" onclick="disconnectWallet()">Disconnect</button>
+     <button class="walletbtn ghost" onclick="addAegisToWallet()">Add $AEGIS to Wallet</button>`
+   :`<button class="walletbtn" onclick="connectWallet()">CONNECT WALLET</button>`}
    <span class="walletaddr">Combine · ${LF_CFG.combineRequired??"…"} UR + ${LF_CFG.combineCost??"…"} Coin · ${LF_CFG.combineOdds??"…"}% · real testnet mint</span>
    <span class="walletaddr">NFT Gacha LIVE · Box ${NFT_BOX_PRICE} zkLTC (100% NFT) · Single ${NFT_PACK_PRICE} zkLTC (${NFT_PACK_ODDS}%) · Direct ${NFT_DIRECT_PRICE} zkLTC (${NFT_DIRECT_ODDS}%) · testnet, no refund on a miss</span>
-   <button class="walletbtn ghost" onclick="addAegisToWallet()">Add $AEGIS to Wallet</button></div>
+  </div>
   <p><a href="https://explorer.testnet.liteforge.zeeve.net/token/${AEGIS_TOKEN_ADDRESS}" target="_blank" rel="noopener">$AEGIS token on LiteForge explorer</a> · <a href="/token/aegis.json" target="_blank" rel="noopener">Token metadata</a></p>
   ${LF_CFG.contractAddress?`<p><a href="${LF_CFG.explorerUrl}/address/${LF_CFG.contractAddress}" target="_blank" rel="noopener">NFT v1 contract</a>${LF_CFG.dragonContractAddress?` · <a href="${LF_CFG.explorerUrl}/address/${LF_CFG.dragonContractAddress}" target="_blank" rel="noopener">Dragon NFT contract (LFDRAGON)</a>`:""} on LiteForge explorer</p>
   <p><b>🔥 Burn NFT → 10,000 AEGIS:</b> burn any UR NFT from Collection to receive 10,000 AEGIS into your in-game balance (testnet ledger, ecosystem pool). Dragon NFT uses its burn function; v1 NFT is sent to the dead address. Permanent, once per NFT. On-chain AEGIS withdrawal to your wallet is a later stage.</p>`:""}
-  ${(!w||!w.linked)&&!(window.ethereum&&window.ethereum.request)?walletDeepLinks():""}
   <div class="coinvsnft">
    <div><b>▦ Booster Box — 100% NFT</b><span>10 packs / 30 coin cards and a GUARANTEED real NFT, random from the 3 UR of that series. NFT is UR tier only — just 3 NFT exist in each series pack.</span></div>
    <div class="nftside"><b>${AEGIS_IC} Single &amp; Direct — Gacha</b><span>Single Pack: tiny ${NFT_PACK_ODDS}% NFT rate + 3 coin cards. Direct buy: pick your NFT for ${NFT_DIRECT_PRICE} zkLTC (50% of box price) but only ${NFT_DIRECT_ODDS}% rate — MOBA gacha style, not guaranteed. Miss the rate and the zkLTC is NOT refunded.</span></div>
   </div>
-  <p><b>MetaMask warnings are normal here</b> — LiteForge is a new testnet and our contracts are new, so MetaMask flags what it does not know yet. Never approve blindly: always check 3 things first — <b>1) recipient</b> (game treasury for payments, NFT contract for mint), <b>2) amount</b> (exact price shown, mint is 0 zkLTC + gas only), <b>3) function</b> (plain transfer or mintWithVoucher). This game NEVER asks for a token approval, setApprovalForAll, your seed phrase, or your private key — if a popup asks for any of those, reject it.</p></div>`;
+</div>`;
 }
 function nftBoxProd([k,pk]){
  /* Paid zkLTC gacha LIVE: order -> pay treasury -> server verifies
