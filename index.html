@@ -8145,15 +8145,15 @@ function applySave(data,name){
 let lastSaveJSON="";
 function saveStatusText(){
  if(AUTH.saveState==="error")
-  return"⚠ Save failed on this device — download a Backup below, keep this tab open";
+  return"⚠ Save failed — keep this tab open and check your connection";
  const when=AUTH.lastSavedAt?new Date(AUTH.lastSavedAt)
   .toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):"";
- if(AUTH.user&&AUTH.provider==="google")return"Google account ✓"+(when?" · saved "+when:"")+
-  " · backup copy on this device";
- if(AUTH.user)return"Protected save ✓"+(when?" · saved "+when:"")+
-  " · backup copy on this device";
+ if(AUTH.user&&AUTH.provider==="google")return"Account saved on server ✓"+(when?" · saved "+when:"")+
+  " · login on any device";
+ if(AUTH.user)return"Account saved on server ✓"+(when?" · saved "+when:"")+
+  " · login on any device";
  return"Guest save on this device"+(when?" · saved "+when:"")+
-  " — register + download a Backup to protect it"}
+  " — register to save it on the server"}
 function refreshSaveStatusUI(){
  const el=document.getElementById("save-status");
  if(el){el.textContent=saveStatusText();
@@ -8162,7 +8162,7 @@ function markSaveError(){
  AUTH.saveState="error";AUTH.dirty=true;refreshSaveStatusUI();
  const now=Date.now();
  if(now-AUTH.warnAt>30000){AUTH.warnAt=now;
-  try{toast("⚠ Progress could not be saved on this device. Open Profile → Backup now.")}catch(e){}}}
+  try{toast("⚠ Progress could not be saved. Keep this tab open and check your connection.")}catch(e){}}}
 function markSaveOk(rev){
  AUTH.saveState="saved";AUTH.dirty=false;AUTH.lastSavedAt=Date.now();
  if(rev!=null)AUTH.baseRev=rev;
@@ -8261,7 +8261,7 @@ async function mountGoogleButton(){
  }catch(e){authError("Google sign-in could not load. Check your connection and try again.")}}
 function googleSignIn(){
  if(!GOOGLE_CLIENT_ID){
-  authError("Google sign-in is not activated yet — the Google Client ID has not been installed. Register with a username below for now; your account and progress stay saved on this device and can be backed up.");
+  authError("Google sign-in is not activated yet — the Google Client ID has not been installed. Register with a username below for now; your account and progress are saved on the server.");
   return}
  loadGoogleScript().then(ok=>{
   if(!ok){authError("Google sign-in could not load. Check your connection and try again.");return}
@@ -8303,7 +8303,7 @@ async function handleGoogleCredential(resp){
   const hash=await hashPass("google:"+claims.sub,"google");
   let found=findGoogleAccount(vault.accounts,claims.sub);
   if(found&&found.account.hash!==hash){
-   authError("This Google account record could not be verified on this device.");return}
+   authError("This Google account record could not be verified.");return}
   if(!found){
    const user=googleUsername(claims,vault.accounts);
    const carry=AUTH.guest?serializeSave():null;
@@ -8319,7 +8319,7 @@ async function handleGoogleCredential(resp){
    const verify=findGoogleAccount(readVaultMerged().vault.accounts,claims.sub);
    if(!res.ok||!found||!verify||verify.account.hash!==hash||
       !verify.account.save){
-    authError("Could not save the Google account on this device — free some space and try again.");return}
+    authError("Could not save the Google account — free some space and try again.");return}
    found=verify;
    AUTH.user=found.account.name;AUTH.guest=false;AUTH.hash=hash;
    AUTH.provider="google";AUTH.email=found.account.email||claims.email||null;
@@ -8327,7 +8327,7 @@ async function handleGoogleCredential(resp){
    writeSession({user:found.account.name});requestPersistentStorage();
    if(carry){if(!S.name||S.name==="Guest")S.name=display}
    else applySave(cloneJSON(found.account.save),display);
-   enterGame("Welcome, "+display+"! Signed in with Google — download a Backup in Profile.");
+   enterGame("Welcome, "+display+"! Account saved on the server — login on any device.");
    return}
   if(read.needsRepair)writeVault(vault);
   const display=String((found.account.save&&found.account.save.name)||
@@ -8373,8 +8373,8 @@ function showAuth(tab,closable){
   <button class="authgo" onclick="authSubmit()">${reg?"Create Account &amp; Play":"Login &amp; Play"}</button>
   <button class="authguest" onclick="playGuest()">Play as Guest</button>
   <button class="authrestore" onclick="triggerRestore()">Restore account from Backup file</button>
-  <p class="authnote">Your account is protected by two verified copies on this device.
-   Download a Backup in Profile to restore it on another phone or browser.</p>
+  <p class="authnote">Your account and progress are saved on the server — login on any phone or browser.
+   Backup stays available in Profile as an extra copy.</p>
  </div>`;
  el.classList.add("on");el.scrollTop=0;mountGoogleButton();
  if(!GOOGLE_CLIENT_ID)
@@ -8401,7 +8401,7 @@ async function authSubmit(){
    const p2=document.getElementById("auth-pass2");
    if(!p2||pass!==p2.value){authError("Passwords do not match");return}
    if(vault.accounts[key]){
-    authError("Username already exists on this device — tap Login");return}
+    authError("Username already exists — tap Login");return}
    const salt=makeSalt(),hash=await hashPass(pass,salt);
    const carry=AUTH.guest?serializeSave():null;
    const fresh=freshState(user);delete fresh.minting;
@@ -8411,7 +8411,7 @@ async function authSubmit(){
    const res=writeVault(vault);
    const check=findAccountRecord(res.vault.accounts,user,hash);
    if(!res.ok||!check){
-    authError("Could not save the account on this device — free some space and try again");return}
+    authError("Could not save the account — free some space and try again");return}
    if(check.conflictIndex>=0){
     authError("That username was just registered in another tab. Your copy was kept safely — tap Login.");return}
    AUTH.user=user;AUTH.guest=false;AUTH.hash=hash;AUTH.provider=null;AUTH.email=null;AUTH.baseRev=1;AUTH.notice="";
@@ -8419,11 +8419,11 @@ async function authSubmit(){
    requestPersistentStorage();
    if(carry){if(S.name==="Guest")S.name=user}
    else applySave(cloneJSON(fresh),user);
-   enterGame("Welcome, "+user+"! Account protected — download a Backup in Profile.");
+   enterGame("Welcome, "+user+"! Account saved on the server — login on any device.");
   }else{
    const acc=vault.accounts[key];
    if(!acc){
-    authError("Account not found on this device. If you played before, tap Restore and pick your Backup file — do not register over it.");return}
+    authError("Account not found. If you played before, tap Restore and pick your Backup file — do not register over it.");return}
    const candidates=[acc].concat(acc.conflicts||[]);
    let matched=null;
    for(const c of candidates){
@@ -8551,7 +8551,7 @@ function importBackup(input){
    guestRestored=true}
   else{toast("That file is not a LiteForge backup.");return}
   const res=writeVault(vault);
-  if(!res.ok){toast("Restore could not be saved on this device — free some space first.");return}
+  if(!res.ok){toast("Restore could not be saved — free some space first.");return}
   if(restoredName){
    if(AUTH.user&&AUTH.user.toLowerCase()===restoredName.toLowerCase()){
     const found=findAccountRecord(res.vault.accounts,AUTH.user,AUTH.hash);
@@ -8613,7 +8613,7 @@ function initAccount(){
    requestPersistentStorage()}
   else{AUTH.pendingUser=String(ses.user);
    AUTH.notice="We could not find account \""+AUTH.pendingUser+
-    "\" on this device. Tap Restore and pick your Backup file — your session was kept.";
+    "\" here. Login to your server account, or tap Restore and pick your Backup file — your session was kept.";
    applySave(null,"Guest")}
  }else if(ses&&ses.guest){
   /* Guest is explicit-only: never auto-enter on reload. Progress stays
