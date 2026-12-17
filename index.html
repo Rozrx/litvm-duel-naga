@@ -4505,6 +4505,64 @@ h2.screentitle,#scr-pvp h2.screentitle,.deckhead h2{font-size:20px;letter-spacin
  .accountbar{flex-wrap:wrap}
  .accountbar .abtxt{flex:1 1 150px}
 }
+
+/* ================= NFT · EFEK HIDUP DI DALAM GAMBAR =================
+   Bukan cuma foil: elemen di artwork-nya bergerak — petir Zeus/Hydra
+   menyambar berkala, hujan + ombak Poseidon, salju + bulan merah
+   Fenrir, api ungu + bara Cerberus, aurora + salju Odin.
+   Semua transform/opacity, terkurung di kotak gambar (.cart). */
+.card.nft .cart img{animation:artlive 9s ease-in-out infinite alternate;will-change:transform}
+@keyframes artlive{from{transform:scale(1.04) translateY(.6%)}to{transform:scale(1.1) translateY(-1.2%)}}
+.artfx{position:absolute;inset:0;z-index:1;overflow:hidden;border-radius:.4cqw;pointer-events:none}
+.artfx i{position:absolute;display:block;pointer-events:none;will-change:transform,opacity}
+.artfx .glow{border-radius:50%;mix-blend-mode:screen}
+/* petir */
+.artfx svg.bolt{position:absolute;inset:0;width:100%;height:100%;overflow:visible;mix-blend-mode:screen}
+.artfx svg.bolt polyline{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.artfx .bolt .core{stroke:#fff;stroke-width:1.1}
+.artfx .bolt .halo{stroke:#5fd4ff;stroke-width:3.4;opacity:.75}
+.artfx .bolt.b1{animation:boltflash 2.7s linear infinite;filter:drop-shadow(0 0 2.2cqw #7fdcff)}
+.artfx .bolt.b2{animation:boltflash 3.9s linear infinite;animation-delay:1.35s;filter:drop-shadow(0 0 1.8cqw #7fdcff)}
+@keyframes boltflash{0%,55%,63%,71%,100%{opacity:.14}57%,59%{opacity:1}61%{opacity:.35}65%,67%{opacity:.95}69%{opacity:.3}}
+.artfx .flash{inset:-30% -10% auto;height:85%;background:radial-gradient(55% 60% at 32% 18%,rgba(190,235,255,.85),rgba(110,200,255,.28) 45%,transparent 72%);animation:skyflash 2.7s linear infinite}
+.artfx .flash.f2{background:radial-gradient(60% 60% at 72% 12%,rgba(190,235,255,.8),rgba(110,200,255,.25) 45%,transparent 72%);animation-duration:3.9s;animation-delay:1.35s}
+@keyframes skyflash{0%,55%,63%,71%,100%{opacity:.05}57%,59%{opacity:.9}61%{opacity:.2}65%,67%{opacity:.75}69%{opacity:.15}}
+/* partikel */
+.artfx .p-rain{top:-12cqw;width:.42cqw;height:8.5cqw;border-radius:99px;background:linear-gradient(180deg,transparent,rgba(190,230,255,.95));transform:rotate(13deg);animation:rainfall var(--t,0.85s) linear infinite;animation-delay:var(--d,0s)}
+@keyframes rainfall{from{transform:rotate(13deg) translateY(0);opacity:0}12%{opacity:.9}88%{opacity:.9}to{transform:rotate(13deg) translateY(88cqw);opacity:0}}
+.artfx .p-snow{top:-4cqw;width:var(--s,1.15cqw);height:var(--s,1.15cqw);border-radius:50%;background:#fff;box-shadow:0 0 1.6cqw rgba(220,240,255,.95);animation:snowfall var(--t,4.6s) linear infinite;animation-delay:var(--d,0s)}
+@keyframes snowfall{from{transform:translate(0,0);opacity:0}10%{opacity:.95}50%{transform:translate(3.2cqw,38cqw)}to{transform:translate(-1.6cqw,78cqw);opacity:0}}
+.artfx .p-ember{bottom:-3cqw;width:var(--s,1.2cqw);height:var(--s,1.2cqw);border-radius:50%;background:#ffb35c;box-shadow:0 0 2.2cqw 0.5cqw rgba(255,130,40,.9);animation:emberrise var(--t,3.2s) ease-in infinite;animation-delay:var(--d,0s)}
+.artfx.fx-cerberus .p-ember{background:#f0abfc;box-shadow:0 0 2.4cqw 0.6cqw rgba(217,70,239,.95)}
+@keyframes emberrise{from{transform:translate(0,0) scale(1);opacity:0}14%{opacity:1}55%{transform:translate(2.6cqw,-34cqw) scale(.82)}to{transform:translate(-2cqw,-68cqw) scale(.45);opacity:0}}
+.artfx .p-spark{top:-4cqw;width:.55cqw;height:3.6cqw;border-radius:99px;background:linear-gradient(180deg,transparent,#dff6ff);box-shadow:0 0 1.6cqw rgba(127,220,255,.95);animation:sparkfall var(--t,1.5s) linear infinite;animation-delay:var(--d,0s)}
+@keyframes sparkfall{from{transform:translateY(0);opacity:0}15%{opacity:1}to{transform:translateY(76cqw);opacity:0}}
+.artfx .p-bubble{bottom:-4cqw;width:var(--s,1.7cqw);height:var(--s,1.7cqw);border-radius:50%;border:.32cqw solid rgba(200,240,255,.9);background:radial-gradient(circle at 32% 30%,rgba(255,255,255,.85),transparent 55%);animation:bubblerise var(--t,3.8s) ease-in infinite;animation-delay:var(--d,0s)}
+@keyframes bubblerise{from{transform:translate(0,0);opacity:0}15%{opacity:.95}55%{transform:translate(-2.2cqw,-36cqw)}to{transform:translate(1.8cqw,-72cqw);opacity:0}}
+.artfx .p-star{width:.8cqw;height:.8cqw;border-radius:50%;background:#fff;box-shadow:0 0 1.8cqw rgba(255,255,255,.95);animation:twinkle var(--t,2.4s) ease-in-out infinite;animation-delay:var(--d,0s)}
+@keyframes twinkle{0%,100%{opacity:.15;transform:scale(.7)}50%{opacity:1;transform:scale(1.35)}}
+/* kabut / ombak / api di kaki gambar */
+.artfx .mist{left:-25%;right:-25%;bottom:-9cqw;height:30cqw;background:radial-gradient(50% 100% at 30% 100%,rgba(230,242,255,.5),transparent 70%),radial-gradient(50% 100% at 72% 100%,rgba(230,242,255,.42),transparent 70%);filter:blur(1.6cqw);animation:mistdrift 6.5s ease-in-out infinite alternate}
+@keyframes mistdrift{from{transform:translateX(-4.5cqw)}to{transform:translateX(4.5cqw)}}
+.artfx .wave{left:-30%;right:-30%;bottom:-13cqw;height:30cqw;background:radial-gradient(42% 92% at 22% 100%,rgba(190,240,255,.65),transparent 68%),radial-gradient(46% 100% at 55% 100%,rgba(140,225,255,.55),transparent 70%),radial-gradient(42% 92% at 85% 100%,rgba(220,250,255,.6),transparent 68%);filter:blur(1.1cqw);animation:waveheave 3.4s ease-in-out infinite alternate}
+.artfx .wave.w2{bottom:-16cqw;opacity:.75;animation-duration:4.6s;animation-delay:-1.8s}
+@keyframes waveheave{from{transform:translate(-3.5cqw,2.2cqw)}to{transform:translate(3.5cqw,-2.6cqw)}}
+.artfx .flames{left:-12%;right:-12%;bottom:-14cqw;height:42cqw;transform-origin:50% 100%;background:radial-gradient(34% 90% at 16% 100%,rgba(217,70,239,.75),transparent 68%),radial-gradient(40% 100% at 50% 100%,rgba(192,38,211,.8),transparent 70%),radial-gradient(34% 90% at 84% 100%,rgba(217,70,239,.75),transparent 68%);filter:blur(1.5cqw);mix-blend-mode:screen;animation:flameflick 1.15s ease-in-out infinite alternate}
+@keyframes flameflick{from{opacity:.62;transform:scaleY(.92) translateX(-.8cqw)}to{opacity:1;transform:scaleY(1.08) translateX(.8cqw)}}
+/* aura khas tiap dewa */
+.artfx .moonglow{left:24%;right:24%;top:-16cqw;height:46cqw;background:radial-gradient(50% 50% at 50% 50%,rgba(255,60,80,.55),rgba(255,40,70,.18) 55%,transparent 75%);animation:moonpulse 3.6s ease-in-out infinite alternate}
+@keyframes moonpulse{from{opacity:.5;transform:scale(.94)}to{opacity:1;transform:scale(1.07)}}
+.artfx .eyeglow{width:4.6cqw;height:4.6cqw;margin:-2.3cqw;background:radial-gradient(circle,rgba(255,70,70,.95),rgba(255,30,50,.35) 45%,transparent 70%);animation:eyepulse 2.2s ease-in-out infinite alternate}
+.artfx.fx-cerberus .eyeglow{background:radial-gradient(circle,rgba(240,171,252,.95),rgba(192,38,211,.4) 45%,transparent 70%)}
+@keyframes eyepulse{from{opacity:.45;transform:scale(.82)}to{opacity:1;transform:scale(1.18)}}
+.artfx .tridentglow{left:26%;top:-14cqw;width:34cqw;height:34cqw;background:radial-gradient(circle,rgba(255,240,190,.9),rgba(255,205,90,.32) 42%,transparent 70%);animation:moonpulse 2.6s ease-in-out infinite alternate}
+.artfx .aurora{left:-20%;right:-20%;top:-13cqw;height:36cqw;transform:skewX(-14deg);background:linear-gradient(100deg,transparent 8%,rgba(52,255,170,.5) 30%,rgba(80,220,255,.42) 52%,rgba(52,255,170,.5) 74%,transparent 94%);filter:blur(2.2cqw);mix-blend-mode:screen;animation:aurorawave 5.2s ease-in-out infinite alternate}
+.artfx .aurora.a2{top:-6cqw;height:26cqw;opacity:.7;animation-duration:7s;animation-delay:-2.4s}
+@keyframes aurorawave{from{transform:skewX(-14deg) translateX(-6cqw);opacity:.55}to{transform:skewX(-8deg) translateX(6cqw);opacity:1}}
+.artfx .spearglow{left:19.4%;top:6%;width:2.6cqw;height:82%;border-radius:99px;background:linear-gradient(180deg,rgba(220,248,255,.95),rgba(110,210,255,.75) 55%,rgba(70,160,255,.25));filter:blur(.7cqw);mix-blend-mode:screen;animation:spearpulse 1.9s ease-in-out infinite alternate}
+@keyframes spearpulse{from{opacity:.35}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){
+ .card.nft .cart img,.artfx *{animation:none!important}}
 </style>
 </head>
 <body>
@@ -4656,6 +4714,40 @@ function toggleSfx(){S.sound=!S.sound;syncSoundBtns();bgmApply();renderProfile()
 function syncSoundBtns(){document.querySelectorAll(".soundbtn").forEach(e=>e.textContent=S.sound?"♪":"—")}
 /* card html */
 function backHTML(cls){return `<div class="cardback ${cls||""}" aria-label="LiteForge Duel Arena card back"><span class="bcrest">LF</span><span class="bname">LITEFORGE</span><span class="barena">DUEL ARENA</span><span class="bdiv"></span><span class="btag">FORGE YOUR LIGHT</span></div>`}
+
+/* efek hidup di dalam gambar NFT: petir/hujan/salju/api/aurora per dewa */
+function fxParts(cls,n,t0,t1){
+ let h="";for(let i=0;i<n;i++){
+  const x=(4+((i*37+11)%92)),d=(-((i*53)%100)/100*(t0+t1)).toFixed(2),
+   t=(t0+((i*29)%100)/100*t1).toFixed(2),sz=(0.85+((i*17)%60)/55).toFixed(2);
+  h+=`<i class="${cls}" style="left:${x}%;--d:${d}s;--t:${t}s;--s:${sz}cqw"></i>`;}
+ return h;}
+function boltSVG(pts,cls){
+ return `<svg class="bolt ${cls}" viewBox="0 0 100 72" preserveAspectRatio="none" aria-hidden="true"><polyline class="halo" points="${pts}"/><polyline class="core" points="${pts}"/></svg>`;}
+function artFxHTML(id){
+ switch(id){
+  case "zeus":return `<div class="artfx fx-zeus" aria-hidden="true"><i class="glow flash"></i>`
+   +boltSVG("27,-2 31,7 26,12 34,21 29,27 38,37 34,43 44,55","b1")
+   +boltSVG("34,21 25,29 28,38 21,46","b2")+boltSVG("38,37 48,41 45,50 53,56","b2")
+   +fxParts("p-spark",9,1.1,1.1)+`<i class="mist"></i></div>`;
+  case "hydra":return `<div class="artfx fx-hydra" aria-hidden="true"><i class="glow flash"></i><i class="glow flash f2"></i>`
+   +boltSVG("16,-2 12,8 18,11 13,22 19,27","b1")+boltSVG("78,-2 84,7 77,12 85,23 79,30","b2")
+   +fxParts("p-rain",14,.65,.5)+`<i class="wave"></i><i class="wave w2"></i></div>`;
+  case "poseidon":return `<div class="artfx fx-poseidon" aria-hidden="true"><i class="glow tridentglow"></i>`
+   +fxParts("p-rain",13,.7,.55)+fxParts("p-bubble",7,3,2.2)
+   +`<i class="wave"></i><i class="wave w2"></i></div>`;
+  case "fenrir":return `<div class="artfx fx-fenrir" aria-hidden="true"><i class="glow moonglow"></i>`
+   +`<i class="glow eyeglow" style="left:53.5%;top:33%"></i><i class="glow eyeglow" style="left:62%;top:33%"></i>`
+   +fxParts("p-snow",13,3.8,2.6)+`<i class="mist"></i></div>`;
+  case "cerberus":return `<div class="artfx fx-cerberus" aria-hidden="true"><i class="flames"></i>`
+   +`<i class="glow eyeglow" style="left:46.5%;top:39%"></i><i class="glow eyeglow" style="left:54.5%;top:39%"></i>`
+   +`<i class="glow eyeglow" style="left:22%;top:43%"></i><i class="glow eyeglow" style="left:73%;top:43%"></i>`
+   +fxParts("p-ember",12,2.6,1.9)+`</div>`;
+  case "odin":return `<div class="artfx fx-odin" aria-hidden="true"><i class="aurora"></i><i class="aurora a2"></i>`
+   +fxParts("p-star",8,1.8,1.8)+`<i class="spearglow"></i>`
+   +fxParts("p-snow",11,4.2,2.8)+`</div>`;
+  default:return "";}
+}
 function cardHTML(id,opt){
  const c=CARDS[id],nft=!!(opt&&opt.nft);
  const stars=c.kind==="monster"?Array.from({length:c.lv},()=>"<i>★</i>").join(""):`<span class="kind">${c.ritual?"RITUAL":c.kind==="spell"?"SPELL":c.fx==="counter"?"COUNTER TRAP":"TRAP"}</span>`;
@@ -4665,7 +4757,7 @@ function cardHTML(id,opt){
  return `<div class="card ${c.kind} ${c.ritual?"ritual":""} ${c.rar.toLowerCase()}${nft?" nft":""}"><div class="foil"></div>${nft?'<div class="gyro"></div><div class="glitter"></div><span class="nftbadge">◈ NFT</span>':""}<i class="cnr tl"></i><i class="cnr tr"></i><i class="cnr bl"></i><i class="cnr br"></i>
  <div class="cname"><span class="nm ${c.name.length>26?"nlong":""}">${c.name}</span><span class="attr" style="background:${c.ac}" title="${c.attr}">${ATTR_ICON[c.attr]}</span></div>
  <div class="stars">${stars}</div>
- <div class="cart"><img src="${A}${c.img}.webp" alt="${c.name}" loading="lazy" decoding="async"><span class="rar">${c.rar}</span></div>
+ <div class="cart"><img src="${A}${c.img}.webp" alt="${c.name}" loading="lazy" decoding="async">${nft?artFxHTML(id):""}<span class="rar">${c.rar}</span></div>
  <div class="cbox"><div class="ctype">[${c.type}]</div><div class="cdesc ${c.desc.length>105?"dxl":c.desc.length>82?"dlong":""}">${c.desc}</div>${stats}</div>
  <div class="cserial">${foot}</div></div>`;
 }
