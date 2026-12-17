@@ -9377,7 +9377,9 @@ function predPickEvent(i){
  const w=$("#scr-predict .scroll");if(w)w.scrollTop=0;
 }
 function predOnScreen(){const s=$("#scr-predict");return !!(s&&s.classList.contains("on"))}
-function predStake(v){if(predIsHolder())S.predTokenStake=v;else S.predStake=v;sfx("click");renderPredict()}
+function predStake(v){if(predIsHolder())S.predTokenStake=v;else S.predStake=v;sfx("click");
+ const w=$("#scr-predict .scroll"),top=w?w.scrollTop:0;renderPredict();
+ const w2=$("#scr-predict .scroll");if(w2)w2.scrollTo({top:top,behavior:"instant"})}
 function predStart(){
  if(PRED.timer)return;
  PRED.timer=setInterval(predTick,1000);
@@ -9606,7 +9608,7 @@ function predSelD(s){PRED.selD=s;sfx("click");renderPredict()}
    Real prices + real resolution from the server (/api/pred/markets).
    BTC/ETH: Coinbase/Kraken · Stocks: Yahoo Finance · Football:
    TheSportsDB. Pari-mutuel pools, 5% fee to the prediction pool. */
-PRED.live={markets:[],sel:null,holder:false,at:0,loading:false,err:""};
+PRED.live={markets:[],sel:null,pick:"yes",holder:false,at:0,loading:false,err:""};
 function lmLogo(m){
  if(m.asset==="BTC")return `<span class="lm-logo btc" aria-label="Bitcoin logo">\u20bf</span>`;
  if(m.asset==="ETH")return `<span class="lm-logo eth" aria-label="Ethereum logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 2l6 10-6 3.6L6 12z" opacity=".85"/><path d="M12 22l6-8.4-6 3.6-6-3.6z"/></svg></span>`;
@@ -9627,9 +9629,8 @@ async function lmFetch(force){
   if(!r.ok)throw new Error(d.error||"Live markets unavailable");
   PRED.live.markets=d.markets||[];PRED.live.holder=!!d.holder;PRED.live.at=Date.now();PRED.live.err="";
   const cur=PRED.live.markets.find(m=>m.id===PRED.live.sel);
-  if(!cur||cur.status!=="open"||Date.now()>=cur.closeAt){
-   const first=PRED.live.markets.find(m=>m.status==="open"&&Date.now()<m.closeAt);
-   if(first)PRED.live.sel=first.id;}
+  if(PRED.live.sel&&(!cur||cur.status!=="open"||Date.now()>=cur.closeAt))
+   PRED.live.sel=null; /* market terpilih tutup: panel inline ikut tutup */
  }catch(e){PRED.live.err=e.message}
  PRED.live.loading=false;
  if(predOnScreen()&&S.predTab==="market"){
@@ -9640,16 +9641,21 @@ async function lmFetch(force){
   if(w2)w2.scrollTo({top:top,behavior:"instant"});
  }
 }
-function lmSel(id){PRED.live.sel=id;sfx("click");
+function lmRenderKeepScroll(){
  const w=$("#scr-predict .scroll"),top=w?w.scrollTop:0;
  renderPredict();const w2=$("#scr-predict .scroll");
- if(w2)w2.scrollTo({top:top,behavior:"instant"})}
+ if(w2)w2.scrollTo({top:top,behavior:"instant"});
+}
+function lmSel(id){
+ PRED.live.sel=PRED.live.sel===id?null:id;sfx("click");
+ lmRenderKeepScroll();
+}
 function lmPick(id,pick){
- PRED.live.sel=id;sfx("click");renderPredict();
- /* bawa panel stake ke layar + sorot tombol Buy pilihan user */
+ /* stake LANGSUNG di kartu itu (inline expand), tanpa scroll ke atas */
+ PRED.live.sel=id;PRED.live.pick=pick;sfx("click");
+ lmRenderKeepScroll();
  requestAnimationFrame(()=>{
-  const d=$("#scr-predict .lm-detail");if(d)d.scrollIntoView({behavior:"smooth",block:"start"});
-  const b=$("#scr-predict .lm-trade button."+pick);
+  const b=$("#scr-predict .lm-card.sel .lm-trade button."+pick);
   if(b){b.classList.add("lm-flash");setTimeout(()=>b.classList.remove("lm-flash"),1400)}
  });
 }
@@ -9676,48 +9682,38 @@ function lmCardHTML(m){
   ?`<div class="lm-price">${lmUsd(m.livePrice!=null?m.livePrice:m.closePrice)} <small>${open?"live · "+(m.liveSource||m.source||""):"close · "+(m.source||"")}</small></div>`:"";
  const resolved=m.status==="resolved"
   ?`<div class="lm-resolved" style="color:${m.result==="yes"?"#3ddc84":"#f87171"}">Resolved ${m.result.toUpperCase()}${m.kind==="price"?" · close "+lmUsd(m.closePrice):""}</div>`:"";
- return `<button class="lm-card ${PRED.live.sel===m.id?"sel":""}" onclick="lmSel('${m.id}')">
+ const expanded=PRED.live.sel===m.id&&open;
+ const holder=PRED.live.holder,stake=predStakeAmt(),mine=m.myPosition;
+ const inline=expanded?`<div class="lm-inline" onclick="event.stopPropagation()">
+   ${m.kind==="price"?`<div class="lm-src">Strike ${lmUsd(m.strike)} · Yes wins if price closes above strike · Source: ${m.liveSource||m.source||"—"}</div>`:""}
+   <div class="lm-amtlab"><span>Amount ${holder?"· stake $AEGIS":"· stake Coin (10–250)"}</span><span>Balance <b>${holder?curAmt("aegis",S.token):curAmt("coin",S.coin)}</b></span></div>
+   ${stakeRowHTML()}
+   <div class="lm-trade">
+    <button class="yes ${PRED.live.pick==="yes"?"pick":""}" ${mine?"disabled":""} onclick="lmBet('yes')">${mine?"Position placed":"Buy Yes · "+curAmt(holder?"aegis":"coin",stake)}</button>
+    <button class="no ${PRED.live.pick==="no"?"pick":""}" ${mine?"disabled":""} onclick="lmBet('no')">${mine?"Position placed":"Buy No · "+curAmt(holder?"aegis":"coin",stake)}</button>
+   </div>
+   <p class="pm-terms">${mine?`Your position: ${mine.pick.toUpperCase()} ${curAmt(betCur(mine),mine.stake)} · ${mine.status}`
+    :holder?"NFT holder: stake $AEGIS. Win = token back + pool profit, plus Coin bonus 2x stake."
+           :"Non-NFT: stake Coin (10–250). Win = stake back + share of the losing pool (5% fee to pool). UR NFT holders stake $AEGIS."}</p>
+  </div>`:"";
+ return `<div class="lm-card ${expanded?"sel":""}" role="button" tabindex="0" onclick="lmSel('${m.id}')">
   <span class="lm-head">${lmLogo(m)}<span class="lm-q">${m.question}</span></span>
   ${price}
-  <span class="lm-yn"><span class="y" role="button" onclick="event.stopPropagation();lmPick('${m.id}','yes')">Yes ${m.yesPct}¢</span><span class="n" role="button" onclick="event.stopPropagation();lmPick('${m.id}','no')">No ${m.noPct}¢</span></span>
+  <span class="lm-yn"><span class="y ${expanded&&PRED.live.pick==="yes"?"pick":""}" role="button" onclick="event.stopPropagation();lmPick('${m.id}','yes')">Yes ${m.yesPct}¢</span><span class="n ${expanded&&PRED.live.pick==="no"?"pick":""}" role="button" onclick="event.stopPropagation();lmPick('${m.id}','no')">No ${m.noPct}¢</span></span>
   <span class="lm-pool"><i style="width:${m.yesPct}%"></i></span>
   <span class="lm-meta"><span class="tag">${m.meta.label||m.asset}</span>
    <span class="tag">${COIN_IC} ${((m.pool.coinYes||0)+(m.pool.coinNo||0)).toLocaleString()} Coin · ${AEGIS_IC} ${(m.pool.aegisYes+m.pool.aegisNo).toLocaleString()} $AEGIS pool</span>
    ${open?`<span class="tag">Ends in <span data-countdown="${m.closeAt}">${fmtCountdown(m.closeAt-Date.now())}</span></span>`
          :`<span class="tag">${m.status}</span>`}</span>
-  ${pos}${resolved}</button>`;
+  ${pos}${resolved}${inline}</div>`;
 }
 function lmMainHTML(){
  lmFetch(false);
  const ms=PRED.live.markets;
  if(!ms.length)return `<div class="pm-card"><h3>Live markets loading…</h3>
   <p>${PRED.live.err?PRED.live.err:"Fetching real prices from Coinbase, Yahoo Finance and TheSportsDB."}</p></div>`;
- const m=ms.find(x=>x.id===PRED.live.sel)||ms[0];
- const holder=PRED.live.holder,stake=predStakeAmt();
- const open=m.status==="open"&&Date.now()<m.closeAt;
- const mine=m.myPosition;
- const detail=`<div class="lm-detail">
-  <div class="lm-head">${lmLogo(m)}<div><h3>${m.question}</h3>
-   <div class="lm-src">${m.meta.label||m.asset} · ${open?"Ends in <span data-countdown=\""+m.closeAt+"\">"+fmtCountdown(m.closeAt-Date.now())+"</span>":"Status: "+m.status}
-   · Source: ${m.liveSource||m.source||"—"} · Pari-mutuel pool · 5% fee to pool</div></div></div>
-  ${m.kind==="price"?`<div class="lm-bigprice">${lmUsd(m.livePrice!=null?m.livePrice:m.closePrice)}</div>
-   <div class="lm-src">Strike ${lmUsd(m.strike)} · Yes wins if price closes above strike</div>`:""}
-  <div class="lm-yn"><span class="y">Yes ${m.yesPct}¢</span><span class="n">No ${m.noPct}¢</span></div>
-  <div class="lm-pool"><i style="width:${m.yesPct}%"></i></div>
-  <div class="lm-meta"><span class="tag">${COIN_IC} Coin pool ${((m.pool.coinYes||0)+(m.pool.coinNo||0)).toLocaleString()}</span>${(m.pool.gemsYes+m.pool.gemsNo)>0?`<span class="tag">${GEMS_IC} Gems pool (legacy) ${(m.pool.gemsYes+m.pool.gemsNo).toLocaleString()}</span>`:""}
-   <span class="tag">${AEGIS_IC} $AEGIS pool ${(m.pool.aegisYes+m.pool.aegisNo).toLocaleString()}</span>
-   <span class="tag">${m.pool.bettors} bettor${m.pool.bettors===1?"":"s"}</span></div>
-  ${stakeRowHTML()}
-  <div class="lm-trade">
-   <button class="yes" ${!open||mine?"disabled":""} onclick="lmBet('yes')">${mine?"Position placed":!open?"Market closed":"Buy Yes · "+curAmt(holder?"aegis":"coin",stake)}</button>
-   <button class="no" ${!open||mine?"disabled":""} onclick="lmBet('no')">${mine?"Position placed":!open?"Market closed":"Buy No · "+curAmt(holder?"aegis":"coin",stake)}</button>
-  </div>
-  <p class="pm-terms">${mine?`Your position: ${mine.pick.toUpperCase()} ${curAmt(betCur(mine),mine.stake)} · ${mine.status}${mine.status==="settled"?` · payout ${mine.payoutCoin?curAmt("coin",mine.payoutCoin):""}${mine.payoutGems?" "+curAmt("gems",mine.payoutGems):""}${mine.payoutToken?" "+curAmt("aegis",mine.payoutToken):""}`:""}`
-   :holder?"NFT holder: stake $AEGIS. Win = token back + pool profit, plus Coin bonus 2x stake."
-          :"Non-NFT: stake Coin (10–250). Win = stake back + share of the losing pool (5% fee to pool). UR NFT holders stake $AEGIS."}</p>
- </div>`;
  const openMs=ms.filter(x=>x.status==="open"),doneMs=ms.filter(x=>x.status!=="open");
- return `<div class="pm-main" style="display:block">${detail}
+ return `<div class="pm-main" style="display:block">
   <div class="pm-sec"><h4>Live markets</h4><div class="lm-grid">${openMs.map(lmCardHTML).join("")}</div></div>
   ${doneMs.length?`<div class="pm-sec"><h4>Recently resolved</h4><div class="lm-grid">${doneMs.map(lmCardHTML).join("")}</div></div>`:""}
  </div>`;
@@ -10823,7 +10819,7 @@ function initAccount(){
  if(!AUTH.user&&!AUTH.guest)
   showAuth(Object.keys(vault.accounts).length||AUTH.pendingUser?"login":"register",false);
  try{if(Object.keys(PRED.bets).length||PRED.duelBet)predStart()}catch(e){}
- setInterval(()=>saveGame(false),1500);
+ setInterval(()=>{const d=document.getElementById("scr-duel");if(d&&d.classList.contains("on"))return;saveGame(false)},1500);
  window.addEventListener("pagehide",()=>saveGame(true));
  window.addEventListener("beforeunload",()=>saveGame(true));
  document.addEventListener("visibilitychange",()=>{
@@ -10999,7 +10995,7 @@ async function lfSave(force){
    lfLastSaved=JSON.stringify(clean);markSaveOk()}
   else markSaveError();
  }catch(e){markSaveError()}}
-setInterval(()=>lfSave(false),4000);
+setInterval(()=>{const d=document.getElementById("scr-duel");if(d&&d.classList.contains("on"))return;lfSave(false)},4000);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)lfSave(true)});
 window.addEventListener("pagehide",()=>lfSave(true));
 document.getElementById("lf-pass").addEventListener("keydown",e=>{if(e.key==="Enter")lfSubmit()});
@@ -11227,7 +11223,7 @@ function makeAmb(){
  return d;
 }
 function inject(){
- document.querySelectorAll(".screen:not(#scr-duel)").forEach(function(sc){
+ document.querySelectorAll(".screen:not(#scr-duel):not(#scr-home)").forEach(function(sc){
   if(!sc.querySelector(":scope > .lf-amb"))sc.insertBefore(makeAmb(),sc.firstChild);
  });
  var auth=document.getElementById("lfauth");
@@ -11254,13 +11250,14 @@ function activeCanvas(){
  if(auth&&auth.classList.contains("on"))return auth.querySelector(".lf-amb canvas");
  var duel=document.getElementById("scr-duel");
  if(duel&&duel.classList.contains("on"))return null; /* arena: pause total */
- var sc=document.querySelector(".screen.on:not(#scr-duel)");
+ var sc=document.querySelector(".screen.on:not(#scr-duel):not(#scr-home)");
  return sc?sc.querySelector(".lf-amb canvas"):null;
 }
 function frame(t){
+ if(document.hidden){last=0;setTimeout(function(){raf=requestAnimationFrame(frame)},700);return}
+ var cv=activeCanvas();
+ if(!cv){last=0;setTimeout(function(){raf=requestAnimationFrame(frame)},700);return}
  raf=requestAnimationFrame(frame);
- if(document.hidden){last=0;return}
- var cv=activeCanvas();if(!cv){last=0;return}
  var dt=last?Math.min(50,t-last):16;last=t;
  /* auto fx-low: frame rata-rata lambat -> kurangi partikel + aurora melambat */
  if(!slowChecked&&dt>0&&dt<50){deltas.push(dt);
@@ -11345,12 +11342,13 @@ function drawBolt(ctx,b,alpha){
  ctx.fillStyle="rgba(190,225,255,"+(alpha*.35)+")";ctx.fill();
 }
 function frame(t){
- requestAnimationFrame(frame);
- if(document.hidden){last=0;return}
+ if(document.hidden){last=0;setTimeout(function(){requestAnimationFrame(frame)},700);return}
  var home=document.getElementById("scr-home");
  var auth=document.getElementById("lfauth");
- if(!home||!home.classList.contains("on"))return;
- if(auth&&auth.style.display!=="none"&&getComputedStyle(auth).display!=="none")return;
+ if(!home||!home.classList.contains("on")||
+    (auth&&auth.style.display!=="none"&&getComputedStyle(auth).display!=="none")){
+  setTimeout(function(){requestAnimationFrame(frame)},700);return}
+ requestAnimationFrame(frame);
  var cv=home.querySelector("canvas.lf-bolt");if(!cv)return;
  var dpr=Math.min(window.devicePixelRatio||1,1.5);
  var w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;
@@ -11405,6 +11403,40 @@ requestAnimationFrame(frame);
 #scr-predict .lm-trade button.lm-flash{animation:lmFlash .45s ease-in-out 3}
 @keyframes lmFlash{0%,100%{filter:brightness(1)}50%{filter:brightness(1.55)}}
 @media (prefers-reduced-motion:reduce){#scr-predict .lm-trade button.lm-flash{animation:none}}
+</style>
+
+<!-- ===== FIX Home putih (Bos 17 Des 2026 23:08 WIB) + stake inline Prediction (23:11 WIB) =====
+     Home: ambient aurora/canvas dikeluarkan (menu lain tetap, kata Bos sudah bagus),
+     backdrop-blur Home dimatikan (whiteout GPU HP), panel Home gelap solid terbaca,
+     kartu hero + petir kartu tetap. Prediction: stake expand langsung di kartu. -->
+<style>
+#scr-home{background:#04081a}
+#scr-home .lf-amb{display:none!important}
+#scr-home *,#scr-home *::before,#scr-home *::after{
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+#scr-home .menutiles button,#scr-home .storybanner{
+ background:linear-gradient(180deg,rgba(22,34,72,.92),rgba(10,16,40,.94))}
+#scr-home .menutiles button:hover,#scr-home .storybanner:hover{
+ background:linear-gradient(180deg,rgba(30,44,88,.95),rgba(13,20,48,.96))}
+#scr-home .modetoggle{background:rgba(8,13,34,.92)}
+#scr-home #home .playbtn{
+ background:linear-gradient(135deg,rgba(64,140,235,.92),rgba(24,84,210,.92) 55%,rgba(8,130,200,.92))}
+#scr-home .bottomnav{background:rgba(8,13,32,.96)}
+#scr-home .showplate{background:rgba(8,12,32,.94)}
+#scr-home .homegem,#scr-home .homesound{background:rgba(8,14,36,.88)}
+/* stake inline di kartu market */
+#scr-predict .lm-card{cursor:pointer}
+#scr-predict .lm-inline{margin-top:13px;padding-top:13px;
+ border-top:1px solid rgba(150,160,225,.22);cursor:default;
+ animation:lmExpand .28s ease-out}
+@keyframes lmExpand{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#scr-predict .lm-inline{animation:none}}
+#scr-predict .lm-amtlab{display:flex;justify-content:space-between;gap:8px;
+ margin:10px 0 7px;color:#9aa7c7;font-size:12.5px;font-weight:700}
+#scr-predict .lm-amtlab b{color:#e8ecf4}
+#scr-predict .lm-yn .y.pick{outline:2px solid #2fbf71;outline-offset:1px}
+#scr-predict .lm-yn .n.pick{outline:2px solid #ff7a7e;outline-offset:1px}
+#scr-predict .lm-trade button.pick{box-shadow:0 0 0 2px #fff inset,0 6px 18px rgba(0,0,0,.4)}
 </style>
 </body>
 </html>
