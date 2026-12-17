@@ -120,10 +120,10 @@ async function main() {
 
   // Prediction: bet deducts, settle before end rejected, settle pays server-side
   const gemsPreBet = (await A("me", "GET")).data.state.gems;
-  r = await A("econ/pred-bet", "POST", { kind: "market", eventIdx: 0, dir: "up", stake: 100 });
+  r = await A("econ/pred-bet", "POST", { kind: "duel", a: 0, b: 1, side: "a", stake: 100 });
   ck("pred bet gems -100", r.status === 200 && r.data.state.gems === gemsPreBet - 100);
   const betId = r.data.betId;
-  r = await A("econ/pred-bet", "POST", { kind: "market", eventIdx: 0, dir: "up", stake: 100 });
+  r = await A("econ/pred-bet", "POST", { kind: "duel", a: 0, b: 1, side: "a", stake: 100 });
   ck("pred bet dobel event sama 409", r.status === 409);
   r = await A("econ/pred-settle", "POST", { betId });
   ck("pred settle sebelum berakhir 409", r.status === 409);

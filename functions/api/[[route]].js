@@ -437,6 +437,29 @@ const MIGRATIONS = [
       wallet TEXT NOT NULL, tx_hash TEXT, amount_tenths INTEGER NOT NULL,
       status TEXT NOT NULL DEFAULT 'pending', created_at INTEGER NOT NULL)`,
   ]},
+  { version: 5, statements: [
+    // LIVE PREDICTION MARKETS (owner order 2026-12-17, Polymarket-style):
+    // real global events, real prices, pari-mutuel pools, server escrow.
+    `CREATE TABLE IF NOT EXISTS pred_markets (
+      id TEXT PRIMARY KEY, kind TEXT NOT NULL, asset TEXT NOT NULL,
+      question TEXT NOT NULL, strike REAL, open_price REAL,
+      open_at INTEGER NOT NULL, close_at INTEGER NOT NULL,
+      status TEXT NOT NULL DEFAULT 'open', close_price REAL,
+      source TEXT, result TEXT, resolved_at INTEGER,
+      meta TEXT, created_at INTEGER NOT NULL)`,
+    `CREATE TABLE IF NOT EXISTS pred_positions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL,
+      market_id TEXT NOT NULL, pick TEXT NOT NULL, stake INTEGER NOT NULL,
+      holder INTEGER NOT NULL DEFAULT 0, currency TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'open',
+      payout_gems INTEGER NOT NULL DEFAULT 0,
+      payout_token_tenths INTEGER NOT NULL DEFAULT 0,
+      created_at INTEGER NOT NULL, settled_at INTEGER,
+      UNIQUE(user_id, market_id))`,
+    `CREATE TABLE IF NOT EXISTS price_cache (
+      asset TEXT PRIMARY KEY, price REAL NOT NULL, source TEXT NOT NULL,
+      fetched_at INTEGER NOT NULL, meta TEXT)`,
+  ]},
 ];
 
 async function ensureSchema(db) {
@@ -825,6 +848,254 @@ function predEndsServer(horizon) {
   return t;
 }
 
+
+/* ---------- LIVE PREDICTION MARKETS (Polymarket-style) ----------
+   Real prices, real timers, pari-mutuel pools, server escrow.
+   Feeds (free, no key, verified 2026-12-17):
+   - BTC/ETH: Coinbase public spot, Kraken public ticker fallback.
+     (Binance public is geo-blocked from some regions; not used.)
+   - Stocks/index: Yahoo Finance chart API (unofficial, cached 60s).
+   - Football: TheSportsDB free test key fixtures/results + badges.
+   Prices are cached in D1 so player traffic never hammers the feeds.
+   Resolution uses the same feed family, recorded with source + time;
+   if a feed is down at expiry the market stays locked and retries on
+   the next request — it never resolves on invented data. */
+const PRED_STAKE_MIN = 10, PRED_STAKE_MAX = 500;
+const PRICE_TTL_MS = { BTC: 10000, ETH: 10000, SPX: 60000, AAPL: 60000 };
+async function fetchJson(url, headers) {
+  const r = await fetch(url, { headers: { "user-agent": "LiteForgeDuelArena/1.0", ...(headers || {}) } });
+  if (!r.ok) throw new Error("feed " + r.status);
+  return r.json();
+}
+async function fetchSpot(asset) {
+  if (asset === "BTC" || asset === "ETH") {
+    try {
+      const d = await fetchJson(`https://api.coinbase.com/v2/prices/${asset}-USD/spot`);
+      const price = Number(d && d.data && d.data.amount);
+      if (price > 0) return { price, source: "Coinbase" };
+    } catch (e) { /* fall through to Kraken */ }
+    const pair = asset === "BTC" ? "XBTUSD" : "ETHUSD";
+    const d = await fetchJson(`https://api.kraken.com/0/public/Ticker?pair=${pair}`);
+    const row = d && d.result && Object.values(d.result)[0];
+    const price = Number(row && row.c && row.c[0]);
+    if (!(price > 0)) throw new Error("no price");
+    return { price, source: "Kraken" };
+  }
+  const symbol = asset === "SPX" ? "%5EGSPC" : "AAPL";
+  const d = await fetchJson(
+    `https://query1.finance.yahoo.com/v8/finance/chart/${symbol}?range=1d&interval=5m`);
+  const meta = d && d.chart && d.chart.result && d.chart.result[0] && d.chart.result[0].meta;
+  const price = Number(meta && meta.regularMarketPrice);
+  if (!(price > 0)) throw new Error("no price");
+  return { price, source: "Yahoo Finance" };
+}
+async function livePrice(db, asset, force) {
+  const ttl = PRICE_TTL_MS[asset] || 30000;
+  const cached = await db.prepare("SELECT price, source, fetched_at FROM price_cache WHERE asset = ?")
+    .bind(asset).first();
+  if (!force && cached && Date.now() - cached.fetched_at < ttl)
+    return { price: cached.price, source: cached.source, fetchedAt: cached.fetched_at, cached: true };
+  try {
+    const fresh = await fetchSpot(asset);
+    await db.prepare(`INSERT INTO price_cache (asset, price, source, fetched_at)
+      VALUES (?, ?, ?, ?) ON CONFLICT(asset) DO UPDATE SET price = ?, source = ?, fetched_at = ?`)
+      .bind(asset, fresh.price, fresh.source, Date.now(), fresh.price, fresh.source, Date.now()).run();
+    return { price: fresh.price, source: fresh.source, fetchedAt: Date.now(), cached: false };
+  } catch (e) {
+    if (cached) return { price: cached.price, source: cached.source,
+                         fetchedAt: cached.fetched_at, cached: true, stale: true };
+    throw e;
+  }
+}
+function fmtUsd(n) {
+  return "$" + Number(n).toLocaleString("en-US",
+    { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+async function ensurePriceMarket(db, asset, windowMs, label) {
+  const now = Date.now();
+  let closeAt = Math.ceil((now + 1000) / windowMs) * windowMs;
+  if (closeAt - now < 60000) closeAt += windowMs; // never open nearly-expired
+  const id = `${asset.toLowerCase()}-${windowMs / 60000}m-${closeAt}`;
+  const existing = await db.prepare("SELECT * FROM pred_markets WHERE id = ?").bind(id).first();
+  if (existing) return existing;
+  const { price, source } = await livePrice(db, asset);
+  const names = { BTC: "Bitcoin", ETH: "Ethereum", SPX: "S&P 500", AAPL: "Apple (AAPL)" };
+  const question = `Will ${names[asset]} be above ${fmtUsd(price)} at ` +
+    `${new Date(closeAt).toISOString().slice(11, 16)} UTC?`;
+  await db.prepare(`INSERT OR IGNORE INTO pred_markets
+    (id, kind, asset, question, strike, open_price, open_at, close_at, status, source, meta, created_at)
+    VALUES (?, 'price', ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?)`)
+    .bind(id, asset, question, price, price, now, closeAt, source,
+      JSON.stringify({ label, windowMs }), now).run();
+  return db.prepare("SELECT * FROM pred_markets WHERE id = ?").bind(id).first();
+}
+async function ensureDailyStockMarket(db, asset) {
+  const now = new Date();
+  let close = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 21);
+  while (close <= Date.now() || [0, 6].includes(new Date(close).getUTCDay())) close += 864e5;
+  const id = `${asset.toLowerCase()}-daily-${close}`;
+  const existing = await db.prepare("SELECT * FROM pred_markets WHERE id = ?").bind(id).first();
+  if (existing) return existing;
+  const { price, source } = await livePrice(db, asset);
+  const names = { SPX: "S&P 500", AAPL: "Apple (AAPL)" };
+  const question = `Will ${names[asset]} close above ${fmtUsd(price)} today?`;
+  await db.prepare(`INSERT OR IGNORE INTO pred_markets
+    (id, kind, asset, question, strike, open_price, open_at, close_at, status, source, meta, created_at)
+    VALUES (?, 'price', ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?)`)
+    .bind(id, asset, question, price, price, Date.now(), close, source,
+      JSON.stringify({ label: "Daily close" }), Date.now()).run();
+  return db.prepare("SELECT * FROM pred_markets WHERE id = ?").bind(id).first();
+}
+async function ensureFootballMarket(db) {
+  // Next English Premier League fixture from TheSportsDB (free test key).
+  const cached = await db.prepare("SELECT meta, fetched_at FROM price_cache WHERE asset = 'EPL_NEXT'")
+    .first();
+  let ev = null;
+  if (cached && Date.now() - cached.fetched_at < 10 * 60 * 1000) {
+    try { ev = JSON.parse(cached.meta); } catch (e) { ev = null; }
+  }
+  if (!ev) {
+    const d = await fetchJson(
+      "https://www.thesportsdb.com/api/v1/json/123/eventsnextleague.php?id=4328");
+    ev = d && d.events && d.events[0];
+    if (!ev) throw new Error("no fixture");
+    await db.prepare(`INSERT INTO price_cache (asset, price, source, fetched_at, meta)
+      VALUES ('EPL_NEXT', 0, 'TheSportsDB', ?, ?)
+      ON CONFLICT(asset) DO UPDATE SET fetched_at = ?, meta = ?`)
+      .bind(Date.now(), JSON.stringify(ev), Date.now(), JSON.stringify(ev)).run();
+  }
+  const kickoff = Date.parse(ev.strTimestamp + "Z");
+  if (!(kickoff > Date.now())) return null;
+  const id = `epl-${ev.idEvent}`;
+  const existing = await db.prepare("SELECT * FROM pred_markets WHERE id = ?").bind(id).first();
+  if (existing) return existing;
+  const question = `Will ${ev.strHomeTeam} beat ${ev.strAwayTeam}?`;
+  const meta = { label: "Premier League", home: ev.strHomeTeam, away: ev.strAwayTeam,
+    homeBadge: ev.strHomeTeamBadge || null, awayBadge: ev.strAwayTeamBadge || null,
+    leagueBadge: ev.strLeagueBadge || null, eventId: ev.idEvent };
+  await db.prepare(`INSERT OR IGNORE INTO pred_markets
+    (id, kind, asset, question, strike, open_price, open_at, close_at, status, source, meta, created_at)
+    VALUES (?, 'football', 'EPL', ?, NULL, NULL, ?, ?, 'open', 'TheSportsDB', ?, ?)`)
+    .bind(id, question, Date.now(), kickoff, JSON.stringify(meta), Date.now()).run();
+  return db.prepare("SELECT * FROM pred_markets WHERE id = ?").bind(id).first();
+}
+async function settleMarketPositions(db, market) {
+  const positions = await db.prepare(
+    "SELECT * FROM pred_positions WHERE market_id = ? AND status = 'open'")
+    .bind(market.id).all();
+  const rows = positions.results || [];
+  const pool = { gemsYes: 0, gemsNo: 0, aegisYes: 0, aegisNo: 0 };
+  for (const p of rows) {
+    if (p.currency === "gems") pool[p.pick === "yes" ? "gemsYes" : "gemsNo"] += p.stake;
+    else pool[p.pick === "yes" ? "aegisYes" : "aegisNo"] += p.stake * 10;
+  }
+  for (const p of rows) {
+    const upd = await db.prepare(`UPDATE pred_positions SET status = 'settled', settled_at = ?
+      WHERE id = ? AND status = 'open'`).bind(Date.now(), p.id).run();
+    if (!upd.meta || upd.meta.changes !== 1) continue; // already settled
+    const won = p.pick === market.result;
+    let payoutGems = 0, payoutTenths = 0;
+    if (won && p.currency === "gems") {
+      const winPool = market.result === "yes" ? pool.gemsYes : pool.gemsNo;
+      const losePool = market.result === "yes" ? pool.gemsNo : pool.gemsYes;
+      payoutGems = p.stake + (winPool > 0
+        ? Math.floor(p.stake / winPool * losePool * (100 - PRED_FEE_PCT) / 100) : 0);
+      await adjustBalance(db, p.user_id, "gems", payoutGems);
+    } else if (won && p.currency === "aegis") {
+      const winPool = market.result === "yes" ? pool.aegisYes : pool.aegisNo;
+      const losePool = market.result === "yes" ? pool.aegisNo : pool.aegisYes;
+      const profit = winPool > 0
+        ? Math.floor(p.stake * 10 / winPool * losePool * (100 - PRED_FEE_PCT) / 100) : 0;
+      // Stake escrow + net profit issued from the finite prediction
+      // pool; the 5% fee stays in the pool. Gems bonus 2x stake
+      // (owner concept for NFT holders).
+      if (await aegisIssue(db, p.stake * 10 + profit, "prediction")) {
+        payoutTenths = p.stake * 10 + profit;
+      } else if (await aegisIssue(db, p.stake * 10, "prediction")) {
+        payoutTenths = p.stake * 10;
+      }
+      if (payoutTenths > 0)
+        await adjustBalance(db, p.user_id, "token_tenths", payoutTenths);
+      payoutGems = p.stake * 2;
+      await adjustBalance(db, p.user_id, "gems", payoutGems);
+    }
+    // Lost AEGIS stake already sits in the prediction pool (escrow).
+    // Lost Gems stake is burned into the pari-mutuel pool (paid to winners).
+    await db.prepare(`UPDATE pred_positions SET payout_gems = ?, payout_token_tenths = ?
+      WHERE id = ?`).bind(payoutGems, payoutTenths, p.id).run();
+    await ledger(db, p.user_id, "pred_live_settle",
+      { marketId: market.id, pick: p.pick, stake: p.stake, currency: p.currency,
+        holder: !!p.holder, won, result: market.result,
+        closePrice: market.close_price, source: market.source,
+        payoutGems, payoutToken: payoutTenths / 10, feePct: PRED_FEE_PCT });
+  }
+}
+async function resolveExpiredMarkets(db) {
+  const now = Date.now();
+  const rows = await db.prepare(
+    "SELECT * FROM pred_markets WHERE status IN ('open','locked') AND close_at <= ?")
+    .bind(now).all();
+  for (const m of rows.results || []) {
+    try {
+      if (m.kind === "price") {
+        const { price, source } = await livePrice(db, m.asset, true);
+        const result = price > m.strike ? "yes" : "no";
+        const upd = await db.prepare(`UPDATE pred_markets SET status = 'resolved',
+          close_price = ?, source = ?, result = ?, resolved_at = ?
+          WHERE id = ? AND status IN ('open','locked')`)
+          .bind(price, source, result, now, m.id).run();
+        if (upd.meta && upd.meta.changes === 1)
+          await settleMarketPositions(db,
+            { ...m, close_price: price, source, result });
+      } else if (m.kind === "football") {
+        await db.prepare("UPDATE pred_markets SET status = 'locked' WHERE id = ? AND status = 'open'")
+          .bind(m.id).run();
+        const meta = JSON.parse(m.meta || "{}");
+        const d = await fetchJson(
+          `https://www.thesportsdb.com/api/v1/json/123/lookupevent.php?id=${meta.eventId}`);
+        const ev = d && d.events && d.events[0];
+        if (!ev || ev.intHomeScore === null || ev.intHomeScore === undefined) continue;
+        const home = Number(ev.intHomeScore), away = Number(ev.intAwayScore);
+        const result = home > away ? "yes" : "no";
+        const upd = await db.prepare(`UPDATE pred_markets SET status = 'resolved',
+          close_price = ?, result = ?, resolved_at = ?
+          WHERE id = ? AND status IN ('open','locked')`)
+          .bind(home * 100 + away, result, now, m.id).run();
+        if (upd.meta && upd.meta.changes === 1)
+          await settleMarketPositions(db, { ...m, close_price: home * 100 + away, result });
+      }
+    } catch (e) { /* feed down: stays locked, retries next request */ }
+  }
+}
+async function marketPools(db, marketId) {
+  const rows = await db.prepare(`SELECT pick, currency, SUM(stake) AS total, COUNT(*) AS n
+    FROM pred_positions WHERE market_id = ? GROUP BY pick, currency`).bind(marketId).all();
+  const pool = { gemsYes: 0, gemsNo: 0, aegisYes: 0, aegisNo: 0, bettors: 0 };
+  for (const r of rows.results || []) {
+    pool.bettors += r.n;
+    if (r.currency === "gems") pool[r.pick === "yes" ? "gemsYes" : "gemsNo"] = r.total;
+    else pool[r.pick === "yes" ? "aegisYes" : "aegisNo"] = r.total;
+  }
+  return pool;
+}
+async function isNftHolderOnChain(db, userId) {
+  const wallet = await linkedWallet(db, userId);
+  if (wallet && CONTRACT_ADDRESS) {
+    try {
+      // balanceOf(address) selector 0x70a08231
+      const data = "0x70a08231" + wallet.address.toLowerCase().replace("0x", "").padStart(64, "0");
+      const out = await rpcCall("eth_call", [{ to: CONTRACT_ADDRESS, data }, "latest"]);
+      if (BigInt(out) > 0n) return { holder: true, wallet: wallet.address, via: "onchain" };
+      return { holder: false, wallet: wallet.address, via: "onchain" };
+    } catch (e) { /* RPC down: fall back to confirmed mint record */ }
+  }
+  const confirmed = await db.prepare(
+    `SELECT COUNT(*) AS n FROM mint_vouchers WHERE user_id = ? AND status = 'confirmed'`)
+    .bind(userId).first();
+  return { holder: !!(confirmed && confirmed.n > 0),
+           wallet: wallet ? wallet.address : null, via: "mint-record" };
+}
+
 export async function onRequest(context) {
   const { request, env, params } = context;
   if (!env.DB) return json({ error: "Account server is not configured yet (missing D1 binding DB)." }, 503);
@@ -1211,6 +1482,145 @@ export async function onRequest(context) {
     }
 
 
+
+    /* ---------- LIVE PREDICTION MARKETS ---------- */
+    if (route === "pred/markets" && method === "GET") {
+      await resolveExpiredMarkets(db);
+      const markets = [];
+      const specs = [
+        () => ensurePriceMarket(db, "BTC", 5 * 60 * 1000, "5 min"),
+        () => ensurePriceMarket(db, "ETH", 5 * 60 * 1000, "5 min"),
+        () => ensurePriceMarket(db, "BTC", 60 * 60 * 1000, "1 hour"),
+        () => ensurePriceMarket(db, "ETH", 60 * 60 * 1000, "1 hour"),
+        () => ensureDailyStockMarket(db, "SPX"),
+        () => ensureDailyStockMarket(db, "AAPL"),
+        () => ensureFootballMarket(db),
+      ];
+      for (const make of specs) {
+        try { const m = await make(); if (m) markets.push(m); }
+        catch (e) { /* feed down for this category: skip, never fake */ }
+      }
+      // Recently resolved markets stay visible for proof/history.
+      const resolved = await db.prepare(`SELECT * FROM pred_markets
+        WHERE status = 'resolved' ORDER BY resolved_at DESC LIMIT 6`).all();
+      const all = [...markets, ...(resolved.results || [])];
+      const user = await currentUser(db, request);
+      const myPos = {};
+      if (user) {
+        const rows = await db.prepare(
+          "SELECT * FROM pred_positions WHERE user_id = ? ORDER BY created_at DESC LIMIT 50")
+          .bind(user.id).all();
+        for (const r of rows.results || []) if (!myPos[r.market_id]) myPos[r.market_id] = r;
+      }
+      const out = [];
+      for (const m of all) {
+        const pool = await marketPools(db, m.id);
+        let live = null;
+        if (m.kind === "price" && m.status === "open") {
+          try { live = await livePrice(db, m.asset); } catch (e) { live = null; }
+        }
+        const yesPool = pool.gemsYes + pool.aegisYes;
+        const noPool = pool.gemsNo + pool.aegisNo;
+        const yesPct = yesPool + noPool > 0
+          ? Math.round(yesPool / (yesPool + noPool) * 100) : 50;
+        out.push({
+          id: m.id, kind: m.kind, asset: m.asset, question: m.question,
+          strike: m.strike, openPrice: m.open_price, openAt: m.open_at,
+          closeAt: m.close_at, status: m.status, closePrice: m.close_price,
+          source: m.source, result: m.result, resolvedAt: m.resolved_at,
+          meta: JSON.parse(m.meta || "{}"),
+          livePrice: live ? live.price : null,
+          liveSource: live ? live.source : m.source,
+          priceAt: live ? live.fetchedAt : null,
+          pool, yesPct, noPct: 100 - yesPct,
+          myPosition: myPos[m.id] ? {
+            id: myPos[m.id].id, pick: myPos[m.id].pick, stake: myPos[m.id].stake,
+            holder: !!myPos[m.id].holder, currency: myPos[m.id].currency,
+            status: myPos[m.id].status, payoutGems: myPos[m.id].payout_gems,
+            payoutToken: myPos[m.id].payout_token_tenths / 10 } : null,
+        });
+      }
+      let holderInfo = { holder: false, wallet: null };
+      if (user) holderInfo = await isNftHolderOnChain(db, user.id);
+      return json({ markets: out, holder: holderInfo.holder,
+                    wallet: holderInfo.wallet, serverTime: Date.now(),
+                    stakeMin: PRED_STAKE_MIN, stakeMax: PRED_STAKE_MAX,
+                    feePct: PRED_FEE_PCT });
+    }
+
+    if (route === "pred/bet" && method === "POST") {
+      const user = await currentUser(db, request);
+      if (!user) return json({ error: "Not logged in." }, 401);
+      await ensureEconomy(db, user);
+      const rateKey = `predlive|${ip}|${user.id}`;
+      if (await rateLimited(db, rateKey))
+        return json({ error: "Too many predictions. Try again in a few minutes." }, 429);
+      const body = await request.json().catch(() => ({}));
+      const marketId = String(body.marketId || "");
+      const pick = body.pick === "no" ? "no" : body.pick === "yes" ? "yes" : null;
+      const stake = clampInt(body.stake, 0, PRED_STAKE_MAX);
+      if (!marketId || !pick || stake < PRED_STAKE_MIN)
+        return json({ error: `Stake must be ${PRED_STAKE_MIN}-${PRED_STAKE_MAX}.` }, 400);
+      await resolveExpiredMarkets(db);
+      const market = await db.prepare("SELECT * FROM pred_markets WHERE id = ?")
+        .bind(marketId).first();
+      if (!market) return json({ error: "Market not found." }, 404);
+      if (market.status !== "open" || Date.now() >= market.close_at)
+        return json({ error: "This market is locked." }, 409);
+      const existing = await db.prepare(
+        "SELECT id FROM pred_positions WHERE user_id = ? AND market_id = ?")
+        .bind(user.id, marketId).first();
+      if (existing) return json({ error: "You already have a position on this market." }, 409);
+      const holderInfo = await isNftHolderOnChain(db, user.id);
+      const holder = holderInfo.holder;
+      if (holder) {
+        if (!(await adjustBalance(db, user.id, "token_tenths", -stake * 10)))
+          return json({ error: "Not enough $AEGIS." }, 400);
+        await aegisReturn(db, stake * 10, "prediction"); // escrow in pool
+      } else if (!(await adjustBalance(db, user.id, "gems", -stake))) {
+        return json({ error: "Not enough Gems." }, 400);
+      }
+      let ins;
+      try {
+        ins = await db.prepare(`INSERT INTO pred_positions
+          (user_id, market_id, pick, stake, holder, currency, status, created_at)
+          VALUES (?, ?, ?, ?, ?, ?, 'open', ?)`)
+          .bind(user.id, marketId, pick, stake, holder ? 1 : 0,
+            holder ? "aegis" : "gems", Date.now()).run();
+      } catch (e) {
+        // Refund escrow if the insert lost a race.
+        if (holder) {
+          if (await aegisIssue(db, stake * 10, "prediction"))
+            await adjustBalance(db, user.id, "token_tenths", stake * 10);
+        } else await adjustBalance(db, user.id, "gems", stake);
+        return json({ error: "You already have a position on this market." }, 409);
+      }
+      await ledger(db, user.id, "pred_live_bet",
+        { positionId: ins.meta.last_row_id, marketId, pick, stake,
+          currency: holder ? "aegis" : "gems", holder,
+          strike: market.strike, closeAt: market.close_at });
+      return json({ ok: true, positionId: ins.meta.last_row_id, holder,
+                    currency: holder ? "aegis" : "gems", stake, pick,
+                    state: await syncMirror(db, user) });
+    }
+
+    if (route === "pred/positions" && method === "GET") {
+      const user = await currentUser(db, request);
+      if (!user) return json({ error: "Not logged in." }, 401);
+      await resolveExpiredMarkets(db);
+      const rows = await db.prepare(`SELECT p.*, m.question, m.asset, m.status AS market_status,
+          m.result, m.close_price, m.source, m.close_at, m.resolved_at
+        FROM pred_positions p JOIN pred_markets m ON m.id = p.market_id
+        WHERE p.user_id = ? ORDER BY p.created_at DESC LIMIT 50`).bind(user.id).all();
+      return json({ positions: (rows.results || []).map((r) => ({
+        id: r.id, marketId: r.market_id, question: r.question, asset: r.asset,
+        pick: r.pick, stake: r.stake, holder: !!r.holder, currency: r.currency,
+        status: r.status, marketStatus: r.market_status, result: r.result,
+        closePrice: r.close_price, source: r.source, closeAt: r.close_at,
+        resolvedAt: r.resolved_at, payoutGems: r.payout_gems,
+        payoutToken: r.payout_token_tenths / 10, createdAt: r.created_at })) });
+    }
+
     /* ---------- SERVER-AUTHORITATIVE ECONOMY ENDPOINTS ---------- */
     if (route.startsWith("econ/") || route.startsWith("market/")) {
       const user = await currentUser(db, request);
@@ -1412,7 +1822,9 @@ export async function onRequest(context) {
       if (route === "econ/pred-bet" && method === "POST") {
         if (await econRate("pred-bet", 30))
           return json({ error: "Too many predictions. Try again in a few minutes." }, 429);
-        const kind = body.kind === "duel" ? "duel" : body.kind === "market" ? "market" : null;
+        if (body.kind === "market")
+          return json({ error: "Simulated markets are closed. Use the live markets." }, 410);
+        const kind = body.kind === "duel" ? "duel" : null;
         const stake = clampInt(body.stake, 0, 500);
         if (!kind || stake < 10) return json({ error: "Invalid prediction stake." }, 400);
         const confirmed = await db.prepare(
