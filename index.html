@@ -8466,7 +8466,15 @@ function renderDuel(){
   :D.phase==="battle"?(foeEmpty?(canDirect?"Enemy field is empty — DIRECT ATTACK!":"Enemy field is empty — no monster ready to attack.")
     :(D.attacker!==null?"Tap an enemy monster to attack!":"Tap your monster, then tap a target."))
   :"Tap a hand card to summon.";
- $("#scr-duel").innerHTML=`<div class="duelwrap">
+ /* anti glitch: simpan node hologram lama per zona+kartu, pasang lagi
+    sesudah render — animasi float tidak restart dari nol dan gambar
+    tidak decode ulang tiap renderDuel (penyebab kedap-kedip/kejang) */
+ const _oldHolo={};
+ document.querySelectorAll("#scr-duel .zone[data-zone] .holo").forEach(h=>{
+  const z=h.closest(".zone"),img=h.querySelector("img");
+  if(z&&img)_oldHolo[z.dataset.zone+"|"+img.getAttribute("src")]={h,
+   t:h.getAnimations({subtree:true}).map(a=>a.currentTime)};});
+ const _duelHtml=`<div class="duelwrap">
   ${hudHTML("ai")}
   <div class="board">
    ${matHalfHTML("ai")}${matHalfHTML("me")}
@@ -8481,6 +8489,17 @@ function renderDuel(){
   <div class="actionbar"><button class="quitbtn" onclick="quitDuel()" aria-label="Quit duel">✕</button>
    <div class="hint"><span class="logline">${esc(D.log)}</span><span class="hintline">${D.over?"Duel finished.":D.myTurn?hint:esc(foeName())+" is making a move…"}${D.pvpServer?' <span id="pvptimer" class="pvptimer"></span>':""}</span></div>${cancelBtn}${directBtn}${directBtn2}${phaseBtn}</div>
  </div>`;
+ if(_duelHtml===renderDuel._last&&$("#scr-duel").firstChild)return; /* papan sama: jangan gambar ulang */
+ renderDuel._last=_duelHtml;
+ $("#scr-duel").innerHTML=_duelHtml;
+ document.querySelectorAll("#scr-duel .zone[data-zone] .holo").forEach(h=>{
+  const z=h.closest(".zone"),img=h.querySelector("img");
+  const rec=z&&img&&_oldHolo[z.dataset.zone+"|"+img.getAttribute("src")];
+  if(rec&&rec.h!==h){h.replaceWith(rec.h);
+   /* pasang ulang node me-restart animasi CSS: kembalikan waktunya
+      supaya float lanjut mulus, tidak kejang ke posisi awal */
+   rec.h.getAnimations({subtree:true}).forEach((a,i)=>{
+    if(rec.t[i]!=null)try{a.currentTime=rec.t[i]}catch(e){}})}});
  if(D.pendingPops&&D.pendingPops.length){const pops=D.pendingPops;D.pendingPops=[];
   requestAnimationFrame(()=>pops.forEach(p=>hudPop(p.side,p.txt,p.heal)))}
 }
@@ -13391,9 +13410,19 @@ body.fx-low #scr-shop .pricebtn .coin{animation-duration:7s}
    hologram selebar jarak antar-kolom, kaki di atas plat, kepala
    hanya masuk celah tengah — ukuran meja/zona tidak berubah. */
 @media(max-width:767px){
- #scr-duel .holo{bottom:33%;width:min(108cqw,82cqh)}
- #scr-duel .zone.defpos .holo{bottom:33%;width:min(98cqw,75cqh)}
- #scr-duel .holo::before{inset:-2% -3% 2%}
+ /* hologram semaksimal: badan potongan bermargin ~12% di dalam kotak,
+    jadi kotak 120% zona = badan ~106% zona, tetap berjarak antar
+    monster dan tidak meluber ke baris spell (Bos 18 Des) */
+ #scr-duel .holo{bottom:30%;width:min(120cqw,92cqh)}
+ #scr-duel .zone.defpos .holo{bottom:30%;width:min(108cqw,83cqh)}
+ /* anti glitch HP: matikan lapisan berat per hologram (blur beam,
+    percik, drop-shadow besar) yang bikin kedap-kedip/kejang di GPU
+    HP; tersisa float transform + glow radial tanpa blur */
+ #scr-duel .holo .beam,#scr-duel .holo .spark{display:none}
+ #scr-duel .holo::before{inset:-2% -3% 2%;filter:none;animation:none;opacity:.75}
+ #scr-duel .holo img{filter:none;transform:translateZ(0)}
+ #scr-duel .zone.opp .holo img,#scr-duel .zone.attacker .holo img{filter:none}
+ #scr-duel .zone.charging .holo img{filter:drop-shadow(0 0 10px rgba(255,230,150,.95))}
  #scr-duel .nameplate{width:calc(100% + 6px);max-width:calc(100% + 6px)}
  #scr-duel .mat-tag{z-index:7}
  #scr-duel .nameplate .npname{font-size:min(9.5px,11cqw)}
