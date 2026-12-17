@@ -8497,12 +8497,16 @@ function downloadBackup(){
   a.href=url;a.download="liteforge-"+name+"-backup.json";
   document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),4000);
-  toast("Backup downloaded — keep this file private, it restores your account.");
+  toast("Backup downloaded: liteforge-"+name+"-backup.json (Download folder) — keep it private.");
  }catch(e){toast("Backup download failed on this browser.")}}
 function triggerRestore(){
  let inp=document.getElementById("backup-file");
  if(!inp){inp=document.createElement("input");inp.type="file";inp.id="backup-file";
-  inp.accept="application/json,.json";inp.style.display="none";
+  /* No accept filter: Android Chrome often saves the downloaded
+     .json with an unknown MIME type, and an accept filter then hides
+     the game's own backup file in the picker. Content is validated
+     on import (JSON + kind + checksum) instead. */
+  inp.removeAttribute("accept");inp.style.display="none";
   inp.onchange=function(){importBackup(this)};
   document.body.appendChild(inp)}
  inp.value="";inp.click()}
@@ -8556,7 +8560,13 @@ function importBackup(input){
      buildScreens();syncProfile();syncGems();updateHomeBadges();saveGame(true)}}
    AUTH.notice="Account restored: "+restoredName+" — now Login with your password.";
    toast("Account restored: "+restoredName);
-   if(!AUTH.user&&!AUTH.guest)showAuth("login",false);
+   if(typeof lfAuthed==="undefined"||!lfAuthed){
+    showAuth("login",false);
+    const n=document.getElementById("lf-notice");
+    if(n){n.style.display="block";
+     n.textContent="Backup restored ("+restoredName+"). Login now — your old progress will be offered for import into your server account."}
+    const lu=document.getElementById("lf-user");if(lu)lu.value=restoredName;
+   }
    else if(document.getElementById("auth")&&
     document.getElementById("auth").classList.contains("on"))
     showAuth("login",AUTH.closable);
@@ -8568,7 +8578,10 @@ function importBackup(input){
    toast("Guest progress restored.");
    if(typeof lfAuthed!=="undefined"&&lfAuthed&&typeof lfMaybeImportLegacy==="function")
     lfMaybeImportLegacy(true);
-   else if(!AUTH.user&&!AUTH.guest)showAuth("login",false)}
+   else{showAuth("login",false);
+    const n=document.getElementById("lf-notice");
+    if(n){n.style.display="block";
+     n.textContent="Backup restored. Register or Login to save this progress into your server account, or tap PLAY AS GUEST to continue it."}}}
  };
  reader.onerror=function(){toast("That backup file could not be read.")};
  reader.readAsText(f)}
@@ -8664,6 +8677,8 @@ else setTimeout(preloadArt,1200);
  <input id="lf-pass" type="password" autocomplete="current-password" placeholder="Password (min. 6 characters)">
  <button class="go" id="lf-go" onclick="lfSubmit()">CREATE ACCOUNT</button>
  <button class="guest" id="lf-guest" onclick="lfPlayGuest()">PLAY AS GUEST</button>
+ <button class="guest" id="lf-restore" onclick="triggerRestore()">RESTORE FROM BACKUP FILE</button>
+ <p class="note">Backup file is usually in your <b>Download</b> folder, named <b>liteforge-&lt;username&gt;-backup.json</b>. After Restore, Login and your old progress will be offered for import.</p>
  <p class="err" id="lf-err"></p>
  <p class="note">Played before on this device? Login or Register here, then your old cards and Gems on this device will be offered for one-time import into your server account. Backup file from another device: Profile → Restore after login.</p>
  <p class="note">New account starts empty: no cards, no history. You get ◆ 1,000 welcome Gems to open packs in the Shop, then build a 20-30 card deck to duel. Progress is saved on the server.</p>
