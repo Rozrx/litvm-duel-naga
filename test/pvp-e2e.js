@@ -349,6 +349,64 @@ async function main() {
   ck("instant surrender pays 100/5/10 not 300/15/40",
     va3.myReward.gems === 100 && va3.myReward.rp === 10);
 
+  /* --- scripted effects: Ritual + destroy spell + Mirror vs Counter ---
+     State is seeded directly in the test DB so every effect fires
+     deterministically; all moves still go through the real API. */
+  r = await A("pvp/queue/join", "POST", {});
+  r = await B("pvp/queue/join", "POST", {});
+  const m4 = r.data.view.matchId;
+  const aliceId = sql.prepare("SELECT id FROM users WHERE username='pvp_alice'").get().id;
+  const bobId = sql.prepare("SELECT id FROM users WHERE username='pvp_bob'").get().id;
+  {
+    const row = sql.prepare("SELECT state FROM pvp_matches WHERE id=?").get(m4);
+    const st = JSON.parse(row.state);
+    st.turnUser = aliceId; st.firstTurn = false; st.phase = "main";
+    st.summonUsed = false; st.deadline = Date.now() + 90000;
+    st.players[aliceId].hand = [
+      { uid: 9001, id: "ritepantheon" }, { uid: 9002, id: "odin" },
+      { uid: 9003, id: "athena" }, { uid: 9004, id: "artemis" },
+      { uid: 9005, id: "divinethunderbolt" },
+    ];
+    st.players[aliceId].monsters = [null, null, null];
+    st.players[aliceId].st = [{ id: "decreefate" }, null, null];
+    st.players[aliceId].lp = 4000;
+    st.players[bobId].monsters = [
+      { id: "zeus", pos: "atk", faceup: true, atkMod: 0, attacked: false }, null, null];
+    st.players[bobId].st = [{ id: "mirroraegis" }, null, null];
+    st.players[bobId].lp = 4000;
+    st.uidSeq = 9100;
+    sql.prepare("UPDATE pvp_matches SET state=? WHERE id=?")
+      .run(JSON.stringify(st), m4);
+  }
+  let v4 = (await A("pvp/state?matchId=" + m4, "GET")).data.view;
+  ck("scripted: foe Set trap identity hidden",
+    v4.foe.st[0] && v4.foe.st[0].set === true && !v4.foe.st[0].id);
+  r = await A("pvp/action", "POST", { matchId: m4, version: v4.version,
+    action: { type: "ritual", spellUid: 9001, targetUid: 9002 } });
+  ck("ritual summon Odin via API", r.status === 200 &&
+    r.data.view.me.monsters.some((m) => m && m.id === "odin"));
+  v4 = r.data.view;
+  r = await A("pvp/action", "POST", { matchId: m4, version: v4.version,
+    action: { type: "spell", handUid: 9005, cardId: "divinethunderbolt", targetZone: 0 } });
+  ck("destroy spell removes Zeus", r.status === 200 &&
+    !r.data.view.foe.monsters.some(Boolean));
+  v4 = r.data.view;
+  r = await A("pvp/action", "POST", { matchId: m4, version: v4.version,
+    action: { type: "battle" } });
+  v4 = r.data.view;
+  const odinZone = v4.me.monsters.findIndex((m) => m && m.id === "odin");
+  r = await A("pvp/action", "POST", { matchId: m4, version: v4.version,
+    action: { type: "attack", attacker: odinZone, target: null } });
+  ck("Mirror trap springs, Counter Trap negates, direct hit lands",
+    r.status === 200 && r.data.view.foe.lp === 4000 - 2850 &&
+    r.data.view.events.some((e) => e.type === "trap" && /Counter Trap/.test(e.msg)));
+  r = await A("pvp/action", "POST", { matchId: m4, version: r.data.view.version,
+    action: { type: "endTurn" } });
+  r = await B("pvp/action", "POST", { matchId: m4,
+    version: (await B("pvp/state?matchId=" + m4, "GET")).data.view.version,
+    action: { type: "surrender" } });
+  ck("scripted match closes cleanly", r.data.view.status === "finished");
+
   console.log(`\n${pass} pass, ${fail} fail`);
   process.exit(fail ? 1 : 0);
 }
