@@ -5767,7 +5767,7 @@ function buildScreens(){
      </div>
      <b>OLYMPUS DECK <span id="sub-deck"></span></b>
      <svg class="deckgraph" viewBox="0 0 120 34" aria-hidden="true"><polyline points="2,26 18,18 34,22 50,8 66,14 82,20 98,24 116,28" fill="none" stroke="#39c6ff" stroke-width="2"/><g fill="#39c6ff"><circle cx="2" cy="26" r="2"/><circle cx="34" cy="22" r="2"/><circle cx="50" cy="8" r="2.4"/><circle cx="82" cy="20" r="2"/><circle cx="116" cy="28" r="2"/></g></svg>
-     <button class="deckbuilder" onclick="go('deck')">⚙ DECK BUILDER</button>
+     <button class="deckbuilder" onclick="go('deck')"><span class="lfic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg></span>DECK BUILDER</button>
     </div>
    </div>
    <div class="herodots" id="herodots" aria-hidden="true"></div>
@@ -5779,7 +5779,7 @@ function buildScreens(){
     </div>
     <button class="eabattle" onclick="playHome()">
      <span><b>SEARCH DUEL</b><small id="ea-sub1">MATCHMAKING ACTIVE</small></span>
-     <span class="easwords" aria-hidden="true">⚔</span>
+      <span class="easwords" aria-hidden="true"><span class="lfic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 4.5L16 16M19.5 4.5L8 16"/><path d="M4.5 19.5l-1-4 4 1M19.5 19.5l1-4-4 1M14.5 14.5l3 3M9.5 14.5l-3 3"/></svg></span></span>
      <span><b>BATTLE / PLAY</b><small id="ea-sub2">FIND OPPONENT</small></span>
     </button>
    </div>
@@ -5792,17 +5792,17 @@ function buildScreens(){
     <div class="hpanel hshop" onclick="go('shop')" role="button" tabindex="0" aria-label="Booster Shop">
      <div class="packthumbs" aria-hidden="true"><img src="assets/fenrir.webp" alt=""><img src="assets/zeus.webp" alt=""><img src="assets/aurelion.webp" alt=""></div>
      <b>BOOSTER SHOP</b><small>Ready to open</small>
-     <button class="hmarket" onclick="event.stopPropagation();go('market')">🛒 MARKETPLACE</button>
+     <button class="hmarket" onclick="event.stopPropagation();go('market')"><span class="lfic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/><path d="M3 4h2l2.4 11.2a1.5 1.5 0 0 0 1.5 1.2h7.9a1.5 1.5 0 0 0 1.5-1.2L20 8H6"/></svg></span>MARKETPLACE</button>
     </div>
     <div class="hright">
      <div class="hpanel hmissions" onclick="go('missions')" role="button" tabindex="0" aria-label="Daily Missions">
-      <b>DAILY MISSIONS</b><small id="sub-missions"></small>
+      <span class="lfic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></span><b>DAILY MISSIONS</b><small id="sub-missions"></small>
       <span class="missionsegs" id="missionsegs" aria-hidden="true"></span>
       <small class="hstory" id="sub-story" onclick="event.stopPropagation();go('story')"></small>
       <span class="nbadge" id="badge-missions" style="display:none"></span>
      </div>
      <div class="hpanel hpredict" onclick="go('predict')" role="button" tabindex="0" aria-label="Prediction Arena">
-      <b>PREDICTION ARENA</b><small>BTC · ETH · Duel Markets</small>
+      <span class="lfic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/><circle cx="12" cy="15" r="3"/><path d="M12 13.5V15l1.2.8"/></svg></span><b>PREDICTION ARENA</b><small>BTC · ETH · Duel Markets</small>
      </div>
     </div>
    </div>
@@ -9985,24 +9985,24 @@ function renderPredict(){
  const chanceA=Math.round((1/A.odds)/((1/A.odds)+(1/B.odds))*100);
  const top=`<div class="pm-top">
   <div class="pm-cats" role="tablist" aria-label="Prediction category">
-   <button class="${S.predTab==="market"?"on":""}" onclick="predTab('market')"><span class="live-dot"></span>Global Events</button>
-   <button class="${S.predTab==="duel"?"on":""}" onclick="predTab('duel')">AI Duel</button>
-   <button class="${S.predTab==="player"?"on":""}" onclick="predTab('player')"><span class="live-dot"></span>Player Duels</button>
+   <button class="${S.predTab==="market"?"on":""}" onclick="predTab('market')"><span class="lfic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.7 2.6 4 5.7 4 9s-1.3 6.4-4 9c-2.7-2.6-4-5.7-4-9s1.3-6.4 4-9z"/></svg></span><span class="live-dot"></span>Global Events</button>
+   <button class="${S.predTab==="duel"?"on":""}" onclick="predTab('duel')"><span class="lfic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="8" width="14" height="11" rx="2"/><path d="M12 8V4M8 4h8"/><circle cx="9" cy="13" r=".6" fill="currentColor"/><circle cx="15" cy="13" r=".6" fill="currentColor"/><path d="M9.5 16.5h5"/></svg></span>AI Duel</button>
+   <button class="${S.predTab==="player"?"on":""}" onclick="predTab('player')"><span class="lfic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 4.5L16 16M19.5 4.5L8 16"/><path d="M4.5 19.5l-1-4 4 1M19.5 19.5l1-4-4 1M14.5 14.5l3 3M9.5 14.5l-3 3"/></svg></span><span class="live-dot"></span>Player Duels</button>
   </div>
-  <span class="pm-vol">Real timers · ${Object.keys(PRED.bets).length} open position${Object.keys(PRED.bets).length===1?"":"s"}</span></div>`;
+  <span class="pm-vol"><span class="lfic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5"/><path d="M4 19h16"/><path d="m7 15 4-5 3 3 5-7"/></svg></span>Real timers · ${Object.keys(PRED.bets).length} open position${Object.keys(PRED.bets).length===1?"":"s"}</span></div>`;
  const openPos=Object.entries(PRED.bets).map(([i,b])=>{
   const e=PRED_EVENTS[+i];
   return `<div class="pm-openpos"><span><b>${b.dir==="up"?"Yes":"No"}</b> · ${e.q}</span>
    <span>${curAmt(betCur(b),b.stake)} @ ${b.cents}¢</span>
    <span class="cd">Ends in <span data-countdown="${predEnds(e)}">${fmtCountdown(predEnds(e)-Date.now())}</span></span></div>`}).join("");
  const port=`<div class="pm-port">
-  <div class="pm-stat token"><small>Our token</small>
+  <div class="pm-stat token"><small><span class="lfic gold" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7a2 2 0 0 1 2-2h12v3"/><path d="M4 7v10a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1H6a2 2 0 0 1-2-2z"/><circle cx="16.5" cy="14.5" r=".7" fill="currentColor"/></svg></span>Our token</small>
    <div class="v"><span class="pm-coin"><img src="assets/aegis-token.svg" alt="AEGIS"></span><span>Aegis</span><span class="amt">$AEGIS</span></div>
    <div class="sub2">Balance ${AEGIS_IC} ${S.token.toLocaleString()} $AEGIS · ${holder?"stake token, win token + Gems 2x":"get a UR NFT to stake token"}</div></div>
-  <div class="pm-stat"><small>Portfolio · Gems</small>
+  <div class="pm-stat"><small><span class="lfic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5"/><path d="M4 19h16"/><path d="m7 15 4-5 3 3 5-7"/></svg></span>Portfolio · Gems</small>
    <div class="v">${GEMS_IC} ${S.gems.toLocaleString()}</div>
    <div class="sub2">${holder?"Gems bonus 2x per win":"Stake balance"} · ${COIN_IC} ${S.coin.toLocaleString()} Coin</div></div>
-  <div class="pm-stat"><small>Reward mode</small>
+  <div class="pm-stat"><small><span class="lfic gold" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 5H5a3 3 0 0 0 3 4M16 5h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4l.7 3H9.3z"/></svg></span>Reward mode</small>
    <div class="v"><span class="pm-mode ${holder?"holder":""}">${holder?AEGIS_IC+" NFT HOLDER":"NON-NFT"}</span></div>
    <div class="sub2">${holder?"Stake $AEGIS · win token + Gems 2x":"Stake Gems · win Gems"}</div></div>
  </div>`;
@@ -11826,7 +11826,8 @@ document.addEventListener("visibilitychange",function(){last=0});
 #scr-predict .sub{padding-top:9px;padding-bottom:9px;margin-bottom:12px;border-radius:10px;
  background:linear-gradient(165deg,rgba(20,34,66,.58),rgba(7,13,32,.72));
  border:1px solid rgba(96,190,245,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
-#scr-predict .pm-cats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;flex:1;min-width:0}
+#scr-predict .pm-top{flex-direction:column;align-items:stretch}
+#scr-predict .pm-cats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;width:100%;min-width:0}
 #scr-predict .pm-cats button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;
  padding:9px 6px;border-radius:9px;color:#b9cdf2;font-weight:800;letter-spacing:.01em;white-space:nowrap;
  background:linear-gradient(180deg,rgba(27,44,82,.82),rgba(9,17,40,.92));
@@ -11839,7 +11840,7 @@ document.addEventListener("visibilitychange",function(){last=0});
  background:linear-gradient(180deg,rgba(20,119,190,.88),rgba(8,58,128,.94));
  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 0 0 1px rgba(57,198,255,.28),0 6px 18px rgba(0,90,190,.35)}
 #scr-predict .pm-cats button.on .lfic{color:#fff}
-#scr-predict .pm-vol{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border-radius:8px;
+#scr-predict .pm-vol{display:flex;width:100%;box-sizing:border-box;align-items:center;gap:6px;padding:7px 10px;border-radius:8px;
  background:rgba(8,16,38,.72);border:1px solid rgba(240,185,62,.30);color:#c8d6f2}
 #scr-predict .pm-stat,#scr-predict .pm-card,#scr-predict .lm-card,#scr-predict .pm-trade,
 #scr-predict .pm-reward>div,#scr-predict .pm-book{
@@ -11855,7 +11856,9 @@ document.addEventListener("visibilitychange",function(){last=0});
  font-family:Cinzel,serif;letter-spacing:.09em;text-transform:uppercase;color:#eaf4ff}
 #scr-predict .pm-sec h4::before,#scr-predict .pm-book h4::before{content:"";width:22px;height:2px;flex:none;
  background:linear-gradient(90deg,var(--lf-gold),var(--lf-cyan));box-shadow:0 0 10px rgba(57,198,255,.7)}
+#scr-predict .lm-grid{grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))}
 #scr-predict .lm-card{padding:15px}
+#scr-predict .lm-trade button{font-size:11.5px!important;padding:0 4px}
 #scr-predict .lm-card:hover{border-color:rgba(124,231,255,.78)}
 #scr-predict .lm-card.sel{border-color:rgba(61,220,132,.85);
  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 0 0 1px rgba(61,220,132,.30),0 12px 28px rgba(0,0,0,.42)}
@@ -11918,8 +11921,9 @@ document.addEventListener("visibilitychange",function(){last=0});
 #scr-home .deckpanel,#scr-home .enterarena,#scr-home .hpanel,#scr-home .bottomnav{
  background:var(--lf-panel);border:1px solid var(--lf-edge);
  box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 9px 24px rgba(0,0,0,.36)}
-#scr-home .deckpanel,#scr-home .enterarena,#scr-home .hpanel{border-radius:12px;
+#scr-home .deckpanel,#scr-home .hpanel{border-radius:12px;
  clip-path:polygon(13px 0,100% 0,100% calc(100% - 13px),calc(100% - 13px) 100%,0 100%,0 13px)}
+#scr-home .enterarena{border-radius:12px}
 #scr-home .enterarena{background:linear-gradient(165deg,rgba(18,34,70,.62),rgba(6,12,32,.76))}
 #scr-home .eatitle{color:var(--lf-cyan2);text-shadow:0 0 16px rgba(57,198,255,.55)}
 #scr-home .eamodes button,#scr-home .deckbuilder,#scr-home .hmarket{border-radius:9px;color:#dbeafe;
@@ -11935,7 +11939,11 @@ document.addEventListener("visibilitychange",function(){last=0});
  clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
 #scr-home .easwords{color:#dff6ff}
 #scr-home .easwords .lfic{width:30px;height:30px;color:#dff6ff}
-#scr-home .hpanel .lfic{width:19px;height:19px;margin-bottom:2px}
+#scr-home .hpanel .lfic{display:inline-grid;width:17px;height:17px;margin:0 0 1px;vertical-align:-3px}
+#scr-home .hmissions b,#scr-home .hpredict b{display:inline;margin-left:5px}
+#scr-home .hmarket{font-size:8.5px;letter-spacing:0;padding-left:1px;padding-right:7px;max-width:100%;box-sizing:border-box}
+#scr-predict .pm-stat .sub2{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.45}
+#scr-predict .pm-stat .sub2 .coinic{width:15px;height:15px;font-size:9px;vertical-align:-3px}
 #scr-home .hpredict{background:linear-gradient(155deg,rgba(88,36,150,.72),rgba(24,12,58,.92));
  border-color:rgba(196,141,255,.52)}
 #scr-home .bottomnav{border-radius:12px;
