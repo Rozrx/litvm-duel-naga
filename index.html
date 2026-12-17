@@ -4182,6 +4182,10 @@ button{transition:transform .3s cubic-bezier(.22,1,.36,1),background .3s ease,bo
  font-size:11px;font-weight:900;color:#5b3400;background:radial-gradient(circle at 35% 30%,#ffe9a8,#f0b93e 55%,#b96a00);
  border:1px solid #ffe2a0;vertical-align:-4px}
 .pill .coinic{width:20px;height:20px}
+.aegisic{width:20px;height:20px;flex:none;vertical-align:-5px;border-radius:50%}
+.aegisic.lg{width:34px;height:34px;vertical-align:-10px}
+.pm-coin img{width:100%;height:100%;border-radius:50%;display:block}
+.lm-logo.aegis{background:#171208}.lm-logo.aegis img{background:transparent}
 .homecoin{display:flex;align-items:center;gap:6px;margin-left:auto;padding:7px 12px;border-radius:999px;
  background:rgba(10,16,36,.5);border:1px solid rgba(240,185,62,.5);font-weight:800}
 .combinepanel{grid-column:1/-1;text-align:left;padding:16px;border-radius:18px;
@@ -4863,11 +4867,31 @@ const CARDS={
  mirroraegis:{name:"Mirror Aegis",kind:"trap",attr:"TRAP",ac:"#a02a8f",type:"Trap Card",rar:"SR",img:"mirror-aegis",desc:"When an opponent's monster declares an attack: destroy that monster.",pack:"gods",fx:"mirror"},
  decreefate:{name:"Decree of Fate",kind:"trap",attr:"TRAP",ac:"#a02a8f",type:"Counter Trap Card",rar:"SR",img:"decree-fate",desc:"Counter Trap: when your opponent's Trap Card activates, negate it and destroy it.",pack:"gods",fx:"counter"},
  chainshades:{name:"Chains of Hades",kind:"trap",attr:"TRAP",ac:"#a02a8f",type:"Trap Card",rar:"R",img:"chains-hades",desc:"Negate an attack, switch the attacker to Defense Position, then draw 1 card.",pack:"gods",fx:"snare"},
- cursetartarus:{name:"Curse of Tartarus",kind:"trap",attr:"TRAP",ac:"#a02a8f",type:"Trap Card",rar:"R",img:"curse-tartarus",desc:"When an opponent's monster declares an attack: it loses 800 ATK.",pack:"gods",fx:"weaken"}
+ cursetartarus:{name:"Curse of Tartarus",kind:"trap",attr:"TRAP",ac:"#a02a8f",type:"Trap Card",rar:"R",img:"curse-tartarus",desc:"When an opponent's monster declares an attack: it loses 800 ATK.",pack:"gods",fx:"weaken"},
+ /* ===== SERIES 03 · DRAGONFORGE ASCENDANT (monster naga) ===== */
+ aurelion:{name:"Aurelion, Dawnforged Dragon",kind:"monster",ritual:true,lv:8,atk:2900,def:2600,attr:"LIGHT",ac:"#e8b400",type:"Dragon / Ritual / Effect",rar:"UR",img:"aurelion",desc:"Ritual Summon with \"Rite of the First Dawn\". On summon: draw 1 card.",pack:"dragon",fx:"draw"},
+ voidragon:{name:"Vexalith, the Void Dragon",kind:"monster",lv:8,atk:2850,def:2400,attr:"DARK",ac:"#5b2ea6",type:"Dragon / Effect",rar:"UR",img:"voidragon",desc:"When summoned: inflict 200 damage. It nests in the silence between stars.",pack:"dragon",fx:"burn"},
+ voltragon:{name:"Voltragon, Stormscale Tyrant",kind:"monster",lv:7,atk:2650,def:2200,attr:"LIGHT",ac:"#e8b400",type:"Dragon / Effect",rar:"UR",img:"voltragon",desc:"When summoned: inflict 200 damage. Every scale carries a captured storm.",pack:"dragon",fx:"burn"},
+ aurorawing:{name:"Aurorawing, Prism Serpent",kind:"monster",lv:6,atk:2300,def:2100,attr:"WATER",ac:"#0b7fd4",type:"Dragon / Effect",rar:"SR",img:"aurorawing",desc:"When summoned: draw 1 card. Dawn paints her scales in living color.",pack:"dragon",fx:"draw"},
+ nerion:{name:"Nerion, Tidebound Dragon",kind:"monster",lv:6,atk:2350,def:1900,attr:"WATER",ac:"#0b7fd4",type:"Dragon",rar:"R",img:"nerion",desc:"Sailors mistake his wake for a second coastline.",pack:"dragon"},
+ thornwyrm:{name:"Thornwyrm of the Deepwood",kind:"monster",lv:5,atk:2050,def:2200,attr:"EARTH",ac:"#8a5a1e",type:"Dragon / Effect",rar:"R",img:"thornwyrm",desc:"When summoned: gain 500 LP. The forest grows armor around its guardian.",pack:"dragon",fx:"heal"},
+ dunefang:{name:"Dunefang, Ashen Marauder",kind:"monster",lv:5,atk:2100,def:1700,attr:"EARTH",ac:"#8a5a1e",type:"Dragon",rar:"R",img:"dunefang",desc:"He hunts beneath the dunes and strikes with the sunset.",pack:"dragon"},
+ pyrewing:{name:"Pyrewing, the Ashen Dragon",kind:"monster",lv:4,atk:1800,def:1400,attr:"FIRE",ac:"#e83a00",type:"Dragon / Effect",rar:"R",img:"phoenix",desc:"When summoned: inflict 200 damage. Every ending feeds his next beginning.",pack:"dragon",fx:"burn"},
+ emberwhelp:{name:"Emberwhelp, Hoardling Spark",kind:"monster",lv:3,atk:1450,def:1200,attr:"FIRE",ac:"#e83a00",type:"Dragon / Effect",rar:"R",img:"emberwhelp",desc:"When summoned: gain 500 LP. Small claws, enormous ambitions.",pack:"dragon",fx:"heal"},
+ riteofdawn:{name:"Rite of the First Dawn",kind:"spell",ritual:true,attr:"SPELL",ac:"#1d6fe0",type:"Ritual Spell Card",rar:"SR",img:"riteofdawn",desc:"Ritual Summon 1 Ritual Monster from hand. Tribute hand/field monsters totaling its Level or more.",pack:"dragon",fx:"ritual"},
+ dragonfirejudgment:{name:"Dragonfire Judgment",kind:"spell",attr:"SPELL",ac:"#0b8a6e",type:"Spell Card",rar:"SR",img:"thunder",desc:"Destroy 1 monster your opponent controls. The sky signs the verdict in fire.",pack:"dragon",fx:"destroy"},
+ shatterthechain:{name:"Shatter the Chain",kind:"spell",attr:"SPELL",ac:"#0b8a6e",type:"Spell Card",rar:"R",img:"staticcage",desc:"Destroy 1 Set Spell/Trap Card your opponent controls.",pack:"dragon",fx:"stkill"},
+ scaleancients:{name:"Scale of the Ancients",kind:"spell",attr:"SPELL",ac:"#0b8a6e",type:"Spell Card",rar:"R",img:"shield",desc:"1 monster you control gains 700 ATK until the end of this turn.",pack:"dragon",fx:"boost"},
+ calldragonwood:{name:"Call of the Dragonwood",kind:"spell",attr:"SPELL",ac:"#0b8a6e",type:"Spell Card",rar:"R",img:"verdant",desc:"Add 1 Ritual Monster or 1 Ritual Spell from your Deck to your hand.",pack:"dragon",fx:"ritualsearch"},
+ mirrordragonglass:{name:"Mirror of Dragon Glass",kind:"trap",attr:"TRAP",ac:"#a02a8f",type:"Trap Card",rar:"SR",img:"mirror",desc:"When an opponent's monster declares an attack: destroy that monster.",pack:"dragon",fx:"mirror"},
+ voidscaledecree:{name:"Voidscale Decree",kind:"trap",attr:"TRAP",ac:"#a02a8f",type:"Counter Trap Card",rar:"SR",img:"voidtrap",desc:"Counter Trap: when your opponent's Trap Card activates, negate it and destroy it.",pack:"dragon",fx:"counter"},
+ lotussnare:{name:"Lotus Snare",kind:"trap",attr:"TRAP",ac:"#a02a8f",type:"Trap Card",rar:"R",img:"lotus",desc:"Negate an attack, switch the attacker to Defense Position, then draw 1 card.",pack:"dragon",fx:"snare"},
+ fallingstarcurse:{name:"Falling Star Curse",kind:"trap",attr:"TRAP",ac:"#a02a8f",type:"Trap Card",rar:"R",img:"starfall",desc:"When an opponent's monster declares an attack: it loses 800 ATK.",pack:"dragon",fx:"weaken"}
 };
 const PACKS={
  myth:{name:"Mythic Legends",tag:"SERIES 01 · MYTHOLOGY MONSTERS",img:"hydra",chase:"fenrir",acc:"#2ee6c8",desc:"Hydra, Fenrir, Medusa and the beasts of legend. 18 cards: Ritual Summon, Counter Traps and trap-breaking spells."},
- gods:{name:"Pantheon of Gods",tag:"SERIES 02 · GOD MONSTERS",img:"zeus",chase:"zeus",acc:"#ffc94d",desc:"Zeus, Odin, Poseidon and the gods themselves. 18 cards: Ritual Summon, Counter Traps and trap-breaking spells."}
+ gods:{name:"Pantheon of Gods",tag:"SERIES 02 · GOD MONSTERS",img:"zeus",chase:"zeus",acc:"#ffc94d",desc:"Zeus, Odin, Poseidon and the gods themselves. 18 cards: Ritual Summon, Counter Traps and trap-breaking spells."},
+ dragon:{name:"Dragonforge Ascendant",tag:"SERIES 03 · DRAGON MONSTERS",img:"aurelion",chase:"aurelion",acc:"#ff7a2f",nftReady:false,desc:"Aurelion, Vexalith, Voltragon and the dragons of the forge. 18 cards: Ritual Summon, Counter Traps and trap-breaking spells. Dragon UR NFT mint comes next."}
 };
 const STARTER={pegasus:1,griffin:1,sphinx:1,harpy:1,minotaur:1,medusa:1,athena:1,ares:1,artemis:1,anubis:1,amaterasu:1,cerberus:1,fenrir:1,ritelabyrinth:1,oracledelphi:1,wratholympus:1,shattersnare:1,ambrosia:1,mirrormedusa:1,webarachne:1,sealfates:1,curselabyrinth:1,nectargods:1,banishomen:1};
 
@@ -5014,15 +5038,19 @@ function cardHTML(id,opt){
  <div class="cbox"><div class="ctype">[${c.type}]</div><div class="cdesc ${c.desc.length>105?"dxl":c.desc.length>82?"dlong":""}">${c.desc}</div>${stats}</div>
  <div class="cserial">${foot}</div></div>`;
 }
+const AEGIS_IC='<img class="aegisic" src="assets/aegis-token.svg" alt="AEGIS">';
+const AEGIS_IC_LG='<img class="aegisic lg" src="assets/aegis-token.svg" alt="AEGIS">';
 function topbar(back){
  return `<div class="topbar">${back?`<button class="iconbtn" onclick="go('home')" aria-label="Back">‹</button>`:""}
  <button class="pill" onclick="go('profile')"><img class="ava pava" src="${S.avatar}" alt=""><span class="pname">${esc(S.name)}</span> <small>Lv. ${playerLevel()}</small></button>
  <span class="pill gem"><span class="dia">◆</span><b class="gemnum">${S.gems.toLocaleString()}</b></span>
  <span class="pill" title="Coin — premium gacha & combine"><span class="coinic">C</span><b class="coinnum">${S.coin.toLocaleString()}</b></span>
+ <span class="pill" title="$AEGIS — our token on LitVM testnet">${AEGIS_IC}<b class="tokennum">${S.token.toLocaleString()}</b></span>
  <button class="iconbtn soundbtn" onclick="toggleSound(this)" aria-label="Sound">${S.sound?"♪":"—"}</button></div>`;
 }
 function toggleSound(el){S.sound=!S.sound;syncSoundBtns();bgmApply();if(S.sound)sfx("click");toast(S.sound?"Sound on":"Sound off")}
 function syncGems(){document.querySelectorAll(".coinnum").forEach(e=>e.textContent=S.coin.toLocaleString());
+ document.querySelectorAll(".tokennum").forEach(e=>e.textContent=S.token.toLocaleString());
  document.querySelectorAll(".gemnum").forEach(e=>{const v=S.gems.toLocaleString();
  if(e.textContent!==v){e.textContent=v;const p=e.closest(".pill,.currencypill");
   if(p&&p.classList.contains("pill")){p.classList.remove("pop");void p.offsetWidth;p.classList.add("pop")}}});
@@ -5675,7 +5703,7 @@ function nftPackProd([k,pk]){
  </div>`;
 }
 function nftDirectHTML(){
- return Object.entries(PACKS).map(([k,pk])=>`
+ return Object.entries(PACKS).filter(([k,pk])=>pk.nftReady!==false).map(([k,pk])=>`
   <div class="shopsec">◈ ${pk.name.toUpperCase()} · ONLY 3 NFT · UR TIER · DIRECT ${NFT_DIRECT_PRICE} zkLTC (50% BOX) · RATE ${NFT_DIRECT_ODDS}%</div>
   <div class="nftdirect">${nftPool(k).map(id=>`<div class="cell">
     ${cardHTML(id,{nft:true,token:0})}
@@ -5693,9 +5721,9 @@ function nftShopHTML(){
    <span class="urchance">◈ BOX<br>100%!</span></div>
   ${walletPanelHTML()}
   <div class="shopsec">▦ BOOSTER BOX · 100% GUARANTEED NFT</div>
-  <div class="products">${Object.entries(PACKS).map(nftBoxProd).join("")}</div>
+  <div class="products">${Object.entries(PACKS).filter(([k,pk])=>pk.nftReady!==false).map(nftBoxProd).join("")}</div>
   <div class="shopsec">◈ SINGLE PACK · LOW NFT RATE ${NFT_PACK_ODDS}%</div>
-  <div class="products">${Object.entries(PACKS).map(nftPackProd).join("")}</div>
+  <div class="products">${Object.entries(PACKS).filter(([k,pk])=>pk.nftReady!==false).map(nftPackProd).join("")}</div>
   <div class="nftshowcase">
    <div class="showwrap">${cardHTML("zeus",{nft:true,token:0})}</div>
    <div><h3>Only the highest tier is NFT</h3>
@@ -5728,7 +5756,13 @@ async function exchangeAegisCoin(){
  if(S.token<10){toast("Need ◈10 $AEGIS to exchange");sfx("error");return}
  try{await lfEcon("/api/econ/exchange",{kind:"aegis"})}catch(e){toast(e.message);sfx("error");return}
  syncGems();sfx("coin");renderShop();
- toast("Exchanged ◈10 $AEGIS → 50 Coin · balance "+S.coin+" Coin");
+ toast("Exchanged 10 $AEGIS → 50 Coin · balance "+S.coin+" Coin");
+}
+async function buyAegisCoin(){
+ if(S.coin<50){toast("Need 50 Coin to buy $AEGIS");sfx("error");return}
+ try{await lfEcon("/api/econ/exchange",{kind:"buy-aegis"})}catch(e){toast(e.message);sfx("error");return}
+ syncGems();sfx("coin");renderShop();
+ toast("Bought 8 $AEGIS for 50 Coin · balance "+S.token.toLocaleString()+" $AEGIS");
 }
 function renderShop(){
  if(!["shop","nft","item","resource","special","history"].includes(S.shopTab))S.shopTab="shop";
@@ -5757,10 +5791,12 @@ function renderShop(){
    <p style="margin-top:10px">Exchange rate: <b>◆100 Gems = 25 Coin</b> · 10% fee burned · max ◆1,000 Gems/day.</p>
    <button class="bigbtn" style="margin:10px 0 0;width:100%" ${S.gems<100?"disabled":""} onclick="exchangeGemsCoin()">EXCHANGE ◆100 GEMS → 25 COIN</button>
    <button class="bigbtn" style="margin:10px 0 0;width:100%" onclick="shopTab('shop')">OPEN PREMIUM GACHA</button></div>
-   <div class="panel premium"><h3>◈ $AEGIS — ${S.token.toLocaleString()}</h3>
-   <p>Our token on LitVM. NFT holders stake $AEGIS in Predictions and win token + Gems 2x. First NFT grants a ◈500 welcome balance.</p>
-   <p style="margin-top:10px">Exchange rate: <b>◈1 $AEGIS = 5 Coin</b>.</p>
-   <button class="bigbtn" style="margin:10px 0 0;width:100%" ${S.token<10?"disabled":""} onclick="exchangeAegisCoin()">EXCHANGE ◈10 $AEGIS → 50 COIN</button></div>`;
+   <div class="panel premium"><h3>${AEGIS_IC_LG} $AEGIS — <span class="tokennum">${S.token.toLocaleString()}</span></h3>
+   <p>Our token on LitVM (testnet). NFT holders stake $AEGIS in Predictions and win token + Gems 2x. First NFT grants a 500 $AEGIS welcome balance.</p>
+   <p style="margin-top:10px">Buy: <b>50 Coin = 8 $AEGIS</b> · max 40 $AEGIS/day.<br>Sell: <b>10 $AEGIS = 50 Coin</b>.</p>
+   <button class="bigbtn" style="margin:10px 0 0;width:100%" ${S.coin<50?"disabled":""} onclick="buyAegisCoin()">BUY 8 $AEGIS · 50 COIN</button>
+   <button class="bigbtn" style="margin:10px 0 0;width:100%" ${S.token<10?"disabled":""} onclick="exchangeAegisCoin()">SELL 10 $AEGIS → 50 COIN</button>
+   <p style="margin-top:10px;font-size:12.5px;opacity:.75">In-game buying uses Coin from the ecosystem pool. Buying $AEGIS with real money / zkLTC and DEX liquidity come with mainnet — not live yet.</p></div>`;
  }else if(S.shopTab==="special"){
   body=`<div class="shopsec2"><span class="secic">★</span><div><div class="secname">Special</div><div class="secsub">Ultra Rare chase cards · UR 5% · SR 25% · R 70%</div></div></div>
    <div class="shopcards">${Object.keys(CARDS).filter(id=>CARDS[id].rar==="UR").map(id=>`
@@ -5867,8 +5903,8 @@ function renderShop(){
   <div class="shopsec2 nftsec"><span class="secic">◈</span>
     <div><div class="secname">NFT Booster Box</div><div class="secsub">Box 100% NFT · single rate ${NFT_PACK_ODDS}% · direct 50% box rate ${NFT_DIRECT_ODDS}% · UR only · 3 per series</div></div>
     <span class="urchance">◈ BOX<br>100%!</span></div>
-  <div class="products">${Object.entries(PACKS).map(nftBoxProd).join("")}</div>
-  <div class="products">${Object.entries(PACKS).map(nftPackProd).join("")}</div>
+  <div class="products">${Object.entries(PACKS).filter(([k,pk])=>pk.nftReady!==false).map(nftBoxProd).join("")}</div>
+  <div class="products">${Object.entries(PACKS).filter(([k,pk])=>pk.nftReady!==false).map(nftPackProd).join("")}</div>
   <div class="rarfilter" role="tablist" aria-label="Filter by rarity">${[["all","All Cards"],["UR","★ Ultra Rare"],["SR","Super Rare"],["R","Rare"]].map(([r,l])=>`<button class="${S.shopRar===r?"on":""}" onclick="S.shopRar='${r}';sfx('click');renderShop()">${l}</button>`).join("")}</div>
   ${Object.entries(PACKS).map(([k,pk])=>{const got=Object.keys(CARDS).filter(id=>CARDS[id].pack===k&&S.owned[id]>0).length;return `
    <div class="shopsec">INSIDE · ${pk.name.toUpperCase()} · 18 CARDS · ${got}/18 COLLECTED</div>
@@ -6059,13 +6095,13 @@ function combineHTML(){
  if(!req)return `<div class="combinepanel"><h3>◈ Combine → NFT</h3><p>Loading combine rules from the server…</p></div>`;
  const urs=Object.keys(CARDS).filter(id=>CARDS[id].rar==="UR");
  const rows=urs.map(id=>{
-  const have=S.owned[id]||0,ready=have>=req&&S.coin>=cost;
+  const have=S.owned[id]||0,mintReady=(LF_CFG.urCards||[]).includes(id),ready=mintReady&&have>=req&&S.coin>=cost;
   return `<div class="combinerow">
    <img src="${A}${CARDS[id].img}.webp" alt="${CARDS[id].name}">
    <div class="cbinfo"><b>${CARDS[id].name}</b>
     <small>${PACKS[CARDS[id].pack].name} · copies ${Math.min(have,req)}/${req}${have>req?" (+"+(have-req)+" spare)":""}</small>
     <div class="cbbar"><i style="width:${Math.min(100,have/req*100)}%"></i></div></div>
-   <button class="combinebtn" ${ready?"":"disabled"} onclick="combineNft('${id}')">COMBINE<br>${cost} Coin · ${odds}%</button>
+   <button class="combinebtn" ${ready?"":"disabled"} onclick="combineNft('${id}')">${mintReady?`COMBINE<br>${cost} Coin · ${odds}%`:"NFT MINT<br>COMING NEXT"}</button>
   </div>`}).join("");
  const w=S.wallet;
  return `<div class="combinepanel">
@@ -7707,7 +7743,7 @@ function lmLogo(m){
  if(m.asset==="AAPL")return `<span class="lm-logo aapl" aria-label="Apple logo"></span>`;
  if(m.asset==="EPL"&&m.meta&&m.meta.homeBadge)
   return `<span class="lm-logo epl"><img src="${m.meta.homeBadge}" alt="${m.meta.home||"Home"} badge" loading="lazy"></span>`;
- return `<span class="lm-logo aegis" aria-label="Aegis">A</span>`;
+ return `<span class="lm-logo aegis" aria-label="AEGIS logo"><img src="assets/aegis-token.svg" alt="AEGIS"></span>`;
 }
 function lmUsd(n){return n==null?"—":"$"+Number(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}
 async function lmFetch(force){
@@ -7818,7 +7854,7 @@ function renderPredict(){
    <span class="cd">Ends in <span data-countdown="${predEnds(e)}">${fmtCountdown(predEnds(e)-Date.now())}</span></span></div>`}).join("");
  const port=`<div class="pm-port">
   <div class="pm-stat token"><small>Our token</small>
-   <div class="v"><span class="pm-coin">A</span><span>Aegis</span><span class="amt">$AEGIS</span></div>
+   <div class="v"><span class="pm-coin"><img src="assets/aegis-token.svg" alt="AEGIS"></span><span>Aegis</span><span class="amt">$AEGIS</span></div>
    <div class="sub2">Balance ◈ ${S.token.toLocaleString()} $AEGIS · ${holder?"stake token, win token + Gems 2x":"get a UR NFT to stake token"}</div></div>
   <div class="pm-stat"><small>Portfolio · Gems</small>
    <div class="v"><span class="dia">◆</span>${S.gems.toLocaleString()}</div>
@@ -7924,7 +7960,7 @@ function renderPredict(){
  const reward=`<div class="pm-reward">
   <div><div class="rh"><span class="dia" style="color:#38e1ff">◆</span> Non-NFT — stake Gems, win Gems</div>
    <p>Everyone can enter. Stake <b>Gems</b>, wins pay Gems for packs &amp; the market.</p></div>
-  <div class="token"><div class="rh"><span class="pm-coin">A</span> Holder NFT — stake $AEGIS, win token + Gems 2x</div>
+  <div class="token"><div class="rh"><span class="pm-coin"><img src="assets/aegis-token.svg" alt="AEGIS"></span> Holder NFT — stake $AEGIS, win token + Gems 2x</div>
    <p>Our token: <b>AEGIS</b>. Holders stake $AEGIS (◈500 welcome balance with your first NFT). Win = token back + profit <b>plus Gems bonus 2x your stake</b>.</p>
    ${holder?"":`<button class="pm-getnft" onclick="openNftShop()">◈ Get a UR NFT — stake $AEGIS, win token + Gems 2x</button>`}</div>
  </div>`;
@@ -8022,7 +8058,7 @@ function renderProfile(){
  <div class="panel"><h3>Story — ${Math.min(S.story,CHAPTERS.length)}/${CHAPTERS.length} chapters</h3>
   <p>${S.story>=CHAPTERS.length?"The Shattered Pantheon is whole again.":"Next: Chapter "+(S.story+1)+" · "+CHAPTERS[S.story].title+" vs "+CHAPTERS[S.story].foe+"."}</p>
   <button class="bigbtn blue" style="margin:12px 0 0;width:100%" onclick="go('story')">Play Story</button></div>
- <div class="panel"><h3>◆ Gems — ${S.gems.toLocaleString()} · Coin — ${S.coin.toLocaleString()} · ◈ $AEGIS — ${S.token.toLocaleString()}</h3>
+ <div class="panel"><h3>◆ Gems — ${S.gems.toLocaleString()} · Coin — ${S.coin.toLocaleString()} · ${AEGIS_IC} $AEGIS — <span class="tokennum">${S.token.toLocaleString()}</span></h3>
   <p>Earn Gems by dueling: +300 for a victory, +100 for a defeat. NFT holders stake $AEGIS in Market &amp; Duel Predictions — win token + Gems 2x.</p>
   <button class="bigbtn" style="margin:12px 0 0;width:100%" onclick="go('predict')">Open Predictions</button></div>
  <div class="panel"><h3>Duel Pass</h3><p>Season 1 Pass unlocks exclusive card sleeves, a golden arena and bonus Gems. Coming with the LiteForge Testnet launch.</p></div>`;

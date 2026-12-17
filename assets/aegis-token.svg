@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="AEGIS token">
+  <!-- AEGIS token icon: flat geometric shield + A, hand-drawn vector -->
+  <circle cx="32" cy="32" r="30" fill="#171208"/>
+  <circle cx="32" cy="32" r="29" fill="none" stroke="#d9a92c" stroke-width="2.5"/>
+  <!-- shield -->
+  <path d="M32 11 L47 16.5 V30 C47 40.5 40.5 47.5 32 51 C23.5 47.5 17 40.5 17 30 V16.5 Z" fill="#d9a92c"/>
+  <!-- A cut into the shield -->
+  <path d="M32 20.5 L41.5 43 H36.2 L32 32.8 L27.8 43 H22.5 Z" fill="#171208"/>
+  <!-- A crossbar -->
+  <rect x="27.6" y="37.4" width="8.8" height="3" fill="#d9a92c"/>
+</svg>

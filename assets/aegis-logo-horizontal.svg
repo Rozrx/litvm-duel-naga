@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 232 64" role="img" aria-label="AEGIS">
+  <!-- AEGIS horizontal logo: shield-A mark + wordmark, flat vector -->
+  <path d="M32 4 L55 12 V30 C55 44.5 45 55 32 60 C19 55 9 44.5 9 30 V12 Z" fill="#d9a92c"/>
+  <path d="M32 16 L45.5 47 H38.2 L32 32.6 L25.8 47 H18.5 Z" fill="#171208"/>
+  <rect x="25.9" y="39.2" width="12.2" height="4" fill="#d9a92c"/>
+  <text x="70" y="44" font-family="Arial, Helvetica, sans-serif" font-size="34" font-weight="800" letter-spacing="6" fill="#e8c34a">AEGIS</text>
+</svg>

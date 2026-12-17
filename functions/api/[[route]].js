@@ -328,7 +328,9 @@ function publicConfig() {
     packCost: PACK_COST,
     exchange: { gemsCost: EXCHANGE_GEMS_COST, gemsCoin: EXCHANGE_GEMS_COIN,
       gemsFeePct: EXCHANGE_GEMS_FEE_PCT, gemsDailyCap: EXCHANGE_GEMS_DAILY_CAP,
-      aegisCost: EXCHANGE_AEGIS_COST_TENTHS / 10, aegisCoin: EXCHANGE_AEGIS_COIN },
+      aegisCost: EXCHANGE_AEGIS_COST_TENTHS / 10, aegisCoin: EXCHANGE_AEGIS_COIN,
+      buyAegisCoin: BUY_AEGIS_COIN_COST, buyAegis: BUY_AEGIS_TENTHS / 10,
+      buyAegisDailyCap: BUY_AEGIS_DAILY_CAP_TENTHS / 10 },
   };
 }
 async function rpcCall(method, params) {
@@ -637,6 +639,12 @@ const CARD_POOL = [
   ["amaterasu","R","gods"],["ritepantheon","SR","gods"],["divinethunderbolt","SR","gods"],
   ["banishomen","R","gods"],["blessingathena","R","gods"],["nectargods","R","gods"],
   ["mirroraegis","SR","gods"],["decreefate","SR","gods"],["chainshades","R","gods"],["cursetartarus","R","gods"],
+  ["aurelion","UR","dragon"],["voidragon","UR","dragon"],["voltragon","UR","dragon"],["aurorawing","SR","dragon"],
+  ["nerion","R","dragon"],["thornwyrm","R","dragon"],["dunefang","R","dragon"],["pyrewing","R","dragon"],
+  ["emberwhelp","R","dragon"],["riteofdawn","SR","dragon"],["dragonfirejudgment","SR","dragon"],
+  ["shatterthechain","R","dragon"],["scaleancients","R","dragon"],["calldragonwood","R","dragon"],
+  ["mirrordragonglass","SR","dragon"],["voidscaledecree","SR","dragon"],["lotussnare","R","dragon"],
+  ["fallingstarcurse","R","dragon"],
 ];
 const CARD_INFO = Object.fromEntries(CARD_POOL.map(([id, rar, pack]) => [id, { rar, pack }]));
 const PACK_COST = { normal: { 1: 50, 10: 450 }, premium: { 1: 30, 10: 250 } }; // gems / coin
@@ -668,8 +676,15 @@ const EXCHANGE_GEMS_COST = 100;
 const EXCHANGE_GEMS_COIN = 25;
 const EXCHANGE_GEMS_FEE_PCT = 10;
 const EXCHANGE_GEMS_DAILY_CAP = 1000;
-const EXCHANGE_AEGIS_COST_TENTHS = 100; // 10 AEGIS
+const EXCHANGE_AEGIS_COST_TENTHS = 100; // sell: 10 AEGIS
 const EXCHANGE_AEGIS_COIN = 50;
+/* Buy AEGIS with Coin (owner ask 2026-12-17 "cara beli token aegis"):
+   50 Coin = 8 AEGIS from the ecosystem pool. Spread is deliberate:
+   buy 6.25 Coin/AEGIS vs sell 5 Coin/AEGIS, so buy->sell round trips
+   always lose Coin (no arbitrage). Daily cap anti-farming. */
+const BUY_AEGIS_COIN_COST = 50;
+const BUY_AEGIS_TENTHS = 80; // 8 AEGIS
+const BUY_AEGIS_DAILY_CAP_TENTHS = 400; // max 40 AEGIS/day/account
 
 function serverDay() { return new Date().toISOString().slice(0, 10); }
 function rand01() { return crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296; }
@@ -1643,7 +1658,7 @@ export async function onRequest(context) {
         const pack = String(body.pack || "");
         const n = body.n === 10 ? 10 : body.n === 1 ? 1 : 0;
         const premium = !!body.premium;
-        if (!["myth", "gods"].includes(pack) || !n)
+        if (!["myth", "gods", "dragon"].includes(pack) || !n)
           return json({ error: "Invalid pack." }, 400);
         const cost = premium ? PACK_COST.premium[n] : PACK_COST.normal[n];
         const field = premium ? "coin" : "gems";
@@ -1697,6 +1712,30 @@ export async function onRequest(context) {
           await adjustBalance(db, user.id, "coin", EXCHANGE_AEGIS_COIN);
           await ledger(db, user.id, "exchange",
             { from: "aegis", amount: 10, coin: EXCHANGE_AEGIS_COIN });
+        } else if (body.kind === "buy-aegis") {
+          const day = serverDay();
+          const capKey = `buy_aegis|${day}`;
+          const usedRow = await db.prepare(
+            "SELECT created_at FROM claims WHERE user_id = ? AND claim_key = ?")
+            .bind(user.id, capKey).first();
+          const usedToday = usedRow ? Number(usedRow.created_at) : 0;
+          if (usedToday + BUY_AEGIS_TENTHS > BUY_AEGIS_DAILY_CAP_TENTHS)
+            return json({ error: `Daily AEGIS buy cap reached (${BUY_AEGIS_DAILY_CAP_TENTHS / 10} $AEGIS/day).` }, 429);
+          if (!(await adjustBalance(db, user.id, "coin", -BUY_AEGIS_COIN_COST)))
+            return json({ error: `Need ${BUY_AEGIS_COIN_COST} Coin to buy $AEGIS.` }, 400);
+          if (!(await aegisIssue(db, BUY_AEGIS_TENTHS))) {
+            await adjustBalance(db, user.id, "coin", BUY_AEGIS_COIN_COST);
+            return json({ error: "AEGIS ecosystem pool cannot cover this buy." }, 409);
+          }
+          await adjustBalance(db, user.id, "token_tenths", BUY_AEGIS_TENTHS);
+          await db.prepare(`INSERT INTO claims (user_id, claim_key, created_at)
+            VALUES (?, ?, ?) ON CONFLICT(user_id, claim_key) DO UPDATE SET created_at = ?`)
+            .bind(user.id, capKey, usedToday + BUY_AEGIS_TENTHS,
+              usedToday + BUY_AEGIS_TENTHS).run();
+          await ledger(db, user.id, "buy_aegis",
+            { coin: BUY_AEGIS_COIN_COST, aegis: BUY_AEGIS_TENTHS / 10,
+              source: "ecosystem_pool",
+              usedToday: (usedToday + BUY_AEGIS_TENTHS) / 10 });
         } else return json({ error: "Invalid exchange." }, 400);
         return json({ ok: true, state: await syncMirror(db, user) });
       }
