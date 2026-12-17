@@ -1,0 +1,40 @@
+{
+  "name": "Aurelion, Dawnforged Dragon — UR NFT",
+  "description": "LiteForge Duel Arena UR foil NFT for Aurelion, Dawnforged Dragon (Dragonforge Ascendant). Minted on LitVM LiteForge testnet by combining copies of the same UR dragon card in game. Burning this NFT in game pays AEGIS (server-verified, once per token).",
+  "image": "https://liteforge-duel-arena.pages.dev/assets/aurelion.webp",
+  "external_url": "https://liteforge-duel-arena.pages.dev",
+  "attributes": [
+    {
+      "trait_type": "Card ID",
+      "value": "aurelion"
+    },
+    {
+      "trait_type": "Series",
+      "value": "Dragonforge Ascendant"
+    },
+    {
+      "trait_type": "Rarity",
+      "value": "UR"
+    },
+    {
+      "trait_type": "Attribute",
+      "value": "LIGHT"
+    },
+    {
+      "trait_type": "Type",
+      "value": "Dragon / Ritual / Effect"
+    },
+    {
+      "trait_type": "Level",
+      "value": 8
+    },
+    {
+      "trait_type": "ATK",
+      "value": 2900
+    },
+    {
+      "trait_type": "DEF",
+      "value": 2600
+    }
+  ]
+}

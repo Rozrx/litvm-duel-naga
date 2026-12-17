@@ -40,3 +40,35 @@
 - Burning a UR NFT in-game pays 10,000 AEGIS from the ecosystem pool
   (server-verified burn tx, one claim per tokenId) — implementation stage
   after the server economy work.
+
+## Dragon UR NFT — LitVM LiteForge testnet
+
+- Contract: `LiteForgeDragonNFT.sol` (ERC-721, name "LiteForge Dragon UR",
+  symbol "LFDRAGON"). SEPARATE contract only for the 3 Dragonforge
+  Ascendant UR dragons (`aurelion`, `voidragon`, `voltragon`); the
+  original 6-UR contract and its tokens (e.g. Zeus #3) are untouched.
+- Mint: same free server-voucher pattern as v1 (`mintWithVoucher`,
+  non-payable, digest binds contract+chain+wallet+cardId+nonce+expiry,
+  one-time nonce), same server signer, baseURI
+  `https://liteforge-duel-arena.pages.dev/metadata/`
+  (`metadata/aurelion.json`, `voidragon.json`, `voltragon.json`).
+- Burn: `burn(tokenId)` — ONLY the token's own owner
+  (`msg.sender == ownerOf(tokenId)`); approved addresses, operators and
+  the contract owner can NOT burn. Clears owner/balance/approval/card,
+  emits `Transfer(owner, address(0), tokenId)` and
+  `Burned(owner, tokenId, cardId)`. Permanent/irreversible.
+- Supply semantics: `totalMinted` only increases and issues tokenIds
+  (burned IDs never reused); `burnedCount` counts burns;
+  `totalSupply()` = tokens currently existing (totalMinted - burnedCount).
+- Owner admin: only `setSigner` / `setBaseURI`; no drain/pause/withdraw.
+- Deployed 17 Dec 2026: `0x0b665C05d30d44ecD9346f211927557B610a69b0`
+  (deploy tx `0x368484a82267a335f965cbf9671dfb31785e46758b9591ea65ce33a27af6f44c`,
+  block 82260696). Source verified on the explorer (solc v0.8.26,
+  shanghai, optimizer 200).
+- Local test: `NODE_PATH=~/workspace/litvm-tools/node_modules node test/dragon-contract-test.js`
+  (36/36 pass: voucher mint/replay/expired/wrong-signer/foreign-card,
+  owner-only burn incl. approved/operator rejection, transfer, tokenURI).
+- Integration (next stage): server issues dragon vouchers against THIS
+  contract address (digest binds contract, so v1 vouchers cannot replay
+  here and vice versa); AEGIS burn payout verifies the `Burned` event /
+  burn tx server-side, one claim per tokenId.
