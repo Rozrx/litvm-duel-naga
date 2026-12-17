@@ -13710,5 +13710,48 @@ body.fx-low .magiccircle i{animation-duration:9s}
 @keyframes pospulse{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 @media (prefers-reduced-motion:reduce){#scr-duel .posbadge{animation:none}}
 </style>
+<style id="lf-holo-detail">
+/* ===== HOLOGRAM DETAIL BESAR gaya lama + smooth (video Bos 18 Des 04:05) =====
+   Bos: hologram seperti sebelum diubah subuh ini (176cqw, beam/spark/glow
+   detail) tapi animasi tidak patah/kedap. Kotak 154cqw = badan ~135% zona
+   (margin potongan ~12%): jauh lebih besar dari 125cqw kemarin, sayap
+   tetangga hanya bersentuhan tipis, tidak dempetan berlebihan. Detail
+   dikembalikan versi ringan GPU: beam gradient + spark 2 + aura radial,
+   semua gerak transform/opacity saja, TANPA blur/drop-shadow/blend yang
+   dulu bikin kedap-kedip. Node hologram tetap dipakai ulang antar-render
+   (anti restart animasi) dan float sine halus dari lf-duel-smooth. */
+@media(max-width:767px){
+ #scr-duel .holo{bottom:31%;width:min(154cqw,120cqh)}
+ #scr-duel .zone.defpos .holo{bottom:31%;width:min(138cqw,108cqh)}
+ #scr-duel .holo::before{display:block;inset:-6% -14% -2%;filter:none;
+  opacity:.9;will-change:opacity,transform;
+  background:
+   radial-gradient(ellipse 46% 40% at 50% 54%,rgba(var(--hr),var(--hg),var(--hb),.55),rgba(var(--hr),var(--hg),var(--hb),.22) 55%,transparent 78%),
+   radial-gradient(ellipse 68% 58% at 50% 58%,rgba(var(--hr),var(--hg),var(--hb),.30),transparent 74%);
+  animation:holobreath 4.6s var(--lf-soft) infinite alternate}
+ #scr-duel .holo .beam{display:block;left:50%;bottom:-5%;width:66%;height:92%;
+  z-index:0;transform:translateX(-50%);transform-origin:50% 100%;
+  pointer-events:none;mix-blend-mode:normal;filter:none;
+  clip-path:polygon(36% 0,64% 0,100% 100%,0 100%);
+  background:linear-gradient(180deg,transparent 0%,rgba(var(--hr),var(--hg),var(--hb),.16) 30%,rgba(var(--hr),var(--hg),var(--hb),.38) 72%,rgba(var(--hr),var(--hg),var(--hb),.62) 100%);
+  animation:beampulse 4.2s var(--lf-soft) infinite alternate;will-change:opacity,transform}
+ #scr-duel .holo .beam::after{opacity:.45;animation-duration:2.8s}
+ #scr-duel .zone.defpos .holo .beam{height:80%}
+ #scr-duel .holo .spark{display:block;box-shadow:none;mix-blend-mode:normal;
+  will-change:transform,opacity}
+ #scr-duel .holo .spark.s2,#scr-duel .holo .spark.s4{display:none}
+ #scr-duel .holo img{filter:saturate(1.18) contrast(1.06) brightness(1.04)}
+ #scr-duel .zone.opp .holo img,#scr-duel .zone.attacker .holo img{
+  filter:saturate(1.22) contrast(1.07) brightness(1.05)}
+ /* fx-low: detail tetap tampil, hanya geraknya yang dihentikan */
+ body.fx-low #scr-duel .holo .beam{animation:none;opacity:.85}
+ body.fx-low #scr-duel .holo .beam::after{animation:none}
+ body.fx-low #scr-duel .holo .spark{display:none}
+ body.fx-low #scr-duel .holo::before{animation:none;opacity:.8}
+}
+@media(prefers-reduced-motion:reduce){
+ #scr-duel .holo::before,#scr-duel .holo .beam,#scr-duel .holo .beam::after,
+ #scr-duel .holo .spark{animation:none!important}}
+</style>
 </body>
 </html>
