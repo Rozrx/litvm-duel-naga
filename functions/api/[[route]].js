@@ -1535,7 +1535,7 @@ const AEGIS_WITHDRAW_MIN_TENTHS = 100;        // 10 AEGIS minimum
 const AEGIS_WITHDRAW_DAILY_CAP_TENTHS = 100000; // 10,000 AEGIS/day/account
 const AEGIS_TRANSFER_SELECTOR = "0xa9059cbb"; // transfer(address,uint256)
 
-function serverDay() { return new Date().toISOString().slice(0, 10); }
+function serverDay() { return new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10); } /* hari WIB */
 function rand01() { return crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296; }
 function clampInt(v, lo, hi) {
   const n = Math.floor(Number(v) || 0);
@@ -1825,7 +1825,7 @@ const PRED_AEGIS_STAKE_MAX = 500; // holder stake range unchanged
 // positions and Coin-bonus holder positions settle exactly as placed.
 const PRICE_TTL_MS = { BTC: 10000, ETH: 10000, SPX: 60000, AAPL: 60000 };
 async function fetchJson(url, headers) {
-  const r = await fetch(url, { headers: { "user-agent": "Mozilla/5.0 (compatible; LiteForgeDuelArena/1.0)", ...(headers || {}) } });
+  const r = await fetch(url, { signal: AbortSignal.timeout(2500), headers: { "user-agent": "Mozilla/5.0 (compatible; LiteForgeDuelArena/1.0)", ...(headers || {}) } });
   if (!r.ok) throw new Error("feed " + r.status);
   return r.json();
 }
@@ -2448,7 +2448,7 @@ function pvpEndTurn(state) {
   if (nextId === state.order[0]) state.turn++;
   state.phase = "main";
   state.summonUsed = false;
-  state.firstTurn = false;
+  state.firstTurn = state.turnCount <= 2;
   const nxt = state.players[nextId];
   nxt.monsters.forEach((m) => { if (m) m.attacked = false; });
   pvpDraw(state, nxt);
@@ -2481,7 +2481,7 @@ async function pvpPersist(db, match, state) {
 async function pvpPayRewards(db, match, state) {
   const winner = state.winner;
   const loser = state.order.find((id) => id !== winner);
-  const dayStart = Date.parse(serverDay() + "T00:00:00Z");
+  const dayStart = Date.parse(serverDay() + "T00:00:00+07:00");
   const pairRow = await db.prepare(`SELECT COUNT(*) AS n FROM pvp_matches
     WHERE status = 'finished' AND id != ? AND finished_at >= ?
       AND ((p1 = ? AND p2 = ?) OR (p1 = ? AND p2 = ?))`)
@@ -2743,7 +2743,7 @@ function pvpApplyAction(state, userId, action) {
     } else if (c.fx === "stkill") {
       const dead = foe.st[tz];
       foe.st[tz] = null; foe.grave++;
-      pvpEvent(state, "spell", userId, h.id, `${c.name} destroys the Set ${pvpCard(dead.id).name}!`);
+      pvpEvent(state, "spell", userId, h.id, `${c.name} destroys a Set card!`);
     } else if (c.fx === "boost") {
       me.monsters[tz].atkMod = (me.monsters[tz].atkMod || 0) + 700;
       pvpEvent(state, "spell", userId, h.id, `${c.name}: ${pvpCard(me.monsters[tz].id).name} gains 700 ATK!`);
@@ -4329,16 +4329,26 @@ export async function onRequest(context) {
         () => ensureFootballMarket(db),
       ];
       const feedErrors = [];
-      for (const make of specs) {
-        try { const m = await make(); if (m) markets.push(m); }
-        catch (e) { feedErrors.push(String(e && e.message || e).slice(0, 120)); }
+      const made = await Promise.allSettled(specs.map((make) => make()));
+      for (const r of made) {
+        if (r.status === "fulfilled") { if (r.value) markets.push(r.value); }
+        else feedErrors.push(String(r.reason && r.reason.message || r.reason).slice(0, 120));
       }
       // Recently resolved markets stay visible for proof/history.
       const resolved = await db.prepare(`SELECT * FROM pred_markets
         WHERE status = 'resolved' AND kind != 'pvp_duel'
         ORDER BY resolved_at DESC LIMIT 6`).all();
-      const all = [...markets, ...(resolved.results || [])];
       const user = await currentUser(db, request);
+      let mineMarkets = [];
+      if (user) {
+        const mine = await db.prepare(
+          `SELECT m.* FROM pred_positions p JOIN pred_markets m ON m.id = p.market_id
+           WHERE p.user_id = ? AND m.kind != 'pvp_duel'
+           ORDER BY p.created_at DESC LIMIT 20`).bind(user.id).all();
+        mineMarkets = mine.results || [];
+      }
+      const all = [...new Map([...markets, ...(resolved.results || []), ...mineMarkets]
+        .map((m) => [m.id, m])).values()];
       const myPos = {};
       if (user) {
         const rows = await db.prepare(
@@ -4365,7 +4375,7 @@ export async function onRequest(context) {
           meta: JSON.parse(m.meta || "{}"),
           livePrice: live ? live.price : null,
           liveSource: live ? live.source : m.source,
-          priceAt: live ? live.fetchedAt : null,
+          priceAt: live ? (live.marketTime || live.fetchedAt) : null, priceStale: !!(live && live.stale),
           pool, yesPct, noPct: 100 - yesPct,
           myPosition: myPos[m.id] ? {
             id: myPos[m.id].id, pick: myPos[m.id].pick, stake: myPos[m.id].stake,
@@ -5210,14 +5220,18 @@ export async function onRequest(context) {
         const last = await db.prepare(
           "SELECT created_at FROM claims WHERE user_id = ? AND claim_key = ?")
           .bind(user.id, lastKey).first();
-        if (last && Date.now() - last.created_at < DUEL_REWARD_MIN_INTERVAL_MS)
+        const storyEcon = (win && storyIdx !== null)
+          ? await db.prepare("SELECT story FROM economy WHERE user_id = ?").bind(user.id).first()
+          : null;
+        const isFirstClear = !!(storyEcon && storyEcon.story === storyIdx);
+        if (!isFirstClear && last && Date.now() - last.created_at < DUEL_REWARD_MIN_INTERVAL_MS)
           return json({ error: "Duel reward cooldown. Wait a few seconds." }, 429);
         const countKey = `duel_count|${day}`;
         const counted = await db.prepare(
           "SELECT created_at FROM claims WHERE user_id = ? AND claim_key = ?")
           .bind(user.id, countKey).first();
         const todayCount = counted ? Number(counted.created_at) : 0;
-        if (todayCount >= DUEL_REWARD_DAILY_CAP)
+        if (!isFirstClear && todayCount >= DUEL_REWARD_DAILY_CAP)
           return json({ error: "Daily duel reward cap reached." }, 429);
         await db.prepare(`INSERT INTO claims (user_id, claim_key, created_at)
           VALUES (?, ?, ?) ON CONFLICT(user_id, claim_key) DO UPDATE SET created_at = ?`)
