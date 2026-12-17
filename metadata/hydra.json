@@ -1,0 +1,36 @@
+{
+  "name": "Lernaean Hydra \u2014 UR NFT",
+  "description": "LiteForge Duel Arena UR foil NFT for Lernaean Hydra (Mythic Legends). Minted on LitVM LiteForge testnet by combining copies of the same UR card in game.",
+  "image": "https://liteforge-duel-arena.pages.dev/assets/hydra.webp",
+  "external_url": "https://liteforge-duel-arena.pages.dev",
+  "attributes": [
+    {
+      "trait_type": "Card ID",
+      "value": "hydra"
+    },
+    {
+      "trait_type": "Series",
+      "value": "Mythic Legends"
+    },
+    {
+      "trait_type": "Rarity",
+      "value": "UR"
+    },
+    {
+      "trait_type": "Attribute",
+      "value": "WATER"
+    },
+    {
+      "trait_type": "Type",
+      "value": "Sea Serpent / Effect"
+    },
+    {
+      "trait_type": "ATK",
+      "value": 2800
+    },
+    {
+      "trait_type": "DEF",
+      "value": 2400
+    }
+  ]
+}

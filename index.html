@@ -5400,7 +5400,7 @@ document.addEventListener("pointermove",e=>{
 function showNftDetail(token){
  const n=S.nfts.find(x=>x.token===token);if(!n)return;
  
- showDetail(n.id,`<span class="nftnote">◈ NFT #${String(n.token).padStart(4,"0")} · LitVM wallet · foil gyro — tilt your phone</span>`,{nft:true,token:n.token});
+ showDetail(n.id,`<span class="nftnote">◈ NFT #${n.token} · ${n.onchain?`LiteForge testnet · <a href="${LF_CFG.explorerUrl}/tx/${n.tx}" target="_blank" rel="noopener">view mint tx on explorer</a>`:"preview NFT (gacha) — not on-chain"} · foil gyro — tilt your phone</span>`,{nft:true,token:n.token});
 }
 function openNftShop(){S.shopTab="nft";go("shop")}
 /* shop */
@@ -5424,41 +5424,94 @@ const NFT_BOX_PRICE="0.50",NFT_BOX_ODDS=100;
 const NFT_PACK_PRICE="0.05",NFT_PACK_ODDS=5;
 const NFT_DIRECT_PRICE="0.25",NFT_DIRECT_ODDS=20; /* 50% harga box, rate 20% */
 function nftPool(pack){return Object.keys(CARDS).filter(id=>CARDS[id].pack===pack&&CARDS[id].rar==="UR")}
-async function connectWallet(){
- 
- if(window.ethereum&&window.ethereum.request){
-  try{
-   const acc=await window.ethereum.request({method:"eth_requestAccounts"});
-   if(acc&&acc[0]){S.wallet={addr:acc[0],preview:false};sfx("confirm");
-    toast("Wallet connected: "+acc[0].slice(0,6)+"…"+acc[0].slice(-4));renderShop();return true}
-  }catch(e){toast("Wallet connection cancelled");sfx("error");return false}
- }
- S.wallet={addr:"0xDEMO…0001",preview:true};sfx("confirm");
- toast("Preview wallet connected — testnet demo, no zkLTC is charged");
- renderShop();return true;
+/* ---- Real LitVM LiteForge testnet wallet (EIP-1193) ----
+   Config (combine amount, chain, contract) comes from GET /api/config:
+   one server-side source of truth, no hard-coded copies here. */
+let LF_CFG={combineRequired:null,combineCost:null,combineOdds:null,chainId:4441,chainIdHex:"0x1159",
+ chainName:"LitVM LiteForge",rpcUrl:"https://rpc.testnet.liteforge.zeeve.net/",
+ explorerUrl:"https://explorer.testnet.liteforge.zeeve.net",contractAddress:null};
+async function loadLfConfig(){
+ try{const r=await fetch("/api/config");if(r.ok){LF_CFG={...LF_CFG,...await r.json()}}}catch(e){}
+ try{const r=await fetch("/api/wallet");
+  if(r.ok){const d=await r.json();
+   if(d.wallet&&!S.wallet)S.wallet={addr:d.wallet.address,linked:true};
+   if(d.config)LF_CFG={...LF_CFG,...d.config};
+  }}catch(e){}
 }
-function disconnectWallet(){S.wallet=null;sfx("click");toast("Wallet disconnected");renderShop()}
+loadLfConfig();
+function shortAddr(a){return a?a.slice(0,6)+"…"+a.slice(-4):""}
+async function ensureLiteForgeChain(){
+ const eth=window.ethereum;
+ try{await eth.request({method:"wallet_switchEthereumChain",params:[{chainId:LF_CFG.chainIdHex}]})}
+ catch(e){
+  if(e&&(e.code===4902||/unrecognized|not added|unknown chain/i.test(e.message||""))){
+   await eth.request({method:"wallet_addEthereumChain",params:[{
+    chainId:LF_CFG.chainIdHex,chainName:LF_CFG.chainName||"LitVM LiteForge",
+    nativeCurrency:{name:"zkLTC",symbol:"zkLTC",decimals:18},
+    rpcUrls:[LF_CFG.rpcUrl],blockExplorerUrls:[LF_CFG.explorerUrl]}]});
+  }else throw e;
+ }
+ const cid=await eth.request({method:"eth_chainId"});
+ if(parseInt(cid,16)!==LF_CFG.chainId)throw new Error("Wrong network — switch to LitVM LiteForge (chain "+LF_CFG.chainId+")");
+}
+async function connectWallet(){
+ if(!window.ethereum||!window.ethereum.request){
+  toast("No EVM wallet found in this browser. Install a wallet (e.g. MetaMask), then tap Connect Wallet again.");
+  sfx("error");return false;
+ }
+ try{
+  await loadLfConfig();
+  const acc=await window.ethereum.request({method:"eth_requestAccounts"});
+  if(!acc||!acc[0]){toast("Wallet connection cancelled");sfx("error");return false}
+  const addr=acc[0].toLowerCase();
+  await ensureLiteForgeChain();
+  if(S.wallet&&S.wallet.linked&&S.wallet.addr.toLowerCase()===addr){
+   S.wallet={addr,linked:true};sfx("confirm");
+   toast("Wallet connected: "+shortAddr(addr));renderShop();return true;
+  }
+  /* Link wallet to the game account: server nonce + personal_sign.
+     This is a free signature only — never a seed phrase, never a payment. */
+  const nr=await fetch("/api/wallet/nonce",{method:"POST",headers:{"content-type":"application/json"},
+   body:JSON.stringify({address:addr})});
+  const nd=await nr.json().catch(()=>({}));
+  if(!nr.ok){toast(nd.error||"Could not start wallet link — log in first");sfx("error");return false}
+  const msgHex="0x"+[...new TextEncoder().encode(nd.message)].map(b=>b.toString(16).padStart(2,"0")).join("");
+  const signature=await window.ethereum.request({method:"personal_sign",params:[msgHex,addr]});
+  const lr=await fetch("/api/wallet/link",{method:"POST",headers:{"content-type":"application/json"},
+   body:JSON.stringify({address:addr,signature})});
+  const ld=await lr.json().catch(()=>({}));
+  if(!lr.ok){toast(ld.error||"Wallet link failed");sfx("error");return false}
+  S.wallet={addr,linked:true};sfx("confirm");
+  toast("Wallet connected & linked: "+shortAddr(addr));
+  renderShop();if(typeof renderProfile==="function")try{renderProfile()}catch(e){}
+  return true;
+ }catch(e){
+  toast(e&&e.code===4001?"Wallet request rejected":("Wallet error: "+((e&&e.message)||e)));
+  sfx("error");return false;
+ }
+}
+function disconnectWallet(){S.wallet=null;sfx("click");toast("Wallet disconnected on this device");renderShop();
+ if(typeof renderProfile==="function")try{renderProfile()}catch(e){}}
 function walletPanelHTML(){
  const w=S.wallet;
  return `<div class="walletpanel">
-  <h3>◈ LitVM Wallet</h3>
-  <p>${w?(w.preview?"Preview wallet connected. This is a testnet demo — no zkLTC is charged yet. NFT hits land in Collection › NFT Foil."
-        :"Wallet connected. Your NFT hits land in Collection › NFT Foil with their token number.")
-      :"Connect your LitVM wallet for the NFT Booster Box gacha. Coin packs never need a wallet."}</p>
-  <div class="walletrow">${w
+  <h3>◈ LitVM Wallet — LiteForge Testnet</h3>
+  <p>${w&&w.linked?`Wallet linked to your account. Combine ${LF_CFG.combineRequired??"…"} copies of a UR card to mint its real testnet NFT (free mint, gas only). Paid zkLTC gacha below is still a preview — no zkLTC is charged for gacha yet.`
+      :"Connect your EVM wallet on the LitVM LiteForge testnet (chain 4441) to link it to your account and mint combine NFTs. Coin packs never need a wallet."}</p>
+  <div class="walletrow">${w&&w.linked
    ?`<span class="walletaddr">${esc(w.addr)}</span>
      <button class="walletbtn ghost" onclick="disconnectWallet()">Disconnect</button>`
    :`<button class="walletbtn" onclick="connectWallet()">Connect Wallet</button>`}
-   <span class="walletaddr">Box · ${NFT_BOX_PRICE} zkLTC · NFT 100%</span>
-   <span class="walletaddr">Single · ${NFT_PACK_PRICE} zkLTC · NFT ${NFT_PACK_ODDS}%</span>
-   <span class="walletaddr">Direct · ${NFT_DIRECT_PRICE} zkLTC · rate ${NFT_DIRECT_ODDS}%</span></div>
+   <span class="walletaddr">Combine · ${LF_CFG.combineRequired??"…"} UR + ${LF_CFG.combineCost??"…"} Coin · ${LF_CFG.combineOdds??"…"}% · real testnet mint</span>
+   <span class="walletaddr">Gacha preview · Box ${NFT_BOX_PRICE} zkLTC · Single ${NFT_PACK_PRICE} zkLTC · Direct ${NFT_DIRECT_PRICE} zkLTC (not charged yet)</span></div>
+  ${LF_CFG.contractAddress?`<p><a href="${LF_CFG.explorerUrl}/address/${LF_CFG.contractAddress}" target="_blank" rel="noopener">NFT contract on LiteForge explorer</a></p>`:""}
   <div class="coinvsnft">
-   <div><b>▦ Booster Box — 100% NFT</b><span>10 packs / 30 coin cards and a GUARANTEED NFT, random from the 3 UR of that series. NFT is UR tier only — just 3 NFT exist in each series pack.</span></div>
-   <div class="nftside"><b>◈ Single &amp; Direct — Gacha</b><span>Single Pack: tiny ${NFT_PACK_ODDS}% NFT rate. Direct buy: pick your NFT for ${NFT_DIRECT_PRICE} zkLTC (50% of box price) but only ${NFT_DIRECT_ODDS}% rate — MOBA gacha style, not guaranteed.</span></div>
+   <div><b>▦ Booster Box — 100% NFT (preview)</b><span>10 packs / 30 coin cards and a GUARANTEED preview NFT, random from the 3 UR of that series. NFT is UR tier only — just 3 NFT exist in each series pack.</span></div>
+   <div class="nftside"><b>◈ Single &amp; Direct — Gacha (preview)</b><span>Single Pack: tiny ${NFT_PACK_ODDS}% NFT rate. Direct buy: pick your NFT for ${NFT_DIRECT_PRICE} zkLTC (50% of box price) but only ${NFT_DIRECT_ODDS}% rate — MOBA gacha style, not guaranteed. Preview only: no zkLTC is charged.</span></div>
   </div></div>`;
 }
 function nftBoxProd([k,pk]){
- const label=S.minting?"OPENING…":S.wallet?`GACHA BOX · ${NFT_BOX_PRICE} zkLTC`:"CONNECT & GACHA";
+ const label=S.minting?"OPENING…":S.wallet?`GACHA BOX PREVIEW · ${NFT_BOX_PRICE} zkLTC`:"CONNECT & GACHA";
  return `<div class="product nftprod" style="--acc:#d88cff">
    <div class="badgerow"><span class="prodbadge">◈ NFT BOX</span><span class="savebadge2">UR ONLY</span></div>
    <div class="stage"><div class="boosterbox nftbox" onclick="gachaNftBox('${k}')" role="button" aria-label="Open ${pk.name} NFT booster box">
@@ -5477,7 +5530,7 @@ function nftBoxProd([k,pk]){
  </div>`;
 }
 function nftPackProd([k,pk]){
- const label=S.minting?"OPENING…":S.wallet?`GACHA SINGLE · ${NFT_PACK_PRICE} zkLTC`:"CONNECT & GACHA";
+ const label=S.minting?"OPENING…":S.wallet?`GACHA SINGLE PREVIEW · ${NFT_PACK_PRICE} zkLTC`:"CONNECT & GACHA";
  return `<div class="product nftprod" style="--acc:#d88cff">
    <div class="badgerow"><span class="prodbadge">◈ NFT SINGLE</span><span class="savebadge2">RATE ${NFT_PACK_ODDS}%</span></div>
    <div class="stage"><div class="foilpack nftpack" onclick="gachaNftPack('${k}')" role="button" aria-label="Open ${pk.name} NFT single pack">
@@ -5542,7 +5595,7 @@ async function openNftGacha(pack,kind){
   if(Math.random()*100<odds){
    const pool=nftPool(pack);
    hit=pool[Math.floor(Math.random()*pool.length)];
-   const token=++S.nftSeq;grantHolderAegis();S.nfts.push({id:hit,token});
+   const token=++S.nftSeq;grantHolderAegis();S.nfts.push({id:hit,token,preview:true});
    packQueue.push(hit);packTokens.push(token);
   }
   S.history.unshift({pack,n:isBox?10:1,cost:price,cards:coinN,nft:kind,
@@ -5578,7 +5631,7 @@ async function buyNftDirect(id){
   const hit=Math.random()*100<NFT_DIRECT_ODDS;
   S.history.unshift({pack:CARDS[id].pack,n:1,cost:NFT_DIRECT_PRICE,cards:hit?1:0,nft:"direct",ur:hit?1:0,hit:hit?1:0});
   if(hit){
-   const token=++S.nftSeq;grantHolderAegis();S.nfts.push({id,token});
+   const token=++S.nftSeq;grantHolderAegis();S.nfts.push({id,token,preview:true});
    renderShop();sfx("gacha");
    showDetail(id,`<span class="nftnote">◈ HIT! NFT #${String(token).padStart(4,"0")} · direct buy ${NFT_DIRECT_PRICE} zkLTC · rate ${NFT_DIRECT_ODDS}% · foil gyro — tilt your phone</span>`,{nft:true,token});
   }else{
@@ -5918,43 +5971,127 @@ function closePack(viewNft){
  toast("Cards added to your Collection");renderShop();
 }
 /* collection */
-/* COMBINE 10 -> NFT (hard): burn 10 copies of the same UR card + 100 Coin,
-   only 25% success. Fail burns the cards and the Coin. */
-const COMBINE_COST=100,COMBINE_ODDS=25;
+/* COMBINE -> real testnet NFT mint. The amount of copies burned, the
+   Coin cost and the odds all come from the server (GET /api/config);
+   the burn + roll + voucher happen server-side in POST /api/combine.
+   On success the player sends the real mintWithVoucher transaction
+   (value 0, testnet gas only) and the server confirms it on-chain. */
 function combineHTML(){
+ const req=LF_CFG.combineRequired,cost=LF_CFG.combineCost,odds=LF_CFG.combineOdds;
+ if(!req)return `<div class="combinepanel"><h3>◈ Combine → NFT</h3><p>Loading combine rules from the server…</p></div>`;
  const urs=Object.keys(CARDS).filter(id=>CARDS[id].rar==="UR");
  const rows=urs.map(id=>{
-  const have=S.owned[id]||0,ready=have>=10&&S.coin>=COMBINE_COST;
+  const have=S.owned[id]||0,ready=have>=req&&S.coin>=cost;
   return `<div class="combinerow">
    <img src="${A}${CARDS[id].img}.webp" alt="${CARDS[id].name}">
    <div class="cbinfo"><b>${CARDS[id].name}</b>
-    <small>${PACKS[CARDS[id].pack].name} · copies ${Math.min(have,10)}/10${have>10?" (+"+(have-10)+" spare)":""}</small>
-    <div class="cbbar"><i style="width:${Math.min(100,have*10)}%"></i></div></div>
-   <button class="combinebtn" ${ready?"":"disabled"} onclick="combineNft('${id}')">COMBINE<br>100 Coin · ${COMBINE_ODDS}%</button>
+    <small>${PACKS[CARDS[id].pack].name} · copies ${Math.min(have,req)}/${req}${have>req?" (+"+(have-req)+" spare)":""}</small>
+    <div class="cbbar"><i style="width:${Math.min(100,have/req*100)}%"></i></div></div>
+   <button class="combinebtn" ${ready?"":"disabled"} onclick="combineNft('${id}')">COMBINE<br>${cost} Coin · ${odds}%</button>
   </div>`}).join("");
+ const w=S.wallet;
  return `<div class="combinepanel">
-  <h3>◈ Combine 10 → NFT — Hard Mode</h3>
-  <p>Burn <b>10 copies of the same UR card</b> + <b>100 Coin</b> for a <b>${COMBINE_ODDS}%</b> chance to forge its NFT foil. Fail and the 10 cards and Coin are gone. Balance: <b>${S.coin.toLocaleString()} Coin</b>. Premium Gacha (Coin, UR 15%) is the fastest way to farm copies.</p>
+  <h3>◈ Combine ${req} → NFT — Hard Mode</h3>
+  <p>Burn <b>${req} copies of the same UR card</b> + <b>${cost} Coin</b> for a <b>${odds}%</b> chance to forge its NFT on the LitVM LiteForge testnet. Fail and the ${req} cards and Coin are gone. Balance: <b>${S.coin.toLocaleString()} Coin</b>. Premium Gacha (Coin, UR 15%) is the fastest way to farm copies.</p>
+  <p>${w&&w.linked?`Wallet linked: <b>${esc(w.addr)}</b> · mint is free, you only pay testnet gas (zkLTC).`
+      :`A linked LitVM wallet is required to combine and mint. <button class="walletbtn" onclick="connectWallet().then(()=>renderCollection())">Connect Wallet</button>`}</p>
   ${rows}</div>`;
 }
-function combineNft(id){
- if(!CARDS[id]||CARDS[id].rar!=="UR")return;
- if((S.owned[id]||0)<10){toast("Need 10 copies of "+CARDS[id].name+" to combine");sfx("error");return}
- if(S.coin<COMBINE_COST){toast("Need "+COMBINE_COST+" Coin to combine — win duels or exchange Gems in Resource");sfx("error");return}
- S.coin-=COMBINE_COST;S.owned[id]-=10;
- if(S.deck[id])S.deck[id]=Math.min(S.deck[id],S.owned[id]);
- syncGems();
- if(Math.random()*100<COMBINE_ODDS){
-  grantHolderAegis();
-  const token=++S.nftSeq;S.nfts.push({id,token});
-  sfx("gacha");renderCollection();updateHomeBadges();
-  toast("COMBINE SUCCESS! ◈ "+CARDS[id].name+" NFT #"+String(token).padStart(4,"0")+" forged!");
-  showNftDetail(token);
- }else{
-  sfx("error");renderCollection();
-  toast("Combine FAILED — 10 copies and "+COMBINE_COST+" Coin burned. "+COMBINE_ODDS+"% is brutal, Duelist.");
- }
+function applyServerState(state){
+ if(!state)return;
+ const wallet=S.wallet,minting=S.minting;
+ Object.assign(S,state);
+ S.wallet=wallet;S.minting=minting;
+ try{lfLastSaved=JSON.stringify(S)}catch(e){}
 }
+function encodeMintCalldata(v){
+ const pad32=h=>h.padStart(64,"0");
+ const addrWord=pad32(v.to.toLowerCase().replace("0x",""));
+ const cardBytes=new TextEncoder().encode(v.cardId);
+ const cardHex=[...cardBytes].map(b=>b.toString(16).padStart(2,"0")).join("");
+ const cardTail=pad32(cardBytes.length.toString(16))+cardHex.padEnd(Math.ceil(cardHex.length/64)*64,"0");
+ const sigHex=v.signature.replace("0x","");
+ const sigTail=pad32((sigHex.length/2).toString(16))+sigHex.padEnd(Math.ceil(sigHex.length/64)*64,"0");
+ const headLen=32*5;
+ const stringOffset=headLen;
+ const bytesOffset=headLen+cardTail.length/2;
+ return "0xb0477af0"+addrWord+pad32(stringOffset.toString(16))
+  +pad32(BigInt(v.nonce).toString(16))+pad32(BigInt(v.expiry).toString(16))
+  +pad32(bytesOffset.toString(16))+cardTail+sigTail;
+}
+async function confirmMint(voucherId,txHash){
+ for(let i=0;i<30;i++){
+  const r=await fetch("/api/mint/confirm",{method:"POST",headers:{"content-type":"application/json"},
+   body:JSON.stringify({voucherId,txHash})});
+  const d=await r.json().catch(()=>({}));
+  if(r.ok)return d;
+  if(r.status!==409)throw new Error(d.error||"Mint confirmation failed");
+  await new Promise(res=>setTimeout(res,2000));
+ }
+ throw new Error("Mint sent but not confirmed yet — reopen the game to finish confirming");
+}
+async function combineNft(id){
+ if(!CARDS[id]||CARDS[id].rar!=="UR"||S.minting)return;
+ await loadLfConfig();
+ const req=LF_CFG.combineRequired,cost=LF_CFG.combineCost;
+ if((S.owned[id]||0)<req){toast("Need "+req+" copies of "+CARDS[id].name+" to combine");sfx("error");return}
+ if(S.coin<cost){toast("Need "+cost+" Coin to combine — win duels or exchange Gems in Resource");sfx("error");return}
+ if(!S.wallet||!S.wallet.linked){
+  const ok=await connectWallet();
+  if(!ok)return;
+  renderCollection();
+  toast("Wallet linked — tap COMBINE again to burn "+req+" copies");
+  return;
+ }
+ if(!LF_CFG.contractAddress){toast("NFT contract is not deployed yet");sfx("error");return}
+ S.minting=true;renderCollection();
+ try{
+  if(typeof lfSave==="function")await lfSave(true);
+  const r=await fetch("/api/combine",{method:"POST",headers:{"content-type":"application/json"},
+   body:JSON.stringify({cardId:id})});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.error||"Combine failed on the server");
+  applyServerState(d.state);
+  if(!d.success){
+   sfx("error");renderCollection();updateHomeBadges();
+   toast("Combine FAILED — "+req+" copies and "+cost+" Coin burned. "+LF_CFG.combineOdds+"% is brutal, Duelist.");
+   return;
+  }
+  const v=d.voucher;
+  toast("COMBINE SUCCESS! Confirm the free mint in your wallet (testnet gas only)…");
+  sfx("gacha");
+  if(!window.ethereum)throw new Error("Voucher issued, but no wallet found to send the mint");
+  const acc=await window.ethereum.request({method:"eth_requestAccounts"});
+  if(!acc||acc[0].toLowerCase()!==v.to.toLowerCase())
+   throw new Error("Switch your wallet to the linked address "+shortAddr(v.to)+" to mint");
+  await ensureLiteForgeChain();
+  const txHash=await window.ethereum.request({method:"eth_sendTransaction",params:[{
+   from:v.to,to:v.contractAddress,value:"0x0",data:encodeMintCalldata(v)}]});
+  try{localStorage.setItem("lf_pending_mint",JSON.stringify({voucherId:v.id,txHash}))}catch(e){}
+  toast("Mint transaction sent — waiting for confirmation…");
+  const conf=await confirmMint(v.id,txHash);
+  applyServerState(conf.state);
+  try{localStorage.removeItem("lf_pending_mint")}catch(e){}
+  sfx("gacha");renderCollection();updateHomeBadges();
+  toast("◈ "+CARDS[id].name+" NFT #"+conf.tokenId+" minted on LiteForge testnet!");
+  showNftDetail(conf.tokenId);
+ }catch(e){
+  sfx("error");renderCollection();
+  toast((e&&e.code===4001)?"Mint rejected in wallet — your voucher stays valid until it expires"
+    :("Combine/mint error: "+((e&&e.message)||e)));
+ }finally{S.minting=false}
+}
+/* Finish confirming a mint that was sent in an earlier session. */
+setTimeout(async()=>{
+ try{
+  const p=JSON.parse(localStorage.getItem("lf_pending_mint")||"null");
+  if(!p||!p.txHash)return;
+  const conf=await confirmMint(p.voucherId,p.txHash);
+  applyServerState(conf.state);
+  localStorage.removeItem("lf_pending_mint");
+  toast("◈ NFT #"+conf.tokenId+" mint confirmed on LiteForge testnet");
+ }catch(e){}
+},3000);
 function renderCollection(){
  document.querySelectorAll("#colfilter button").forEach(b=>b.classList.toggle("on",b.dataset.f===S.filter));
  const tc=$("#coltab-coin"),tn=$("#coltab-nft"),cnt=$("#coltab-nftcount");
@@ -7709,8 +7846,9 @@ function renderProfile(){
    ${S.nfts.length?`<div class="nftgrid">${S.nfts.map(n=>`<div class="slot" onclick="sfx('click');showNftDetail(${n.token})"><span class="ownbadge">#${String(n.token).padStart(4,"0")}</span>${cardHTML(n.id,{nft:true,token:n.token})}</div>`).join("")}</div>`
     :`<button class="bigbtn" style="margin:14px 0 0;width:100%" onclick="openNftShop()">Gacha NFT — Box 100% Guaranteed</button>`}
   </div>
-  <div class="panel"><h3>LiteForge Testnet</h3><p>Wallet not connected yet. Booster Box is 100% NFT, Single Pack 5%, Direct Buy 50% of the box price at a 20% rate. $AEGIS earned from Predictions: <b>◈ ${S.token.toFixed(1)}</b>.</p>
-  <button class="bigbtn blue" style="margin:12px 0 0;width:100%" onclick="toast('Wallet connection opens at Testnet launch')">Connect Wallet</button></div>`;
+  <div class="panel"><h3>LiteForge Testnet</h3><p>${S.wallet&&S.wallet.linked?`Wallet linked: <b>${esc(S.wallet.addr)}</b> (chain 4441). Combine ${LF_CFG.combineRequired??"…"} UR copies to mint a real testnet NFT.`:"Wallet not connected yet. Connect your EVM wallet on LitVM LiteForge testnet (chain 4441) to link it and mint combine NFTs."} $AEGIS earned from Predictions: <b>◈ ${S.token.toFixed(1)}</b>.</p>
+  ${S.wallet&&S.wallet.linked?`<button class="bigbtn blue" style="margin:12px 0 0;width:100%" onclick="disconnectWallet();renderProfile()">Disconnect Wallet</button>`
+  :`<button class="bigbtn blue" style="margin:12px 0 0;width:100%" onclick="connectWallet().then(()=>renderProfile())">Connect Wallet</button>`}</div>`;
  }else if(S.profTab==="progress"){
   body=stats+`<div class="panel"><h3>Ranking — ${t.name} · ${S.rp.toLocaleString()} RP</h3>
   <p>Rank #${myRankPos()} on the Season 1 Arena Ladder. Victory +40 RP, defeat +10 RP.</p>
@@ -7744,8 +7882,9 @@ function renderProfile(){
   <div class="setrow"><span class="setic">◈</span>
    <div class="settxt"><b>NFT Foil &amp; Effects</b><small>Animated rainbow foil, glitter and glow on every NFT card.</small></div></div>
   <div class="setrow"><span class="setic">⬡</span>
-   <div class="settxt"><b>Wallet LiteForge</b><small>${S.wallet?"Connected":"Not connected — NFT mints &amp; $AEGIS settle on testnet."}</small></div>
-   <button class="setbtn gold" onclick="toast('Wallet connection opens at Testnet launch')">Connect</button></div>
+   <div class="settxt"><b>Wallet LiteForge</b><small>${S.wallet&&S.wallet.linked?("Linked: "+esc(S.wallet.addr)):"Not connected — link a wallet to mint combine NFTs on testnet."}</small></div>
+   ${S.wallet&&S.wallet.linked?`<button class="setbtn gold" onclick="disconnectWallet();renderProfile()">Disconnect</button>`
+   :`<button class="setbtn gold" onclick="connectWallet().then(()=>renderProfile())">Connect</button>`}</div>
   <div class="setrow"><span class="setic">▲▼</span>
    <div class="settxt"><b>Predictions</b><small>Market &amp; Duel — non-NFT stakes Gems, NFT holders stake $AEGIS and win token + Gems 2x.</small></div>
    <button class="setbtn" onclick="go('predict')">Open</button></div></div>

@@ -1,0 +1,36 @@
+{
+  "name": "Odin, the All-Father \u2014 UR NFT",
+  "description": "LiteForge Duel Arena UR foil NFT for Odin, the All-Father (Pantheon of Gods). Minted on LitVM LiteForge testnet by combining copies of the same UR card in game.",
+  "image": "https://liteforge-duel-arena.pages.dev/assets/odin.webp",
+  "external_url": "https://liteforge-duel-arena.pages.dev",
+  "attributes": [
+    {
+      "trait_type": "Card ID",
+      "value": "odin"
+    },
+    {
+      "trait_type": "Series",
+      "value": "Pantheon of Gods"
+    },
+    {
+      "trait_type": "Rarity",
+      "value": "UR"
+    },
+    {
+      "trait_type": "Attribute",
+      "value": "DARK"
+    },
+    {
+      "trait_type": "Type",
+      "value": "Divine-Beast / Ritual / Effect"
+    },
+    {
+      "trait_type": "ATK",
+      "value": 2850
+    },
+    {
+      "trait_type": "DEF",
+      "value": 2600
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "name": "Zeus, King of Olympus \u2014 UR NFT",
+  "description": "LiteForge Duel Arena UR foil NFT for Zeus, King of Olympus (Pantheon of Gods). Minted on LitVM LiteForge testnet by combining copies of the same UR card in game.",
+  "image": "https://liteforge-duel-arena.pages.dev/assets/zeus.webp",
+  "external_url": "https://liteforge-duel-arena.pages.dev",
+  "attributes": [
+    {
+      "trait_type": "Card ID",
+      "value": "zeus"
+    },
+    {
+      "trait_type": "Series",
+      "value": "Pantheon of Gods"
+    },
+    {
+      "trait_type": "Rarity",
+      "value": "UR"
+    },
+    {
+      "trait_type": "Attribute",
+      "value": "LIGHT"
+    },
+    {
+      "trait_type": "Type",
+      "value": "Divine-Beast / Effect"
+    },
+    {
+      "trait_type": "ATK",
+      "value": 2900
+    },
+    {
+      "trait_type": "DEF",
+      "value": 2500
+    }
+  ]
+}

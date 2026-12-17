@@ -1,3 +1,5 @@
 # Backup database berisi data pemain + password hash. JANGAN pernah commit.
 backups/
 *.sql
+
+node_modules/
