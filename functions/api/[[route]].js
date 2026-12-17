@@ -312,6 +312,15 @@ export async function onRequest(context) {
       const text = JSON.stringify(body.state);
       if (text.length > 512000) return json({ error: "State too large." }, 413);
       const before = JSON.parse(user.state);
+      // UPDATE-SAFETY GUARD (owner rule): a fresh/empty client state must
+      // never erase existing server progress. Frontend updates, upgrades or
+      // new features deploy independently of D1 and cannot wipe accounts.
+      const beforeOwned = ownedTotal(before), afterOwned = ownedTotal(body.state);
+      const beforeNfts = (before.nfts || []).length, afterNfts = (body.state.nfts || []).length;
+      if ((beforeOwned >= 3 && afterOwned === 0) ||
+          (beforeNfts > 0 && afterNfts === 0) ||
+          ((Number(before.wins) || 0) > 0 && (Number(body.state.wins) || 0) === 0 && afterOwned === 0))
+        return json({ error: "Save rejected: it would erase existing progress on the server." }, 409);
       await db.prepare("UPDATE users SET state = ? WHERE id = ?").bind(text, user.id).run();
       const diff = stateDiff(before, body.state);
       if (Object.keys(diff).length) await ledger(db, user.id, "state", diff);
