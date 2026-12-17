@@ -3479,6 +3479,124 @@ h2.screentitle::after,#scr-pvp h2.screentitle::after{display:none}
  #scr-home .bottomnav{padding:6px}}
 @media(prefers-reduced-motion:reduce){
  #scr-home .playbtn:hover,#scr-home .menutiles button:hover{transform:none}}
+/* ================= PLAY TRANSPARAN · UI diperhalus =================
+   Panel Play dan panel duel jadi kaca bening: art arena/naga
+   tembus pandang di baliknya, garis rambut terang, bayangan
+   lembut menyebar, gerak tombol meluncur halus. Teks tetap
+   terbaca lewat blur + bayangan teks tipis. */
+html,body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+button{transition:transform .3s cubic-bezier(.22,1,.36,1),background .3s ease,border-color .3s ease,box-shadow .35s ease,filter .3s ease}
+.screen.on{animation:screeninsoft .45s cubic-bezier(.22,1,.36,1)}
+@keyframes screeninsoft{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* panel umum: lebih bening, lebih lembut */
+.panel,.statgrid div,.deckrow,.histrow,.shopfoot,.tile,.mrow,.lrow,
+.sumbar,.rankhero,.pvpcard,.pvpsteps span,.storybox,.decktray,.buybar,
+.product,.shopsec2{
+ background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.035));
+ border-color:rgba(255,255,255,.11);
+ box-shadow:0 14px 34px rgba(2,6,20,.34),inset 0 1px 0 rgba(255,255,255,.12);
+ backdrop-filter:blur(18px) saturate(1.35);-webkit-backdrop-filter:blur(18px) saturate(1.35)}
+/* ---- HOME: PLAY transparan ---- */
+#scr-home #home .playbtn{position:relative;overflow:hidden;
+ background:linear-gradient(135deg,rgba(110,185,255,.44),rgba(31,107,255,.27) 55%,rgba(10,165,232,.34));
+ border:1px solid rgba(190,228,255,.68);color:#fff;
+ text-shadow:0 1px 10px rgba(2,20,60,.75),0 0 22px rgba(90,180,255,.55);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -14px 28px rgba(10,60,180,.28),0 18px 42px rgba(20,90,255,.30);
+ backdrop-filter:blur(18px) saturate(1.55);-webkit-backdrop-filter:blur(18px) saturate(1.55)}
+#scr-home #home .playbtn::after{content:"";display:block;position:absolute;top:0;bottom:0;left:-80%;width:42%;
+ background:linear-gradient(100deg,transparent,rgba(255,255,255,.38),transparent);transform:skewX(-18deg);
+ animation:playsheen 4.6s ease-in-out infinite;pointer-events:none}
+@keyframes playsheen{0%,58%{left:-80%}88%,100%{left:138%}}
+#scr-home #home .playbtn:hover{transform:translateY(-2px);filter:brightness(1.12);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 -14px 28px rgba(10,60,180,.24),0 24px 50px rgba(20,90,255,.40)}
+#scr-home #home .playbtn:active{transform:scale(.982);filter:brightness(1.05)}
+#scr-home .modetoggle{background:rgba(8,12,28,.34);border-color:rgba(255,255,255,.13);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 12px 30px rgba(2,6,20,.32);
+ backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4)}
+#scr-home .modetoggle button{transition:all .32s cubic-bezier(.22,1,.36,1)}
+#scr-home .modetoggle button.on{background:rgba(255,255,255,.90);box-shadow:0 8px 22px rgba(2,6,20,.32)}
+#scr-home .menutiles button,#scr-home .storybanner{
+ background:linear-gradient(180deg,rgba(20,30,60,.40),rgba(10,15,32,.34));
+ border-color:rgba(255,255,255,.12);
+ box-shadow:0 14px 34px rgba(2,6,20,.34),inset 0 1px 0 rgba(255,255,255,.12);
+ backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4)}
+#scr-home .menutiles button:hover,#scr-home .storybanner:hover{border-color:rgba(255,255,255,.26);
+ background:linear-gradient(180deg,rgba(28,40,76,.46),rgba(12,18,38,.38));transform:translateY(-2px)}
+#scr-home .bottomnav{background:rgba(8,12,28,.42);border-color:rgba(255,255,255,.12);
+ box-shadow:0 20px 44px rgba(2,6,20,.42),inset 0 1px 0 rgba(255,255,255,.12);
+ backdrop-filter:blur(22px) saturate(1.45);-webkit-backdrop-filter:blur(22px) saturate(1.45)}
+#scr-home .showplate{background:rgba(8,12,28,.46);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.pill,.iconbtn,#scr-home .homegem,#scr-home .homesound{background:rgba(10,16,36,.40);
+ border-color:rgba(255,255,255,.14);backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4)}
+/* ---- DUEL (panel play): papan & zona transparan ---- */
+#scr-duel::before{background:linear-gradient(180deg,rgba(1,4,20,.58),rgba(1,4,20,.16) 30%,rgba(1,4,20,.18) 62%,rgba(0,2,12,.74))}
+#scr-duel .board::before{border-radius:22px;
+ background:radial-gradient(ellipse 72% 34% at 50% 50%,rgba(90,190,255,.13),transparent 72%),
+  linear-gradient(180deg,rgba(255,120,165,.07),rgba(255,255,255,.035) 46%,rgba(255,255,255,.035) 54%,rgba(80,160,255,.09));
+ box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),inset 0 1px 0 rgba(255,255,255,.16),inset 0 0 54px rgba(40,120,255,.14),0 18px 44px rgba(2,6,20,.30)}
+#scr-duel .board::after{color:rgba(255,233,184,.92);
+ background:radial-gradient(circle,rgba(14,26,58,.34),rgba(8,14,36,.22) 74%);
+ border:1px solid rgba(255,255,255,.24);
+ box-shadow:0 12px 32px rgba(2,6,20,.34),inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 24px rgba(90,190,255,.20);
+ text-shadow:0 1px 10px rgba(0,0,0,.8);
+ backdrop-filter:blur(10px) saturate(1.35);-webkit-backdrop-filter:blur(10px) saturate(1.35)}
+#scr-duel .zone,#scr-duel .zone.opp,#scr-duel .zone.st,#scr-duel .fieldzone,#scr-duel .sidegap{
+ border:1px solid rgba(165,215,255,.30);border-radius:12px;
+ background:linear-gradient(165deg,rgba(255,255,255,.085),rgba(90,160,255,.055) 58%,rgba(10,24,60,.10));
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 18px rgba(90,180,255,.10),0 8px 20px rgba(2,6,20,.24);
+ backdrop-filter:blur(3px) saturate(1.25);-webkit-backdrop-filter:blur(3px) saturate(1.25);
+ transition:box-shadow .35s ease,border-color .35s ease,transform .35s cubic-bezier(.22,1,.36,1),background .35s ease}
+#scr-duel .zone.opp{border-color:rgba(255,165,195,.30);
+ background:linear-gradient(165deg,rgba(255,255,255,.075),rgba(255,110,160,.055) 58%,rgba(60,10,40,.10))}
+#scr-duel .zone.st{border-color:rgba(170,235,220,.30);
+ background:linear-gradient(165deg,rgba(255,255,255,.075),rgba(70,220,200,.05) 58%,rgba(8,40,60,.10))}
+#scr-duel .zone.occupied{background:radial-gradient(ellipse 88% 62% at 50% 88%,rgba(90,190,255,.16),rgba(10,24,60,.06) 74%)}
+#scr-duel .zone::before{border:1px dashed rgba(255,255,255,.16);border-radius:9px}
+#scr-duel .zone .diamond{color:rgba(255,220,150,.85);text-shadow:0 0 9px rgba(255,200,90,.55)}
+#scr-duel .zone .zonelabel,#scr-duel .zone.opp .zonelabel,#scr-duel .zone.st .zonelabel,
+#scr-duel .fieldzone span{color:rgba(226,240,255,.78);letter-spacing:.12em;text-shadow:0 1px 6px rgba(0,0,0,.85)}
+#scr-duel .fieldzone span{color:rgba(255,233,184,.66)}
+/* HUD, plat nama, petunjuk: kaca bening */
+#scr-duel .hud,#scr-duel .hud.me{border-radius:20px;border-color:rgba(255,255,255,.15);
+ background:linear-gradient(180deg,rgba(20,30,60,.40),rgba(8,12,28,.36));
+ box-shadow:0 14px 36px rgba(2,6,20,.34),inset 0 1px 0 rgba(255,255,255,.14);
+ backdrop-filter:blur(18px) saturate(1.45);-webkit-backdrop-filter:blur(18px) saturate(1.45)}
+#scr-duel .hud .hava{border-color:rgba(255,255,255,.28)}
+#scr-duel .hud .hname{text-shadow:0 1px 8px rgba(0,0,0,.8)}
+#scr-duel .hud .phases span{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.12);
+ transition:all .32s cubic-bezier(.22,1,.36,1)}
+#scr-duel .hud .phases span.on{background:rgba(255,255,255,.92);border-color:rgba(255,255,255,.92);
+ box-shadow:0 6px 18px rgba(2,6,20,.34)}
+#scr-duel .nameplate,#scr-duel .zone.opp .nameplate,#scr-duel .stplate{
+ background:rgba(8,14,34,.46);border-color:rgba(255,255,255,.20);border-radius:11px;
+ box-shadow:0 10px 24px rgba(2,6,20,.36),inset 0 1px 0 rgba(255,255,255,.14);
+ backdrop-filter:blur(12px) saturate(1.35);-webkit-backdrop-filter:blur(12px) saturate(1.35)}
+#scr-duel .pile .pilelabel{background:rgba(8,14,34,.48);border-color:rgba(255,255,255,.20);
+ backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#scr-duel .pile .pilecount{background:linear-gradient(135deg,rgba(61,139,255,.78),rgba(10,165,232,.68));
+ border:1px solid rgba(190,228,255,.5);box-shadow:0 8px 20px rgba(20,90,255,.32)}
+#scr-duel .actionbar{background:linear-gradient(180deg,transparent,rgba(2,6,20,.26) 60%,rgba(2,6,20,.44))}
+#scr-duel .actionbar .hint{background:rgba(8,14,34,.40);border-color:rgba(255,255,255,.14);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 12px 30px rgba(2,6,20,.30);
+ backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4)}
+#scr-duel .phasebtn{border:1px solid rgba(190,228,255,.58);color:#fff;
+ background:linear-gradient(135deg,rgba(110,185,255,.50),rgba(31,107,255,.34) 58%,rgba(10,165,232,.42));
+ text-shadow:0 1px 9px rgba(2,20,60,.75);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 14px 34px rgba(20,90,255,.32);
+ backdrop-filter:blur(16px) saturate(1.5);-webkit-backdrop-filter:blur(16px) saturate(1.5)}
+#scr-duel .phasebtn.battle{border-color:rgba(255,226,160,.65);
+ background:linear-gradient(135deg,rgba(255,196,90,.56),rgba(255,122,24,.40));
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 14px 34px rgba(255,122,24,.32)}
+#scr-duel .phasebtn:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.12)}
+#scr-duel .quitbtn{background:rgba(8,14,34,.40);border-color:rgba(255,255,255,.16);
+ backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+#scr-duel .handcard{transition:transform .38s cubic-bezier(.22,1,.36,1),filter .35s ease}
+#scr-duel .handcard.sel,#scr-duel .handcard:hover{
+ filter:drop-shadow(0 14px 24px rgba(2,6,20,.55)) drop-shadow(0 0 18px rgba(110,200,255,.55))}
+@media(prefers-reduced-motion:reduce){
+ #scr-home #home .playbtn::after{animation:none}
+ #scr-home #home .playbtn:hover,#scr-duel .phasebtn:hover:not(:disabled),
+ #scr-home .menutiles button:hover,#scr-home .storybanner:hover{transform:none}}
 </style>
 </head>
 <body>
