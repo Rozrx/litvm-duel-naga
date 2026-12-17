@@ -16,6 +16,8 @@
 // - Login/register are rate limited per IP+username.
 
 const WELCOME_GEMS = 1000;
+const WELCOME_COIN = 50;
+const STARTER_DECK = ["pegasus","griffin","sphinx","harpy","minotaur","medusa","athena","ares","artemis","anubis","amaterasu","cerberus","fenrir","ritelabyrinth","oracledelphi","wratholympus","shattersnare","ambrosia","mirrormedusa","webarachne","sealfates","curselabyrinth","nectargods","banishomen"];
 const SESSION_DAYS = 30;
 const RATE_MAX_FAILS = 10;
 const RATE_WINDOW_MS = 10 * 60 * 1000;
@@ -102,8 +104,9 @@ const NFT_MARKET_ZKLTC_MIN_WEI = 1000000000000000n;    // 0.001 zkLTC
 const NFT_MARKET_ZKLTC_MAX_WEI = 10000000000000000000n; // 10 zkLTC
 
 function emptyState(username) {
+  const starter = Object.fromEntries(STARTER_DECK.map((id) => [id, 1]));
   return {
-    gems: WELCOME_GEMS, coin: 0, token: 0, owned: {}, deck: {}, wins: 0, losses: 0, nfts: [],
+    gems: WELCOME_GEMS, coin: WELCOME_COIN, token: 0, owned: { ...starter }, deck: { ...starter }, wins: 0, losses: 0, nfts: [],
     pack: "myth", sound: true, music: true, bgmStyle: "epic",
     filter: "all", shopTab: "shop", shopRar: "all", banner: "myth",
     history: [], rp: 0, story: 0, missions: null,
@@ -1467,7 +1470,7 @@ const MISSIONS_DEF = [
 ];
 const MISSION_BONUS_GEMS = 300;
 const CHAPTER_REWARDS = [200, 250, 300, 400, 500, 800];
-const CHAPTER_CARDS = { 5: "fenrir" };
+const CHAPTER_CARDS = { 0: "griffin", 1: "medusa", 2: "cerberus", 3: "zeus", 4: "hades", 5: "fenrir" };
 const DUEL_REWARD = { win: { gems: 300, coin: 15, rp: 40 }, lose: { gems: 100, coin: 5, rp: 10 } };
 const DUEL_REWARD_MIN_INTERVAL_MS = 30000;
 const DUEL_REWARD_DAILY_CAP = 30;
@@ -1628,12 +1631,65 @@ async function missionProgress(db, userId, missionId, add) {
    server truth and are dropped from the mirror. */
 async function syncMirror(db, user) {
   const econ = await ensureEconomy(db, user);
+  // One-time starter backfill: accounts registered before the starter
+  // grant existed started with 0 cards / 0 Coin (guest got both).
+  const starterClaim = await db.prepare(
+    "SELECT 1 AS x FROM claims WHERE user_id = ? AND claim_key = 'starter_grant'")
+    .bind(user.id).first();
+  if (!starterClaim) {
+    const ownedNow = await loadOwned(db, user.id);
+    if (Object.keys(ownedNow).length === 0) {
+      const ins = await db.prepare(
+        "INSERT OR IGNORE INTO claims (user_id, claim_key, created_at) VALUES (?, 'starter_grant', ?)")
+        .bind(user.id, Date.now()).run();
+      if (ins.meta && ins.meta.changes === 1) {
+        for (const cardId of STARTER_DECK) await adjustCards(db, user.id, cardId, 1);
+        await adjustBalance(db, user.id, "coin", WELCOME_COIN);
+        await ledger(db, user.id, "starter_grant",
+          { coin: WELCOME_COIN, starterCards: STARTER_DECK.length, backfill: true });
+        const st = JSON.parse(user.state || "{}");
+        if (!st.deck || Object.keys(st.deck).length === 0) {
+          st.deck = Object.fromEntries(STARTER_DECK.map((id) => [id, 1]));
+          await db.prepare("UPDATE users SET state = ? WHERE id = ?")
+            .bind(JSON.stringify(st), user.id).run();
+          user.state = JSON.stringify(st);
+        }
+      }
+    }
+  }
   const owned = await loadOwned(db, user.id);
   const state = JSON.parse(user.state || "{}");
   state.gems = econ.gems; state.coin = econ.coin; state.token = econ.token_tenths / 10;
   state.owned = owned; state.wins = econ.wins; state.losses = econ.losses;
   state.rp = econ.rp; state.story = econ.story;
   state.missions = await missionsMirror(db, user.id);
+  // Purchase history from the ledger (authoritative): every pack/box
+  // and NFT gacha fulfilment, newest first. The state-blob copy raced
+  // with periodic client saves and dropped entries.
+  try {
+    const txRows = await db.prepare(
+      `SELECT kind, detail, created_at FROM transactions
+       WHERE user_id = ? AND kind IN ('pack_open','nft_gacha_fulfilled')
+       ORDER BY id DESC LIMIT 60`).bind(user.id).all();
+    const hist = [];
+    for (const r of txRows.results || []) {
+      let d = {}; try { d = JSON.parse(r.detail || "{}"); } catch (e) {}
+      if (r.kind === "pack_open") {
+        const cards = Array.isArray(d.cards) ? d.cards : [];
+        hist.push({ pack: d.pack, n: d.n, cost: d.cost, premium: !!d.premium,
+          cards: cards.length,
+          ur: cards.filter((id) => CARD_INFO[id] && CARD_INFO[id].rar === "UR").length,
+          at: r.created_at });
+      } else {
+        const cards = Array.isArray(d.cards) ? d.cards : [];
+        hist.push({ pack: d.series, n: d.kind === "box" ? 10 : 1,
+          nft: d.kind === "box" ? "box" : d.kind === "direct" ? "direct" : "ecer",
+          cost: Number(BigInt(d.priceWei || "0")) / 1e18,
+          cards: cards.length, hit: !!d.resultCardId, at: r.created_at });
+      }
+    }
+    if (hist.length) state.history = hist;
+  } catch (e) { /* keep blob history */ }
   state.playmats = await playmatState(db, user.id);
   const confirmed = await db.prepare(
     `SELECT v.card_id, v.token_id, v.tx_hash, v.wallet,
@@ -3350,9 +3406,14 @@ export async function onRequest(context) {
       await recordFail(db, rateKey); // count creations too: stops account spam
       await db.prepare(`INSERT OR IGNORE INTO economy
         (user_id, gems, coin, token_tenths, wins, losses, rp, story, snapshot_at, updated_at)
-        VALUES (?, ?, 0, 0, 0, 0, 0, 0, ?, ?)`)
-        .bind(info.meta.last_row_id, WELCOME_GEMS, Date.now(), Date.now()).run();
-      await ledger(db, info.meta.last_row_id, "register", { gems: WELCOME_GEMS });
+        VALUES (?, ?, ?, 0, 0, 0, 0, 0, ?, ?)`)
+        .bind(info.meta.last_row_id, WELCOME_GEMS, WELCOME_COIN, Date.now(), Date.now()).run();
+      for (const cardId of STARTER_DECK)
+        await adjustCards(db, info.meta.last_row_id, cardId, 1);
+      await db.prepare("INSERT OR IGNORE INTO claims (user_id, claim_key, created_at) VALUES (?, 'starter_grant', ?)")
+        .bind(info.meta.last_row_id, Date.now()).run();
+      await ledger(db, info.meta.last_row_id, "register",
+        { gems: WELCOME_GEMS, coin: WELCOME_COIN, starterCards: STARTER_DECK.length });
       const cookie = await startSession(db, info.meta.last_row_id);
       return json({ username: name, state }, 201, { "set-cookie": cookie });
     }
