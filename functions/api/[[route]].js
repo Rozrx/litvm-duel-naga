@@ -568,6 +568,28 @@ const MIGRATIONS = [
     `CREATE UNIQUE INDEX IF NOT EXISTS idx_nft_burn_claims_v2_tx
      ON nft_burn_claims_v2 (tx_hash) WHERE tx_hash IS NOT NULL`,
   ]},
+  { version: 9, statements: [
+    // PVP RANKED (server-authoritative): matchmaking queue, duel state,
+    // and an append-only action log. Additive only; no existing table
+    // or player data is touched.
+    `CREATE TABLE IF NOT EXISTS pvp_queue (
+      user_id INTEGER PRIMARY KEY, username TEXT NOT NULL,
+      rp INTEGER NOT NULL DEFAULT 0, deck TEXT NOT NULL,
+      joined_at INTEGER NOT NULL, last_seen INTEGER NOT NULL)`,
+    `CREATE TABLE IF NOT EXISTS pvp_matches (
+      id TEXT PRIMARY KEY, p1 INTEGER NOT NULL, p2 INTEGER NOT NULL,
+      state TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1,
+      status TEXT NOT NULL DEFAULT 'active', turn_user INTEGER,
+      turn_deadline INTEGER, winner INTEGER,
+      created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
+      finished_at INTEGER, rewarded INTEGER NOT NULL DEFAULT 0)`,
+    `CREATE INDEX IF NOT EXISTS idx_pvp_matches_players
+     ON pvp_matches (p1, p2, status)`,
+    `CREATE TABLE IF NOT EXISTS pvp_actions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, match_id TEXT NOT NULL,
+      user_id INTEGER NOT NULL, action TEXT NOT NULL,
+      version_after INTEGER NOT NULL, created_at INTEGER NOT NULL)`,
+  ]},
 ];
 
 async function ensureSchema(db) {
@@ -1346,6 +1368,739 @@ async function fulfillGachaOrder(db, user, order) {
   return { order: gachaOrderPublic(order), voucher };
 }
 
+
+/* ================= PVP RANKED — SERVER-AUTHORITATIVE =================
+   Real two-player duels decided entirely here (owner task 2026-12-17).
+   The old peer-to-peer WebRTC duel trusted the other phone with the
+   full state (including both hands) and let either side forge the
+   result; it is replaced by this:
+   - Matchmaking queue + duel state live in D1 (pvp_queue/pvp_matches).
+     Pages Functions has no long-lived sockets in this stack, so the
+     client polls (1.5s) with a version number; every action is a POST
+     validated against the stored state and written back with an
+     optimistic version check, so two devices can never both move.
+   - A player's view NEVER contains the opponent's hand, deck order,
+     Set Spell/Trap identities, or face-down monster identities.
+   - Decks are built server-side from cards_owned (the player's saved
+     deck layout, capped by ownership and 3 copies, filled from the
+     collection to 20). The client cannot bring cards it does not own.
+   - Rules mirror the client AI duel exactly: 4000 LP, 4-card opening
+     hand, draw each turn after the first, no Battle Phase on the very
+     first turn, 1 Normal Summon/turn, Tributes Lv5-6:1 / Lv7+:2,
+     Ritual Summon by total Level, summon effects (burn/heal/draw),
+     spells (destroy/stkill/boost/healspell/ritualsearch), Set traps
+     springing on attack (mirror/weaken/snare) and Counter Traps
+     negating them. One deliberate difference: a Set trap ALWAYS
+     springs (the AI duel rolls 92%); PvP must be deterministic.
+   - Turn timer 90s: on expiry the turn auto-passes (checked on every
+     poll/action); 3 timeouts by one player = forfeit. Disconnects
+     change nothing — state is in D1, reconnecting resumes the duel.
+   - Rewards are paid once, by the server, when the match finishes:
+     winner 300 Gems/15 Coin/+40 RP, loser 100/5/+10 (same as AI
+     duels), written to the append-only ledger as pvp_reward.
+     Anti-farming: instant-surrender wins pay reduced rewards, and
+     after 3 rewarded matches against the same opponent in a day (or
+     20 rewarded PvP matches/day) Gems/Coin stop and only +10 RP for
+     the winner remains. Wins/losses/RP/missions update server-side. */
+const PVP_TURN_MS = 90000;
+const PVP_QUEUE_FRESH_MS = 25000;
+const PVP_MAX_TIMEOUTS = 3;
+const PVP_PAIR_DAILY_FULL = 3;
+const PVP_DAILY_FULL = 20;
+/* [kind, level, atk, def, fx, ritual, name] — mirrors CARDS in index.html */
+const PVP_CARDS = {
+  hydra:["monster",8,2800,2400,"burn",0,"Lernaean Hydra"],
+  fenrir:["monster",8,2900,2300,"ritualburn",1,"Fenrir, the World Wolf"],
+  medusa:["monster",6,2200,1900,"draw",0,"Medusa, the Gorgon Queen"],
+  cerberus:["monster",7,2500,2100,"burn",0,"Cerberus, Hound of Hades"],
+  minotaur:["monster",6,2300,1800,null,0,"Minotaur of the Labyrinth"],
+  pegasus:["monster",4,1700,1400,"heal",0,"Pegasus, Winged Steed"],
+  griffin:["monster",5,2000,1600,null,0,"Griffin of the Marble Cliffs"],
+  sphinx:["monster",5,1900,2200,"draw",0,"Sphinx of the Golden Sands"],
+  harpy:["monster",3,1400,1100,null,0,"Harpy of the Storm Cliffs"],
+  ritelabyrinth:["spell",0,0,0,"ritual",1,"Rite of the Ancient Labyrinth"],
+  wratholympus:["spell",0,0,0,"destroy",0,"Wrath of Olympus"],
+  shattersnare:["spell",0,0,0,"stkill",0,"Shatter the Snare"],
+  ambrosia:["spell",0,0,0,"boost",0,"Ambrosia Blessing"],
+  oracledelphi:["spell",0,0,0,"ritualsearch",0,"Oracle of Delphi"],
+  mirrormedusa:["trap",0,0,0,"mirror",0,"Mirror of Medusa"],
+  sealfates:["trap",0,0,0,"counter",0,"Seal of the Fates"],
+  webarachne:["trap",0,0,0,"snare",0,"Web of Arachne"],
+  curselabyrinth:["trap",0,0,0,"weaken",0,"Curse of the Labyrinth"],
+  zeus:["monster",8,2900,2500,"burn",0,"Zeus, King of Olympus"],
+  odin:["monster",8,2850,2600,"draw",1,"Odin, the All-Father"],
+  poseidon:["monster",7,2600,2200,"burn",0,"Poseidon, Lord of the Seas"],
+  hades:["monster",7,2550,2300,"draw",0,"Hades, King of the Dead"],
+  athena:["monster",6,2200,2400,"heal",0,"Athena, Goddess of Wisdom"],
+  ares:["monster",6,2400,1600,null,0,"Ares, God of War"],
+  artemis:["monster",5,2000,1700,"burn",0,"Artemis, Goddess of the Hunt"],
+  anubis:["monster",5,1950,2000,"heal",0,"Anubis, Judge of Souls"],
+  amaterasu:["monster",4,1800,1500,"burn",0,"Amaterasu, Sun Goddess"],
+  ritepantheon:["spell",0,0,0,"ritual",1,"Rite of the Pantheon"],
+  divinethunderbolt:["spell",0,0,0,"destroy",0,"Divine Thunderbolt"],
+  banishomen:["spell",0,0,0,"stkill",0,"Banish the Omen"],
+  blessingathena:["spell",0,0,0,"boost",0,"Blessing of Athena"],
+  nectargods:["spell",0,0,0,"healspell",0,"Nectar of the Gods"],
+  mirroraegis:["trap",0,0,0,"mirror",0,"Mirror Aegis"],
+  decreefate:["trap",0,0,0,"counter",0,"Decree of Fate"],
+  chainshades:["trap",0,0,0,"snare",0,"Chains of Hades"],
+  cursetartarus:["trap",0,0,0,"weaken",0,"Curse of Tartarus"],
+  aurelion:["monster",8,2900,2600,"draw",1,"Aurelion, Dawnforged Dragon"],
+  voidragon:["monster",8,2850,2400,"burn",0,"Vexalith, the Void Dragon"],
+  voltragon:["monster",7,2650,2200,"burn",0,"Voltragon, Stormscale Tyrant"],
+  aurorawing:["monster",6,2300,2100,"draw",0,"Aurorawing, Prism Serpent"],
+  nerion:["monster",6,2350,1900,null,0,"Nerion, Tidebound Dragon"],
+  thornwyrm:["monster",5,2050,2200,"heal",0,"Thornwyrm of the Deepwood"],
+  dunefang:["monster",5,2100,1700,null,0,"Dunefang, Ashen Marauder"],
+  pyrewing:["monster",4,1800,1400,"burn",0,"Pyrewing, the Ashen Dragon"],
+  emberwhelp:["monster",3,1450,1200,"heal",0,"Emberwhelp, Hoardling Spark"],
+  riteofdawn:["spell",0,0,0,"ritual",1,"Rite of the First Dawn"],
+  dragonfirejudgment:["spell",0,0,0,"destroy",0,"Dragonfire Judgment"],
+  shatterthechain:["spell",0,0,0,"stkill",0,"Shatter the Chain"],
+  scaleancients:["spell",0,0,0,"boost",0,"Scale of the Ancients"],
+  calldragonwood:["spell",0,0,0,"ritualsearch",0,"Call of the Dragonwood"],
+  mirrordragonglass:["trap",0,0,0,"mirror",0,"Mirror of Dragon Glass"],
+  voidscaledecree:["trap",0,0,0,"counter",0,"Voidscale Decree"],
+  lotussnare:["trap",0,0,0,"snare",0,"Lotus Snare"],
+  fallingstarcurse:["trap",0,0,0,"weaken",0,"Falling Star Curse"],
+};
+function pvpCard(id) {
+  const c = PVP_CARDS[id];
+  return c ? { kind: c[0], lv: c[1], atk: c[2], def: c[3], fx: c[4], ritual: !!c[5], name: c[6] } : null;
+}
+function pvpShuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rand01() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+async function pvpBuildDeck(db, user) {
+  const owned = await loadOwned(db, user.id);
+  const state = JSON.parse(user.state || "{}");
+  const deck = {};
+  let total = 0;
+  for (const [cardId, qty] of Object.entries(state.deck || {})) {
+    if (!PVP_CARDS[cardId]) continue;
+    const q = Math.min(3, owned[cardId] || 0, clampInt(qty, 0, 3));
+    if (q > 0) { deck[cardId] = q; total += q; }
+  }
+  if (total < 20) {
+    const rarRank = { UR: 0, SR: 1, R: 2 };
+    // Balanced curve, not just strongest cards: a deck of only Lv7-8
+    // monsters can never Normal Summon. Low-level monsters first,
+    // then Spells/Traps, then mid/high monsters.
+    const curve = (id) => {
+      const c = pvpCard(id);
+      if (c.kind !== "monster") return 1;
+      return c.lv <= 4 ? 0 : c.lv <= 6 ? 2 : 3;
+    };
+    const fill = Object.keys(owned)
+      .filter((id) => PVP_CARDS[id])
+      .sort((a, b) => (curve(a) - curve(b)) ||
+        (rarRank[CARD_INFO[a].rar] - rarRank[CARD_INFO[b].rar]) ||
+        ((pvpCard(b).atk || 0) - (pvpCard(a).atk || 0)));
+    for (const id of fill) {
+      while (total < 20 && (deck[id] || 0) < Math.min(3, owned[id] || 0)) {
+        deck[id] = (deck[id] || 0) + 1; total++;
+      }
+      if (total >= 20) break;
+    }
+  }
+  if (total < 20) {
+    const ownedTotal = Object.values(owned).reduce((a, b) => a + b, 0);
+    return { error: `Ranked PvP needs a deck of 20+ cards from your collection (you own ${ownedTotal}). Open packs in the Shop first.` };
+  }
+  const list = [];
+  for (const [id, q] of Object.entries(deck)) for (let i = 0; i < q; i++) list.push(id);
+  return { deck: list.slice(0, 30) };
+}
+function pvpNewPlayerState(deckList, uidSeq) {
+  const deck = pvpShuffle([...deckList]);
+  const hand = [];
+  for (let i = 0; i < 4 && deck.length; i++) hand.push({ uid: uidSeq.v++, id: deck.pop() });
+  return { lp: 4000, deck, hand, grave: 0,
+           monsters: [null, null, null], st: [null, null, null], timeouts: 0 };
+}
+async function pvpCreateMatch(db, a, b) {
+  // a/b: {userId, username, deck:[ids]} — first player is a coin flip.
+  const first = rand01() < 0.5 ? a : b;
+  const second = first === a ? b : a;
+  const uidSeq = { v: 1 };
+  const now = Date.now();
+  const state = {
+    players: {
+      [a.userId]: pvpNewPlayerState(a.deck, uidSeq),
+      [b.userId]: pvpNewPlayerState(b.deck, uidSeq),
+    },
+    names: { [a.userId]: a.username, [b.userId]: b.username },
+    order: [first.userId, second.userId],
+    turnUser: first.userId, turn: 1, turnCount: 1, phase: "main",
+    summonUsed: false, firstTurn: true, deadline: now + PVP_TURN_MS,
+    uidSeq: uidSeq.v, eventSeq: 0, events: [],
+    log: `${first.username} goes first.`,
+    winner: null, endReason: null, rewards: null, startedAt: now,
+  };
+  const id = "pvp_" + randomHex(10);
+  await db.prepare(`INSERT INTO pvp_matches
+    (id, p1, p2, state, version, status, turn_user, turn_deadline, winner,
+     created_at, updated_at, finished_at, rewarded)
+    VALUES (?, ?, ?, ?, 1, 'active', ?, ?, NULL, ?, ?, NULL, 0)`)
+    .bind(id, a.userId, b.userId, JSON.stringify(state), first.userId,
+      state.deadline, now, now).run();
+  await ledger(db, a.userId, "pvp_match_start", { matchId: id, opponent: b.username });
+  await ledger(db, b.userId, "pvp_match_start", { matchId: id, opponent: a.username });
+  return db.prepare("SELECT * FROM pvp_matches WHERE id = ?").bind(id).first();
+}
+async function pvpActiveMatch(db, userId) {
+  return db.prepare(
+    "SELECT * FROM pvp_matches WHERE status = 'active' AND (p1 = ? OR p2 = ?) ORDER BY created_at DESC LIMIT 1")
+    .bind(userId, userId).first();
+}
+function pvpEvent(state, type, by, cardId, msg) {
+  state.events.push({ seq: ++state.eventSeq, type, by, cardId: cardId || null, msg });
+  if (state.events.length > 40) state.events = state.events.slice(-40);
+  state.log = msg;
+}
+function pvpDraw(state, p) {
+  if (p.deck.length) p.hand.push({ uid: state.uidSeq++, id: p.deck.pop() });
+}
+function pvpCheckEnd(state, actorId) {
+  if (state.winner) return true;
+  const [x, y] = state.order;
+  const lx = state.players[x].lp, ly = state.players[y].lp;
+  if (lx > 0 && ly > 0) return false;
+  // Both at/below 0 (e.g. burn into a losing clash): the player who
+  // just acted wins, mirroring the client duel's win check order.
+  state.winner = (lx <= 0 && ly <= 0) ? actorId : (lx <= 0 ? y : x);
+  state.endReason = state.endReason || "lp";
+  return true;
+}
+function pvpEndTurn(state) {
+  const cur = state.players[state.turnUser];
+  cur.monsters.forEach((m) => { if (m) m.atkMod = 0; });
+  const nextId = state.order.find((id) => id !== state.turnUser);
+  state.turnUser = nextId;
+  state.turnCount++;
+  if (nextId === state.order[0]) state.turn++;
+  state.phase = "main";
+  state.summonUsed = false;
+  state.firstTurn = false;
+  const nxt = state.players[nextId];
+  nxt.monsters.forEach((m) => { if (m) m.attacked = false; });
+  pvpDraw(state, nxt);
+  state.deadline = Date.now() + PVP_TURN_MS;
+  pvpEvent(state, "turn", nextId, null, `${state.names[nextId]}'s turn — draw!`);
+}
+async function pvpPersist(db, match, state) {
+  const finished = !!state.winner;
+  const upd = await db.prepare(`UPDATE pvp_matches SET state = ?, version = version + 1,
+      status = ?, turn_user = ?, turn_deadline = ?, winner = ?, updated_at = ?,
+      finished_at = ?, rewarded = ?
+    WHERE id = ? AND version = ? AND status = 'active'`)
+    .bind(JSON.stringify(state), finished ? "finished" : "active",
+      state.turnUser, state.deadline, state.winner, Date.now(),
+      finished ? Date.now() : null, finished ? 1 : 0,
+      match.id, match.version).run();
+  if (!upd.meta || upd.meta.changes !== 1) return false;
+  match.version += 1;
+  match.state = JSON.stringify(state);
+  match.status = finished ? "finished" : "active";
+  match.winner = state.winner;
+  if (finished) await pvpPayRewards(db, match, state);
+  return true;
+}
+async function pvpPayRewards(db, match, state) {
+  const winner = state.winner;
+  const loser = state.order.find((id) => id !== winner);
+  const dayStart = Date.parse(serverDay() + "T00:00:00Z");
+  const pairRow = await db.prepare(`SELECT COUNT(*) AS n FROM pvp_matches
+    WHERE status = 'finished' AND id != ? AND finished_at >= ?
+      AND ((p1 = ? AND p2 = ?) OR (p1 = ? AND p2 = ?))`)
+    .bind(match.id, dayStart, winner, loser, loser, winner).first();
+  const dailyOf = async (uid) => {
+    const r = await db.prepare(`SELECT COUNT(*) AS n FROM pvp_matches
+      WHERE status = 'finished' AND id != ? AND finished_at >= ? AND (p1 = ? OR p2 = ?)`)
+      .bind(match.id, dayStart, uid, uid).first();
+    return r ? r.n : 0;
+  };
+  const pairToday = pairRow ? pairRow.n : 0;
+  const capped = pairToday >= PVP_PAIR_DAILY_FULL ||
+    (await dailyOf(winner)) >= PVP_DAILY_FULL ||
+    (await dailyOf(loser)) >= PVP_DAILY_FULL;
+  const instantSurrender = state.endReason === "surrender" &&
+    (state.turnCount < 3 || Date.now() - state.startedAt < 60000);
+  let winReward = { gems: 300, coin: 15, rp: 40 };
+  let loseReward = { gems: 100, coin: 5, rp: 10 };
+  if (instantSurrender) { winReward = { gems: 100, coin: 5, rp: 10 }; loseReward = { gems: 0, coin: 0, rp: 0 }; }
+  else if (capped) { winReward = { gems: 0, coin: 0, rp: 10 }; loseReward = { gems: 0, coin: 0, rp: 0 }; }
+  state.rewards = { [winner]: winReward, [loser]: loseReward, capped, instantSurrender };
+  // Store rewards back into the match state (second write, same row).
+  await db.prepare("UPDATE pvp_matches SET state = ? WHERE id = ?")
+    .bind(JSON.stringify(state), match.id).run();
+  match.state = JSON.stringify(state);
+  for (const [uid, reward, isWin] of [[winner, winReward, true], [loser, loseReward, false]]) {
+    if (reward.gems) await adjustBalance(db, uid, "gems", reward.gems);
+    if (reward.coin) await adjustBalance(db, uid, "coin", reward.coin);
+    await db.prepare(`UPDATE economy SET wins = wins + ?, losses = losses + ?,
+        rp = rp + ?, updated_at = ? WHERE user_id = ?`)
+      .bind(isWin ? 1 : 0, isWin ? 0 : 1, reward.rp, Date.now(), uid).run();
+    await missionProgress(db, uid, "duel", 1);
+    if (isWin) await missionProgress(db, uid, "win", 1);
+    await ledger(db, uid, "pvp_reward", {
+      matchId: match.id, opponent: state.names[uid === winner ? loser : winner],
+      win: isWin, gems: reward.gems, coin: reward.coin, rp: reward.rp,
+      capped, instantSurrender, endReason: state.endReason,
+      turns: state.turnCount,
+    });
+  }
+}
+/* Turn timer: expiry auto-passes; PVP_MAX_TIMEOUTS timeouts = forfeit.
+   Runs on every poll/action so a disconnected player cannot stall a
+   duel forever, and a reconnecting player finds the state intact. */
+async function pvpApplyTimeout(db, match) {
+  if (!match || match.status !== "active") return match;
+  const state = JSON.parse(match.state);
+  if (Date.now() <= state.deadline || state.winner) return match;
+  const idle = state.players[state.turnUser];
+  idle.timeouts = (idle.timeouts || 0) + 1;
+  if (idle.timeouts >= PVP_MAX_TIMEOUTS) {
+    state.winner = state.order.find((id) => id !== state.turnUser);
+    state.endReason = "timeout";
+    pvpEvent(state, "end", state.winner, null,
+      `${state.names[state.turnUser]} timed out — ${state.names[state.winner]} wins!`);
+  } else {
+    pvpEvent(state, "timeout", state.turnUser, null,
+      `${state.names[state.turnUser]} ran out of time — turn passed (${idle.timeouts}/${PVP_MAX_TIMEOUTS} timeouts).`);
+    pvpEndTurn(state);
+  }
+  await pvpPersist(db, match, state);
+  return db.prepare("SELECT * FROM pvp_matches WHERE id = ?").bind(match.id).first();
+}
+function pvpView(match, userId) {
+  const state = JSON.parse(match.state);
+  const foeId = state.order.find((id) => id !== userId);
+  const me = state.players[userId], foe = state.players[foeId];
+  const monsterView = (m, own) => {
+    if (!m) return null;
+    if (!own && !m.faceup) return { facedown: true, pos: m.pos };
+    return { id: m.id, pos: m.pos, faceup: m.faceup, atkMod: m.atkMod || 0, attacked: !!m.attacked };
+  };
+  return {
+    matchId: match.id, version: match.version, status: match.status,
+    turn: state.turn, turnCount: state.turnCount, phase: state.phase,
+    myTurn: match.status === "active" && state.turnUser === userId,
+    summonUsed: state.summonUsed, firstTurn: state.firstTurn,
+    deadline: state.deadline, serverNow: Date.now(),
+    log: state.log, events: state.events.map((e) => ({ ...e, mine: e.by === userId })),
+    winner: state.winner ? (state.winner === userId ? "me" : "foe") : null,
+    endReason: state.endReason,
+    myReward: state.rewards ? state.rewards[userId] : null,
+    rewardCapped: state.rewards ? !!state.rewards.capped : false,
+    me: {
+      lp: me.lp, hand: me.hand, deckCount: me.deck.length, grave: me.grave,
+      monsters: me.monsters.map((m) => monsterView(m, true)),
+      st: me.st.map((s) => (s ? { id: s.id } : null)),
+      timeouts: me.timeouts || 0,
+    },
+    foe: {
+      name: state.names[foeId], lp: foe.lp, handCount: foe.hand.length,
+      deckCount: foe.deck.length, grave: foe.grave,
+      monsters: foe.monsters.map((m) => monsterView(m, false)),
+      st: foe.st.map((s) => (s ? { set: true } : null)),
+      timeouts: foe.timeouts || 0,
+    },
+  };
+}
+function pvpAtk(m) { return pvpCard(m.id).atk + (m.atkMod || 0); }
+function pvpPlaceMonster(p, id, pos) {
+  const i = p.monsters.findIndex((m) => !m);
+  if (i < 0) return -1;
+  p.monsters[i] = { id, pos, faceup: pos === "atk", atkMod: 0, attacked: false };
+  return i;
+}
+function pvpSummonFx(state, sideId, cardId) {
+  const c = pvpCard(cardId);
+  const foeId = state.order.find((id) => id !== sideId);
+  if (c.fx === "burn") { state.players[foeId].lp -= 200; return `${c.name} burns for 200 damage!`; }
+  if (c.fx === "ritualburn") { state.players[foeId].lp -= 400; return `${c.name} burns for 400 damage!`; }
+  if (c.fx === "heal") { state.players[sideId].lp += 500; return `${c.name} restores 500 LP.`; }
+  if (c.fx === "draw") { pvpDraw(state, state.players[sideId]); return `${c.name} draws 1 card.`; }
+  return null;
+}
+function pvpRitualPlan(p, excludeUids, lv) {
+  const mats = [];
+  p.hand.forEach((h) => {
+    const c = pvpCard(h.id);
+    if (c.kind === "monster" && !excludeUids.includes(h.uid))
+      mats.push({ src: "hand", uid: h.uid, id: h.id, lv: c.lv });
+  });
+  p.monsters.forEach((m, i) => { if (m) mats.push({ src: "field", i, id: m.id, lv: pvpCard(m.id).lv }); });
+  let best = null;
+  for (let mask = 1; mask < (1 << mats.length); mask++) {
+    const sel = mats.filter((_, j) => (mask >> j) & 1);
+    const sum = sel.reduce((a, m) => a + m.lv, 0);
+    if (sum < lv) continue;
+    const field = sel.filter((m) => m.src === "field").length;
+    if (!p.monsters.some((m) => !m) && !field) continue;
+    const score = (sum - lv) * 10 + field * 3 + sel.length;
+    if (!best || score < best.score)
+      best = { sel, sum, score, names: sel.map((m) => pvpCard(m.id).name.split(",")[0] + ` Lv.${m.lv}`) };
+  }
+  return best;
+}
+/* Validate + apply one action. Returns an error string, or null. */
+function pvpApplyAction(state, userId, action) {
+  const foeId = state.order.find((id) => id !== userId);
+  const me = state.players[userId], foe = state.players[foeId];
+  const myName = state.names[userId];
+  const type = String(action.type || "");
+  if (type === "surrender") {
+    state.winner = foeId; state.endReason = "surrender";
+    pvpEvent(state, "end", userId, null, `${myName} surrendered — ${state.names[foeId]} wins!`);
+    return null;
+  }
+  if (state.turnUser !== userId) return "It is not your turn.";
+  const handCard = (uid) => me.hand.find((h) => h.uid === uid);
+  if (type === "summon") {
+    if (state.phase !== "main") return "You can only summon in the Main Phase.";
+    const h = handCard(action.handUid);
+    if (!h) return "That card is not in your hand.";
+    if (action.cardId && action.cardId !== h.id) return "Card mismatch.";
+    const c = pvpCard(h.id);
+    if (c.kind !== "monster" || c.ritual) return "That card cannot be Normal Summoned.";
+    if (state.summonUsed) return "Normal Summon already used this turn.";
+    const need = c.lv >= 7 ? 2 : c.lv >= 5 ? 1 : 0;
+    const own = me.monsters.map((m, j) => (m ? j : -1)).filter((j) => j >= 0);
+    if (need > own.length) return `Needs ${need} Tribute${need > 1 ? "s" : ""}.`;
+    if (!me.monsters.some((m) => !m) && need === 0) return "Monster Zones are full.";
+    const pos = action.pos === "def" ? "def" : "atk";
+    if (need) {
+      own.sort((a, b) => pvpAtk(me.monsters[a]) - pvpAtk(me.monsters[b]));
+      own.slice(0, need).forEach((j) => { me.monsters[j] = null; me.grave++; });
+    }
+    me.hand = me.hand.filter((x) => x.uid !== h.uid);
+    state.summonUsed = true;
+    pvpPlaceMonster(me, h.id, pos);
+    if (pos === "atk") {
+      const fxMsg = pvpSummonFx(state, userId, h.id);
+      pvpEvent(state, "summon", userId, h.id, `${myName} summoned ${c.name}!${fxMsg ? " " + fxMsg : ""}`);
+    } else {
+      pvpEvent(state, "set", userId, null, `${myName} set a monster face-down.`);
+    }
+    pvpCheckEnd(state, userId);
+    return null;
+  }
+  if (type === "ritual") {
+    if (state.phase !== "main") return "You can only Ritual Summon in the Main Phase.";
+    const spell = handCard(action.spellUid), target = handCard(action.targetUid);
+    if (!spell || !target) return "Ritual Spell and Ritual Monster must both be in your hand.";
+    const sc = pvpCard(spell.id), tc = pvpCard(target.id);
+    if (sc.fx !== "ritual" || tc.kind !== "monster" || !tc.ritual)
+      return "That is not a valid Ritual Summon.";
+    const plan = pvpRitualPlan(me, [spell.uid, target.uid], tc.lv);
+    if (!plan) return "Not enough tribute Levels for the ritual.";
+    plan.sel.filter((m) => m.src === "field").forEach((m) => { me.monsters[m.i] = null; });
+    const gone = new Set([spell.uid, target.uid, ...plan.sel.filter((m) => m.src === "hand").map((m) => m.uid)]);
+    me.hand = me.hand.filter((h) => !gone.has(h.uid));
+    me.grave += 1 + plan.sel.length;
+    pvpPlaceMonster(me, target.id, "atk");
+    const fxMsg = pvpSummonFx(state, userId, target.id);
+    pvpEvent(state, "summon", userId, target.id,
+      `Ritual Summon! ${myName} tributes ${plan.names.join(" + ")} — ${tc.name} descends!${fxMsg ? " " + fxMsg : ""}`);
+    pvpCheckEnd(state, userId);
+    return null;
+  }
+  if (type === "setTrap") {
+    if (state.phase !== "main") return "You can only Set a Trap in the Main Phase.";
+    const h = handCard(action.handUid);
+    if (!h) return "That card is not in your hand.";
+    if (pvpCard(h.id).kind !== "trap") return "Only Trap Cards can be Set.";
+    const z = [1, 0, 2].find((i) => !me.st[i] && me.monsters[i]) ??
+              [1, 0, 2].find((i) => !me.st[i]) ?? -1;
+    if (z < 0) return "Spell/Trap Zones are full.";
+    me.hand = me.hand.filter((x) => x.uid !== h.uid);
+    me.st[z] = { id: h.id };
+    pvpEvent(state, "set", userId, null, `${myName} set a card behind the monsters.`);
+    return null;
+  }
+  if (type === "spell") {
+    if (state.phase !== "main") return "You can only activate Spells in the Main Phase.";
+    const h = handCard(action.handUid);
+    if (!h) return "That card is not in your hand.";
+    if (action.cardId && action.cardId !== h.id) return "Card mismatch.";
+    const c = pvpCard(h.id);
+    if (c.kind !== "spell" || c.fx === "ritual") return "That Spell cannot be activated like this.";
+    const tz = Number.isInteger(action.targetZone) ? action.targetZone : -1;
+    if (c.fx === "destroy" && !(tz >= 0 && tz < 3 && foe.monsters[tz]))
+      return "Choose an opponent monster to destroy.";
+    if (c.fx === "stkill" && !(tz >= 0 && tz < 3 && foe.st[tz]))
+      return "Choose an opponent Set Spell/Trap to destroy.";
+    if (c.fx === "boost" && !(tz >= 0 && tz < 3 && me.monsters[tz] && me.monsters[tz].faceup))
+      return "Choose a face-up monster you control.";
+    if (c.fx === "ritualsearch" && !me.deck.some((id) => pvpCard(id).ritual))
+      return "No Ritual card left in your Deck.";
+    me.hand = me.hand.filter((x) => x.uid !== h.uid);
+    me.grave++;
+    if (c.fx === "destroy") {
+      const dead = foe.monsters[tz];
+      foe.monsters[tz] = null; foe.grave++;
+      pvpEvent(state, "spell", userId, h.id, `${c.name} destroys ${pvpCard(dead.id).name}!`);
+    } else if (c.fx === "stkill") {
+      const dead = foe.st[tz];
+      foe.st[tz] = null; foe.grave++;
+      pvpEvent(state, "spell", userId, h.id, `${c.name} destroys the Set ${pvpCard(dead.id).name}!`);
+    } else if (c.fx === "boost") {
+      me.monsters[tz].atkMod = (me.monsters[tz].atkMod || 0) + 700;
+      pvpEvent(state, "spell", userId, h.id, `${c.name}: ${pvpCard(me.monsters[tz].id).name} gains 700 ATK!`);
+    } else if (c.fx === "healspell") {
+      me.lp += 700;
+      pvpEvent(state, "spell", userId, h.id, `${c.name}: ${myName} gains 700 LP.`);
+    } else if (c.fx === "ritualsearch") {
+      const hasRite = me.hand.some((x) => pvpCard(x.id).fx === "ritual");
+      const hasMon = me.hand.some((x) => pvpCard(x.id).ritual && pvpCard(x.id).kind === "monster");
+      let idx = hasMon && !hasRite ? me.deck.findIndex((id) => pvpCard(id).fx === "ritual")
+        : hasRite && !hasMon ? me.deck.findIndex((id) => pvpCard(id).ritual && pvpCard(id).kind === "monster") : -1;
+      if (idx < 0) idx = me.deck.findIndex((id) => pvpCard(id).ritual);
+      const got = me.deck.splice(idx, 1)[0];
+      me.hand.push({ uid: state.uidSeq++, id: got });
+      pvpEvent(state, "spell", userId, h.id, `${c.name} adds a Ritual card to ${myName}'s hand.`);
+    } else return "Unknown Spell effect.";
+    return null;
+  }
+  if (type === "battle") {
+    if (state.firstTurn) return "No attacks on the first turn.";
+    if (state.phase !== "main") return "Already in the Battle Phase.";
+    state.phase = "battle";
+    pvpEvent(state, "phase", userId, null, `${myName} enters the Battle Phase!`);
+    return null;
+  }
+  if (type === "attack") {
+    if (state.phase !== "battle") return "You can only attack in the Battle Phase.";
+    const ai2 = action.attacker, di = action.target;
+    if (!Number.isInteger(ai2) || ai2 < 0 || ai2 > 2) return "Invalid attacker.";
+    const att = me.monsters[ai2];
+    if (!att || !att.faceup || att.pos !== "atk") return "Only face-up Attack Position monsters can attack.";
+    if (att.attacked) return "That monster already attacked.";
+    const direct = di === null || di === undefined;
+    if (direct && foe.monsters.some(Boolean)) return "You cannot attack directly while your opponent controls a monster.";
+    if (!direct && (!Number.isInteger(di) || di < 0 || di > 2 || !foe.monsters[di]))
+      return "Invalid attack target.";
+    att.attacked = true;
+    const attName = pvpCard(att.id).name;
+    // Set traps spring on attack; Counter Traps negate them.
+    const trapIdx = foe.st.findIndex((s) => s && pvpCard(s.id).fx !== "counter");
+    if (trapIdx >= 0) {
+      const trap = foe.st[trapIdx];
+      foe.st[trapIdx] = null; foe.grave++;
+      const ctrIdx = me.st.findIndex((s) => s && pvpCard(s.id).fx === "counter");
+      if (ctrIdx >= 0) {
+        const ctr = me.st[ctrIdx];
+        me.st[ctrIdx] = null; me.grave++;
+        pvpEvent(state, "trap", foeId, trap.id,
+          `${pvpCard(trap.id).name} springs — but Counter Trap ${pvpCard(ctr.id).name} negates it! The attack continues!`);
+      } else if (pvpCard(trap.id).fx === "mirror") {
+        me.monsters[ai2] = null; me.grave++;
+        pvpEvent(state, "trap", foeId, trap.id, `${pvpCard(trap.id).name} destroys ${attName}!`);
+        return null;
+      } else if (pvpCard(trap.id).fx === "weaken") {
+        att.atkMod = (att.atkMod || 0) - 800;
+        pvpEvent(state, "trap", foeId, trap.id, `${pvpCard(trap.id).name}: ${attName} loses 800 ATK!`);
+      } else { // snare
+        att.pos = "def";
+        pvpDraw(state, foe);
+        pvpEvent(state, "trap", foeId, trap.id,
+          `${pvpCard(trap.id).name} negates the attack and switches ${attName} to Defense Position!`);
+        return null;
+      }
+    }
+    if (direct) {
+      foe.lp -= pvpAtk(att);
+      pvpEvent(state, "attack", userId, att.id, `${attName} attacks directly for ${pvpAtk(att)}!`);
+    } else {
+      const def = foe.monsters[di];
+      const wasFacedown = !def.faceup;
+      def.faceup = true;
+      const defName = pvpCard(def.id).name;
+      if (def.pos === "atk") {
+        const diff = pvpAtk(att) - pvpAtk(def);
+        if (diff > 0) {
+          foe.lp -= diff; foe.monsters[di] = null; foe.grave++;
+          pvpEvent(state, "attack", userId, att.id, `${attName} destroys ${defName}! ${diff} damage.`);
+        } else if (diff < 0) {
+          me.lp += diff; me.monsters[ai2] = null; me.grave++;
+          pvpEvent(state, "attack", userId, att.id, `${defName} wins the clash against ${attName}! ${-diff} damage.`);
+        } else {
+          foe.monsters[di] = null; foe.grave++;
+          me.monsters[ai2] = null; me.grave++;
+          pvpEvent(state, "attack", userId, att.id, `${attName} and ${defName} destroy each other!`);
+        }
+      } else {
+        const diff = pvpAtk(att) - pvpCard(def.id).def;
+        if (diff > 0) {
+          foe.monsters[di] = null; foe.grave++;
+          pvpEvent(state, "attack", userId, att.id,
+            `${attName} breaks through ${wasFacedown ? "the face-down " : ""}${defName}'s defense!`);
+        } else if (diff < 0) {
+          me.lp += diff;
+          pvpEvent(state, "attack", userId, att.id, `${defName}'s defense holds! ${-diff} damage.`);
+        } else {
+          pvpEvent(state, "attack", userId, att.id, `${attName}'s attack is blocked — equal strength.`);
+        }
+      }
+    }
+    pvpCheckEnd(state, userId);
+    return null;
+  }
+  if (type === "endTurn") {
+    pvpEndTurn(state);
+    return null;
+  }
+  return "Unknown action.";
+}
+async function pvpTryMatch(db, user) {
+  const now = Date.now();
+  const econ = await db.prepare("SELECT rp FROM economy WHERE user_id = ?").bind(user.id).first();
+  const myRp = econ ? econ.rp : 0;
+  const rows = await db.prepare(
+    "SELECT * FROM pvp_queue WHERE user_id != ? AND last_seen > ? ORDER BY joined_at ASC LIMIT 20")
+    .bind(user.id, now - PVP_QUEUE_FRESH_MS).all();
+  const candidates = (rows.results || [])
+    .sort((a, b) => Math.abs(a.rp - myRp) - Math.abs(b.rp - myRp));
+  for (const cand of candidates) {
+    // Claim both queue rows atomically: whoever deletes first wins the
+    // pairing, so two joiners can never claim the same waiter, and a
+    // player can never be paired with themselves (user_id != ? above).
+    const delCand = await db.prepare("DELETE FROM pvp_queue WHERE user_id = ?")
+      .bind(cand.user_id).run();
+    if (!delCand.meta || delCand.meta.changes !== 1) continue;
+    const mine = await db.prepare("SELECT * FROM pvp_queue WHERE user_id = ?")
+      .bind(user.id).first();
+    if (!mine) { // I was already claimed by someone else; restore cand
+      await db.prepare(`INSERT OR IGNORE INTO pvp_queue
+        (user_id, username, rp, deck, joined_at, last_seen) VALUES (?, ?, ?, ?, ?, ?)`)
+        .bind(cand.user_id, cand.username, cand.rp, cand.deck, cand.joined_at, cand.last_seen).run();
+      return pvpActiveMatch(db, user.id);
+    }
+    await db.prepare("DELETE FROM pvp_queue WHERE user_id = ?").bind(user.id).run();
+    return pvpCreateMatch(db,
+      { userId: user.id, username: user.username, deck: JSON.parse(mine.deck) },
+      { userId: cand.user_id, username: cand.username, deck: JSON.parse(cand.deck) });
+  }
+  return null;
+}
+async function pvpRoute(db, request, route, method) {
+  if (!route.startsWith("pvp/")) return null;
+  const user = await currentUser(db, request);
+  if (!user) return json({ error: "Log in with your account to play ranked PvP." }, 401);
+  await ensureEconomy(db, user);
+  const body = method === "POST" ? await request.json().catch(() => ({})) : {};
+
+  if (route === "pvp/queue/join" && method === "POST") {
+    let match = await pvpActiveMatch(db, user.id);
+    if (match) {
+      match = await pvpApplyTimeout(db, match);
+      if (match.status === "active")
+        return json({ ok: true, status: "matched", view: pvpView(match, user.id) });
+    }
+    const built = await pvpBuildDeck(db, user);
+    if (built.error) return json({ error: built.error }, 400);
+    const econ = await db.prepare("SELECT rp FROM economy WHERE user_id = ?").bind(user.id).first();
+    const now = Date.now();
+    await db.prepare(`INSERT INTO pvp_queue (user_id, username, rp, deck, joined_at, last_seen)
+      VALUES (?, ?, ?, ?, ?, ?)
+      ON CONFLICT(user_id) DO UPDATE SET username = excluded.username, rp = excluded.rp,
+        deck = excluded.deck, last_seen = excluded.last_seen`)
+      .bind(user.id, user.username, econ ? econ.rp : 0,
+        JSON.stringify(built.deck), now, now).run();
+    match = await pvpTryMatch(db, user);
+    if (match) return json({ ok: true, status: "matched", view: pvpView(match, user.id) });
+    const waiting = await db.prepare(
+      "SELECT COUNT(*) AS n FROM pvp_queue WHERE last_seen > ?")
+      .bind(now - PVP_QUEUE_FRESH_MS).first();
+    return json({ ok: true, status: "waiting", queueSize: waiting ? waiting.n : 1,
+                  deckSize: built.deck.length });
+  }
+  if (route === "pvp/queue" && method === "GET") {
+    let match = await pvpActiveMatch(db, user.id);
+    if (match) {
+      match = await pvpApplyTimeout(db, match);
+      if (match.status === "active")
+        return json({ ok: true, status: "matched", view: pvpView(match, user.id) });
+    }
+    const upd = await db.prepare("UPDATE pvp_queue SET last_seen = ? WHERE user_id = ?")
+      .bind(Date.now(), user.id).run();
+    if (!upd.meta || upd.meta.changes !== 1)
+      return json({ ok: true, status: "idle" });
+    match = await pvpTryMatch(db, user);
+    if (match) return json({ ok: true, status: "matched", view: pvpView(match, user.id) });
+    const row = await db.prepare("SELECT joined_at FROM pvp_queue WHERE user_id = ?")
+      .bind(user.id).first();
+    return json({ ok: true, status: "waiting",
+                  waitingMs: row ? Date.now() - row.joined_at : 0 });
+  }
+  if (route === "pvp/queue/leave" && method === "POST") {
+    const match = await pvpActiveMatch(db, user.id);
+    if (match) return json({ ok: true, status: "matched", view: pvpView(match, user.id) });
+    await db.prepare("DELETE FROM pvp_queue WHERE user_id = ?").bind(user.id).run();
+    return json({ ok: true, status: "idle" });
+  }
+  if (route === "pvp/active" && method === "GET") {
+    let match = await pvpActiveMatch(db, user.id);
+    if (!match) return json({ ok: true, view: null });
+    match = await pvpApplyTimeout(db, match);
+    return json({ ok: true, view: match.status === "active" ? pvpView(match, user.id) : null });
+  }
+  if (route === "pvp/state" && method === "GET") {
+    const matchId = new URL(request.url).searchParams.get("matchId") || "";
+    let match = await db.prepare("SELECT * FROM pvp_matches WHERE id = ?").bind(matchId).first();
+    if (!match || (match.p1 !== user.id && match.p2 !== user.id))
+      return json({ error: "Match not found." }, 404);
+    match = await pvpApplyTimeout(db, match);
+    return json({ ok: true, view: pvpView(match, user.id) });
+  }
+  if (route === "pvp/action" && method === "POST") {
+    let match = await db.prepare("SELECT * FROM pvp_matches WHERE id = ?")
+      .bind(String(body.matchId || "")).first();
+    if (!match || (match.p1 !== user.id && match.p2 !== user.id))
+      return json({ error: "Match not found." }, 404);
+    match = await pvpApplyTimeout(db, match);
+    if (match.status !== "active")
+      return json({ error: "This duel is already finished.", view: pvpView(match, user.id) }, 409);
+    if (Number(body.version) !== match.version)
+      return json({ error: "The duel state changed — refreshed.", view: pvpView(match, user.id) }, 409);
+    const state = JSON.parse(match.state);
+    const err = pvpApplyAction(state, user.id, body.action || {});
+    if (err) return json({ error: err, view: pvpView(match, user.id) }, 400);
+    if (!(await pvpPersist(db, match, state)))
+      return json({ error: "The duel state changed — refreshed.",
+                    view: pvpView(await db.prepare("SELECT * FROM pvp_matches WHERE id = ?")
+                      .bind(match.id).first(), user.id) }, 409);
+    await db.prepare(`INSERT INTO pvp_actions (match_id, user_id, action, version_after, created_at)
+      VALUES (?, ?, ?, ?, ?)`)
+      .bind(match.id, user.id, JSON.stringify(body.action || {}), match.version, Date.now()).run();
+    const fresh = await db.prepare("SELECT * FROM pvp_matches WHERE id = ?").bind(match.id).first();
+    return json({ ok: true, view: pvpView(fresh, user.id) });
+  }
+  if (route === "pvp/history" && method === "GET") {
+    const rows = await db.prepare(`SELECT * FROM pvp_matches
+      WHERE status = 'finished' AND (p1 = ? OR p2 = ?)
+      ORDER BY finished_at DESC LIMIT 20`).bind(user.id, user.id).all();
+    const history = (rows.results || []).map((m) => {
+      const state = JSON.parse(m.state);
+      const foeId = state.order.find((id) => id !== user.id);
+      return {
+        matchId: m.id, opponent: state.names[foeId],
+        win: m.winner === user.id, endReason: state.endReason,
+        turns: state.turnCount, finishedAt: m.finished_at,
+        reward: state.rewards ? state.rewards[user.id] : null,
+      };
+    });
+    return json({ ok: true, history });
+  }
+  return json({ error: "Unknown PvP route." }, 404);
+}
+
 export async function onRequest(context) {
   const { request, env, params } = context;
   if (!env.DB) return json({ error: "Account server is not configured yet (missing D1 binding DB)." }, 503);
@@ -1356,6 +2111,8 @@ export async function onRequest(context) {
   const ip = clientIp(request);
 
   try {
+    const pvpRes = await pvpRoute(db, request, route, method);
+    if (pvpRes) return pvpRes;
     if (route === "register" && method === "POST") {
       const { username, password } = await request.json().catch(() => ({}));
       const name = String(username || "").trim();
