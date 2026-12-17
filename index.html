@@ -11159,5 +11159,211 @@ button:active{transform:scale(.97)}
 .shopscroll,.scroll{overscroll-behavior:contain}
 .nftlink{width:100%;display:flex;justify-content:space-between;align-items:center;margin:16px 0 4px;padding:14px 16px;border-radius:16px;border:1px solid rgba(178,150,235,.34);background:linear-gradient(140deg,rgba(62,42,110,.55),rgba(24,20,58,.75));color:#f2eaff;font-size:14px;font-weight:800;cursor:pointer}
 </style>
+
+<!-- ===== AMBIENT BACKGROUND semua menu (Bos 17 Des 2026 22:53 WIB) =====
+     Aurora navy-ungu-gold bernapas + debu emas/bintang melayang (canvas).
+     Satu sistem bersama di semua layar menu + auth; arena duel TIDAK disentuh.
+     Anti-lag: partikel <=36 (fx-low <=14), transform/opacity saja, DPR<=1.5,
+     pause saat tab hidden / duel aktif, hormati prefers-reduced-motion,
+     auto fx-low bila frame lambat. pointer-events none, di belakang konten. -->
+<style>
+.lf-amb{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.lf-amb .aur{position:absolute;border-radius:50%;will-change:transform,opacity}
+.lf-amb .aur.a{width:130%;height:56%;left:-25%;top:-22%;
+ background:radial-gradient(50% 50% at 50% 50%,rgba(88,80,220,.34),rgba(88,80,220,.12) 55%,transparent 72%);
+ animation:lfAurA 19s ease-in-out infinite alternate}
+.lf-amb .aur.b{width:120%;height:52%;right:-30%;bottom:-24%;
+ background:radial-gradient(50% 50% at 50% 50%,rgba(255,176,64,.20),rgba(190,90,220,.13) 52%,transparent 72%);
+ animation:lfAurB 24s ease-in-out infinite alternate}
+.lf-amb .aur.c{width:80%;height:40%;left:12%;top:34%;
+ background:radial-gradient(50% 50% at 50% 50%,rgba(56,150,255,.16),transparent 70%);
+ animation:lfAurA 27s ease-in-out infinite alternate-reverse}
+@keyframes lfAurA{from{transform:translate3d(-4%,-2%,0) scale(1);opacity:.75}to{transform:translate3d(5%,4%,0) scale(1.14);opacity:1}}
+@keyframes lfAurB{from{transform:translate3d(4%,3%,0) scale(1.1);opacity:.7}to{transform:translate3d(-5%,-3%,0) scale(.96);opacity:1}}
+.lf-amb canvas{position:absolute;inset:0;width:100%;height:100%}
+/* konten menu di atas ambient (anak langsung layar saja; inline absolute tetap menang) */
+.screen:not(#scr-duel)>*:not(.lf-amb){position:relative;z-index:1}
+#lfauth>.lf-amb{z-index:0}
+body.fx-low .lf-amb .aur{animation-duration:38s}
+@media (prefers-reduced-motion:reduce){.lf-amb .aur{animation:none!important}}
+/* ===== Panel glass semi-transparan (Bos 22:53 WIB): animasi background
+   kelihatan menembus panel Prediction/Market/menu lain, teks tetap jelas.
+   Tanpa backdrop-blur tambahan demi anti-lag; layout/ukuran tidak berubah. */
+#scr-predict{background:radial-gradient(115% 60% at 50% -8%,rgba(70,60,180,.30),transparent 62%),radial-gradient(85% 50% at 92% 108%,rgba(255,150,50,.12),transparent 60%),linear-gradient(180deg,#0a0d20,#070912 70%)}
+#scr-predict .pm-card,#scr-predict .pm-mcard{background:linear-gradient(160deg,rgba(34,38,76,.52),rgba(16,17,42,.60));border:1px solid rgba(150,160,225,.24)}
+#scr-predict .pm-amt{background:rgba(12,16,36,.55);border:1px solid rgba(150,160,225,.26)}
+#scr-market .panel,#scr-profile .panel,#scr-wallet .wsec,#scr-wallet .wdbox,
+#scr-missions .mrow,#scr-rank .lrow{background:linear-gradient(160deg,rgba(30,34,70,.54),rgba(16,15,42,.62));border:1px solid rgba(150,160,225,.22)}
+#scr-shop .shopsec2,#scr-shop .panel,#scr-shop .product{background:linear-gradient(160deg,rgba(32,36,74,.56),rgba(18,16,46,.64))}
+</style>
+<script>
+(function(){
+"use strict";
+var reduced=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+function makeAmb(){
+ var d=document.createElement("div");d.className="lf-amb";d.setAttribute("aria-hidden","true");
+ d.innerHTML='<div class="aur a"></div><div class="aur b"></div><div class="aur c"></div><canvas></canvas>';
+ return d;
+}
+function inject(){
+ document.querySelectorAll(".screen:not(#scr-duel)").forEach(function(sc){
+  if(!sc.querySelector(":scope > .lf-amb"))sc.insertBefore(makeAmb(),sc.firstChild);
+ });
+ var auth=document.getElementById("lfauth");
+ if(auth&&!auth.querySelector(":scope > .lf-amb"))auth.insertBefore(makeAmb(),auth.firstChild);
+}
+inject();
+/* buildScreens() mengganti isi #app saat login/logout -> pasang ulang */
+var app=document.getElementById("app");
+if(app&&window.MutationObserver)new MutationObserver(function(){inject()}).observe(app,{childList:true});
+if(reduced)return; /* aurora diam (CSS), tanpa partikel bergerak */
+var W=0,H=0,parts=[],raf=0,last=0,deltas=[],slowChecked=false;
+function fxLow(){return document.body.classList.contains("fx-low")}
+function seed(){
+ var n=fxLow()?14:36;parts=[];
+ for(var i=0;i<n;i++)parts.push({
+  x:Math.random(),y:Math.random(),r:.8+Math.random()*1.9,
+  vy:-(.008+Math.random()*.02),vx:(Math.random()-.5)*.006,
+  ph:Math.random()*6.283,tw:.5+Math.random()*1.1,
+  gold:Math.random()<.62});
+}
+seed();
+function activeCanvas(){
+ var auth=document.getElementById("lfauth");
+ if(auth&&auth.classList.contains("on"))return auth.querySelector(".lf-amb canvas");
+ var duel=document.getElementById("scr-duel");
+ if(duel&&duel.classList.contains("on"))return null; /* arena: pause total */
+ var sc=document.querySelector(".screen.on:not(#scr-duel)");
+ return sc?sc.querySelector(".lf-amb canvas"):null;
+}
+function frame(t){
+ raf=requestAnimationFrame(frame);
+ if(document.hidden){last=0;return}
+ var cv=activeCanvas();if(!cv){last=0;return}
+ var dt=last?Math.min(50,t-last):16;last=t;
+ /* auto fx-low: frame rata-rata lambat -> kurangi partikel + aurora melambat */
+ if(!slowChecked&&dt>0&&dt<50){deltas.push(dt);
+  if(deltas.length>=70){slowChecked=true;
+   var avg=deltas.reduce(function(a,b){return a+b},0)/deltas.length;
+   if(avg>26&&!fxLow()){document.body.classList.add("fx-low");seed()}}}
+ var dpr=Math.min(window.devicePixelRatio||1,1.5);
+ var w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;
+ if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){
+  cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+ var ctx=cv.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);
+ ctx.clearRect(0,0,w,h);
+ var s=dt/1000;
+ for(var i=0;i<parts.length;i++){var p=parts[i];
+  p.y+=p.vy*s;p.x+=p.vx*s+Math.sin(t/2400+p.ph)*.00012;
+  if(p.y<-.02){p.y=1.02;p.x=Math.random()}
+  if(p.x<-.02)p.x=1.02;if(p.x>1.02)p.x=-.02;
+  var a=.28+.5*Math.abs(Math.sin(t/900*p.tw+p.ph));
+  ctx.beginPath();
+  ctx.arc(p.x*w,p.y*h,p.r,0,6.283);
+  ctx.fillStyle=p.gold?"rgba(255,205,110,"+a.toFixed(3)+")":"rgba(190,220,255,"+(a*.85).toFixed(3)+")";
+  ctx.fill();
+  if(p.r>2.1){ctx.beginPath();ctx.arc(p.x*w,p.y*h,p.r*2.6,0,6.283);
+   ctx.fillStyle=p.gold?"rgba(255,190,90,"+(a*.14).toFixed(3)+")":"rgba(140,190,255,"+(a*.12).toFixed(3)+")";ctx.fill()}
+ }
+}
+raf=requestAnimationFrame(frame);
+document.addEventListener("visibilitychange",function(){last=0});
+})();
+</script>
+
+<!-- ===== KILAT di sekitar kartu hero Home (Bos 17 Des 2026 22:54 WIB) =====
+     Sambaran listrik halus berkala + sparkle di sekeliling showcase Home.
+     Canvas kecil seukuran showcase, pointer-events none, tidak menutupi kartu/teks.
+     Pause: tab hidden / Home tidak aktif / auth tampil / reduced-motion.
+     fx-low: hanya sparkle jarang, tanpa sambaran. -->
+<style>
+#scr-home .showcase{position:relative}
+#scr-home .lf-bolt{position:absolute;left:-34px;right:-34px;top:-30px;bottom:-26px;
+ z-index:2;pointer-events:none}
+#scr-home .showcase .showcard{position:relative;z-index:1}
+</style>
+<script>
+(function(){
+"use strict";
+var reduced=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+function inject(){
+ var sc=document.querySelector("#scr-home .showcase");
+ if(sc&&!sc.querySelector(":scope > canvas.lf-bolt")){
+  var c=document.createElement("canvas");c.className="lf-bolt";c.setAttribute("aria-hidden","true");
+  sc.insertBefore(c,sc.firstChild);
+ }
+}
+inject();
+var app=document.getElementById("app");
+if(app&&window.MutationObserver)new MutationObserver(inject).observe(app,{childList:true});
+if(reduced)return;
+var sparks=[],bolt=null,nextBolt=performance.now()+500,last=0;
+function fxLow(){return document.body.classList.contains("fx-low")}
+function seedSparks(){sparks=[];var n=fxLow()?6:14;
+ for(var i=0;i<n;i++)sparks.push({a:Math.random()*6.283,r:.86+Math.random()*.3,
+  ph:Math.random()*6.283,tw:.7+Math.random()*1.6,s:2+Math.random()*3.4,gold:Math.random()<.55})}
+seedSparks();
+function makeBolt(w,h){
+ /* sambaran menyusuri tepi showcase: dari satu titik tepi ke titik tepi lain */
+ var cx=w/2,cy=h/2,rx=w/2-5,ry=h/2-4;
+ var a0=Math.random()*6.283,a1=a0+(1.1+Math.random()*1.6)*(Math.random()<.5?-1:1);
+ var pts=[],seg=9;
+ for(var i=0;i<=seg;i++){var t=i/seg,a=a0+(a1-a0)*t;
+  var rr=1+ (i>0&&i<seg?(Math.random()-.5)*.13:0);
+  pts.push([cx+Math.cos(a)*rx*rr,cy+Math.sin(a)*ry*rr])}
+ return{pts:pts,t0:performance.now(),dur:380+Math.random()*140};
+}
+function drawBolt(ctx,b,alpha){
+ ctx.lineJoin="round";ctx.lineCap="round";
+ [[7,"rgba(110,180,255,"+(alpha*.34)+")"],[2.6,"rgba(170,220,255,"+(alpha*.75)+")"],[1,"rgba(255,255,255,"+alpha+")"]]
+ .forEach(function(st){ctx.beginPath();ctx.lineWidth=st[0];ctx.strokeStyle=st[1];
+  b.pts.forEach(function(p,i){i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])});ctx.stroke()});
+ /* percik di ujung sambaran */
+ var e=b.pts[b.pts.length-1];
+ ctx.beginPath();ctx.arc(e[0],e[1],7,0,6.283);
+ ctx.fillStyle="rgba(190,225,255,"+(alpha*.35)+")";ctx.fill();
+}
+function frame(t){
+ requestAnimationFrame(frame);
+ if(document.hidden){last=0;return}
+ var home=document.getElementById("scr-home");
+ var auth=document.getElementById("lfauth");
+ if(!home||!home.classList.contains("on"))return;
+ if(auth&&auth.style.display!=="none"&&getComputedStyle(auth).display!=="none")return;
+ var cv=home.querySelector("canvas.lf-bolt");if(!cv)return;
+ var dpr=Math.min(window.devicePixelRatio||1,1.5);
+ var w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;
+ if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){
+  cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+ var ctx=cv.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);
+ ctx.clearRect(0,0,w,h);
+ var cx=w/2,cy=h/2,rx=w/2-5,ry=h/2-4;
+ /* sparkle bintang 4 sisi berkelip di sekeliling kartu */
+ for(var i=0;i<sparks.length;i++){var s=sparks[i];
+  var a=.15+.85*Math.abs(Math.sin(t/620*s.tw+s.ph));
+  if(a<.22)continue;
+  var x=cx+Math.cos(s.a)*rx*s.r,y=cy+Math.sin(s.a)*ry*s.r,L=s.s*(0.7+a*0.6);
+  ctx.beginPath();
+  ctx.moveTo(x,y-L);ctx.quadraticCurveTo(x,y,x+L,y);ctx.quadraticCurveTo(x,y,x,y+L);
+  ctx.quadraticCurveTo(x,y,x-L,y);ctx.quadraticCurveTo(x,y,x,y-L);
+  ctx.fillStyle=s.gold?"rgba(255,214,130,"+(a*.9)+")":"rgba(200,230,255,"+(a*.9)+")";
+  ctx.fill();
+ }
+ /* sambaran berkala: kilat ganda halus, jeda acak 2,4-4,6 dtk */
+ if(!fxLow()){
+  if(!bolt&&t>=nextBolt)bolt=makeBolt(w,h);
+  if(bolt){
+   var k=(t-bolt.t0)/bolt.dur;
+   if(k>=1){bolt=null;nextBolt=t+1500+Math.random()*1300}
+   else{
+    var alpha=k<.25?k/.25:(k<.45?.25:(k<.6?.95:1-(k-.6)/.4));
+    drawBolt(ctx,bolt,Math.max(0,Math.min(1,alpha))*.92);
+   }
+  }
+ }
+}
+requestAnimationFrame(frame);
+})();
+</script>
 </body>
 </html>
