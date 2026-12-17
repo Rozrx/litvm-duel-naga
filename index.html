@@ -5390,7 +5390,7 @@ function cardHTML(id,opt){
  return `<div class="card ${c.kind} ${c.ritual?"ritual":""} ${c.rar.toLowerCase()}${nft?" nft":""}"${nft?` style="--nftacc:${c.ac}"`:""}><div class="foil"></div>${nft?'<div class="nftaction" aria-hidden="true"></div><div class="foilshine"></div><div class="glitter"></div><span class="nftbadge">◈ NFT · FULL ART</span>':""}<i class="cnr tl"></i><i class="cnr tr"></i><i class="cnr bl"></i><i class="cnr br"></i>
  <div class="cname"><span class="nm ${c.name.length>26?"nlong":""}">${c.name}</span><span class="attr" style="background:${c.ac}" title="${c.attr}">${ATTR_ICON[c.attr]}</span></div>
  <div class="stars">${stars}</div>
- <div class="cart"><div class="cartin"><img src="${A}${c.img}.webp" alt="${c.name}" loading="lazy" decoding="async">${nft?artFxHTML(id):""}</div><span class="rar">${c.rar}</span></div>
+ <div class="cart"><div class="cartin"><img src="${A}${c.img}.webp" alt="${c.name}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='assets/hero.webp'">${nft?artFxHTML(id):""}</div><span class="rar">${c.rar}</span></div>
  <div class="cbox"><div class="ctype">[${c.type}]</div><div class="cdesc ${c.desc.length>105?"dxl":c.desc.length>82?"dlong":""}">${c.desc}</div>${stats}</div>
  <div class="cserial">${foot}</div></div>`;
 }
@@ -8138,7 +8138,7 @@ function zoneHTML(side,i){
  if(!m.faceup)return `<div class="zone occupied ${side==="ai"?"opp":""} defpos ${targetable?"targetable":""}" data-zone="${side}-${i}" onclick="zoneTap('${side}',${i})">${backHTML("setcard")}</div>`;
  return `<div class="zone occupied ${side==="ai"?"opp":""} ${m.pos==="def"?"defpos":""} ${pendingTarget?"spelltgt":targetable?"targetable":""} ${side==="me"&&D.attacker===i?"attacker":""} ${D.justSummoned&&D.justSummoned.side===side&&D.justSummoned.i===i?"justsummoned":""} ${m.atkMod>0?"boosted":""}" data-zone="${side}-${i}" onclick="zoneTap('${side}',${i})">
   <div class="mini">${cardHTML(m.id)}</div>
-  <div class="holo"><i class="beam"></i><img src="${A}holo/${c.img}.webp" alt="" decoding="async"${holoFit(c.img)}><i class="spark s1"></i><i class="spark s2"></i><i class="spark s3"></i><i class="spark s4"></i></div>
+  <div class="holo"><i class="beam"></i><img src="${A}holo/${c.img}.webp" alt="" decoding="async" onerror="this.onerror=null;this.src='assets/${c.img}.webp'"${holoFit(c.img)}><i class="spark s1"></i><i class="spark s2"></i><i class="spark s3"></i><i class="spark s4"></i></div>
   <div class="nameplate"><span class="npstars">${"★".repeat(c.lv)}</span><span class="npname">${c.name.split(",")[0]}</span><span class="npstats"><span class="a">ATK/${atkOf(m)}</span> <span class="d">DEF/${c.def}</span></span></div></div>`;
 }
 function stHTML(side,i){
@@ -8267,7 +8267,7 @@ async function summonFx(id,side){
  host.innerHTML=`<div class="cine" style="--cine:${th[0]};--cine-glow:${th[1]}">
   <div class="cine-rays"></div><div class="cine-ring"></div>${parts}
   <div class="cine-card">${cardHTML(id,nft?{nft:true,token:nft.token}:undefined)}</div>
-  <img class="cine-holo" src="${A}holo/${c.img}.webp" alt="" decoding="async">
+  <img class="cine-holo" src="${A}holo/${c.img}.webp" alt="" decoding="async" onerror="this.onerror=null;this.src='assets/${c.img}.webp'">
   <div class="cine-plate"><div class="cine-stars">${"★".repeat(c.lv)}</div>
    <div class="cine-name">${c.name}</div>
    <div class="cine-stats"><span class="a">ATK/${c.atk}</span> · <span class="d">DEF/${c.def}</span></div>
