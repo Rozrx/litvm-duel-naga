@@ -10633,7 +10633,7 @@ function renderProfile(){
   </div>
   <div class="lfshow-strip">${showStrip}</div>
   <div class="nftcase-btns">
-   <button class="walletbtn" onclick="openNftShop()">Gacha Box \u00b7 100% NFT</button>
+   <button class="walletbtn" onclick="openNftShop()">Gacha Box</button>
    <button class="walletbtn ghost" onclick="S.colTab='nft';go('collection',true)">View NFT</button>
   </div>
  </div></div>`
@@ -10644,7 +10644,7 @@ function renderProfile(){
   <div class="lfshow-strip"><button class="lfshow-thumb empty" onclick="openNftShop()" aria-label="Get your first NFT">
    <span class="lfshow-plus">+</span><span class="lfshow-tname">UNLOCK</span><span class="lfshow-ttok">SLOT</span></button></div>
   <div class="nftcase-btns">
-   <button class="walletbtn" onclick="openNftShop()">Gacha Box \u00b7 100% NFT</button>
+   <button class="walletbtn" onclick="openNftShop()">Gacha Box</button>
    <button class="walletbtn ghost" onclick="S.colTab='nft';go('collection',true)">View NFT</button>
   </div>
  </div></div>`;
@@ -10653,7 +10653,7 @@ function renderProfile(){
   body=nftCase+`<div class="panel"><h3>My NFT Collection — ${S.nfts.length} NFT</h3>
    <p>NFTs are the highest tier only (UR), 3 cards per series, full-art action artwork with animated rainbow foil and sparkle effects. NFT holders stake $AEGIS in Predictions and win token + Gems 2x.</p>
    ${S.nfts.length?`<div class="nftgrid">${S.nfts.map(n=>`<div class="slot" onclick="sfx('click');showNftDetail(${n.token},'${n.contract||""}')"><span class="ownbadge">#${String(n.token).padStart(4,"0")}</span>${cardHTML(n.id,{nft:true,token:n.token})}${nftMetaHTML(n)}${burnBtnHTML(n)}</div>`).join("")}</div>`
-    :`<button class="bigbtn" style="margin:14px 0 0;width:100%" onclick="openNftShop()">Gacha NFT — Box 100% Guaranteed</button>`}
+    :`<button class="bigbtn" style="margin:14px 0 0;width:100%" onclick="openNftShop()">Gacha Box</button>`}
   </div>
   <div class="panel"><h3>LiteForge Testnet</h3><p>${S.wallet&&S.wallet.linked?`Wallet linked: <b>${esc(S.wallet.addr)}</b> (chain 4441). Combine ${LF_CFG.combineRequired??"…"} UR copies to mint a real testnet NFT.`:"Wallet not connected yet. Connect your EVM wallet on LitVM LiteForge testnet (chain 4441) to link it and mint combine NFTs."} $AEGIS earned from Predictions: <b>◈ ${S.token.toFixed(1)}</b>.</p>
   ${S.wallet&&S.wallet.linked?`<button class="bigbtn blue" style="margin:12px 0 0;width:100%" onclick="disconnectWallet();renderProfile()">Disconnect Wallet</button>`
@@ -13308,6 +13308,37 @@ body.fx-low #scr-shop .pricebtn .coin{animation-duration:7s}
  .lfshow-feat{width:min(36vw,140px)}.lfshow-main{gap:11px}
  .lfshow-stats{gap:8px}.lfshow-ic{width:32px;height:32px;font-size:14px}
  .lfshow-lab b{font-size:16px}.lfshow-head::before,.lfshow-head::after{width:7%}}
+
+/* showcase rapi HP: tab tidak menimpa, teks muat 320-430px (Bos 18 Des 03:16) */
+#scr-profile .proftabs{position:static}
+.lfshow-name{overflow-wrap:break-word}
+.lfshow-chip,.lfshow-verified{max-width:100%;box-sizing:border-box}
+.lfshow-verified{display:flex}
+@media(max-width:430px){
+ .nftcase.lfshow .af-in{padding:14px 12px 12px}
+ .lfshow-head span{font-size:9.5px;letter-spacing:1.2px;white-space:normal}
+ .lfshow-head::before,.lfshow-head::after{display:none}
+ .lfshow-main{gap:10px}.lfshow-feat{width:min(32vw,124px)}
+ .lfshow-name{font-size:19px;line-height:1.15}
+ .lfshow-chip{font-size:11px;padding:5px 9px;line-height:1.35}
+ .lfshow-flavor{font-size:12.5px;line-height:1.45;margin-top:10px}
+ .lfshow-stats{gap:8px;margin-top:12px;flex-wrap:nowrap}
+ .lfshow-stat{gap:5px;min-width:0}
+ .lfshow-ic{width:30px;height:30px;font-size:14px}
+ .lfshow-lab{font-size:9px;letter-spacing:1.2px}
+ .lfshow-lab b{font-size:15px;white-space:nowrap}
+ .lfshow-verified{font-size:11px;padding:7px 9px;margin-top:12px;line-height:1.35}
+ .lfshow-strip{gap:8px}
+ .lfshow-thumb{width:68px;padding:5px 5px 7px}
+ .lfshow-thumb.empty{min-height:104px}
+ .lfshow-tname{font-size:10.5px}}
+@media(max-width:360px){
+ .lfshow-feat{width:min(31vw,112px)}
+ .lfshow-name{font-size:17.5px}
+ .lfshow-ic{width:27px;height:27px;font-size:13px}
+ .lfshow-lab b{font-size:14px}
+ .lfshow-thumb{width:64px}}
+@media(max-width:340px){.lfshow-thumb{width:58px}.lfshow-strip{gap:7px}}
 </style>
 </body>
 </html>
