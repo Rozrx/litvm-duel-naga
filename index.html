@@ -6672,7 +6672,7 @@ function nftPackProd([k,pk]){
 function nftDirectHTML(){
  return Object.entries(PACKS).map(([k,pk])=>{
   return `
-  <div class="shopsec">◈ ${pk.name} — Direct · ${NFT_DIRECT_ODDS}%</div>
+  <div class="shopsec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 17.5 1.6-9 4.4 3.8L12 5l2.5 7.3 4.4-3.8 1.6 9Z"/><path d="M4.5 20.5h15"/><path d="m12 11 .8 1.7 1.9.3-1.4 1.3.35 1.9L12 15.3l-1.65.9.35-1.9L9.3 13l1.9-.3Z" fill="currentColor" stroke="none"/></svg>${pk.name} — Direct · ${NFT_DIRECT_ODDS}%</div>
   <div class="nftdirect">${nftPool(k).map(id=>`<div class="cell">
     ${cardHTML(id,{nft:true,token:0})}
     <button class="directbtn" onclick="buyNftDirect('${id}')">
@@ -6688,9 +6688,9 @@ function nftShopHTML(){
    <div><div class="secname">NFT Gacha</div><div class="secsub">UR only · 3 NFT per series</div></div>
    <span class="urchance">NFT BOX<br>100%!</span></div>
   ${walletPanelHTML()}
-  <div class="shopsec">▦ Booster Box — 100% NFT</div>
+  <div class="shopsec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 20 7v10l-8 4-8-4V7Z"/><path d="M4 7l8 4 8-4M12 11v10"/><path d="m12 6.2.7 1.5 1.6.2-1.2 1.1.3 1.6-1.4-.8-1.4.8.3-1.6-1.2-1.1 1.6-.2Z" fill="currentColor" stroke="none"/></svg>Booster Box — 100% NFT</div>
   <div class="products">${Object.entries(PACKS).map(nftBoxProd).join("")}</div>
-  <div class="shopsec">◈ Single Pack — ${NFT_PACK_ODDS}% NFT</div>
+  <div class="shopsec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M6 7.5h12M9.5 17.5h5"/><path d="m12 9.2.9 1.9 2.1.3-1.5 1.5.35 2.1L12 14l-1.85 1 .35-2.1L9 11.4l2.1-.3Z" fill="currentColor" stroke="none"/></svg>Single Pack — ${NFT_PACK_ODDS}% NFT</div>
   <div class="products">${Object.entries(PACKS).map(nftPackProd).join("")}</div>
   <div class="nftshowcase">
    <div class="showwrap">${cardHTML("zeus",{nft:true,token:0})}</div>
@@ -7033,7 +7033,7 @@ function playmatShopHTML(){
   return `<div class="matcard"><img src="${m.img}" alt="${m.name} arena theme">
    <div class="matrow"><div><div class="matname">${m.name}</div>
    <div class="matsub">${m.sub} · permanent</div></div>${btn}</div></div>`};
- return `<div class="shopsec2"><span class="secic">▦</span><div><div class="secname">Arena Themes</div>
+ return `<div class="shopsec2"><span class="secic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5Z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 16.5 9 5 9-5"/></svg></span><div><div class="secname">Arena Themes</div>
   <div class="secsub">Your theme covers your half of the table — your opponent sees it, and theirs shows on their half</div></div></div>
   ${card("marble")}${card("forge")}${card("cosmic")}
   <div class="panel"><h3>Plain Arena — Free</h3><p>The classic dark table.</p>
@@ -7057,7 +7057,7 @@ function renderShop(){
  }else if(S.shopTab==="item"){
   body=playmatShopHTML();
  }else if(S.shopTab==="resource"){
-  body=`<div class="shopsec2"><span class="secic">◆</span><div><div class="secname">Resource</div><div class="secsub">◆ Gems free · C Coin premium · $AEGIS token · zkLTC testnet gas/NFT Gacha</div></div></div>
+  body=`<div class="shopsec2"><span class="secic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="9" cy="6.5" rx="5.5" ry="2.8"/><path d="M3.5 6.5v4c0 1.6 2.5 2.8 5.5 2.8s5.5-1.2 5.5-2.8v-4"/><path d="M3.5 10.5v4c0 1.6 2.5 2.8 5.5 2.8 1.2 0 2.3-.2 3.2-.5"/><path d="m17.8 13.2 2.7 2.8-2.7 5-2.7-5Z"/><path d="M15.1 16h5.4"/></svg></span><div><div class="secname">Resource</div><div class="secsub">◆ Gems free · C Coin premium · $AEGIS token · zkLTC testnet gas/NFT Gacha</div></div></div>
    <div class="panel premium"><h3>◆ Gems — <span class="gemnum">${S.gems.toLocaleString()}</span></h3>
    <p>Free currency. Duel <b>+300</b> win · <b>+100</b> lose · missions. Stake Gems in Predictions, or exchange to Coin below.</p>
    <button class="bigbtn" style="margin:12px 0 0;width:100%" onclick="startDuel()">DUEL NOW · EARN GEMS + COIN</button></div>
@@ -7073,13 +7073,13 @@ function renderShop(){
    <button class="bigbtn" style="margin:10px 0 0;width:100%" ${S.token<10?"disabled":""} onclick="exchangeAegisCoin()">SELL 10 $AEGIS → 50 COIN</button>
    <p style="margin-top:10px;font-size:12.5px;opacity:.75">In-game buying uses Coin from the ecosystem pool. Buying $AEGIS with real money / zkLTC and DEX liquidity come with mainnet — not live yet.</p></div>`;
  }else if(S.shopTab==="special"){
-  body=`<div class="shopsec2"><span class="secic">★</span><div><div class="secname">Special</div><div class="secsub">Ultra Rare chase cards · UR 5% · SR 25% · R 70%</div></div></div>
+  body=`<div class="shopsec2"><span class="secic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 17.5 1.6-9 4.4 3.8L12 5l2.5 7.3 4.4-3.8 1.6 9Z"/><path d="M4.5 20.5h15"/><path d="m12 11 .8 1.7 1.9.3-1.4 1.3.35 1.9L12 15.3l-1.65.9.35-1.9L9.3 13l1.9-.3Z" fill="currentColor" stroke="none"/></svg></span><div><div class="secname">Special</div><div class="secsub">Ultra Rare chase cards · UR 5% · SR 25% · R 70%</div></div></div>
    <div class="shopcards">${Object.keys(CARDS).filter(id=>CARDS[id].rar==="UR").map(id=>`
      <div class="cell" onclick="sfx('click');showDetail('${id}')">${S.owned[id]?`<span class="ownbadge">×${S.owned[id]}</span>`:""}${cardHTML(id)}</div>`).join("")}</div>
    <div class="panel premium"><h3>◈ Ultra Rare — The Only NFT Tier</h3><p>These UR cards are the only NFT: just 3 per series pack, full-art action artwork, animated foil and effects, numbered token. Booster Box (${NFT_BOX_PRICE} zkLTC) is 100% NFT, Single Pack only ${NFT_PACK_ODDS}%, direct buy ${NFT_DIRECT_PRICE} zkLTC (50% of box) at ${NFT_DIRECT_ODDS}% rate.</p>
    <button class="bigbtn" style="margin:12px 0 0;width:100%" onclick="openNftShop()">OPEN NFT GACHA</button></div>`;
  }else if(S.shopTab==="history"){
-  body=`<div class="shopsec2"><span class="secic">☰</span><div><div class="secname">Purchase History</div><div class="secsub">From your account ledger — real purchases only</div></div></div>
+  body=`<div class="shopsec2"><span class="secic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-2-1.4L14 21l-2-1.4L10 21l-2-1.4L6 21Z"/><path d="M9 8h6M9 12h6M9 16h3.5"/></svg></span><div><div class="secname">Purchase History</div><div class="secsub">From your account ledger — real purchases only</div></div></div>
    ${S.history.length?S.history.map(h=>{
      if(h.kind==="exchange"||h.kind==="buy_aegis"||h.kind==="playmat")
       return `<div class="histrow" role="button" onclick="toast('${h.label.replace(/'/g,"")} — recorded in your account ledger',5000)"><span class="secic">${h.kind==="playmat"?"▦":h.kind==="buy_aegis"?'<img src="assets/aegis-token.svg" alt="AEGIS" style="width:24px;height:24px;border-radius:24%">':"◆"}</span>
@@ -7169,15 +7169,15 @@ function renderShop(){
     <div class="hb-cards" onclick="sfx('click');showDetail('${bp.chase}')">${cardHTML(bp.chase)}</div>
     <div class="hb-dots">${Object.keys(PACKS).map(k=>`<button class="${S.banner===k?"on":""}" onclick="S.banner='${k}';sfx('click');renderShop()" aria-label="${PACKS[k].name}"></button>`).join("")}</div>
   </div>
-  <div class="shopsec2" id="boxsec"><span class="secic">★</span>
+  <div class="shopsec2" id="boxsec"><span class="secic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 20 7v10l-8 4-8-4V7Z"/><path d="M4 7l8 4 8-4M12 11v10"/><path d="m12 6.2.7 1.5 1.6.2-1.2 1.1.3 1.6-1.4-.8-1.4.8.3-1.6-1.2-1.1 1.6-.2Z" fill="currentColor" stroke="none"/></svg></span>
     <div><div class="secname">Booster Box</div><div class="secsub">15 cards at once — SR or better guaranteed!</div></div>
     <span class="ribbon">BEST VALUE!</span></div>
   <div class="products">${Object.entries(PACKS).map(boxProd).join("")}</div>
-  <div class="shopsec2"><span class="secic">✦</span>
+  <div class="shopsec2"><span class="secic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M6 7.5h12M9.5 17.5h5"/><path d="m12 9.2.9 1.9 2.1.3-1.5 1.5.35 2.1L12 14l-1.85 1 .35-2.1L9 11.4l2.1-.3Z" fill="currentColor" stroke="none"/></svg></span>
     <div><div class="secname">Single Pack</div><div class="secsub">Buy just one pack!</div></div>
     <span class="urchance">★ UR CARD<br>CHANCE!</span></div>
   <div class="products">${Object.entries(PACKS).map(packProd).join("")}</div>
-  <div class="shopsec2"><span class="secic">C</span>
+  <div class="shopsec2 premsec"><span class="secic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.6" fill="#f5b921" stroke="#ffe9a8" stroke-width="1.4"/><circle cx="12" cy="13.5" r="5.7" fill="none" stroke="#b97a00" stroke-width="1.1"/><path d="m7.6 15.8.9-4.6 2.2 1.9L12 9.6l1.3 3.5 2.2-1.9.9 4.6Z" fill="#7a4a00"/><path d="M7.9 17.6h8.2" stroke="#7a4a00" stroke-width="1.5" stroke-linecap="round"/><path d="M19.6 2.4v3M18.1 3.9h3M4.4 3.4v2.4M3.2 4.6h2.4" stroke="#7dd3fc" stroke-width="1.6" stroke-linecap="round"/></svg></span>
     <div><div class="secname">Premium Gacha — Coin</div><div class="secsub">Coin only · UR 15% · SR 45% · Premium Box guarantees 1 UR · balance <b class="coinnum">${S.coin.toLocaleString()}</b> Coin</div></div>
     <span class="urchance">★ UR 15%<br>PREMIUM!</span></div>
   <div class="products">${Object.entries(PACKS).map(premProd).join("")}</div>
@@ -13006,6 +13006,26 @@ body.fx-low #scr-shop .pricebtn .coin{animation-duration:7s}
  #scr-shop .shopnav .navtab{font-size:9.5px!important}
  #scr-shop .shopnav .navtab .nic{width:30px;height:30px}
  #scr-shop .shopnav .navtab .nic svg{width:19px;height:19px}
+}
+</style>
+<style>
+/* Ikon judul section Shop premium + teks tidak kepotong (Bos 18 Des 02:58) lf-shop-sec-icons */
+#scr-shop .shopsec2{box-sizing:border-box;max-width:100%;overflow:hidden}
+#scr-shop .shopsec2>div{flex:1 1 0;min-width:0}
+#scr-shop .shopsec2 .secname,#scr-shop .shopsec2 .secsub{max-width:100%;white-space:normal;overflow-wrap:break-word}
+#scr-shop .secic{flex:0 0 auto;display:grid;place-items:center}
+#scr-shop .secic svg{width:27px;height:27px;display:block;filter:drop-shadow(0 1px 3px rgba(0,0,0,.55))}
+#scr-shop .shopsec2.premsec .secic{width:48px;height:48px;border-color:rgba(255,233,168,.9);
+ background:radial-gradient(circle at 32% 26%,rgba(255,233,168,.4),rgba(58,36,2,.96) 72%);
+ box-shadow:0 6px 18px rgba(0,0,0,.5),0 0 16px rgba(245,185,33,.4),inset 0 1px 0 rgba(255,255,255,.4)}
+#scr-shop .shopsec2.premsec .secic svg{width:34px;height:34px}
+#scr-shop .shopsec svg{width:16px;height:16px;vertical-align:-3px;margin-right:7px;color:#ffd28a}
+@media (max-width:430px){
+ #scr-shop .shopsec2{padding:11px 12px;gap:10px}
+ #scr-shop .secic{width:42px;height:42px}
+ #scr-shop .secic svg{width:25px;height:25px}
+ #scr-shop .shopsec2.premsec .secic{width:46px;height:46px}
+ #scr-shop .shopsec2.premsec .secic svg{width:33px;height:33px}
 }
 </style>
 </body>
