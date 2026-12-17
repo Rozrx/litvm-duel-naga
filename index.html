@@ -4706,6 +4706,35 @@ h2.screentitle,#scr-pvp h2.screentitle,.deckhead h2{font-size:20px;letter-spacin
  .accountbar .abtxt{flex:1 1 150px}
 }
 
+/* ===== HEADER HP: satu baris, tidak menumpuk (keluhan Bos 17 Des 2026
+   21:01 WIB — pill saldo saling menimpa, angka tertutup). Di lebar
+   HP nama pemain disembunyikan (avatar + Lv tetap), semua pill/ikon
+   dirampingkan, angka saldo tetap terbaca penuh, tidak ada elemen
+   yang menyusut di bawah isinya. ===== */
+@media(max-width:560px){
+ .topbar{flex-wrap:nowrap;gap:3px;padding:8px 6px 4px}
+ .topbar .pill{flex:none;font-size:12px;padding:3px 7px 3px 4px;gap:3px;min-width:0}
+ .topbar .pill b{white-space:nowrap}
+ .topbar .pill .ava{width:22px;height:22px;flex:none}
+ .topbar .pname{display:none}
+ .topbar .pill small{display:inline;font-size:10.5px;white-space:nowrap}
+ .topbar .coinic{width:15px;height:15px;font-size:9px}
+ .topbar .aegisic{width:15px;height:15px}
+ .topbar .iconbtn{width:32px;height:32px;font-size:15px;flex:none}
+ .topbar .walletic{width:17px;height:17px}
+ #scr-home .hometop{flex-wrap:nowrap}
+ #scr-home .hpinfo{min-width:0}
+ #scr-home .hpinfo b{max-width:64px}
+ #scr-home .xptrack{width:48px}
+}
+@media(max-width:380px){
+ .topbar{gap:2px;padding-left:4px;padding-right:4px}
+ .topbar .pill{font-size:11.5px;padding:3px 6px 3px 3px}
+ .topbar .iconbtn{width:30px;height:30px}
+ #scr-home .homecoin,#scr-home .homegem{font-size:12px;padding:5px 7px}
+ #scr-home .homesound{width:31px;height:31px}
+}
+
 /* ================= NFT · EFEK HIDUP DI DALAM GAMBAR =================
    Bukan cuma foil: elemen di artwork-nya bergerak — petir Zeus/Hydra
    menyambar berkala, hujan + ombak Poseidon, salju + bulan merah
