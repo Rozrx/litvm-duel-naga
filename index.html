@@ -7774,7 +7774,7 @@ async function renderMyListings(){
      <span class="st sold">sold</span></div>`).join("")}</div>`:""}
   <div class="decksec">MY NFT LISTINGS <small>${nftMine.length}</small></div>
   ${nftMine.length?`<div class="nftmkt-hist">${nftMine.map(h=>`
-    <div class="nftmkt-row"><img src="${A}${CARDS[h.cardId].img}.webp" alt="">
+    <div class="nftmkt-row"><img src="${A}${CARDS[h.cardId].img}.webp" alt="" loading="eager" onerror="this.onerror=null;this.src='assets/hero.webp'">
      <div class="hn"><b>${esc(CARDS[h.cardId].name)} #${h.tokenId} · ${nftPriceLabel(h)}</b>
       <small>${h.status.replace(/_/g," ")}${h.status==="sold"?" · seller got "+h.sellerNet+" "+(h.currency==="aegis"?"AEGIS":"zkLTC"):""}</small></div>
      <span class="st ${h.status}">${h.status.replace(/_/g," ")}</span></div>`).join("")}</div>`
@@ -7826,7 +7826,8 @@ async function marketCancel(lid){
 let NFTMKT={listings:[],history:[],escrow:null,feePct:5,loaded:false,busy:false};
 function nftPriceLabel(l){return l.currency==="aegis"
  ?Number(l.price).toLocaleString()+" AEGIS":l.price+" zkLTC"}
-function nftContractLabel(l){return (l.series==="dragon"?"Dragon NFT (LFDRAGON)":"NFT v1")+
+function nftSeriesLabel(l){return {dragon:"LFDRAGON",mecha:"LFMECHA"}[l.series]||"NFT v1"}
+function nftContractLabel(l){return (l.series==="dragon"?"Dragon NFT (LFDRAGON)":l.series==="mecha"?"Mecha NFT (LFMECHA)":"NFT v1")+
  " · "+shortAddr(l.contractAddress)}
 let nftMktLoading=null;
 async function loadNftMarket(){
@@ -7844,7 +7845,7 @@ async function loadNftMarket(){
   for(const h of NFTMKT.history){
    if(h.role==="seller"&&h.status==="sold"&&!seen.includes(h.id)){
     seen.push(h.id);changed=true;
-    toast("★ NFT SOLD: "+CARDS[h.cardId].name+" #"+h.tokenId+" — you received "+h.sellerNet+" "+(h.currency==="aegis"?"AEGIS":"zkLTC")+" (after "+NFTMKT.feePct+"% fee)",8000);
+    toast("★ NFT SOLD: "+(CARDS[h.cardId]?CARDS[h.cardId].name:h.cardId)+" #"+h.tokenId+" — you received "+h.sellerNet+" "+(h.currency==="aegis"?"AEGIS":"zkLTC")+" (after "+NFTMKT.feePct+"% fee)",8000);
    }
   }
   if(changed)localStorage.setItem("lf_nftmkt_seen",JSON.stringify(seen.slice(-80)));
@@ -7860,17 +7861,17 @@ async function renderNftMarket(){
  const mine=NFTMKT.history.filter(h=>h.role==="seller"&&
   ["awaiting_escrow","open","reserved","sold_pending_release","returning"].includes(h.status));
  const hist=NFTMKT.history.filter(h=>!mine.includes(h));
- const cell=l=>`<div class="cell">
+ const cell=l=>!CARDS[l.cardId]?"":`<div class="cell">
    <span class="ownbadge">#${String(l.tokenId).padStart(4,"0")}</span>
    <div onclick="sfx('click');showDetail('${l.cardId}')">${cardHTML(l.cardId,{nft:true,token:l.tokenId})}</div>
-   <div class="mktseller">${esc(CARDS[l.cardId].name.split(",")[0])} #${l.tokenId} · ${l.series==="dragon"?"LFDRAGON":"NFT v1"}</div>
+   <div class="mktseller">${esc(CARDS[l.cardId].name.split(",")[0])} #${l.tokenId} · ${nftSeriesLabel(l)}</div>
    <div class="mktseller">${shortAddr(l.contractAddress)} · Seller <b>${esc(l.seller||"")}</b></div>
    <div class="nftmkt-price">${nftPriceLabel(l)}<small>${l.currency==="aegis"?"in-game AEGIS balance":"plain zkLTC transfer"} · fee ${NFTMKT.feePct}%</small></div>
    ${l.mine?`<button class="mktbtn cant" onclick="cancelNftListing('${l.id}')">CANCEL LISTING</button>`
     :`<button class="mktbtn sell" onclick="buyNftListing('${l.id}')">BUY NFT</button>`}
   </div>`;
- const histRow=h=>`<div class="nftmkt-row">
-   <img src="${A}${CARDS[h.cardId].img}.webp" alt="">
+ const histRow=h=>!CARDS[h.cardId]?"":`<div class="nftmkt-row">
+   <img src="${A}${CARDS[h.cardId].img}.webp" alt="" loading="eager" onerror="this.onerror=null;this.src='assets/hero.webp'">
    <div class="hn"><b>${esc(CARDS[h.cardId].name)} #${h.tokenId} · ${nftPriceLabel(h)}</b>
     <small>${h.role==="seller"?"You sold":"You bought"} · ${nftContractLabel(h)}${
      h.status==="sold"?` · fee ${h.fee} · seller got ${h.sellerNet} ${h.currency==="aegis"?"AEGIS":"zkLTC"}`:""}${
@@ -7893,7 +7894,7 @@ async function renderNftMarket(){
      <p>When a duelist lists a UR NFT it appears here. Be first — sell one from your Collection.</p></div>`}
   ${mine.length?`<div class="decksec">MY LISTINGS <small>cancel anytime before it sells</small></div>
    <div class="nftmkt-hist">${mine.map(h=>`<div class="nftmkt-row">
-    <img src="${A}${CARDS[h.cardId].img}.webp" alt="">
+    <img src="${A}${CARDS[h.cardId].img}.webp" alt="" loading="eager" onerror="this.onerror=null;this.src='assets/hero.webp'">
     <div class="hn"><b>${esc(CARDS[h.cardId].name)} #${h.tokenId} · ${nftPriceLabel(h)}</b>
      <small>${h.status==="awaiting_escrow"?"Waiting for your escrow deposit — finish listing to go live"
       :h.status==="reserved"?"A buyer reserved it and is paying"
@@ -8277,10 +8278,10 @@ function holoFit(img){const f=HOLO_FIT[img];return f?` style="transform:translat
 function zoneHTML(side,i){
  const p=D[side],m=p.monsters[i];
  const targetable=D.myTurn&&D.phase==="battle"&&D.attacker!==null&&side==="ai"&&m;
- const pendingTarget=D.pending&&((D.pending.fx==="destroy"&&side==="ai"&&m)||(D.pending.fx==="boost"&&side==="me"&&m));
+ const pendingTarget=D.pending&&((D.pending.fx==="destroy"&&side==="ai"&&m)||(D.pending.fx==="boost"&&side==="me"&&m&&m.faceup));
  if(!m)return `<div class="zone ${side==="ai"?"opp":""}" data-zone="${side}-${i}"><span class="diamond">✦</span><span class="zonelabel">MONSTER<br>ZONE</span></div>`;
  const c=CARDS[m.id];
- if(!m.faceup)return `<div class="zone occupied ${side==="ai"?"opp":""} defpos ${targetable?"targetable":""}" data-zone="${side}-${i}" onclick="zoneTap('${side}',${i})">${backHTML("setcard")}</div>`;
+ if(!m.faceup)return `<div class="zone occupied ${side==="ai"?"opp":""} defpos ${pendingTarget?"spelltgt":targetable?"targetable":""}" data-zone="${side}-${i}" onclick="zoneTap('${side}',${i})">${backHTML("setcard")}</div>`;
  return `<div class="zone occupied ${side==="ai"?"opp":""} ${m.pos==="def"?"defpos":""} ${pendingTarget?"spelltgt":targetable?"targetable":""} ${side==="me"&&D.attacker===i?"attacker":""} ${D.justSummoned&&D.justSummoned.side===side&&D.justSummoned.i===i?"justsummoned":""} ${m.atkMod>0?"boosted":""}" data-zone="${side}-${i}" onclick="zoneTap('${side}',${i})">
   <div class="mini">${cardHTML(m.id)}</div>
   <div class="holo"><i class="beam"></i><img src="${A}holo/${c.img}.webp" alt="" decoding="async" onerror="this.onerror=null;this.src='assets/${c.img}.webp'"${holoFit(c.img)}><i class="spark s1"></i><i class="spark s2"></i><i class="spark s3"></i><i class="spark s4"></i></div>
@@ -8666,7 +8667,7 @@ async function zoneTap(side,i){
    D.me.hand.splice(p.handIndex,1);D.me.grave++;D.pending=null;D.busy=true;missionTrack("spell");renderDuel();
    await lightningFx(zoneEl("ai",i));
    await destroyMonster("ai",i,`${CARDS[p.id].name} destroys ${CARDS[D.ai.monsters[i].id].name}!`);D.busy=false;renderDuel();checkEnd();return}
-  if(p.fx==="boost"&&side==="me"&&D.me.monsters[i]){
+  if(p.fx==="boost"&&side==="me"&&D.me.monsters[i]&&D.me.monsters[i].faceup){
    D.me.hand.splice(p.handIndex,1);D.me.grave++;D.pending=null;D.busy=true;missionTrack("spell");renderDuel();
    await shieldFx(zoneEl("me",i));
    D.me.monsters[i].atkMod+=700;D.log=`${CARDS[p.id].name}: ${CARDS[D.me.monsters[i].id].name} gains 700 ATK!`;
@@ -11080,7 +11081,14 @@ async function downloadBackup(){
   setTimeout(()=>URL.revokeObjectURL(url),4000);
   toast("Backup downloaded: liteforge-"+name+"-backup.json — check your Download folder. Keep it private.",7000);
  }catch(e){
-  try{const blob=new Blob([JSON.stringify(p,null,2)],{type:"application/json"});
+  try{const txt=JSON.stringify(p,null,2);
+   const file=new File([txt],"liteforge-"+name+"-backup.json",{type:"application/json"});
+   if(navigator.canShare&&navigator.canShare({files:[file]})){
+    await navigator.share({files:[file],title:"LiteForge backup"});
+    toast("Backup shared — save the file somewhere private.",7000);return}
+   try{await navigator.clipboard.writeText(txt);
+    toast("Download blocked — backup JSON copied. Paste it into a file and keep it private.",9000);return}catch(e3){}
+   const blob=new Blob([txt],{type:"application/json"});
    const url=URL.createObjectURL(blob);window.open(url,"_blank");
    toast("Backup opened in a new tab — save that file as liteforge-"+name+"-backup.json",8000);
   }catch(e2){toast("Backup download failed on this browser — try Chrome.",7000)}}}
@@ -12536,6 +12544,22 @@ document.addEventListener("visibilitychange",function(){last=0});
 #scr-market .mkttabs button{flex:1 0 auto;padding-left:8px;padding-right:8px;font-size:12px;white-space:nowrap}
 .rankhero{overflow:visible}
 .rankhero .rhtier{padding-left:3px}
+/* Gig audit: herocard tidak menonjol menutup subtitle season */
+#scr-home .herocard{margin:0}
+#scr-home .homehero{padding-top:14px}
+/* listing NFT: 2 kolom HP, seller wrap, badge di atas kartu */
+@media(max-width:480px){#scr-market .mktgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.mktseller{white-space:normal;overflow:visible;text-overflow:clip;word-break:break-word}
+#lfconfirm{position:fixed;inset:0;z-index:999}
+</style>
+<style>
+/* Kartu detail Bos 18 Des: gambar besar utuh, kotak teks ringkas tidak kosong */
+.card .cart{aspect-ratio:1/.96}
+.card .cart img{object-position:50% 14%}
+.card .cbox{background:linear-gradient(115deg,rgba(255,214,140,.35),transparent 40%,rgba(140,220,255,.25) 65%,transparent 88%),linear-gradient(180deg,#f6ecd4,#e3d3ae)}
+.card .cdesc{flex:none}
+.card .cstats{margin-top:auto}
+.detailwrap .card{width:min(76vw,300px)}
 </style>
 </body>
 </html>

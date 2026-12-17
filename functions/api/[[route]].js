@@ -1666,6 +1666,7 @@ async function syncMirror(db, user) {
       if (ins.meta && ins.meta.changes === 1) {
         for (const cardId of STARTER_DECK) await adjustCards(db, user.id, cardId, 1);
         await adjustBalance(db, user.id, "coin", WELCOME_COIN);
+        econ.coin += WELCOME_COIN; // respons sync ini juga harus segar
         await ledger(db, user.id, "starter_grant",
           { coin: WELCOME_COIN, starterCards: STARTER_DECK.length, backfill: true });
         const st = JSON.parse(user.state || "{}");
