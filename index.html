@@ -4758,12 +4758,19 @@ h2.screentitle,#scr-pvp h2.screentitle,.deckhead h2{font-size:20px;letter-spacin
 /* Shop: menu pindah ke atas jadi tab horizontal, konten full-width */
 .shoplayout{flex-direction:column!important}
 .shopnav{width:100%!important;flex-direction:row!important;overflow-x:auto;overflow-y:hidden;
- padding:8px 10px!important;gap:6px;border-right:none!important;
- border-bottom:1px solid rgba(140,195,255,.18);scrollbar-width:none;-webkit-overflow-scrolling:touch}
+ padding:8px 26px 8px 10px!important;gap:6px;border-right:none!important;
+ border-bottom:1px solid rgba(140,195,255,.18);scrollbar-width:none;-webkit-overflow-scrolling:touch;
+ scroll-snap-type:x proximity;scroll-padding-left:10px;
+ -webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 30px),transparent 100%);
+ mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 30px),transparent 100%)}
 .shopnav::-webkit-scrollbar{display:none}
-.shopnav .navtab{flex:1 0 auto;margin:0!important;padding:9px 12px!important;font-size:12.5px!important;
+.shopnav .navtab{flex:0 0 auto;scroll-snap-align:start;margin:0!important;padding:9px 11px!important;font-size:12.5px!important;
  border-radius:999px;white-space:nowrap;display:flex;align-items:center;gap:6px;justify-content:center}
 .shopnav .navtab .nic{font-size:14px;line-height:1}
+.shopnav .navtab .nic img{width:16px;height:16px;border-radius:24%;display:block}
+.walletaddr{word-break:normal!important;overflow-wrap:break-word;line-height:1.4;text-align:center}
+.walletrow .walletaddr{flex:1 1 100%}
+.walletrow .walletaddr.addr{word-break:break-all!important;font-size:12.5px}
 .shopnav .navtab.on{border-radius:999px!important;background:rgba(110,170,255,.16)}
 .shopwrap{padding:12px var(--pad) 28px!important;max-width:760px;margin:0 auto;width:100%}
 .prodbadge,.savebadge2{max-width:100%;white-space:nowrap}
@@ -5652,11 +5659,11 @@ function disconnectWallet(){S.wallet=null;sfx("click");toast("Wallet disconnecte
 function walletPanelHTML(){
  const w=S.wallet;
  return `<div class="walletpanel">
-  <h3>◈ LitVM Wallet — LiteForge Testnet</h3>
+  <h3>${AEGIS_IC_LG} LitVM Wallet — LiteForge Testnet</h3>
   <p>${w&&w.linked?`Wallet linked to your account. Combine ${LF_CFG.combineRequired??"…"} copies of a UR card to mint its real testnet NFT (free mint, gas only). Paid zkLTC gacha below is still a preview — no zkLTC is charged for gacha yet.`
       :"Connect your EVM wallet on the LitVM LiteForge testnet (chain 4441) to link it to your account and mint combine NFTs. Coin packs never need a wallet."}</p>
   <div class="walletrow">${w&&w.linked
-   ?`<span class="walletaddr">${esc(w.addr)}</span>
+   ?`<span class="walletaddr addr">${esc(w.addr)}</span>
      <button class="walletbtn ghost" onclick="disconnectWallet()">Disconnect</button>`
    :`<button class="walletbtn" onclick="connectWallet()">Connect Wallet</button>`}
    <span class="walletaddr">Combine · ${LF_CFG.combineRequired??"…"} UR + ${LF_CFG.combineCost??"…"} Coin · ${LF_CFG.combineOdds??"…"}% · real testnet mint</span>
@@ -5664,7 +5671,7 @@ function walletPanelHTML(){
   ${LF_CFG.contractAddress?`<p><a href="${LF_CFG.explorerUrl}/address/${LF_CFG.contractAddress}" target="_blank" rel="noopener">NFT contract on LiteForge explorer</a></p>`:""}
   <div class="coinvsnft">
    <div><b>▦ Booster Box — 100% NFT (preview)</b><span>10 packs / 30 coin cards and a GUARANTEED preview NFT, random from the 3 UR of that series. NFT is UR tier only — just 3 NFT exist in each series pack.</span></div>
-   <div class="nftside"><b>◈ Single &amp; Direct — Gacha (preview)</b><span>Single Pack: tiny ${NFT_PACK_ODDS}% NFT rate. Direct buy: pick your NFT for ${NFT_DIRECT_PRICE} zkLTC (50% of box price) but only ${NFT_DIRECT_ODDS}% rate — MOBA gacha style, not guaranteed. Preview only: no zkLTC is charged.</span></div>
+   <div class="nftside"><b>${AEGIS_IC} Single &amp; Direct — Gacha (preview)</b><span>Single Pack: tiny ${NFT_PACK_ODDS}% NFT rate. Direct buy: pick your NFT for ${NFT_DIRECT_PRICE} zkLTC (50% of box price) but only ${NFT_DIRECT_ODDS}% rate — MOBA gacha style, not guaranteed. Preview only: no zkLTC is charged.</span></div>
   </div></div>`;
 }
 function nftBoxProd([k,pk]){
@@ -5716,9 +5723,9 @@ function nftShopHTML(){
   <div class="shopcards">${S.nfts.map(n=>`<div class="cell" onclick="sfx('click');showNftDetail(${n.token})">
    <span class="ownbadge">#${String(n.token).padStart(4,"0")}</span>${cardHTML(n.id,{nft:true,token:n.token})}</div>`).join("")}</div>`
   :`<div class="panel"><h3>No NFT yet</h3><p>Booster Box is 100% NFT. Single Pack is only ${NFT_PACK_ODDS}%, direct buy ${NFT_DIRECT_ODDS}% at half the box price. Hits land here and in Collection › NFT Foil — separate from coin cards.</p></div>`;
- return `<div class="shopsec2 nftsec"><span class="secic">◈</span>
+ return `<div class="shopsec2 nftsec"><span class="secic"><img src="assets/aegis-token.svg" alt="AEGIS" style="width:26px;height:26px;border-radius:24%;display:block"></span>
    <div><div class="secname">NFT Gacha</div><div class="secsub">Box 100% NFT · single rate ${NFT_PACK_ODDS}% · direct 50% box rate ${NFT_DIRECT_ODDS}% · UR only · 3 per series</div></div>
-   <span class="urchance">◈ BOX<br>100%!</span></div>
+   <span class="urchance">NFT BOX<br>100%!</span></div>
   ${walletPanelHTML()}
   <div class="shopsec">▦ BOOSTER BOX · 100% GUARANTEED NFT</div>
   <div class="products">${Object.entries(PACKS).filter(([k,pk])=>pk.nftReady!==false).map(nftBoxProd).join("")}</div>
@@ -5767,8 +5774,9 @@ async function buyAegisCoin(){
 function renderShop(){
  if(!["shop","nft","item","resource","special","history"].includes(S.shopTab))S.shopTab="shop";
  if(!PACKS[S.banner])S.banner="myth";
- const tabs=[["shop","▤","Shop"],["nft","◈","NFT Gacha"],["market","⇄","Market"],["item","▦","Item"],["resource","◆","Resource"],["special","★","Special"],["history","☰","History"]];
+ const tabs=[["shop","▤","Shop"],["nft",'<img src="assets/aegis-token.svg" alt="">',"NFT Gacha"],["market","⇄","Market"],["item","▦","Item"],["resource","◆","Resource"],["special","★","Special"],["history","☰","History"]];
  $("#shopnav").innerHTML=tabs.map(([k,ic,l])=>`<button class="navtab ${S.shopTab===k?"on":""}" onclick="shopTab('${k}')"><span class="nic">${ic}</span>${l}</button>`).join("");
+ {const on=$("#shopnav .navtab.on");if(on)on.scrollIntoView({block:"nearest",inline:"center",behavior:"smooth"})}
  const order={UR:0,SR:1,R:2};
  const insideGrid=k=>Object.keys(CARDS).filter(id=>CARDS[id].pack===k&&(S.shopRar==="all"||CARDS[id].rar===S.shopRar))
    .sort((a,b)=>order[CARDS[a].rar]-order[CARDS[b].rar])
