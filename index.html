@@ -7686,6 +7686,22 @@ const MKT={id:Array.from(crypto.getRandomValues(new Uint8Array(9)),b=>b.toString
  mq:null,connected:false,broker:0,listings:{},presence:{},mine:{},heart:null};
 function sellPrice(id){return Math.round({UR:500,SR:200,R:70}[CARDS[id].rar]*0.7/5)*5}
 function marketTab(t){S.marketTab=t;sfx("click");renderMarket()}
+/* Anti kedap-kedip (Bos 18 Des 02:24): isi Marketplace hanya digambar
+   ulang bila HTML-nya benar-benar berubah; scroll dipertahankan.
+   Render berkala dengan data sama = no-op, tidak flicker. */
+let mktCache={},mktShownTab=null;
+function mktSetBody(html){
+ const body=$("#mktbody");if(!body)return false;
+ if(html===mktCache[S.marketTab]&&mktShownTab===S.marketTab)return false;
+ const sc=$("#scr-market .scroll"),top=sc?sc.scrollTop:0;
+ body.innerHTML=html;mktCache[S.marketTab]=html;mktShownTab=S.marketTab;
+ if(sc&&top)sc.scrollTop=top;
+ return true;
+}
+function mktBodyStale(){return !mktCache[S.marketTab]}
+function mktRestoreCache(){ /* kembali ke tab: tampilkan cache, tanpa Loading */
+ if(mktCache[S.marketTab]&&mktShownTab!==S.marketTab)mktSetBody(mktCache[S.marketTab]);
+}
 function mktLiveListings(){
  return Object.values(MKT.listings).filter(m=>!m.mine)
   .sort((a,b)=>({UR:0,SR:1,R:2}[CARDS[a.card].rar]-{UR:0,SR:1,R:2}[CARDS[b.card].rar])||a.price-b.price)}
@@ -7702,18 +7718,18 @@ function renderMarket(){
    MKT.connected?"Server market — "+live.length+" card"+(live.length===1?"":"s")+" for sale by other players"
    :"Connecting to the server market…"}</div>`;
  if(S.marketTab==="buy"){
-  $("#mktbody").innerHTML=status+(live.length?`<div class="mktgrid">${live.map(m=>`
+  mktSetBody(status+(live.length?`<div class="mktgrid">${live.map(m=>`
    <div class="cell">${S.owned[m.card]?`<span class="ownbadge">owned ×${S.owned[m.card]}</span>`:""}
     <div onclick="sfx('click');marketBuyDetail('${m.lid}')">${cardHTML(m.card)}</div>
     <div class="mktseller">Seller <b>${esc(m.seller)}</b></div>
     <button class="mktbtn ${S.gems<m.price?"cant":""}" onclick="marketBuyDetail('${m.lid}')">BUY <span class="dia">◆</span> ${m.price}</button>
    </div>`).join("")}</div>`
   :`<div class="panel" style="margin:0"><h3>No cards for sale right now</h3>
-    <p>When another duelist lists a card, it appears here live. Want to be first? Sell one of yours in <b>SELL CARDS</b>.</p></div>`);
+    <p>When another duelist lists a card, it appears here live. Want to be first? Sell one of yours in <b>SELL CARDS</b>.</p></div>`));
  }else{
   const ids=Object.keys(CARDS).filter(id=>S.owned[id]>0)
    .sort((a,b)=>({UR:0,SR:1,R:2}[CARDS[a].rar]-{UR:0,SR:1,R:2}[CARDS[b].rar])||deckSort(a,b));
-  $("#mktbody").innerHTML=status
+  mktSetBody(status
   +(mine.length?`<div class="decksec" style="margin-top:2px">YOUR LISTINGS <small>other players can buy these now</small></div>
    <div class="mktgrid">${mine.map(m=>`
     <div class="cell"><div onclick="sfx('click');showDetail('${m.card}')">${cardHTML(m.card)}</div>
@@ -7727,7 +7743,7 @@ function renderMarket(){
     <div onclick="sfx('click');marketSellDetail('${id}')">${cardHTML(id)}</div>
     <div class="mktseller">${S.deck[id]?"In deck ×"+S.deck[id]:"Not in deck"}</div>
     <button class="mktbtn sell" onclick="marketSellDetail('${id}')">SELL <span class="dia">◆</span> ${sellPrice(id)}</button>
-   </div>`).join("")}</div>`;
+   </div>`).join("")}</div>`);
  }
  syncGems();
 }
@@ -7757,13 +7773,14 @@ async function loadMarketHistoryInner(){
 }
 async function renderMyListings(){
  const body=$("#mktbody");if(!body)return;
- body.innerHTML=`<div class="mktstatus"><span class="dot"></span>Loading your listings…</div>`;
+ mktRestoreCache();
+ if(mktBodyStale())mktSetBody(`<div class="mktstatus"><span class="dot"></span>Loading your listings…</div>`);
  await Promise.all([marketConnect(true),loadMarketHistory(),loadNftMarket().catch(()=>{})]);
  if(S.marketTab!=="mine")return;
  const openCards=MKT_HISTORY.filter(h=>h.status==="open");
  const soldCards=MKT_HISTORY.filter(h=>h.status==="sold");
  const nftMine=(NFTMKT.history||[]).filter(h=>h.role==="seller");
- body.innerHTML=`
+ mktSetBody(`
   <div class="decksec">MY CARD LISTINGS <small>${openCards.length} live</small></div>
   ${openCards.length?`<div class="mktgrid">${openCards.map(h=>`
     <div class="cell"><div onclick="sfx('click');showDetail('${h.card}')">${cardHTML(h.card)}</div>
@@ -7782,7 +7799,7 @@ async function renderMyListings(){
      <div class="hn"><b>${esc(CARDS[h.cardId].name)} #${h.tokenId} · ${nftPriceLabel(h)}</b>
       <small>${h.status.replace(/_/g," ")}${h.status==="sold"?" · seller got "+h.sellerNet+" "+(h.currency==="aegis"?"AEGIS":"zkLTC"):""}</small></div>
      <span class="st ${h.status}">${h.status.replace(/_/g," ")}</span></div>`).join("")}</div>`
-   :`<div class="panel" style="margin:0"><h3>No NFT listings</h3><p>Sell a UR NFT from Collection → NFT Foil → SELL NFT.</p></div>`}`;
+   :`<div class="panel" style="margin:0"><h3>No NFT listings</h3><p>Sell a UR NFT from Collection → NFT Foil → SELL NFT.</p></div>`}`);
  syncGems();
 }
 function marketBuyDetail(lid){
@@ -7859,7 +7876,8 @@ async function loadNftMarket(){
 }
 async function renderNftMarket(){
  const body=$("#mktbody");if(!body)return;
- body.innerHTML=`<div class="nftmkt-note"><b>◈ NFT Marketplace — testnet escrow.</b> UR NFT cards listed by players, paid in AEGIS or zkLTC. This is separate from BUY CARDS (regular cards for Gems).</div><div class="mktstatus"><span class="dot"></span>Loading NFT marketplace…</div>`;
+ mktRestoreCache();
+ if(mktBodyStale())mktSetBody(`<div class="nftmkt-note"><b>◈ NFT Marketplace — testnet escrow.</b> UR NFT cards listed by players, paid in AEGIS or zkLTC. This is separate from BUY CARDS (regular cards for Gems).</div><div class="mktstatus"><span class="dot"></span>Loading NFT marketplace…</div>`);
  try{await loadNftMarket()}catch(e){}
  if(S.marketTab!=="nft")return;
  const mine=NFTMKT.history.filter(h=>h.role==="seller"&&
@@ -7883,7 +7901,7 @@ async function renderNftMarket(){
      h.payoutTxHash?` · <a href="${LF_CFG.explorerUrl}/tx/${h.payoutTxHash}" target="_blank" rel="noopener">payout</a>`:""}${
      h.returnTxHash?` · <a href="${LF_CFG.explorerUrl}/tx/${h.returnTxHash}" target="_blank" rel="noopener">return</a>`:""}</small></div>
    <span class="st ${h.status}">${h.status.replace(/_/g," ")}</span></div>`;
- body.innerHTML=`
+ mktSetBody(`
   <div class="nftmkt-note"><b>◈ NFT Marketplace — testnet escrow.</b>
    A listed NFT is held by the escrow wallet ${NFTMKT.escrow?shortAddr(NFTMKT.escrow):""}
    until it sells or the seller cancels. Pay with <b>AEGIS</b> (your in-game balance)
@@ -7911,7 +7929,7 @@ async function renderNftMarket(){
       :`<button class="mktbtn sell" style="width:auto;padding:0 14px" onclick="settleNftListing('${h.id}')">SETTLE</button>`}
    </div>`).join("")}</div>`:""}
   ${hist.length?`<div class="decksec">MY NFT MARKET HISTORY</div>
-   <div class="nftmkt-hist">${hist.map(histRow).join("")}</div>`:""}`;
+   <div class="nftmkt-hist">${hist.map(histRow).join("")}</div>`:""}`);
  syncGems();
 }
 function findNftListing(id){return NFTMKT.listings.find(l=>l.id===id)||
@@ -8148,7 +8166,9 @@ async function marketConnect(force){
   MKT.connected=true;
   loadMarketHistory();
  }catch(e){MKT.connected=false}
- if($("#scr-market").classList.contains("on"))renderMarket();
+ const sig=MKT.connected+"|"+Object.values(MKT.listings).map(m=>m.lid+":"+m.card+":"+m.price+":"+m.seller+":"+(m.mine?1:0)).sort().join(",");
+ if(sig!==marketConnect._sig){marketConnect._sig=sig;
+  if($("#scr-market").classList.contains("on"))renderMarket();}
 }
 window.addEventListener("beforeunload",()=>{
  if(MKT.mq&&MKT.connected){
