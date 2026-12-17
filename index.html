@@ -10109,7 +10109,7 @@ function predStart(){
  PRED.timer=setInterval(predTick,1000);
 }
 function predEvent(){return PRED_EVENTS[PRED.eventIdx%PRED_EVENTS.length]}
-function predMult(cents){return Math.max(1.05,Math.round((100/Math.max(5,cents))*95)/100)}
+function predMult(cents){return Math.max(1.05,Math.round((100/Math.max(5,cents))*100)/100)} /* odds adil; fee 5% sekali saja dari profit saat settle */
 function predTick(){
  PRED.poolUp=Math.max(8,Math.min(92,PRED.poolUp+(Math.random()-.5)*0.9));
  predEvent()._px=PRED.poolUp;
@@ -10157,7 +10157,7 @@ function predPaint(){
  const payEl=$("#pm-pay");
  if(payEl)payEl.innerHTML=holder
   ?curAmt("aegis",stake+profit)+" + "+curAmt("gems",stake*2)
-  :curAmt("gems",stake+profit)+" <small>(stake "+stake+" + profit "+Math.round(stake*(mult-1))+" − 5% fee)</small>";
+  :curAmt("gems",stake+profit)+" <small>(stake "+stake+" + profit "+Math.round(stake*(mult-1))+" − fee "+(Math.round(stake*(mult-1))-profit)+")</small>";
  document.querySelectorAll(".pm-book .brow .bp").forEach(el=>{
   const off=+el.dataset.off||0;
   el.textContent=Math.max(1,Math.min(99,u+off))+"¢"});
@@ -10328,7 +10328,7 @@ function pmTradeHTML(o){
    <div><span>Avg. price</span><b id="pm-avg">${o.sel==="yes"?o.yesC:o.noC}¢</b></div>
    <div><span>Odds</span><b id="pm-odds">${o.mult.toFixed(2)}×</b></div>
    <div class="pay ${holder?"token":""}"><span>Potential payout (net, after 5% fee on profit)${holder?" · token + Gems 2x":""}</span><b id="pm-pay">${pay}</b></div>
-   <div><span>Stake + profit − 5% fee</span><b>${stake} + ${Math.round(stake*(o.mult-1))} − ${Math.round(stake*(o.mult-1))-profit}</b></div>
+   <div><span>Stake + profit − fee (5% of profit)</span><b>${stake} + ${Math.round(stake*(o.mult-1))} − ${Math.round(stake*(o.mult-1))-profit}</b></div>
   </div>
   <button class="pm-cta" ${o.disabled?"disabled":""} onclick="${o.ctaFn}">${o.cta}</button>
   ${o.position||""}
@@ -10470,7 +10470,8 @@ function lmCardHTML(m){
      const myPool=(PRED.live.pick==="yes"?m.pool[cur+"Yes"]:m.pool[cur+"No"])||0;
      const oppPool=(PRED.live.pick==="yes"?m.pool[cur+"No"]:m.pool[cur+"Yes"])||0;
      const profit=oppPool>0?Math.floor(stake/(myPool+stake)*oppPool*0.95):0;
-     return `<p class="pm-terms" style="color:${oppPool>0?"#8ff5cf":"#ffd28a"}">To win: ${curAmt(cur,stake+profit)}${oppPool>0?" (stake + pool profit, 5% fee)":" — ⚠ NO OPPOSING POOL YET: winning returns your stake only, no profit. Profit needs someone betting the other side."}</p>`})()}
+     const grossProfit=oppPool>0?stake/(myPool+stake)*oppPool:0;
+     return `<p class="pm-terms" style="color:${oppPool>0?"#8ff5cf":"#ffd28a"}">To win: ${curAmt(cur,stake+profit)}${oppPool>0?` (stake ${stake} + profit ${Math.floor(grossProfit)} − fee ${Math.floor(grossProfit)-profit})`:" — ⚠ NO OPPOSING POOL YET: winning returns your stake only, no profit. Profit needs someone betting the other side."}</p>`})()}
    <p class="pm-terms">${mine?`Your position: ${mine.pick.toUpperCase()} ${curAmt(betCur(mine),mine.stake)} · ${mine.status}`
     :holder?"NFT holder: stake $AEGIS. Win = token back + pool profit, plus Gems bonus 2x stake."
            :"Free player: stake Gems (50–500). Win = stake back + share of the losing Gems pool (5% fee to pool). Exchange Gems to Coin for premium cards."}</p>

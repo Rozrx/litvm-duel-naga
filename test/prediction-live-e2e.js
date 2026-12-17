@@ -154,6 +154,23 @@ async function main() {
   r = await A("econ/pred-bet", "POST", { kind: "market", eventIdx: 0, dir: "up", stake: 100 });
   ck("market simulasi lama ditutup 410", r.status === 410);
 
+  // Fee sekali saja (Bos 18 Des): odds event adil tanpa potongan 95%,
+  // fee 5% hanya dari profit saat settle. Stake 500 @50% -> 975.
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+  const predMult = (cents) => Math.max(1.05, Math.round((100 / Math.max(5, cents)) * 100) / 100);
+  const mult50 = predMult(50);
+  const payout500 = 500 + Math.floor(Math.round(500 * (mult50 - 1)) * 0.95);
+  ck("odds event 50c adil 2.00x, stake 500 menang kembali 975 (fee 25 sekali)",
+    mult50 === 2 && payout500 === 975);
+  ck("server+klien tidak memotong fee di odds lagi",
+    src.includes("Math.round((100 / cents) * 100) / 100") &&
+    html.includes("Math.round((100/Math.max(5,cents))*100)/100") &&
+    !src.includes("(100 / cents) * 95") &&
+    !html.includes("(100/Math.max(5,cents))*95"));
+  ck("label breakdown stake + profit - fee konsisten",
+    html.includes("Stake + profit − fee (5% of profit)") &&
+    html.includes('" − fee "+(Math.round(stake*(mult-1))-profit)'));
+
   console.log(`\n${pass} PASS, ${fail} FAIL`);
   process.exit(fail ? 1 : 0);
 }

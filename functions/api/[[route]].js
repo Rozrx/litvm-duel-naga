@@ -5612,7 +5612,9 @@ export async function onRequest(context) {
           const ev = PRED_EVENTS_DEF[eventIdx];
           chance = pick === "up" ? ev.chance : 100 - ev.chance;
           const cents = Math.max(5, chance);
-          mult = Math.max(1.05, Math.round((100 / cents) * 95) / 100);
+          // Fair odds only: the 5% prediction fee is charged once,
+          // on profit at settle (Bos 18 Des), never inside the odds.
+          mult = Math.max(1.05, Math.round((100 / cents) * 100) / 100);
           settleAfter = predEndsServer(ev.horizon);
         } else {
           const a = clampInt(body.a, 0, PRED_FIGHTER_ODDS.length - 1);
