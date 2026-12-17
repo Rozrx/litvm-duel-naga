@@ -4542,8 +4542,8 @@ h2.screentitle,#scr-pvp h2.screentitle,.deckhead h2{font-size:20px;letter-spacin
    menutupi baris bintang level bila tidak dipotong di tepi .cart;
    berlian samping .cart::before/::after tetap utuh karena di luar .cartin */
 .cartin{position:absolute;inset:0;overflow:hidden;border-radius:.4cqw}
-.card.nft .cart img{animation:artlive 9s ease-in-out infinite alternate;will-change:transform}
-@keyframes artlive{from{transform:scale(1.04) translateY(.6%)}to{transform:scale(1.1) translateY(-1.2%)}}
+/* gambar karakter NFT DIAM (tanpa animasi) — yang bergerak hanya partikel + foil gyro */
+.card.nft .cart img{animation:none;transform:none}
 .artfx{position:absolute;inset:0;z-index:1;overflow:hidden;border-radius:.4cqw;pointer-events:none}
 .artfx i{position:absolute;display:block;pointer-events:none;will-change:transform,opacity}
 .artfx .glow{border-radius:50%;mix-blend-mode:screen}
@@ -4613,8 +4613,7 @@ h2.screentitle,#scr-pvp h2.screentitle,.deckhead h2{font-size:20px;letter-spacin
  box-shadow:none;aspect-ratio:auto;background:#04060f}
 .card.nft .cartin{border-radius:inherit}
 .card.nft .cart img{object-position:50% 50%;filter:saturate(1.14) contrast(1.06) brightness(1.03);
- animation:artlive 7.5s ease-in-out infinite alternate}
-@keyframes artlive{from{transform:scale(1.06) translate(1.4%,1%)}to{transform:scale(1.17) translate(-1.4%,-1.6%)}}
+ animation:none;transform:none}
 .card.nft .cart::before{left:.9cqw;z-index:4}
 .card.nft .cart::after{right:.9cqw;z-index:4}
 .card.nft .foil{opacity:.5}
@@ -4667,6 +4666,30 @@ h2.screentitle,#scr-pvp h2.screentitle,.deckhead h2{font-size:20px;letter-spacin
 @keyframes bubblerise{from{transform:translate(0,0);opacity:0}15%{opacity:.95}55%{transform:translate(-2.2cqw,-72cqw)}to{transform:translate(1.8cqw,-142cqw);opacity:0}}
 @media(prefers-reduced-motion:reduce){
  .nftaction::before,.nftaction::after{animation:none!important}}
+
+/* ================= NFT GYRO + PARTIKEL SAJA =================
+   Gyro dipakai lagi: kartu NFT di detail miring mengikuti HP
+   (DeviceOrientation), foil prismatik bergeser mengikuti sudut,
+   lapisan partikel bergeser parallax. Gambar karakternya sendiri
+   DIAM — tidak ada zoom/pan/animasi karakter; yang beranimasi
+   hanya partikel (hujan/salju/bara/percik/gelembung/bintang +
+   efek lingkungan petir/api/aurora) dan foil. Garis kecepatan +
+   sabetan aksi di atas karakter dimatikan. */
+.nftaction::before,.nftaction::after{display:none}
+.artfx .eyeglow,.artfx .spearglow{animation:none;opacity:.5}
+#detailcard{perspective:900px}
+#detailcard .card.nft{transform:rotateX(var(--gy,0deg)) rotateY(var(--gx,0deg));
+ transform-style:preserve-3d;will-change:transform}
+#detailcard .card.nft .artfx{transform:translate(calc(var(--gxn,0)*-7px),calc(var(--gyn,0)*-7px)) scale(1.06)}
+#detailcard .card.nft.gyro-on .foil{animation:none;opacity:.8;
+ background-position:calc(50% + var(--gxn,0)*46%) calc(50% - var(--gyn,0)*46%)}
+#detailcard .card.nft.gyro-on .foilshine{animation:nfthue 6.5s linear infinite;
+ background-position:calc(50% + var(--gxn,0)*34%) calc(50% - var(--gyn,0)*34%),
+  calc(50% + var(--gxn,0)*52%) 0}
+#detailcard .card.nft.gyro-on .glitter{animation:none;opacity:.7;transform:translate(calc(var(--gxn,0)*5px),calc(var(--gyn,0)*5px))}
+@media(prefers-reduced-motion:reduce){
+ #detailcard .card.nft{transform:none}
+ #detailcard .card.nft .artfx{transform:none}}
 </style>
 </head>
 <body>
@@ -5319,12 +5342,65 @@ function showDetail(id,acts,opt){
  $("#detailcard").innerHTML=cardHTML(id,opt);
  $("#detailacts").innerHTML=(acts||"")+`<button class="actbtn ghost" onclick="closeDetail()">Close</button>`;
  $("#detail").classList.add("on");
+ if(opt&&opt.nft)startGyro();else stopGyro();
 }
-function closeDetail(){$("#detail").classList.remove("on")}
+function closeDetail(){$("#detail").classList.remove("on");stopGyro()}
+/* ---- gyro NFT: miringkan HP, kartu + foil + partikel ikut ----
+   Posisi HP saat kartu dibuka jadi titik nol, jadi nyaman dipegang
+   miring sekalipun. Tanpa sensor (desktop), gerakan mouse di atas
+   overlay dipakai sebagai pengganti. */
+let gyroBase=null,gyroTX=0,gyroTY=0,gyroCX=0,gyroCY=0,gyroRAF=0;
+function gyroCard(){return document.querySelector("#detailcard .card.nft")}
+function gyroApply(){
+ gyroRAF=0;
+ gyroCX+=(gyroTX-gyroCX)*.12;gyroCY+=(gyroTY-gyroCY)*.12;
+ const c=gyroCard();
+ if(c){c.style.setProperty("--gx",gyroCX.toFixed(2)+"deg");
+  c.style.setProperty("--gy",gyroCY.toFixed(2)+"deg");
+  c.style.setProperty("--gxn",(gyroCX/14).toFixed(3));
+  c.style.setProperty("--gyn",(gyroCY/12).toFixed(3));}
+ if(Math.abs(gyroTX-gyroCX)>.02||Math.abs(gyroTY-gyroCY)>.02)
+  gyroRAF=requestAnimationFrame(gyroApply);
+}
+function gyroSet(x,y){
+ gyroTX=Math.max(-14,Math.min(14,x));
+ gyroTY=Math.max(-12,Math.min(12,y));
+ const c=gyroCard();if(c)c.classList.add("gyro-on");
+ if(!gyroRAF)gyroRAF=requestAnimationFrame(gyroApply);
+}
+function onGyro(e){
+ if(e.gamma==null||e.beta==null||!gyroCard())return;
+ if(!gyroBase)gyroBase={g:e.gamma,b:e.beta};
+ let dg=e.gamma-gyroBase.g,db=e.beta-gyroBase.b;
+ const ang=(window.screen&&screen.orientation&&screen.orientation.angle)||window.orientation||0;
+ if(Math.abs(ang)===90){const t=dg;dg=db*(ang>0?1:-1);db=-t*(ang>0?1:-1)}
+ gyroSet(dg*.9,-db*.7);
+}
+function startGyro(){
+ gyroBase=null;gyroTX=gyroTY=gyroCX=gyroCY=0;
+ if(typeof DeviceOrientationEvent!=="undefined"&&
+    typeof DeviceOrientationEvent.requestPermission==="function"){
+  DeviceOrientationEvent.requestPermission()
+   .then(r=>{if(r==="granted")window.addEventListener("deviceorientation",onGyro)})
+   .catch(()=>{});
+ }else if("DeviceOrientationEvent" in window){
+  window.addEventListener("deviceorientation",onGyro);
+ }
+}
+function stopGyro(){
+ window.removeEventListener("deviceorientation",onGyro);
+ gyroBase=null;gyroTX=gyroTY=0;
+ if(!gyroRAF)gyroRAF=requestAnimationFrame(gyroApply);
+}
+document.addEventListener("pointermove",e=>{
+ if(e.pointerType!=="mouse"||!gyroCard())return;
+ const d=$("#detail");if(!d||!d.classList.contains("on"))return;
+ gyroSet((e.clientX/innerWidth-.5)*24,-(e.clientY/innerHeight-.5)*20);
+});
 function showNftDetail(token){
  const n=S.nfts.find(x=>x.token===token);if(!n)return;
  
- showDetail(n.id,`<span class="nftnote">◈ NFT #${String(n.token).padStart(4,"0")} · LitVM wallet · full-art foil & effects</span>`,{nft:true,token:n.token});
+ showDetail(n.id,`<span class="nftnote">◈ NFT #${String(n.token).padStart(4,"0")} · LitVM wallet · foil gyro — tilt your phone</span>`,{nft:true,token:n.token});
 }
 function openNftShop(){S.shopTab="nft";go("shop")}
 /* shop */
@@ -5442,7 +5518,7 @@ function nftShopHTML(){
    <div class="showwrap">${cardHTML("zeus",{nft:true,token:0})}</div>
    <div><h3>Only the highest tier is NFT</h3>
     <p>Special full-art action artwork with rainbow foil and effects on UR cards only — R and SR never become NFT, and each series pack has just 3 NFT. Booster Box always drops one (100%), Single Pack only ${NFT_PACK_ODDS}%, direct buy is half the box price at ${NFT_DIRECT_ODDS}% rate. Same ATK, DEF and effects: owning, not winning.</p>
-    <span class="foilhint">◈ Animated rainbow foil + sparkle effects</span></div>
+    <span class="foilhint">◈ Gyro foil + particle effects — open an NFT and tilt your phone</span></div>
   </div>
   ${nftDirectHTML()}
   ${mine}`;
@@ -5504,7 +5580,7 @@ async function buyNftDirect(id){
   if(hit){
    const token=++S.nftSeq;grantHolderAegis();S.nfts.push({id,token});
    renderShop();sfx("gacha");
-   showDetail(id,`<span class="nftnote">◈ HIT! NFT #${String(token).padStart(4,"0")} · direct buy ${NFT_DIRECT_PRICE} zkLTC · rate ${NFT_DIRECT_ODDS}% · full-art foil & effects</span>`,{nft:true,token});
+   showDetail(id,`<span class="nftnote">◈ HIT! NFT #${String(token).padStart(4,"0")} · direct buy ${NFT_DIRECT_PRICE} zkLTC · rate ${NFT_DIRECT_ODDS}% · foil gyro — tilt your phone</span>`,{nft:true,token});
   }else{
    renderShop();sfx("error");
    toast("Missed — "+NFT_DIRECT_ODDS+"% rate · no "+CARDS[id].name+" NFT. The Box is 100% guaranteed.");
