@@ -12249,5 +12249,50 @@ document.addEventListener("visibilitychange",function(){last=0});
 #scr-home .hometitle{margin-top:2px}
 #scr-home .deckbuilder{height:26px;min-height:0;display:inline-flex;align-items:center;gap:5px}
 </style>
+<style>
+/* Home isi layar penuh + DUEL transparan ambient (Bos 18 Des 01:29-01:30):
+   distribusi vertikal rata, nol celah kosong sebelum nav, panel transparan */
+#scr-home #home{justify-content:flex-start}
+#scr-home .homehero{flex:1.7 1 auto!important;height:auto;min-height:186px}
+#scr-home .enterarena{flex:.55 1 auto!important;display:flex;flex-direction:column;justify-content:center;margin-top:12px!important}
+#scr-home .homepanels{flex:1 1 auto!important;height:auto;min-height:98px;margin-top:12px!important}
+#scr-home .eamodes{width:min(260px,100%);align-self:center}
+#scr-home .hpanel{display:flex;flex-direction:column;justify-content:center}
+#scr-home .bottomnav{margin-top:12px!important;margin-bottom:10px}
+@media (max-height:760px){
+ #scr-home .homehero{min-height:172px}
+ #scr-home .homepanels{min-height:92px}
+}
+@media (min-width:768px){
+ #scr-home .homehero{height:auto;min-height:300px}
+ #scr-home .homepanels{height:auto;min-height:132px}
+}
+/* DUEL transparan + ambient aurora/gold dust bernapas, anti-lag transform/opacity */
+#scr-home .eabattle{position:relative;overflow:hidden;isolation:isolate;flex:1 1 auto;min-height:52px;
+ background:linear-gradient(180deg,rgba(36,160,230,.30),rgba(8,80,150,.36))!important;
+ border:1px solid rgba(140,225,255,.65);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 0 22px rgba(40,160,240,.28);
+ text-shadow:0 1px 6px rgba(0,0,0,.8)}
+#scr-home .eabattle::before{content:"";position:absolute;inset:-60% -20%;z-index:0;pointer-events:none;
+ background:radial-gradient(45% 60% at 22% 50%,rgba(255,205,110,.38),transparent 70%),
+ radial-gradient(50% 65% at 78% 40%,rgba(90,220,255,.42),transparent 70%),
+ radial-gradient(35% 55% at 55% 85%,rgba(150,120,255,.30),transparent 70%);
+ animation:lfDuelAurora 7s ease-in-out infinite alternate}
+#scr-home .eabattle::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+ background-image:radial-gradient(circle,rgba(255,220,150,.95) 1.1px,transparent 1.6px),
+ radial-gradient(circle,rgba(190,235,255,.9) 1px,transparent 1.5px),
+ radial-gradient(circle,rgba(255,205,110,.8) .8px,transparent 1.3px);
+ background-size:64px 38px,88px 46px,52px 30px;
+ background-position:6px 8px,30px 18px,14px 22px;
+ animation:lfDuelDust 5.5s ease-in-out infinite alternate}
+#scr-home .eabattle>*{position:relative;z-index:1}
+@keyframes lfDuelAurora{from{transform:translateX(-4%) translateY(2%) scale(1);opacity:.55}
+ to{transform:translateX(4%) translateY(-2%) scale(1.12);opacity:1}}
+@keyframes lfDuelDust{from{transform:translateY(3px);opacity:.35}
+ to{transform:translateY(-4px);opacity:.9}}
+@media (prefers-reduced-motion:reduce){
+ #scr-home .eabattle::before,#scr-home .eabattle::after{animation:none}
+}
+</style>
 </body>
 </html>
