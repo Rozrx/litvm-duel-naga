@@ -5211,7 +5211,7 @@ const CARDS={
  nerion:{name:"Nerion, Tidebound Dragon",kind:"monster",lv:6,atk:2350,def:1900,attr:"WATER",ac:"#0b7fd4",type:"Dragon",rar:"R",img:"nerion",desc:"Sailors mistake his wake for a second coastline.",pack:"dragon"},
  thornwyrm:{name:"Thornwyrm of the Deepwood",kind:"monster",lv:5,atk:2050,def:2200,attr:"EARTH",ac:"#8a5a1e",type:"Dragon / Effect",rar:"R",img:"thornwyrm",desc:"When summoned: gain 500 LP. The forest grows armor around its guardian.",pack:"dragon",fx:"heal"},
  dunefang:{name:"Dunefang, Ashen Marauder",kind:"monster",lv:5,atk:2100,def:1700,attr:"EARTH",ac:"#8a5a1e",type:"Dragon",rar:"R",img:"dunefang",desc:"He hunts beneath the dunes and strikes with the sunset.",pack:"dragon"},
- pyrewing:{name:"Pyrewing, the Ashen Dragon",kind:"monster",lv:4,atk:1800,def:1400,attr:"FIRE",ac:"#e83a00",type:"Dragon / Effect",rar:"R",img:"phoenix",desc:"When summoned: inflict 200 damage. Every ending feeds his next beginning.",pack:"dragon",fx:"burn"},
+ pyrewing:{name:"Pyrewing, the Ashen Dragon",kind:"monster",lv:4,atk:1800,def:1400,attr:"FIRE",ac:"#e83a00",type:"Dragon / Effect",rar:"R",img:"pyrewing",desc:"When summoned: inflict 200 damage. Every ending feeds his next beginning.",pack:"dragon",fx:"burn"},
  emberwhelp:{name:"Emberwhelp, Hoardling Spark",kind:"monster",lv:3,atk:1450,def:1200,attr:"FIRE",ac:"#e83a00",type:"Dragon / Effect",rar:"R",img:"emberwhelp",desc:"When summoned: gain 500 LP. Small claws, enormous ambitions.",pack:"dragon",fx:"heal"},
  riteofdawn:{name:"Rite of the First Dawn",kind:"spell",ritual:true,attr:"SPELL",ac:"#1d6fe0",type:"Ritual Spell Card",rar:"SR",img:"riteofdawn",desc:"Ritual Summon 1 Ritual Monster from hand. Tribute hand/field monsters totaling its Level or more.",pack:"dragon",fx:"ritual"},
  dragonfirejudgment:{name:"Dragonfire Judgment",kind:"spell",attr:"SPELL",ac:"#0b8a6e",type:"Spell Card",rar:"SR",img:"thunder",desc:"Destroy 1 monster your opponent controls. The sky signs the verdict in fire.",pack:"dragon",fx:"destroy"},
@@ -5221,12 +5221,33 @@ const CARDS={
  mirrordragonglass:{name:"Mirror of Dragon Glass",kind:"trap",attr:"TRAP",ac:"#a02a8f",type:"Trap Card",rar:"SR",img:"mirror",desc:"When an opponent's monster declares an attack: destroy that monster.",pack:"dragon",fx:"mirror"},
  voidscaledecree:{name:"Voidscale Decree",kind:"trap",attr:"TRAP",ac:"#a02a8f",type:"Counter Trap Card",rar:"SR",img:"voidtrap",desc:"Counter Trap: when your opponent's Trap Card activates, negate it and destroy it.",pack:"dragon",fx:"counter"},
  lotussnare:{name:"Lotus Snare",kind:"trap",attr:"TRAP",ac:"#a02a8f",type:"Trap Card",rar:"R",img:"lotus",desc:"Negate an attack, switch the attacker to Defense Position, then draw 1 card.",pack:"dragon",fx:"snare"},
- fallingstarcurse:{name:"Falling Star Curse",kind:"trap",attr:"TRAP",ac:"#a02a8f",type:"Trap Card",rar:"R",img:"starfall",desc:"When an opponent's monster declares an attack: it loses 800 ATK.",pack:"dragon",fx:"weaken"}
+ fallingstarcurse:{name:"Falling Star Curse",kind:"trap",attr:"TRAP",ac:"#a02a8f",type:"Trap Card",rar:"R",img:"starfall",desc:"When an opponent's monster declares an attack: it loses 800 ATK.",pack:"dragon",fx:"weaken"},
+ /* ===== SERIES 04 · MECHA FORGE (monster mecha) ===== */
+ aegisprime:{name:"Aegis Prime, Forgeheart Titan",kind:"monster",ritual:true,lv:8,atk:2900,def:2600,attr:"LIGHT",ac:"#e8b400",type:"Machine / Ritual / Effect",rar:"UR",img:"aegisprime",desc:"Ritual Summon with \"Rite of the Forgeheart\". On summon: inflict 400 damage.",pack:"mecha",fx:"ritualburn"},
+ voidreaper:{name:"Voidreaper, Eclipse Engine",kind:"monster",lv:8,atk:2850,def:2400,attr:"DARK",ac:"#5b2ea6",type:"Machine / Effect",rar:"UR",img:"voidreaper",desc:"When summoned: inflict 200 damage. Its scythe cuts the light out of the sky.",pack:"mecha",fx:"burn"},
+ stormtitan:{name:"Stormtitan, Railgun Colossus",kind:"monster",lv:7,atk:2650,def:2200,attr:"LIGHT",ac:"#e8b400",type:"Machine / Effect",rar:"UR",img:"stormtitan",desc:"When summoned: inflict 200 damage. Every shot arrives with thunder.",pack:"mecha",fx:"burn"},
+ prismara:{name:"Prismara, Crystal Seraph Mech",kind:"monster",lv:6,atk:2300,def:2100,attr:"WATER",ac:"#0b7fd4",type:"Machine / Effect",rar:"SR",img:"prismara",desc:"When summoned: draw 1 card. Dawn breaks into a thousand colors on her wings.",pack:"mecha",fx:"draw"},
+ hydrojuggernaut:{name:"Hydrojuggernaut, Tidebreaker",kind:"monster",lv:6,atk:2350,def:1900,attr:"WATER",ac:"#0b7fd4",type:"Machine",rar:"R",img:"hydrojuggernaut",desc:"The harbor walls were built after it walked ashore. Once was enough.",pack:"mecha"},
+ thornmech:{name:"Thornmech of the Deepwood",kind:"monster",lv:5,atk:2050,def:2200,attr:"EARTH",ac:"#8a5a1e",type:"Machine / Effect",rar:"R",img:"thornmech",desc:"When summoned: gain 500 LP. The forest grew armor around its heart.",pack:"mecha",fx:"heal"},
+ dunestriker:{name:"Dunestriker, Scorpion Engine",kind:"monster",lv:5,atk:2100,def:1700,attr:"EARTH",ac:"#8a5a1e",type:"Machine",rar:"R",img:"dunestriker",desc:"It hunts beneath the dunes and strikes with the sunset.",pack:"mecha"},
+ pyrejet:{name:"Pyrejet, Ashwing Interceptor",kind:"monster",lv:4,atk:1800,def:1400,attr:"FIRE",ac:"#e83a00",type:"Machine / Effect",rar:"R",img:"pyrejet",desc:"When summoned: inflict 200 damage. Every ending feeds its next ignition.",pack:"mecha",fx:"burn"},
+ emberbot:{name:"Emberbot, Hoardling Spark",kind:"monster",lv:3,atk:1450,def:1200,attr:"FIRE",ac:"#e83a00",type:"Machine / Effect",rar:"R",img:"emberbot",desc:"When summoned: gain 500 LP. Small claws, enormous ambition.",pack:"mecha",fx:"heal"},
+ riteofforge:{name:"Rite of the Forgeheart",kind:"spell",ritual:true,attr:"SPELL",ac:"#1d6fe0",type:"Ritual Spell Card",rar:"SR",img:"riteofforge",desc:"Ritual Summon 1 Ritual Monster from hand. Tribute hand/field monsters totaling its Level or more.",pack:"mecha",fx:"ritual"},
+ orbitaljudgment:{name:"Orbital Judgment",kind:"spell",attr:"SPELL",ac:"#0b8a6e",type:"Spell Card",rar:"SR",img:"orbitaljudgment",desc:"Destroy 1 monster your opponent controls. The sky signs the verdict in fire.",pack:"mecha",fx:"destroy"},
+ shattercircuit:{name:"Shatter the Circuit",kind:"spell",attr:"SPELL",ac:"#0b8a6e",type:"Spell Card",rar:"R",img:"shattercircuit",desc:"Destroy 1 Set Spell/Trap Card your opponent controls.",pack:"mecha",fx:"stkill"},
+ titanplating:{name:"Titan Plating",kind:"spell",attr:"SPELL",ac:"#0b8a6e",type:"Spell Card",rar:"R",img:"titanplating",desc:"1 monster you control gains 700 ATK until the end of this turn.",pack:"mecha",fx:"boost"},
+ callforge:{name:"Call of the Forge",kind:"spell",attr:"SPELL",ac:"#0b8a6e",type:"Spell Card",rar:"R",img:"callforge",desc:"Add 1 Ritual Monster or 1 Ritual Spell from your Deck to your hand.",pack:"mecha",fx:"ritualsearch"},
+ mirrormech:{name:"Mirror Mech Aegis",kind:"trap",attr:"TRAP",ac:"#a02a8f",type:"Trap Card",rar:"SR",img:"mirrormech",desc:"When an opponent's monster declares an attack: destroy that monster.",pack:"mecha",fx:"mirror"},
+ voidcircuitdecree:{name:"Void Circuit Decree",kind:"trap",attr:"TRAP",ac:"#a02a8f",type:"Counter Trap Card",rar:"SR",img:"voidcircuitdecree",desc:"Counter Trap: when your opponent's Trap Card activates, negate it and destroy it.",pack:"mecha",fx:"counter"},
+ magnetsnare:{name:"Magnet Snare",kind:"trap",attr:"TRAP",ac:"#a02a8f",type:"Trap Card",rar:"R",img:"magnetsnare",desc:"Negate an attack, switch the attacker to Defense Position, then draw 1 card.",pack:"mecha",fx:"snare"},
+ orbitalcurse:{name:"Orbital Curse",kind:"trap",attr:"TRAP",ac:"#a02a8f",type:"Trap Card",rar:"R",img:"orbitalcurse",desc:"When an opponent's monster declares an attack: it loses 800 ATK.",pack:"mecha",fx:"weaken"}
+
 };
 const PACKS={
  myth:{name:"Mythic Legends",tag:"SERIES 01 · MYTHOLOGY MONSTERS",img:"hydra",chase:"fenrir",acc:"#2ee6c8",desc:"Hydra, Fenrir, Medusa and the beasts of legend. 18 cards: Ritual Summon, Counter Traps and trap-breaking spells."},
  gods:{name:"Pantheon of Gods",tag:"SERIES 02 · GOD MONSTERS",img:"zeus",chase:"zeus",acc:"#ffc94d",desc:"Zeus, Odin, Poseidon and the gods themselves. 18 cards: Ritual Summon, Counter Traps and trap-breaking spells."},
- dragon:{name:"Dragonforge Ascendant",tag:"SERIES 03 · DRAGON MONSTERS",img:"aurelion",chase:"aurelion",acc:"#ff7a2f",desc:"Aurelion, Vexalith, Voltragon and the dragons of the forge. 18 cards: Ritual Summon, Counter Traps and trap-breaking spells. Dragon UR mint as LFDRAGON NFT."}
+ dragon:{name:"Dragonforge Ascendant",tag:"SERIES 03 · DRAGON MONSTERS",img:"aurelion",chase:"aurelion",acc:"#ff7a2f",desc:"Aurelion, Vexalith, Voltragon and the dragons of the forge. 18 cards: Ritual Summon, Counter Traps and trap-breaking spells. Dragon UR mint as LFDRAGON NFT."},
+ mecha:{name:"Mecha Forge",tag:"SERIES 04 · MECHA MONSTERS",img:"aegisprime",chase:"aegisprime",acc:"#38c8ff",desc:"Aegis Prime, Voidreaper, Stormtitan and the engines of the forge. 18 cards: Ritual Summon, Counter Traps and trap-breaking spells. Mecha UR mint as LFMECHA NFT."}
 };
 const STARTER={pegasus:1,griffin:1,sphinx:1,harpy:1,minotaur:1,medusa:1,athena:1,ares:1,artemis:1,anubis:1,amaterasu:1,cerberus:1,fenrir:1,ritelabyrinth:1,oracledelphi:1,wratholympus:1,shattersnare:1,ambrosia:1,mirrormedusa:1,webarachne:1,sealfates:1,curselabyrinth:1,nectargods:1,banishomen:1};
 
@@ -5685,7 +5706,7 @@ function updateHomeBadges(){try{heroStart()}catch(e){}try{heroStart()}catch(e){}
 let homePlayMode="duel";
 function homeMode(btn,mode){homePlayMode=mode;sfx("click");btn.parentElement.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b===btn));const a=document.getElementById('ea-sub1'),b=document.getElementById('ea-sub2');if(a)a.textContent=mode==='pvp'?'RANKED LADDER':'MATCHMAKING ACTIVE';if(b)b.textContent=mode==='pvp'?'REAL DUELIST · +40 RP':'FIND OPPONENT'}
 function playHome(){if(homePlayMode==="pvp")go("pvp");else startDuel()}
-const HERO_CARDS=["zeus","hydra","aurelion","fenrir","odin","voidragon","poseidon","cerberus","voltragon"];
+const HERO_CARDS=["zeus","hydra","aurelion","aegisprime","fenrir","odin","voidragon","voidreaper","poseidon","cerberus","voltragon","stormtitan"];
 let heroIdx=0,heroTimer=null,heroTouchX=null,heroSwiped=false;
 function heroShow(i,anim){
  heroIdx=(i+HERO_CARDS.length)%HERO_CARDS.length;
@@ -5968,11 +5989,14 @@ document.addEventListener("pointermove",e=>{
  if(!(d&&d.classList.contains("on"))&&!(pk&&pk.classList.contains("on")))return;
  gyroSet((e.clientX/innerWidth-.5)*24,-(e.clientY/innerHeight-.5)*20);
 });
+function nftIsMecha(n){return !!(n&&LF_CFG.mechaContractAddress&&n.contract&&
+ n.contract.toLowerCase()===LF_CFG.mechaContractAddress.toLowerCase())}
 function nftIsDragon(n){return !!(n&&((LF_CFG.dragonContractAddress&&n.contract&&
  n.contract.toLowerCase()===LF_CFG.dragonContractAddress.toLowerCase())||
  ["aurelion","voidragon","voltragon"].includes(n.id)))}
+function nftBurnable(n){return nftIsDragon(n)||nftIsMecha(n)||["aegisprime","voidreaper","stormtitan"].includes(n.id)}
 function nftSeriesLabel(n){const pk=CARDS[n.id]&&PACKS[CARDS[n.id].pack];
- return (pk?pk.name:"UR")+" · "+(nftIsDragon(n)?"Dragon NFT (LFDRAGON)":"NFT v1")}
+ return (pk?pk.name:"UR")+" · "+(nftIsMecha(n)?"Mecha NFT (LFMECHA)":nftIsDragon(n)?"Dragon NFT (LFDRAGON)":"NFT v1")}
 function nftMetaHTML(n){return `<span class="nftmeta">${nftSeriesLabel(n)} · #${n.token}</span>`}
 function burnBtnHTML(n){if(!n||!n.onchain)return "";
  if(n.listed)return `<button class="listedbadge" onclick="event.stopPropagation();marketTab('nft');go('market')">◈ LISTED · ${n.listed.price} ${n.listed.currency==="aegis"?"AEGIS":"zkLTC"}</button>`;
@@ -5983,7 +6007,7 @@ function showNftDetail(token,contract){
  const n=S.nfts.find(x=>x.token===token&&(!contract||!x.contract||
   x.contract.toLowerCase()===String(contract).toLowerCase()))||
   S.nfts.find(x=>x.token===token);if(!n)return;
- const cAddr=n.contract||(nftIsDragon(n)?LF_CFG.dragonContractAddress:LF_CFG.contractAddress);
+ const cAddr=n.contract||(nftIsMecha(n)?LF_CFG.mechaContractAddress:nftIsDragon(n)?LF_CFG.dragonContractAddress:LF_CFG.contractAddress);
  showDetail(n.id,`<span class="nftnote">◈ NFT #${n.token} · ${nftSeriesLabel(n)} · ${n.onchain?`LiteForge testnet${exTx(n.tx)?` · <a href="${exTx(n.tx)}" target="_blank" rel="noopener">mint tx</a>`:""}${exAddr(cAddr)?` · <a href="${exAddr(cAddr)}" target="_blank" rel="noopener">NFT contract</a>`:""}`:"preview NFT (gacha) — not on-chain"} · foil gyro — tilt your phone</span>${n.onchain?burnBtnHTML(n)+sellBtnHTML(n):""}`,{nft:true,token:n.token});
 }
 /* BURN NFT -> 10,000 AEGIS (in-game ledger, testnet). Dragon NFT burns
@@ -6020,7 +6044,7 @@ async function burnNft(token,contract){
   x.contract.toLowerCase()===String(contract).toLowerCase()));
  if(!n||!n.onchain){toast("That NFT is not in your collection",5000);sfx("error");return}
  await loadLfConfig();
- const cAddr=n.contract||(nftIsDragon(n)?LF_CFG.dragonContractAddress:LF_CFG.contractAddress);
+ const cAddr=n.contract||(nftIsMecha(n)?LF_CFG.mechaContractAddress:nftIsDragon(n)?LF_CFG.dragonContractAddress:LF_CFG.contractAddress);
  if(!cAddr){toast("NFT contract is not loaded yet — try again",5000);sfx("error");return}
  /* A burn already sent but not yet verified: verify, never burn twice. */
  try{const pend=JSON.parse(localStorage.getItem("lf_pending_burn")||"null");
@@ -6034,12 +6058,12 @@ async function burnNft(token,contract){
  if(!S.wallet||!S.wallet.linked){
   const ok=await connectWallet();if(!ok)return;
   toast("Wallet linked — tap BURN again if you still want to burn this NFT");return}
- const dragon=nftIsDragon(n);
+ const dragon=nftBurnable(n);
  const dead=(LF_CFG.nftBurn&&LF_CFG.nftBurn.deadAddress)||
   "0x000000000000000000000000000000000000dEaD";
  if(!confirm("Burn "+CARDS[n.id].name+" NFT #"+token+" ("+nftSeriesLabel(n)+")?\n\n"+
   (dragon
-   ?"Your wallet will call burn("+token+") on the Dragon NFT contract "+cAddr+". The NFT is destroyed permanently."
+   ?"Your wallet will call burn("+token+") on the NFT contract "+cAddr+". The NFT is destroyed permanently."
    :"This NFT is from the first contract, which has no burn function. Your wallet will transfer it to the dead address "+dead+". It can never come back — that is the burn proof.")
   +"\n\nYou receive 10,000 AEGIS into your in-game balance (testnet ledger, from the ecosystem pool). This does NOT send AEGIS to your wallet directly — withdraw it from the Wallet page after the burn."
   +"\n\nThis cannot be undone. The NFT disappears from your collection and holder benefits end if it was your only NFT."
