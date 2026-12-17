@@ -1535,7 +1535,15 @@ export async function onRequest(context) {
     }
 
     if (route === "config" && method === "GET") {
-      return json(publicConfig());
+      const cfg = publicConfig();
+      // Ecosystem pool transparency: issued vs cap (burn payouts and
+      // holder grants draw from here; it can never go negative).
+      const pool = await db.prepare(
+        "SELECT issued_tenths, cap_tenths FROM aegis_pools WHERE pool = 'ecosystem'").first();
+      if (pool) cfg.aegisEcosystemPool = {
+        cap: pool.cap_tenths / 10, issued: pool.issued_tenths / 10,
+        remaining: (pool.cap_tenths - pool.issued_tenths) / 10 };
+      return json(cfg);
     }
 
     if (route === "wallet" && method === "GET") {
