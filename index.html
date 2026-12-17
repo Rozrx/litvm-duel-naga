@@ -4828,8 +4828,21 @@ h2.screentitle,#scr-pvp h2.screentitle,.deckhead h2{font-size:20px;letter-spacin
 .lm-trade .yes{background:#1d7a4c;color:#fff}.lm-trade .no{background:#8c2b2b;color:#fff}
 .lm-trade button:disabled{opacity:.45;cursor:not-allowed}
 .lm-resolved{margin-top:9px;font-weight:900}
+/* V12 boot gate + NFT shop rapi + wallet help */
+body.lf-boot #app{visibility:hidden!important}
+.nftprod .nameplate2{min-height:52px;display:flex;flex-direction:column;justify-content:center}
+.nftprod .metachips{min-height:58px;align-content:flex-start}
+.nftprod .pricebtn{font-size:17px;letter-spacing:1.6px;white-space:nowrap}
+.nftprod .pricebtn:disabled{filter:none;opacity:.92;background:linear-gradient(180deg,#3a2c55,#241a3d);color:#d9c8ff;border-color:rgba(190,160,255,.55);box-shadow:none;cursor:not-allowed}
+.nftprod .stage .boosterbox,.nftprod .stage .foilpack{cursor:default}
+.directbtn:disabled{filter:none;opacity:.92;cursor:not-allowed}
+.wallethint{margin-top:10px;padding:12px;border-radius:14px;background:rgba(8,10,28,.72);border:1px solid rgba(150,180,255,.35);text-align:left}
+.wallethint p{margin:0 0 10px;font-size:13.5px;line-height:1.5;color:#dbe7ff}
+.walletlinks{display:flex;gap:8px;flex-wrap:wrap}
+.walletlinks a{flex:1 1 30%;text-align:center;text-decoration:none;font-weight:900;font-size:13.5px;color:#1c0d04;background:linear-gradient(180deg,#ffe9a8,#f5a612);border-radius:12px;padding:12px 6px}
+.walletlinks a:active{transform:scale(.98)}
 </style></head>
-<body>
+<body class="lf-boot">
 <div id="app"></div>
 <div id="toast"></div>
 <script>
@@ -5618,11 +5631,28 @@ async function ensureLiteForgeChain(){
  const cid=await eth.request({method:"eth_chainId"});
  if(parseInt(cid,16)!==LF_CFG.chainId)throw new Error("Wrong network — switch to LitVM LiteForge (chain "+LF_CFG.chainId+")");
 }
+function walletDeepLinks(){
+ const url=location.origin+location.pathname,host=location.host+location.pathname;
+ return `<div class="wallethint" id="wallet-hint">
+  <p><b>No wallet in this browser.</b> Chrome cannot connect a wallet by itself. Open this game inside your wallet app browser, then tap Connect Wallet there. Your game account stays the same — just login again in the wallet browser.</p>
+  <div class="walletlinks">
+   <a href="https://metamask.app.link/dapp/${host}">MetaMask</a>
+   <a href="https://link.trustwallet.com/open_url?coin_id=60&amp;url=${encodeURIComponent(url)}">Trust Wallet</a>
+   <a href="https://www.okx.com/download?deeplink=${encodeURIComponent("okx://wallet/dapp/url?dappUrl="+encodeURIComponent(url))}">OKX Wallet</a>
+  </div>
+  <p style="margin:10px 0 0">Never enter a seed phrase or private key anywhere. Connecting only asks for a free signature.</p>
+ </div>`;
+}
+function showWalletHelp(){
+ sfx("error");
+ const old=document.getElementById("wallet-hint");if(old)old.remove();
+ const panel=document.querySelector(".walletpanel")||document.querySelector("#screen-shop .walletpanel");
+ if(panel){panel.insertAdjacentHTML("beforeend",walletDeepLinks());
+  const h=document.getElementById("wallet-hint");if(h)h.scrollIntoView({behavior:"smooth",block:"center"});}
+ toast("No wallet in this browser — open the game in MetaMask / Trust / OKX wallet browser");
+}
 async function connectWallet(){
- if(!window.ethereum||!window.ethereum.request){
-  toast("No EVM wallet found in this browser. Install a wallet (e.g. MetaMask), then tap Connect Wallet again.");
-  sfx("error");return false;
- }
+ if(!window.ethereum||!window.ethereum.request){showWalletHelp();return false}
  try{
   await loadLfConfig();
   const acc=await window.ethereum.request({method:"eth_requestAccounts"});
@@ -5650,7 +5680,9 @@ async function connectWallet(){
   renderShop();if(typeof renderProfile==="function")try{renderProfile()}catch(e){}
   return true;
  }catch(e){
-  toast(e&&e.code===4001?"Wallet request rejected":("Wallet error: "+((e&&e.message)||e)));
+  if(e&&e.code===4001)toast("Wallet request rejected — tap Connect Wallet to try again");
+  else if(e&&e.code===-32002)toast("Wallet request already open — check your wallet app, then tap Connect again");
+  else toast("Wallet connect failed: "+String((e&&e.message)||e).slice(0,140));
   sfx("error");return false;
  }
 }
@@ -5658,10 +5690,7 @@ function disconnectWallet(){S.wallet=null;sfx("click");toast("Wallet disconnecte
  if(typeof renderProfile==="function")try{renderProfile()}catch(e){}}
 const AEGIS_TOKEN_ADDRESS="0x211cA1aa9c5eB62CEC0561f9c4c7688B7320deD9";
 async function addAegisToWallet(){
- if(!window.ethereum||!window.ethereum.request){
-  toast("No EVM wallet found in this browser. Install a wallet (e.g. MetaMask), then tap again.");
-  sfx("error");return false;
- }
+ if(!window.ethereum||!window.ethereum.request){showWalletHelp();return false}
  try{
   await ensureLiteForgeChain();
   const ok=await window.ethereum.request({method:"wallet_watchAsset",params:{type:"ERC20",options:{
@@ -5690,44 +5719,41 @@ function walletPanelHTML(){
    <button class="walletbtn ghost" onclick="addAegisToWallet()">Add $AEGIS to Wallet</button></div>
   <p><a href="https://explorer.testnet.liteforge.zeeve.net/token/${AEGIS_TOKEN_ADDRESS}" target="_blank" rel="noopener">$AEGIS token on LiteForge explorer</a> · <a href="/token/aegis.json" target="_blank" rel="noopener">Token metadata</a></p>
   ${LF_CFG.contractAddress?`<p><a href="${LF_CFG.explorerUrl}/address/${LF_CFG.contractAddress}" target="_blank" rel="noopener">NFT contract on LiteForge explorer</a></p>`:""}
+  ${(!w||!w.linked)&&!(window.ethereum&&window.ethereum.request)?walletDeepLinks():""}
   <div class="coinvsnft">
    <div><b>▦ Booster Box — 100% NFT (preview)</b><span>10 packs / 30 coin cards and a GUARANTEED preview NFT, random from the 3 UR of that series. NFT is UR tier only — just 3 NFT exist in each series pack.</span></div>
    <div class="nftside"><b>${AEGIS_IC} Single &amp; Direct — Gacha (preview)</b><span>Single Pack: tiny ${NFT_PACK_ODDS}% NFT rate. Direct buy: pick your NFT for ${NFT_DIRECT_PRICE} zkLTC (50% of box price) but only ${NFT_DIRECT_ODDS}% rate — MOBA gacha style, not guaranteed. Preview only: no zkLTC is charged.</span></div>
   </div></div>`;
 }
 function nftBoxProd([k,pk]){
- const label=S.minting?"OPENING…":S.wallet?`GACHA BOX PREVIEW · ${NFT_BOX_PRICE} zkLTC`:"CONNECT & GACHA";
+ /* Paid zkLTC gacha is locked server-side (503) until payment
+    verification exists: button must say so, never "OPENING…". */
  return `<div class="product nftprod" style="--acc:#d88cff">
    <div class="badgerow"><span class="prodbadge">◈ NFT BOX</span><span class="savebadge2">UR ONLY</span></div>
-   <div class="stage"><div class="boosterbox nftbox" onclick="gachaNftBox('${k}')" role="button" aria-label="Open ${pk.name} NFT booster box">
+   <div class="stage"><div class="boosterbox nftbox" aria-label="${pk.name} NFT booster box">
      <div class="bb-packs">${[0,1,2,3].map(()=>`<i style="background-image:url(${A}${pk.img}.webp)"></i>`).join("")}</div>
      <div class="bb-top"></div>
      <div class="bb-front"><img src="${A}${pk.img}.webp" alt="${pk.name} NFT booster box">
-       <span class="bb-series">◈ NFT GACHA</span>
-       <span class="bb-name">${pk.name}</span>
-       <span class="bb-sub">NFT BOOSTER BOX</span></div>
+       <span class="bb-series">◈ NFT GACHA</span></div>
      <div class="bb-side"><span>${pk.name}</span></div>
    </div></div>
    <div class="nameplate2">${pk.name}<small>NFT Booster Box</small></div>
    <div class="metachips"><span>10 Packs · 30 Coin Cards</span><span class="hot">◈ NFT 100% GUARANTEED</span><span>Only 3 UR NFT</span></div>
-   <button class="pricebtn violet" ${S.minting?"disabled":""} onclick="gachaNftBox('${k}')"><span class="coin">◈</span>${label}</button>
-   <div class="perpack">${NFT_BOX_PRICE} zkLTC / box · guaranteed 1 UR NFT</div>
+   <button class="pricebtn violet" disabled aria-disabled="true">🔒 COMING SOON</button>
+   <div class="perpack">${NFT_BOX_PRICE} zkLTC / box · paid NFT gacha not live yet · combine UR cards to mint free</div>
  </div>`;
 }
 function nftPackProd([k,pk]){
- const label=S.minting?"OPENING…":S.wallet?`GACHA SINGLE PREVIEW · ${NFT_PACK_PRICE} zkLTC`:"CONNECT & GACHA";
  return `<div class="product nftprod" style="--acc:#d88cff">
    <div class="badgerow"><span class="prodbadge">◈ NFT SINGLE</span><span class="savebadge2">RATE ${NFT_PACK_ODDS}%</span></div>
-   <div class="stage"><div class="foilpack nftpack" onclick="gachaNftPack('${k}')" role="button" aria-label="Open ${pk.name} NFT single pack">
+   <div class="stage"><div class="foilpack nftpack" aria-label="${pk.name} NFT single pack">
      <img src="${A}${pk.img}.webp" alt="${pk.name} NFT single pack"><span class="shine"></span>
      <span class="fp-series">◈ NFT SINGLE</span>
-     <span class="fp-name">${pk.name}</span>
-     <span class="fp-sub">SINGLE PACK · NFT ${NFT_PACK_ODDS}%</span>
    </div></div>
    <div class="nameplate2">${pk.name}<small>NFT Single Pack</small></div>
    <div class="metachips"><span>3 Coin Cards</span><span class="hot">◈ Low NFT Rate ${NFT_PACK_ODDS}%</span><span>Only 3 UR NFT</span></div>
-   <button class="pricebtn violet" ${S.minting?"disabled":""} onclick="gachaNftPack('${k}')"><span class="coin">◈</span>${label}</button>
-   <div class="perpack">${NFT_PACK_PRICE} zkLTC / single pack · low NFT rate ${NFT_PACK_ODDS}%</div>
+   <button class="pricebtn violet" disabled aria-disabled="true">🔒 COMING SOON</button>
+   <div class="perpack">${NFT_PACK_PRICE} zkLTC / pack · paid NFT gacha not live yet · combine UR cards to mint free</div>
  </div>`;
 }
 function nftDirectHTML(){
@@ -5735,8 +5761,8 @@ function nftDirectHTML(){
   <div class="shopsec">◈ ${pk.name.toUpperCase()} · ONLY 3 NFT · UR TIER · DIRECT ${NFT_DIRECT_PRICE} zkLTC (50% BOX) · RATE ${NFT_DIRECT_ODDS}%</div>
   <div class="nftdirect">${nftPool(k).map(id=>`<div class="cell">
     ${cardHTML(id,{nft:true,token:0})}
-    <button class="directbtn" ${S.minting?"disabled":""} onclick="buyNftDirect('${id}')">
-      DIRECT BUY · ${NFT_DIRECT_PRICE} zkLTC<small>50% OF BOX PRICE · RATE ${NFT_DIRECT_ODDS}% · PICK YOUR OWN</small></button>
+    <button class="directbtn" disabled aria-disabled="true">
+      🔒 COMING SOON · ${NFT_DIRECT_PRICE} zkLTC<small>DIRECT BUY NOT LIVE YET · COMBINE UR TO MINT FREE</small></button>
    </div>`).join("")}</div>`).join("");
 }
 function nftShopHTML(){
@@ -8930,7 +8956,7 @@ else setTimeout(preloadArt,1200);
 </div></div>
 <script>
 let lfAuthed=false,lfLastSaved="",lfModeName="register",lfUsername=null,lfImportChecked=false;
-function lfPlayGuest(){document.getElementById("lfauth").style.display="none";playGuest()}
+function lfPlayGuest(){document.getElementById("lfauth").style.display="none";document.body.classList.remove("lf-boot");playGuest()}
 function lfCloseAuth(){if(AUTH.closable)document.getElementById("lfauth").style.display="none"}
 function lfMode(m){lfModeName=m;
  document.getElementById("lf-tab-login").classList.toggle("on",m==="login");
@@ -8945,6 +8971,7 @@ function lfApply(data){
   predTab:"market",predStake:50,predTokenStake:50,predHist:[],
   name:data.username,avatar:"assets/hero.webp"};
  S=Object.assign(d,data.state||{});
+ S.minting=false; /* transient UI flag: a saved true once froze NFT buttons on OPENING… */
  if(!Array.isArray(S.nfts))S.nfts=[];
  if(!Array.isArray(S.predHist))S.predHist=[];
  if(!Array.isArray(S.history))S.history=[];
@@ -8953,6 +8980,7 @@ function lfApply(data){
  if(!["market","duel"].includes(S.predTab))S.predTab="market";
  if(!S.name)S.name=data.username;
  lfAuthed=true;lfUsername=data.username;lfLastSaved=JSON.stringify(S);
+ document.body.classList.remove("lf-boot");
  AUTH.user=data.username;AUTH.guest=false;AUTH.provider=null;AUTH.email=null;
  document.getElementById("lfauth").style.display="none";hideAuth();
  buildScreens();updateHomeBadges();if(typeof syncProfile==="function")syncProfile();
@@ -9017,15 +9045,16 @@ async function lfLogout(){
  lfAuthed=false;location.reload();}
 async function lfSave(force){
  if(!lfAuthed)return;
- const text=JSON.stringify(S);
+ const clean={...S};delete clean.minting;
+ const text=JSON.stringify(clean);
  if(!force&&text===lfLastSaved)return;
  try{
   const r=await fetch("/api/state",{method:"PUT",headers:{"content-type":"application/json"},
-   body:JSON.stringify({state:S}),keepalive:true});
+   body:JSON.stringify({state:clean}),keepalive:true});
   if(r.ok){const d=await r.json().catch(()=>null);
    if(d&&d.state){for(const f of["gems","coin","token","owned","wins","losses","rp","story","missions","nfts"])
      S[f]=d.state[f];syncGems()}
-   lfLastSaved=JSON.stringify(S);markSaveOk()}
+   lfLastSaved=JSON.stringify(clean);markSaveOk()}
   else markSaveError();
  }catch(e){markSaveError()}}
 setInterval(()=>lfSave(false),4000);
@@ -9050,6 +9079,7 @@ document.getElementById("lf-pass").addEventListener("keydown",e=>{if(e.key==="En
   if(n){n.style.display="block";
    n.textContent="Guest progress found on this device. Register or Login to save it into your server account, or tap PLAY AS GUEST to continue as Guest."}}
  document.getElementById("lfauth").style.display="flex";
+ document.body.classList.remove("lf-boot"); /* overlay covers; game behind stays guest-fresh */
 })();
 </script></body>
 </html>
