@@ -1,0 +1,36 @@
+{
+  "name": "Aegis Prime, Forgeheart Titan — UR NFT",
+  "description": "LiteForge Duel Arena UR foil NFT for Aegis Prime, Forgeheart Titan (Mecha Forge). Minted on LitVM LiteForge testnet by combining copies of the same UR card in game or via NFT Gacha.",
+  "image": "https://liteforge-duel-arena.pages.dev/assets/aegisprime.webp",
+  "external_url": "https://liteforge-duel-arena.pages.dev",
+  "attributes": [
+    {
+      "trait_type": "Card ID",
+      "value": "aegisprime"
+    },
+    {
+      "trait_type": "Series",
+      "value": "Mecha Forge"
+    },
+    {
+      "trait_type": "Rarity",
+      "value": "UR"
+    },
+    {
+      "trait_type": "Attribute",
+      "value": "LIGHT"
+    },
+    {
+      "trait_type": "Type",
+      "value": "Machine / Ritual / Effect"
+    },
+    {
+      "trait_type": "ATK",
+      "value": 2900
+    },
+    {
+      "trait_type": "DEF",
+      "value": 2600
+    }
+  ]
+}

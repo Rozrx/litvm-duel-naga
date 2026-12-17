@@ -36,18 +36,20 @@ const EXPLORER_URL = "https://explorer.testnet.liteforge.zeeve.net";
 const FAUCET_URL = "https://faucet.testnet.liteforge.zeeve.net/";
 const CONTRACT_ADDRESS = "0x82867295C582e14AaE15e4dBc60BdE340B226B09"; // v1: 6 UR, no burn fn
 const DRAGON_CONTRACT_ADDRESS = "0x0b665C05d30d44ecD9346f211927557B610a69b0"; // LFDRAGON, owner-only burn()
+const MECHA_CONTRACT_ADDRESS = "0x70243FbEf21a3F756eB49d70171688478B7726ea"; // LFMECHA, owner-only burn() (Bos 18 Des)
 const UR_CARDS = ["hydra", "fenrir", "cerberus", "zeus", "odin", "poseidon"];
 const DRAGON_CARDS = ["aurelion", "voidragon", "voltragon"];
-const ALL_UR_CARDS = [...UR_CARDS, ...DRAGON_CARDS];
+const MECHA_CARDS = ["aegisprime", "voidreaper", "stormtitan"];
+const ALL_UR_CARDS = [...UR_CARDS, ...DRAGON_CARDS, ...MECHA_CARDS];
 const BURN_DEAD_ADDRESS = "0x000000000000000000000000000000000000dEaD";
 /* Voucher digest binds the contract, so every voucher/mint/burn must be
    issued and verified against the contract that owns that cardId. */
 function contractForCard(cardId) {
-  return DRAGON_CARDS.includes(cardId) ? DRAGON_CONTRACT_ADDRESS : CONTRACT_ADDRESS;
+  return MECHA_CARDS.includes(cardId) ? MECHA_CONTRACT_ADDRESS : DRAGON_CARDS.includes(cardId) ? DRAGON_CONTRACT_ADDRESS : CONTRACT_ADDRESS;
 }
 function isNftContract(addr) {
   const a = String(addr || "").toLowerCase();
-  return a === CONTRACT_ADDRESS.toLowerCase() || a === DRAGON_CONTRACT_ADDRESS.toLowerCase();
+  return a === CONTRACT_ADDRESS.toLowerCase() || a === DRAGON_CONTRACT_ADDRESS.toLowerCase() || a === MECHA_CONTRACT_ADDRESS.toLowerCase();
 }
 /* Paid NFT gacha (owner order 2026-12-17: "aku mau coba mint kok masih
    coming soon"). Real zkLTC payment, verified on-chain before anything
@@ -67,6 +69,7 @@ const NFT_GACHA_SERIES = {
   myth: ["hydra", "fenrir", "cerberus"],
   gods: ["zeus", "odin", "poseidon"],
   dragon: ["aurelion", "voidragon", "voltragon"],
+  mecha: ["aegisprime", "voidreaper", "stormtitan"],
 };
 const NFT_GACHA_ORDER_TTL_MS = 30 * 60 * 1000;
 
@@ -390,9 +393,11 @@ function publicConfig() {
     currency: { name: "zkLTC", symbol: "zkLTC", decimals: 18 },
     contractAddress: CONTRACT_ADDRESS,
     dragonContractAddress: DRAGON_CONTRACT_ADDRESS,
-    nftContracts: { v1: CONTRACT_ADDRESS, dragon: DRAGON_CONTRACT_ADDRESS },
+    mechaContractAddress: MECHA_CONTRACT_ADDRESS,
+    nftContracts: { v1: CONTRACT_ADDRESS, dragon: DRAGON_CONTRACT_ADDRESS, mecha: MECHA_CONTRACT_ADDRESS },
     urCards: ALL_UR_CARDS,
     dragonCards: DRAGON_CARDS,
+    mechaCards: MECHA_CARDS,
     nftBurn: { aegis: NFT_BURN_AEGIS_TENTHS / 10, deadAddress: BURN_DEAD_ADDRESS,
       payout: "in-game AEGIS ledger balance (testnet); withdraw to your linked wallet from the Wallet page" },
     aegisTokenAddress: AEGIS_TOKEN_ADDRESS,
@@ -1460,6 +1465,12 @@ const CARD_POOL = [
   ["shatterthechain","R","dragon"],["scaleancients","R","dragon"],["calldragonwood","R","dragon"],
   ["mirrordragonglass","SR","dragon"],["voidscaledecree","SR","dragon"],["lotussnare","R","dragon"],
   ["fallingstarcurse","R","dragon"],
+  ["aegisprime","UR","mecha"],["voidreaper","UR","mecha"],["stormtitan","UR","mecha"],["prismara","SR","mecha"],
+  ["hydrojuggernaut","R","mecha"],["thornmech","R","mecha"],["dunestriker","R","mecha"],["pyrejet","R","mecha"],
+  ["emberbot","R","mecha"],["riteofforge","SR","mecha"],["orbitaljudgment","SR","mecha"],
+  ["shattercircuit","R","mecha"],["titanplating","R","mecha"],["callforge","R","mecha"],
+  ["mirrormech","SR","mecha"],["voidcircuitdecree","SR","mecha"],["magnetsnare","R","mecha"],
+  ["orbitalcurse","R","mecha"],
 ];
 const CARD_INFO = Object.fromEntries(CARD_POOL.map(([id, rar, pack]) => [id, { rar, pack }]));
 const PACK_COST = { normal: { 1: 17, 10: 150 }, premium: { 1: 30, 10: 250 } }; // coin (Bos 18 Des: box 150, single 17)
@@ -2026,7 +2037,7 @@ async function isNftHolderOnChain(db, userId) {
     // balanceOf(address) on BOTH NFT contracts; a burned NFT no longer
     // counts. Only a clean 0 on both proves non-holder on-chain.
     let cleanZero = true;
-    for (const contract of [CONTRACT_ADDRESS, DRAGON_CONTRACT_ADDRESS]) {
+    for (const contract of [CONTRACT_ADDRESS, DRAGON_CONTRACT_ADDRESS, MECHA_CONTRACT_ADDRESS]) {
       try {
         const data = "0x70a08231" + wallet.address.toLowerCase().replace("0x", "").padStart(64, "0");
         const out = await rpcCall("eth_call", [{ to: contract, data }, "latest"]);
@@ -2266,6 +2277,24 @@ const PVP_CARDS = {
   voidscaledecree:["trap",0,0,0,"counter",0,"Voidscale Decree"],
   lotussnare:["trap",0,0,0,"snare",0,"Lotus Snare"],
   fallingstarcurse:["trap",0,0,0,"weaken",0,"Falling Star Curse"],
+  aegisprime:["monster",8,2900,2600,"ritualburn",1,"Aegis Prime, Forgeheart Titan"],
+  voidreaper:["monster",8,2850,2400,"burn",0,"Voidreaper, Eclipse Engine"],
+  stormtitan:["monster",7,2650,2200,"burn",0,"Stormtitan, Railgun Colossus"],
+  prismara:["monster",6,2300,2100,"draw",0,"Prismara, Crystal Seraph Mech"],
+  hydrojuggernaut:["monster",6,2350,1900,null,0,"Hydrojuggernaut, Tidebreaker"],
+  thornmech:["monster",5,2050,2200,"heal",0,"Thornmech of the Deepwood"],
+  dunestriker:["monster",5,2100,1700,null,0,"Dunestriker, Scorpion Engine"],
+  pyrejet:["monster",4,1800,1400,"burn",0,"Pyrejet, Ashwing Interceptor"],
+  emberbot:["monster",3,1450,1200,"heal",0,"Emberbot, Hoardling Spark"],
+  riteofforge:["spell",0,0,0,"ritual",1,"Rite of the Forgeheart"],
+  orbitaljudgment:["spell",0,0,0,"destroy",0,"Orbital Judgment"],
+  shattercircuit:["spell",0,0,0,"stkill",0,"Shatter the Circuit"],
+  titanplating:["spell",0,0,0,"boost",0,"Titan Plating"],
+  callforge:["spell",0,0,0,"ritualsearch",0,"Call of the Forge"],
+  mirrormech:["trap",0,0,0,"mirror",0,"Mirror Mech Aegis"],
+  voidcircuitdecree:["trap",0,0,0,"counter",0,"Void Circuit Decree"],
+  magnetsnare:["trap",0,0,0,"snare",0,"Magnet Snare"],
+  orbitalcurse:["trap",0,0,0,"weaken",0,"Orbital Curse"],
 };
 function pvpCard(id) {
   const c = PVP_CARDS[id];
@@ -3940,8 +3969,8 @@ export async function onRequest(context) {
         return json({ error: "Too many failed verifications. Try again in a few minutes." }, 429);
       const body = await request.json().catch(() => ({}));
       const contract = isNftContract(body.contractAddress)
-        ? (String(body.contractAddress).toLowerCase() === DRAGON_CONTRACT_ADDRESS.toLowerCase()
-            ? DRAGON_CONTRACT_ADDRESS : CONTRACT_ADDRESS) : null;
+        ? [CONTRACT_ADDRESS, DRAGON_CONTRACT_ADDRESS, MECHA_CONTRACT_ADDRESS]
+            .find(c => c.toLowerCase() === String(body.contractAddress).toLowerCase()) : null;
       const tokenId = Number(body.tokenId);
       const txHash = String(body.txHash || "").toLowerCase();
       if (!contract) return json({ error: "Unknown NFT contract." }, 400);
@@ -3952,7 +3981,7 @@ export async function onRequest(context) {
       const wallet = await linkedWallet(db, user.id);
       if (!wallet) return json({ error: "Connect and link your wallet first." }, 400);
       const walletAddr = wallet.address.toLowerCase();
-      const isDragon = contract === DRAGON_CONTRACT_ADDRESS;
+      const isDragon = contract === DRAGON_CONTRACT_ADDRESS || contract === MECHA_CONTRACT_ADDRESS; // burn() contracts
 
       const existing = await db.prepare(
         "SELECT * FROM nft_burn_claims_v2 WHERE contract_address = ? AND token_id = ?")
@@ -4033,7 +4062,7 @@ export async function onRequest(context) {
         if (!input.startsWith(BURN_SELECTOR) || !input.includes(tokenWord))
           return reject("Transaction is not a burn(tokenId) call for this token.");
         if (!transferOk || burnedCard !== record.card_id)
-          return reject("No matching dragon burn of this NFT by your wallet in that transaction.");
+          return reject("No matching burn of this NFT by your wallet in that transaction.");
       } else {
         const fromWord = walletAddr.replace("0x", "").padStart(64, "0");
         const deadWord = BURN_DEAD_ADDRESS.toLowerCase().replace("0x", "").padStart(64, "0");
@@ -4568,8 +4597,8 @@ export async function onRequest(context) {
           return json({ error: "Too many failed attempts. Try again in a few minutes." }, 429);
         if (!esc) return json({ error: "Marketplace escrow is not configured yet." }, 503);
         const contract = isNftContract(body.contractAddress)
-          ? (String(body.contractAddress).toLowerCase() === DRAGON_CONTRACT_ADDRESS.toLowerCase()
-              ? DRAGON_CONTRACT_ADDRESS : CONTRACT_ADDRESS) : null;
+          ? [CONTRACT_ADDRESS, DRAGON_CONTRACT_ADDRESS, MECHA_CONTRACT_ADDRESS]
+              .find(c => c.toLowerCase() === String(body.contractAddress).toLowerCase()) : null;
         const tokenId = Number(body.tokenId);
         const currency = String(body.currency || "");
         if (!contract) return json({ error: "Unknown NFT contract." }, 400);
@@ -5064,7 +5093,7 @@ export async function onRequest(context) {
         const pack = String(body.pack || "");
         const n = body.n === 10 ? 10 : body.n === 1 ? 1 : 0;
         const premium = !!body.premium;
-        if (!["myth", "gods", "dragon"].includes(pack) || !n)
+        if (!["myth", "gods", "dragon", "mecha"].includes(pack) || !n)
           return json({ error: "Invalid pack." }, 400);
         const cost = premium ? PACK_COST.premium[n] : PACK_COST.normal[n];
         const field = "coin";

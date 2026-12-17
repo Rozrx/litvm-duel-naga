@@ -81,3 +81,16 @@
   (24/24: dragon+v1 box mint tokenId collision, combine dragon, burn
   both paths +10,000 exact, pool, idempotent retry, other-account and
   fake-tx rejection, re-login).
+
+## Mecha UR NFT — LitVM LiteForge testnet
+
+- Contract: `LiteForgeMechaNFT.sol` (ERC-721, name "LiteForge Mecha UR",
+  symbol "LFMECHA"). SEPARATE contract only for the 3 Mecha Forge UR
+  mecha (`aegisprime`, `voidreaper`, `stormtitan`); v1 and LFDRAGON
+  contracts/tokens are untouched.
+- Mint/burn: same free server-voucher pattern + owner-only `burn(tokenId)`
+  as LFDRAGON, same server signer, baseURI
+  `https://liteforge-duel-arena.pages.dev/metadata/`.
+- Deployed 18 Dec 2026: `0x70243FbEf21a3F756eB49d70171688478B7726ea`
+  (deploy tx `0x81bcde4181c1f1ef563591574b7f1054e0b92beab19cf08bef6ee58d6788fd15`,
+  block 82336537). validCards verified on-chain for the 3 mecha UR only.
