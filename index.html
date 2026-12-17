@@ -5878,6 +5878,7 @@ function buildScreens(){
    <div class="shopbar">
      <button class="shopback" onclick="go('home')" aria-label="Back">‹</button>
      <div class="shoptitle">Shop</div>
+     <span class="currencypill coinpill" title="Coin — premium gacha & combine"><span class="coinic">C</span><b class="coinnum">${S.coin.toLocaleString()}</b></span>
      <span class="currencypill"><span class="dia">◆</span><b class="gemnum">${S.gems.toLocaleString()}</b><button class="plusbtn" onclick="getGems()" aria-label="Get Gems">+</button></span>
      <button class="shopback home" onclick="go('home')" aria-label="Home">⌂</button>
    </div>
@@ -12573,6 +12574,60 @@ document.addEventListener("visibilitychange",function(){last=0});
 .card .cdesc{flex:none}
 .card .cstats{margin-top:auto}
 .detailwrap .card{width:min(76vw,300px)}
+</style>
+<style>
+/* Header presisi (Bos 18 Des 01:42): XP tidak tumpang tindih,
+   tombol musik+gear lingkaran sempurna, judul utuh */
+#scr-home .hometop{display:flex;align-items:center;gap:5px;padding:8px 10px 0;flex:none}
+#scr-home .homeprofile{flex:0 0 124px;max-width:124px;height:48px;box-sizing:border-box;
+ display:flex;align-items:center;gap:6px;padding:4px 7px 4px 4px;overflow:hidden}
+#scr-home .roundava{width:32px;height:32px;flex:none;border-radius:50%}
+#scr-home .hpinfo{min-width:0;flex:1;display:flex;flex-direction:column;gap:0;justify-content:center}
+#scr-home .pname{font-size:12px;line-height:1.15;max-width:70px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#scr-home .hpinfo small{font-size:9px;line-height:1.2;white-space:nowrap}
+#scr-home .xptrack{display:block;width:66px;max-width:100%;height:4px;margin:2px 0 1px}
+#homexptext{font-size:8.5px;line-height:1.2;white-space:nowrap}
+#scr-home .homecoin,#scr-home .homegem{flex:none;height:30px;box-sizing:border-box;
+ display:flex;align-items:center;gap:4px;padding:3px 8px;font-size:12px}
+#scr-home .gemplus{width:17px;height:17px;flex:none}
+#scr-home .homesound,#scr-home .homegear{flex:none;box-sizing:border-box;
+ width:30px;height:30px;min-width:30px;min-height:30px;max-width:30px;max-height:30px;
+ aspect-ratio:1/1;padding:0;margin:0;border-radius:50%;
+ display:grid;place-items:center;font-size:13px;line-height:1}
+#scr-home .hometitle{flex:none;padding:6px 14px 0;text-align:center;position:relative;z-index:6}
+#scr-home .hometitle h1{font-size:16px;line-height:1.15;letter-spacing:.05em;margin:0;white-space:nowrap}
+@media (max-width:370px){
+ #scr-home .homeprofile{flex-basis:112px;max-width:112px}
+ #scr-home .roundava{width:28px;height:28px}
+ #scr-home .xptrack{width:58px}
+ #scr-home .homecoin,#scr-home .homegem{padding:3px 6px;font-size:11px}
+ #scr-home .hometitle h1{font-size:14.5px}
+}
+/* Header Shop Coin+Gems + topbar menu presisi (Bos 18 Des) */
+#scr-shop .shopbar{display:flex;align-items:center;gap:6px;padding:8px 10px 4px;flex:none}
+#scr-shop .shopback{flex:none;box-sizing:border-box;width:34px;height:34px;min-width:34px;min-height:34px;
+ aspect-ratio:1/1;padding:0;border-radius:50%;display:grid;place-items:center}
+#scr-shop .shoptitle{flex:1;min-width:0;font-size:17px;white-space:nowrap;overflow:hidden}
+#scr-shop .currencypill{flex:none;margin-left:0;height:32px;box-sizing:border-box;
+ display:flex;align-items:center;gap:5px;padding:3px 6px 3px 10px;font-size:13.5px}
+#scr-shop .currencypill.coinpill{padding-right:10px}
+#scr-shop .plusbtn{flex:none;box-sizing:border-box;width:24px;height:24px;min-width:24px;min-height:24px;
+ aspect-ratio:1/1;padding:0;border-radius:50%;display:grid;place-items:center}
+.topbar{display:flex;align-items:center;gap:4px;padding:8px 8px 4px;flex-wrap:nowrap;overflow:hidden}
+.topbar .pill{flex:none;display:flex;align-items:center;gap:4px;padding:3px 8px 3px 5px;font-size:12.5px;min-width:0}
+.topbar .iconbtn{flex:none;box-sizing:border-box;width:32px;height:32px;min-width:32px;min-height:32px;
+ aspect-ratio:1/1;padding:0;border-radius:50%;display:grid;place-items:center}
+@media (max-width:430px){
+ .topbar .pill .pname,.topbar .pill small{display:none}
+ .topbar .pill .ava{width:22px;height:22px}
+}
+@media (max-width:370px){
+ #scr-shop .currencypill{font-size:12px;padding-left:8px}
+ #scr-shop .shopback{width:30px;height:30px;min-width:30px;min-height:30px}
+ .topbar{gap:3px;padding-left:5px;padding-right:5px}
+ .topbar .pill{font-size:11.5px;padding:3px 6px 3px 4px}
+ .topbar .iconbtn{width:29px;height:29px;min-width:29px;min-height:29px}
+}
 </style>
 </body>
 </html>
