@@ -17,7 +17,17 @@
 
 const WELCOME_GEMS = 1000;
 const WELCOME_COIN = 50;
-const STARTER_DECK = ["pegasus","griffin","sphinx","harpy","minotaur","medusa","athena","ares","artemis","anubis","amaterasu","cerberus","fenrir","ritelabyrinth","oracledelphi","wratholympus","shattersnare","ambrosia","mirrormedusa","webarachne","sealfates","curselabyrinth","nectargods","banishomen"];
+const STARTER_DECK = ["pegasus","pegasus","harpy","harpy","amaterasu","amaterasu",
+  "pyrewing","emberwhelp","pyrejet","emberbot","griffin","minotaur","ares","athena",
+  "cerberus","fenrir","ritelabyrinth","oracledelphi","wratholympus","shattersnare",
+  "ambrosia","mirrormedusa","sealfates","nectargods"];
+// 24 cards: 10x Lv1-4 monsters (anti-brick), 4 tribute, Cerberus,
+// Fenrir ritual pair, 7 spell/trap. Mirrors client STARTER.
+function starterCounts() {
+  const o = {};
+  for (const id of STARTER_DECK) o[id] = (o[id] || 0) + 1;
+  return o;
+}
 const SESSION_DAYS = 30;
 const RATE_MAX_FAILS = 10;
 const RATE_WINDOW_MS = 10 * 60 * 1000;
@@ -107,7 +117,7 @@ const NFT_MARKET_ZKLTC_MIN_WEI = 1000000000000000n;    // 0.001 zkLTC
 const NFT_MARKET_ZKLTC_MAX_WEI = 10000000000000000000n; // 10 zkLTC
 
 function emptyState(username) {
-  const starter = Object.fromEntries(STARTER_DECK.map((id) => [id, 1]));
+  const starter = starterCounts();
   return {
     gems: WELCOME_GEMS, coin: WELCOME_COIN, token: 0, owned: { ...starter }, deck: { ...starter }, wins: 0, losses: 0, nfts: [],
     pack: "myth", sound: true, music: true, bgmStyle: "epic",
@@ -1660,7 +1670,7 @@ async function syncMirror(db, user) {
           { coin: WELCOME_COIN, starterCards: STARTER_DECK.length, backfill: true });
         const st = JSON.parse(user.state || "{}");
         if (!st.deck || Object.keys(st.deck).length === 0) {
-          st.deck = Object.fromEntries(STARTER_DECK.map((id) => [id, 1]));
+          st.deck = starterCounts();
           await db.prepare("UPDATE users SET state = ? WHERE id = ?")
             .bind(JSON.stringify(st), user.id).run();
           user.state = JSON.stringify(st);
@@ -1680,7 +1690,8 @@ async function syncMirror(db, user) {
   try {
     const txRows = await db.prepare(
       `SELECT kind, detail, created_at FROM transactions
-       WHERE user_id = ? AND kind IN ('pack_open','nft_gacha_fulfilled')
+       WHERE user_id = ? AND kind IN ('pack_open','nft_gacha_fulfilled',
+         'exchange','buy_aegis','playmat_buy')
        ORDER BY id DESC LIMIT 60`).bind(user.id).all();
     const hist = [];
     for (const r of txRows.results || []) {
@@ -1688,9 +1699,22 @@ async function syncMirror(db, user) {
       if (r.kind === "pack_open") {
         const cards = Array.isArray(d.cards) ? d.cards : [];
         hist.push({ pack: d.pack, n: d.n, cost: d.cost, premium: !!d.premium,
-          cards: cards.length,
+          cards: cards.length, cardIds: cards,
           ur: cards.filter((id) => CARD_INFO[id] && CARD_INFO[id].rar === "UR").length,
           at: r.created_at });
+      } else if (r.kind === "exchange") {
+        hist.push({ kind: "exchange",
+          label: d.from === "aegis" ? "Exchange 10 $AEGIS → " + d.coin + " Coin"
+            : "Exchange " + d.amount + " Gems → " + d.coin + " Coin",
+          price: d.from === "aegis" ? "10 $AEGIS" : d.amount + " Gems",
+          at: r.created_at });
+      } else if (r.kind === "buy_aegis") {
+        hist.push({ kind: "buy_aegis",
+          label: "Buy " + d.aegis + " $AEGIS",
+          price: d.coin + " Coin", at: r.created_at });
+      } else if (r.kind === "playmat_buy") {
+        hist.push({ kind: "playmat", label: "Arena theme: " + d.mat,
+          price: d.price + " Coin", at: r.created_at });
       } else {
         const cards = Array.isArray(d.cards) ? d.cards : [];
         hist.push({ pack: d.series, n: d.kind === "box" ? 10 : 1,
@@ -1699,7 +1723,7 @@ async function syncMirror(db, user) {
           cards: cards.length, hit: !!d.resultCardId, at: r.created_at });
       }
     }
-    if (hist.length) state.history = hist;
+    state.history = hist; // ledger only; empty means no purchases
   } catch (e) { /* keep blob history */ }
   state.playmats = await playmatState(db, user.id);
   const confirmed = await db.prepare(
@@ -5377,9 +5401,22 @@ export async function onRequest(context) {
           "SELECT * FROM pred_bets WHERE id = ? AND user_id = ?")
           .bind(betId, user.id).first();
         if (!bet) return json({ error: "Prediction not found." }, 404);
-        if (bet.status !== "open")
+        if (bet.status !== "open") {
+          let payout = { gems: 0, coin: bet.payout_coin || 0, token: 0 };
+          try {
+            const tx = await db.prepare(
+              `SELECT detail FROM transactions WHERE user_id = ?
+               AND kind = 'pred_settle' ORDER BY id DESC LIMIT 20`)
+              .bind(user.id).all();
+            for (const r of tx.results || []) {
+              const d = JSON.parse(r.detail || "{}");
+              if (d.betId === betId && d.payout) { payout = d.payout; break; }
+            }
+          } catch (e) { /* payout display only */ }
           return json({ ok: true, already: true, result: bet.result,
+                        won: bet.result === "win", payout,
                         state: await syncMirror(db, user) });
+        }
         if (Date.now() < bet.settle_after)
           return json({ error: "Prediction has not ended yet.", settleAfter: bet.settle_after }, 409);
         // Outcome was decided by the server at bet time and stored in
@@ -5391,8 +5428,15 @@ export async function onRequest(context) {
         const upd = await db.prepare(`UPDATE pred_bets SET status = 'settled',
           settled_at = ?, result = ? WHERE id = ? AND status = 'open'`)
           .bind(Date.now(), won ? "win" : "lose", betId).run();
-        if (!upd.meta || upd.meta.changes !== 1)
-          return json({ ok: true, already: true, state: await syncMirror(db, user) });
+        if (!upd.meta || upd.meta.changes !== 1) {
+          const again = await db.prepare(
+            "SELECT * FROM pred_bets WHERE id = ?").bind(betId).first();
+          return json({ ok: true, already: true,
+                        result: again ? again.result : null,
+                        won: !!(again && again.result === "win"),
+                        payout: { gems: 0, coin: (again && again.payout_coin) || 0, token: 0 },
+                        state: await syncMirror(db, user) });
+        }
         let payout = { gems: 0, coin: 0, token: 0 };
         if (won && bet.holder) {
           const grossProfit = Math.round(bet.stake * (bet.mult - 1));
@@ -5431,10 +5475,13 @@ export async function onRequest(context) {
         await ledger(db, user.id, "pred_settle",
           { betId, kind: bet.kind, won, stake: bet.stake, holder: !!bet.holder, payout });
         const state = await syncMirror(db, user);
-        state.predHist = [{ kind: bet.kind, pick: bet.pick, stake: bet.stake,
-          unit: bet.holder ? "◈" : (bet.currency === "coin" ? "Coin" : "◆"), win: won,
-          res: won ? "Prediction won" : "Prediction lost" },
-          ...(state.predHist || [])].slice(0, 60);
+        state.predHist = [{ betId, kind: bet.kind === "duel" ? "⚔ AI Duel" : "◆ Event",
+          pick: bet.kind === "duel" ? (bet.pick === "a" ? "Fighter A" : "Fighter B")
+            : (bet.pick === "up" ? "Yes" : "No"),
+          stake: bet.stake,
+          unit: bet.holder ? "aegis" : (bet.currency === "coin" ? "coin" : "gems"),
+          win: won, res: won ? "Prediction won" : "Prediction lost" },
+          ...(state.predHist || []).filter((h) => h.betId !== betId)].slice(0, 60);
         await db.prepare("UPDATE users SET state = ? WHERE id = ?")
           .bind(JSON.stringify(state), user.id).run();
         user.state = JSON.stringify(state);
@@ -5456,6 +5503,16 @@ export async function onRequest(context) {
         return json({ listings: (rows.results || []).map((r) => ({
           id: r.id, card: r.card_id, price: r.price, seller: r.seller,
           mine: r.seller_id === user.id, createdAt: r.created_at })) });
+      }
+      if (route === "market/history" && method === "GET") {
+        const rows = await db.prepare(`SELECT m.id, m.card_id, m.price,
+          m.status, m.created_at, m.sold_at, u.username AS buyer
+          FROM market_listings m LEFT JOIN users u ON u.id = m.buyer_id
+          WHERE m.seller_id = ? ORDER BY COALESCE(m.sold_at, m.created_at) DESC
+          LIMIT 50`).bind(user.id).all();
+        return json({ history: (rows.results || []).map((r) => ({
+          id: r.id, card: r.card_id, price: r.price, status: r.status,
+          buyer: r.buyer, createdAt: r.created_at, soldAt: r.sold_at })) });
       }
       if (route === "market/list" && method === "POST") {
         if (await econRate("market", 60))
