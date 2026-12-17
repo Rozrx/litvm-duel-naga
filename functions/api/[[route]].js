@@ -966,7 +966,13 @@ const MIGRATIONS = [
   ]},
 ];
 
+let schemaReady = null;
 async function ensureSchema(db) {
+  if (schemaReady) return schemaReady;
+  schemaReady = ensureSchemaOnce(db).catch((e) => { schemaReady = null; throw e; });
+  return schemaReady;
+}
+async function ensureSchemaOnce(db) {
   await db.prepare(`CREATE TABLE IF NOT EXISTS schema_migrations (
     version INTEGER PRIMARY KEY, applied_at INTEGER NOT NULL)`).run();
   const applied = new Set();
@@ -1797,6 +1803,30 @@ const PVP_QUEUE_FRESH_MS = 25000;
 const PVP_MAX_TIMEOUTS = 3;
 const PVP_PAIR_DAILY_FULL = 3;
 const PVP_DAILY_FULL = 20;
+/* BOT duels (owner task 2026-12-17 20:22 WIB: "belom karna g ada yang
+   main"): when the ranked queue is empty the player may fight a
+   server BOT instead of waiting forever. The bot is a normal PvP
+   participant (same state, same pvpApplyAction validation) with the
+   reserved id below, an honestly labelled name, and NO ranked RP so
+   the human ladder is never polluted. Rewards are smaller than ranked
+   and capped per day; private invite duels keep ranked rewards with
+   the same same-pair anti-farming cap. Mode lives in the match state
+   JSON, so no schema migration version is needed for bot/private. */
+const PVP_BOT_ID = -1;
+const PVP_BOT_NAME = "AEGIS Bot [BOT]";
+const PVP_BOT_OFFER_MS = 15000;
+const PVP_BOT_DAILY_FULL = 5;
+const PVP_INVITE_TTL_MS = 30 * 60 * 1000;
+/* Balanced bot deck from the existing series (curve: 7 low, 5 mid,
+   3 high monsters + spells/traps incl. ritual pieces). */
+const PVP_BOT_DECK = [
+  "amaterasu","amaterasu","pyrewing","pyrewing","pegasus","harpy",
+  "emberwhelp","griffin","dunefang","artemis","ares","aurorawing",
+  "voltragon","poseidon","aurelion","riteofdawn",
+  "dragonfirejudgment","divinethunderbolt","scaleancients",
+  "nectargods","shatterthechain","mirrordragonglass","cursetartarus",
+  "lotussnare","voidscaledecree",
+];
 /* [kind, level, atk, def, fx, ritual, name] — mirrors CARDS in index.html */
 const PVP_CARDS = {
   hydra:["monster",8,2800,2400,"burn",0,"Lernaean Hydra"],
@@ -1912,7 +1942,7 @@ function pvpNewPlayerState(deckList, uidSeq) {
   return { lp: 4000, deck, hand, grave: 0,
            monsters: [null, null, null], st: [null, null, null], timeouts: 0 };
 }
-async function pvpCreateMatch(db, a, b) {
+async function pvpCreateMatch(db, a, b, mode) {
   // a/b: {userId, username, deck:[ids]} — first player is a coin flip.
   const first = rand01() < 0.5 ? a : b;
   const second = first === a ? b : a;
@@ -1930,6 +1960,7 @@ async function pvpCreateMatch(db, a, b) {
     uidSeq: uidSeq.v, eventSeq: 0, events: [],
     log: `${first.username} goes first.`,
     winner: null, endReason: null, rewards: null, startedAt: now,
+    mode: mode || "ranked",
   };
   const id = "pvp_" + randomHex(10);
   await db.prepare(`INSERT INTO pvp_matches
@@ -1938,8 +1969,8 @@ async function pvpCreateMatch(db, a, b) {
     VALUES (?, ?, ?, ?, 1, 'active', ?, ?, NULL, ?, ?, NULL, 0)`)
     .bind(id, a.userId, b.userId, JSON.stringify(state), first.userId,
       state.deadline, now, now).run();
-  await ledger(db, a.userId, "pvp_match_start", { matchId: id, opponent: b.username });
-  await ledger(db, b.userId, "pvp_match_start", { matchId: id, opponent: a.username });
+  if (a.userId > 0) await ledger(db, a.userId, "pvp_match_start", { matchId: id, opponent: b.username, mode: state.mode });
+  if (b.userId > 0) await ledger(db, b.userId, "pvp_match_start", { matchId: id, opponent: a.username, mode: state.mode });
   return db.prepare("SELECT * FROM pvp_matches WHERE id = ?").bind(id).first();
 }
 async function pvpActiveMatch(db, userId) {
@@ -2015,21 +2046,41 @@ async function pvpPayRewards(db, match, state) {
     return r ? r.n : 0;
   };
   const pairToday = pairRow ? pairRow.n : 0;
-  const capped = pairToday >= PVP_PAIR_DAILY_FULL ||
-    (await dailyOf(winner)) >= PVP_DAILY_FULL ||
-    (await dailyOf(loser)) >= PVP_DAILY_FULL;
+  const mode = state.mode || "ranked";
+  const botDailyOf = async (uid) => {
+    const r = await db.prepare(`SELECT COUNT(*) AS n FROM pvp_matches
+      WHERE status = 'finished' AND id != ? AND finished_at >= ?
+        AND ((p1 = ? AND p2 = ?) OR (p1 = ? AND p2 = ?))`)
+      .bind(match.id, dayStart, uid, PVP_BOT_ID, PVP_BOT_ID, uid).first();
+    return r ? r.n : 0;
+  };
+  const humanId = winner === PVP_BOT_ID ? loser : winner;
+  const capped = mode === "bot"
+    ? (await botDailyOf(humanId)) >= PVP_BOT_DAILY_FULL
+    : pairToday >= PVP_PAIR_DAILY_FULL ||
+      (await dailyOf(winner)) >= PVP_DAILY_FULL ||
+      (await dailyOf(loser)) >= PVP_DAILY_FULL;
   const instantSurrender = state.endReason === "surrender" &&
     (state.turnCount < 3 || Date.now() - state.startedAt < 60000);
   let winReward = { gems: 300, coin: 15, rp: 40 };
   let loseReward = { gems: 100, coin: 5, rp: 10 };
-  if (instantSurrender) { winReward = { gems: 100, coin: 5, rp: 10 }; loseReward = { gems: 0, coin: 0, rp: 0 }; }
+  if (mode === "bot") {
+    // Honest bot economy: half-ish of ranked, ZERO RP either way.
+    winReward = { gems: 150, coin: 8, rp: 0 };
+    loseReward = { gems: 50, coin: 3, rp: 0 };
+    if (capped || instantSurrender) {
+      winReward = { gems: 0, coin: 0, rp: 0 };
+      loseReward = { gems: 0, coin: 0, rp: 0 };
+    }
+  } else if (instantSurrender) { winReward = { gems: 100, coin: 5, rp: 10 }; loseReward = { gems: 0, coin: 0, rp: 0 }; }
   else if (capped) { winReward = { gems: 0, coin: 0, rp: 10 }; loseReward = { gems: 0, coin: 0, rp: 0 }; }
-  state.rewards = { [winner]: winReward, [loser]: loseReward, capped, instantSurrender };
+  state.rewards = { [winner]: winReward, [loser]: loseReward, capped, instantSurrender, mode };
   // Store rewards back into the match state (second write, same row).
   await db.prepare("UPDATE pvp_matches SET state = ? WHERE id = ?")
     .bind(JSON.stringify(state), match.id).run();
   match.state = JSON.stringify(state);
   for (const [uid, reward, isWin] of [[winner, winReward, true], [loser, loseReward, false]]) {
+    if (uid <= 0) continue; // the BOT has no account, balance or ledger
     if (reward.gems) await adjustBalance(db, uid, "gems", reward.gems);
     if (reward.coin) await adjustBalance(db, uid, "coin", reward.coin);
     await db.prepare(`UPDATE economy SET wins = wins + ?, losses = losses + ?,
@@ -2040,7 +2091,7 @@ async function pvpPayRewards(db, match, state) {
     await ledger(db, uid, "pvp_reward", {
       matchId: match.id, opponent: state.names[uid === winner ? loser : winner],
       win: isWin, gems: reward.gems, coin: reward.coin, rp: reward.rp,
-      capped, instantSurrender, endReason: state.endReason,
+      capped, instantSurrender, mode, endReason: state.endReason,
       turns: state.turnCount,
     });
   }
@@ -2051,7 +2102,9 @@ async function pvpPayRewards(db, match, state) {
 async function pvpApplyTimeout(db, match) {
   if (!match || match.status !== "active") return match;
   const state = JSON.parse(match.state);
-  if (Date.now() <= state.deadline || state.winner) return match;
+  if (state.winner) return match;
+  if (state.turnUser === PVP_BOT_ID) return pvpRunBotTurn(db, match);
+  if (Date.now() <= state.deadline) return match;
   const idle = state.players[state.turnUser];
   idle.timeouts = (idle.timeouts || 0) + 1;
   if (idle.timeouts >= PVP_MAX_TIMEOUTS) {
@@ -2078,6 +2131,7 @@ function pvpView(match, userId) {
   };
   return {
     matchId: match.id, version: match.version, status: match.status,
+    mode: state.mode || "ranked",
     turn: state.turn, turnCount: state.turnCount, phase: state.phase,
     myTurn: match.status === "active" && state.turnUser === userId,
     summonUsed: state.summonUsed, firstTurn: state.firstTurn,
@@ -2094,7 +2148,8 @@ function pvpView(match, userId) {
       timeouts: me.timeouts || 0,
     },
     foe: {
-      name: state.names[foeId], lp: foe.lp, handCount: foe.hand.length,
+      name: state.names[foeId], isBot: foeId === PVP_BOT_ID,
+      lp: foe.lp, handCount: foe.hand.length,
       deckCount: foe.deck.length, grave: foe.grave,
       monsters: foe.monsters.map((m) => monsterView(m, false)),
       st: foe.st.map((s) => (s ? { set: true } : null)),
@@ -2379,6 +2434,160 @@ async function pvpTryMatch(db, user) {
   }
   return null;
 }
+
+/* ---- BOT brain -----------------------------------------------------
+   Plays a full turn through the SAME pvpApplyAction validation a
+   human uses. It reads only its own hand plus public information
+   (face-up opponent monsters, LP, Set-card count) — never the
+   player's hand, deck order or face-down identities. Sensible, not
+   perfect: ritual when possible, strongest affordable summon (only
+   tributing for a real ATK gain), destroy the biggest threat, set
+   traps, boost to win a clash, heal when low, attack only favourable
+   or direct battles (face-downs only with a strong attacker). */
+function pvpBotAction(state) {
+  const me = state.players[PVP_BOT_ID];
+  const foeId = state.order.find((id) => id !== PVP_BOT_ID);
+  const foe = state.players[foeId];
+  const hand = me.hand.map((h) => ({ ...h, c: pvpCard(h.id) }));
+  const myMons = me.monsters.map((m, i) => (m ? { m, i } : null)).filter(Boolean);
+  const foeFace = foe.monsters.map((m, i) => (m && m.faceup ? { m, i } : null)).filter(Boolean);
+  const foeDown = foe.monsters.map((m, i) => (m && !m.faceup ? i : -1)).filter((i) => i >= 0);
+  const myBestAtk = myMons.reduce((a, x) => Math.max(a, x.m.faceup ? pvpAtk(x.m) : 0), 0);
+
+  if (state.phase === "main") {
+    // 1) Ritual Summon when spell + ritual monster + tributes line up.
+    const rite = hand.find((h) => h.c.fx === "ritual");
+    const ritMon = hand.filter((h) => h.c.kind === "monster" && h.c.ritual)
+      .sort((a, b) => b.c.atk - a.c.atk)[0];
+    if (rite && ritMon && pvpRitualPlan(me, [rite.uid, ritMon.uid], ritMon.c.lv))
+      return { type: "ritual", spellUid: rite.uid, targetUid: ritMon.uid };
+    // 2) Destroy the biggest face-up threat we cannot beat by battle.
+    const destroy = hand.find((h) => h.c.fx === "destroy");
+    const threat = foeFace.filter((x) => x.m.pos === "atk")
+      .sort((a, b) => pvpAtk(b.m) - pvpAtk(a.m))[0];
+    if (destroy && threat && pvpAtk(threat.m) >= Math.max(myBestAtk, 1900))
+      return { type: "spell", handUid: destroy.uid, cardId: destroy.id, targetZone: threat.i };
+    // 3) Normal Summon: strongest affordable; tribute only for gain.
+    if (!state.summonUsed) {
+      const cands = hand.filter((h) => h.c.kind === "monster" && !h.c.ritual)
+        .map((h) => ({ h, need: h.c.lv >= 7 ? 2 : h.c.lv >= 5 ? 1 : 0 }))
+        .filter((x) => x.need <= myMons.length &&
+          (me.monsters.some((m) => !m) || x.need > 0))
+        .filter((x) => {
+          if (!x.need) return true;
+          const weakest = [...myMons].sort((a, b) => pvpAtk(a.m) - pvpAtk(b.m))
+            .slice(0, x.need).reduce((a, y) => a + pvpAtk(y.m), 0);
+          return x.h.c.atk > weakest + 200;
+        })
+        .sort((a, b) => b.h.c.atk - a.h.c.atk);
+      if (cands.length) {
+        const top = cands[0].h;
+        const pos = top.c.atk >= 1500 || !foeFace.length ? "atk" : "def";
+        return { type: "summon", handUid: top.uid, cardId: top.id, pos };
+      }
+    }
+    // 4) Set every Trap we hold (zones permitting).
+    const trap = hand.find((h) => h.c.kind === "trap");
+    if (trap && me.st.some((x) => !x))
+      return { type: "setTrap", handUid: trap.uid };
+    // 5) Clear a Set card before attacking into it.
+    const stkill = hand.find((h) => h.c.fx === "stkill");
+    if (stkill && foe.st.some(Boolean) && myMons.some((x) => x.m.faceup && x.m.pos === "atk"))
+      return { type: "spell", handUid: stkill.uid, cardId: stkill.id,
+               targetZone: foe.st.findIndex(Boolean) };
+    // 6) Boost when it turns a clash into a kill (or lethal direct).
+    const boost = hand.find((h) => h.c.fx === "boost");
+    if (boost) {
+      const attacker = myMons.filter((x) => x.m.faceup && x.m.pos === "atk")
+        .sort((a, b) => pvpAtk(b.m) - pvpAtk(a.m))[0];
+      if (attacker) {
+        const kills = foeFace.some((x) => x.m.pos === "atk" &&
+          pvpAtk(attacker.m) <= pvpAtk(x.m) && pvpAtk(attacker.m) + 700 > pvpAtk(x.m));
+        const lethal = !foe.monsters.some(Boolean) &&
+          pvpAtk(attacker.m) < foe.lp && pvpAtk(attacker.m) + 700 >= foe.lp;
+        if (kills || lethal)
+          return { type: "spell", handUid: boost.uid, cardId: boost.id, targetZone: attacker.i };
+      }
+    }
+    // 7) Heal when low; search ritual pieces when holding one half.
+    const heal = hand.find((h) => h.c.fx === "healspell");
+    if (heal && me.lp <= 2200)
+      return { type: "spell", handUid: heal.uid, cardId: heal.id };
+    const search = hand.find((h) => h.c.fx === "ritualsearch");
+    if (search && (rite || ritMon) && me.deck.some((id) => pvpCard(id).ritual))
+      return { type: "spell", handUid: search.uid, cardId: search.id };
+    // 8) Battle if anyone can swing favourably (or directly).
+    if (!state.firstTurn) {
+      const canSwing = myMons.some((x) => x.m.faceup && x.m.pos === "atk" && !x.m.attacked &&
+        (!foe.monsters.some(Boolean) || foeDown.length ||
+         foeFace.some((y) => y.m.pos === "atk" ? pvpAtk(x.m) > pvpAtk(y.m)
+                                              : pvpAtk(x.m) > pvpCard(y.m.id).def)));
+      if (canSwing) return { type: "battle" };
+    }
+    return { type: "endTurn" };
+  }
+  // Battle Phase: one favourable attack at a time.
+  const attackers = myMons.filter((x) => x.m.faceup && x.m.pos === "atk" && !x.m.attacked)
+    .sort((a, b) => pvpAtk(b.m) - pvpAtk(a.m));
+  for (const a of attackers) {
+    if (!foe.monsters.some(Boolean))
+      return { type: "attack", attacker: a.i, target: null };
+    const killable = foeFace.filter((y) => y.m.pos === "atk"
+        ? pvpAtk(a.m) > pvpAtk(y.m) : pvpAtk(a.m) > pvpCard(y.m.id).def)
+      .sort((x, y) => pvpAtk(y.m) - pvpAtk(x.m))[0];
+    if (killable) return { type: "attack", attacker: a.i, target: killable.i };
+    if (foeDown.length && pvpAtk(a.m) >= 1900)
+      return { type: "attack", attacker: a.i, target: foeDown[0] };
+  }
+  return { type: "endTurn" };
+}
+/* Run the bot's whole turn synchronously (no polling wait for the
+   player) and persist once. Every bot move is recorded in
+   pvp_actions like a human move. */
+async function pvpRunBotTurn(db, match) {
+  if (!match || match.status !== "active") return match;
+  let state = JSON.parse(match.state);
+  if (state.winner || state.turnUser !== PVP_BOT_ID) return match;
+  const actions = [];
+  for (let step = 0; step < 30 && !state.winner && state.turnUser === PVP_BOT_ID; step++) {
+    const action = pvpBotAction(state);
+    const err = pvpApplyAction(state, PVP_BOT_ID, action);
+    if (err) { // never stall the duel on a bot bug: pass the turn
+      pvpApplyAction(state, PVP_BOT_ID, { type: "endTurn" });
+      actions.push({ type: "endTurn" });
+      break;
+    }
+    actions.push(action);
+    if (action.type === "endTurn") break;
+  }
+  if (!state.winner && state.turnUser === PVP_BOT_ID) {
+    pvpApplyAction(state, PVP_BOT_ID, { type: "endTurn" });
+    actions.push({ type: "endTurn" });
+  }
+  if (!(await pvpPersist(db, match, state)))
+    return db.prepare("SELECT * FROM pvp_matches WHERE id = ?").bind(match.id).first();
+  for (const action of actions)
+    await db.prepare(`INSERT INTO pvp_actions (match_id, user_id, action, version_after, created_at)
+      VALUES (?, ?, ?, ?, ?)`)
+      .bind(match.id, PVP_BOT_ID, JSON.stringify(action), match.version, Date.now()).run();
+  return db.prepare("SELECT * FROM pvp_matches WHERE id = ?").bind(match.id).first();
+}
+/* Private invite rooms: one-time code, 30-minute expiry. The table is
+   created additively on first use (IF NOT EXISTS) so it can never
+   collide with another feature's schema-migration version. */
+async function pvpEnsureInvites(db) {
+  await db.prepare(`CREATE TABLE IF NOT EXISTS pvp_invites (
+    code TEXT PRIMARY KEY, host_id INTEGER NOT NULL, host_name TEXT NOT NULL,
+    deck TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open',
+    match_id TEXT, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)`).run();
+}
+function pvpInviteCode() {
+  const abc = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  let out = "";
+  for (let i = 0; i < 8; i++) out += abc[Math.floor(rand01() * abc.length)];
+  return out;
+}
+const pvpSleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function pvpRoute(db, request, route, method) {
   if (!route.startsWith("pvp/")) return null;
   const user = await currentUser(db, request);
@@ -2409,25 +2618,38 @@ async function pvpRoute(db, request, route, method) {
       "SELECT COUNT(*) AS n FROM pvp_queue WHERE last_seen > ?")
       .bind(now - PVP_QUEUE_FRESH_MS).first();
     return json({ ok: true, status: "waiting", queueSize: waiting ? waiting.n : 1,
-                  deckSize: built.deck.length });
+                  deckSize: built.deck.length, botOfferAfterMs: PVP_BOT_OFFER_MS });
   }
   if (route === "pvp/queue" && method === "GET") {
-    let match = await pvpActiveMatch(db, user.id);
-    if (match) {
-      match = await pvpApplyTimeout(db, match);
-      if (match.status === "active")
-        return json({ ok: true, status: "matched", view: pvpView(match, user.id) });
+    // Long-poll (wait up to 5s): the instant a second duelist queues,
+    // one of the two sides pairs them — target <1s to a match, not
+    // the old poll-interval wait. D1 checks are single indexed reads
+    // every 300ms inside the held request.
+    const waitMs = Math.min(5000, Math.max(0,
+      parseInt(new URL(request.url).searchParams.get("wait") || "0", 10) || 0));
+    const deadline = Date.now() + waitMs;
+    for (;;) {
+      let match = await pvpActiveMatch(db, user.id);
+      if (match) {
+        match = await pvpApplyTimeout(db, match);
+        if (match.status === "active")
+          return json({ ok: true, status: "matched", view: pvpView(match, user.id) });
+      }
+      const upd = await db.prepare("UPDATE pvp_queue SET last_seen = ? WHERE user_id = ?")
+        .bind(Date.now(), user.id).run();
+      if (!upd.meta || upd.meta.changes !== 1)
+        return json({ ok: true, status: "idle" });
+      match = await pvpTryMatch(db, user);
+      if (match) return json({ ok: true, status: "matched", view: pvpView(match, user.id) });
+      if (Date.now() >= deadline) break;
+      await pvpSleep(300);
     }
-    const upd = await db.prepare("UPDATE pvp_queue SET last_seen = ? WHERE user_id = ?")
-      .bind(Date.now(), user.id).run();
-    if (!upd.meta || upd.meta.changes !== 1)
-      return json({ ok: true, status: "idle" });
-    match = await pvpTryMatch(db, user);
-    if (match) return json({ ok: true, status: "matched", view: pvpView(match, user.id) });
     const row = await db.prepare("SELECT joined_at FROM pvp_queue WHERE user_id = ?")
       .bind(user.id).first();
-    return json({ ok: true, status: "waiting",
-                  waitingMs: row ? Date.now() - row.joined_at : 0 });
+    const waitingMs = row ? Date.now() - row.joined_at : 0;
+    return json({ ok: true, status: "waiting", waitingMs,
+                  botOffer: waitingMs >= PVP_BOT_OFFER_MS,
+                  botOfferAfterMs: PVP_BOT_OFFER_MS });
   }
   if (route === "pvp/queue/leave" && method === "POST") {
     const match = await pvpActiveMatch(db, user.id);
@@ -2442,12 +2664,25 @@ async function pvpRoute(db, request, route, method) {
     return json({ ok: true, view: match.status === "active" ? pvpView(match, user.id) : null });
   }
   if (route === "pvp/state" && method === "GET") {
-    const matchId = new URL(request.url).searchParams.get("matchId") || "";
-    let match = await db.prepare("SELECT * FROM pvp_matches WHERE id = ?").bind(matchId).first();
-    if (!match || (match.p1 !== user.id && match.p2 !== user.id))
-      return json({ error: "Match not found." }, 404);
-    match = await pvpApplyTimeout(db, match);
-    return json({ ok: true, view: pvpView(match, user.id) });
+    // Long-poll with ?since=<version>&wait=<ms>: returns the moment
+    // the opponent moves (checked every 250ms), so actions are seen
+    // in well under a second instead of at the next poll tick.
+    const params = new URL(request.url).searchParams;
+    const matchId = params.get("matchId") || "";
+    const since = parseInt(params.get("since") || "0", 10) || 0;
+    const waitMs = Math.min(4000, Math.max(0,
+      parseInt(params.get("wait") || "0", 10) || 0));
+    const deadline = Date.now() + waitMs;
+    for (;;) {
+      let match = await db.prepare("SELECT * FROM pvp_matches WHERE id = ?").bind(matchId).first();
+      if (!match || (match.p1 !== user.id && match.p2 !== user.id))
+        return json({ error: "Match not found." }, 404);
+      match = await pvpApplyTimeout(db, match);
+      if (match.version !== since || match.status !== "active" ||
+          Date.now() >= deadline)
+        return json({ ok: true, view: pvpView(match, user.id) });
+      await pvpSleep(250);
+    }
   }
   if (route === "pvp/action" && method === "POST") {
     let match = await db.prepare("SELECT * FROM pvp_matches WHERE id = ?")
@@ -2469,8 +2704,102 @@ async function pvpRoute(db, request, route, method) {
     await db.prepare(`INSERT INTO pvp_actions (match_id, user_id, action, version_after, created_at)
       VALUES (?, ?, ?, ?, ?)`)
       .bind(match.id, user.id, JSON.stringify(body.action || {}), match.version, Date.now()).run();
-    const fresh = await db.prepare("SELECT * FROM pvp_matches WHERE id = ?").bind(match.id).first();
+    let fresh = await db.prepare("SELECT * FROM pvp_matches WHERE id = ?").bind(match.id).first();
+    fresh = await pvpRunBotTurn(db, fresh);
     return json({ ok: true, view: pvpView(fresh, user.id) });
+  }
+
+  if (route === "pvp/bot" && method === "POST") {
+    // Instant duel vs the labelled server BOT (no queue wait, no RP).
+    let match = await pvpActiveMatch(db, user.id);
+    if (match) {
+      match = await pvpApplyTimeout(db, match);
+      if (match.status === "active")
+        return json({ ok: true, status: "matched", view: pvpView(match, user.id) });
+    }
+    const built = await pvpBuildDeck(db, user);
+    if (built.error) return json({ error: built.error }, 400);
+    await db.prepare("DELETE FROM pvp_queue WHERE user_id = ?").bind(user.id).run();
+    match = await pvpCreateMatch(db,
+      { userId: user.id, username: user.username, deck: built.deck },
+      { userId: PVP_BOT_ID, username: PVP_BOT_NAME, deck: [...PVP_BOT_DECK] },
+      "bot");
+    match = await pvpRunBotTurn(db, match);
+    return json({ ok: true, status: "matched", view: pvpView(match, user.id) });
+  }
+  if (route === "pvp/invite/create" && method === "POST") {
+    await pvpEnsureInvites(db);
+    let match = await pvpActiveMatch(db, user.id);
+    if (match) {
+      match = await pvpApplyTimeout(db, match);
+      if (match.status === "active")
+        return json({ ok: true, status: "matched", view: pvpView(match, user.id) });
+    }
+    const built = await pvpBuildDeck(db, user);
+    if (built.error) return json({ error: built.error }, 400);
+    await db.prepare("DELETE FROM pvp_queue WHERE user_id = ?").bind(user.id).run();
+    await db.prepare("UPDATE pvp_invites SET status = 'cancelled' WHERE host_id = ? AND status = 'open'")
+      .bind(user.id).run();
+    const code = pvpInviteCode(), now = Date.now();
+    await db.prepare(`INSERT INTO pvp_invites
+      (code, host_id, host_name, deck, status, created_at, expires_at)
+      VALUES (?, ?, ?, ?, 'open', ?, ?)`)
+      .bind(code, user.id, user.username, JSON.stringify(built.deck),
+        now, now + PVP_INVITE_TTL_MS).run();
+    return json({ ok: true, status: "waiting", code, expiresAt: now + PVP_INVITE_TTL_MS });
+  }
+  if (route === "pvp/invite/status" && method === "GET") {
+    await pvpEnsureInvites(db);
+    const code = String(new URL(request.url).searchParams.get("code") || "").toUpperCase();
+    const inv = await db.prepare("SELECT * FROM pvp_invites WHERE code = ?").bind(code).first();
+    if (!inv || inv.host_id !== user.id) return json({ error: "Invite not found." }, 404);
+    if (inv.status === "joined" && inv.match_id) {
+      let match = await db.prepare("SELECT * FROM pvp_matches WHERE id = ?").bind(inv.match_id).first();
+      if (match) {
+        match = await pvpApplyTimeout(db, match);
+        return json({ ok: true, status: "matched", view: pvpView(match, user.id) });
+      }
+    }
+    if (inv.status !== "open" || Date.now() > inv.expires_at)
+      return json({ ok: true, status: "expired" });
+    return json({ ok: true, status: "waiting", code, expiresAt: inv.expires_at });
+  }
+  if (route === "pvp/invite/cancel" && method === "POST") {
+    await pvpEnsureInvites(db);
+    await db.prepare("UPDATE pvp_invites SET status = 'cancelled' WHERE host_id = ? AND status = 'open'")
+      .bind(user.id).run();
+    return json({ ok: true, status: "idle" });
+  }
+  if (route === "pvp/invite/join" && method === "POST") {
+    await pvpEnsureInvites(db);
+    const code = String(body.code || "").trim().toUpperCase();
+    let match = await pvpActiveMatch(db, user.id);
+    if (match) {
+      match = await pvpApplyTimeout(db, match);
+      if (match.status === "active")
+        return json({ ok: true, status: "matched", view: pvpView(match, user.id) });
+    }
+    const inv = await db.prepare("SELECT * FROM pvp_invites WHERE code = ?").bind(code).first();
+    if (!inv || inv.status !== "open" || Date.now() > inv.expires_at)
+      return json({ error: "That invite code is invalid, already used, or expired." }, 404);
+    if (inv.host_id === user.id)
+      return json({ error: "That is your own invite — send the code to a friend." }, 400);
+    const built = await pvpBuildDeck(db, user);
+    if (built.error) return json({ error: built.error }, 400);
+    // Claim the one-time code atomically before creating the duel.
+    const claim = await db.prepare(
+      "UPDATE pvp_invites SET status = 'joined' WHERE code = ? AND status = 'open'")
+      .bind(code).run();
+    if (!claim.meta || claim.meta.changes !== 1)
+      return json({ error: "That invite code was just used by someone else." }, 409);
+    await db.prepare("DELETE FROM pvp_queue WHERE user_id = ?").bind(user.id).run();
+    match = await pvpCreateMatch(db,
+      { userId: inv.host_id, username: inv.host_name, deck: JSON.parse(inv.deck) },
+      { userId: user.id, username: user.username, deck: built.deck },
+      "private");
+    await db.prepare("UPDATE pvp_invites SET match_id = ? WHERE code = ?")
+      .bind(match.id, code).run();
+    return json({ ok: true, status: "matched", view: pvpView(match, user.id) });
   }
   if (route === "pvp/history" && method === "GET") {
     const rows = await db.prepare(`SELECT * FROM pvp_matches
@@ -2481,6 +2810,7 @@ async function pvpRoute(db, request, route, method) {
       const foeId = state.order.find((id) => id !== user.id);
       return {
         matchId: m.id, opponent: state.names[foeId],
+        mode: state.mode || "ranked", isBot: foeId === PVP_BOT_ID,
         win: m.winner === user.id, endReason: state.endReason,
         turns: state.turnCount, finishedAt: m.finished_at,
         reward: state.rewards ? state.rewards[user.id] : null,

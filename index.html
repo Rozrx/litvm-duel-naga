@@ -5638,10 +5638,31 @@ function buildScreens(){
      <div class="pvprow">
       <button class="claimbtn" id="rankedfind" onclick="pvpFindMatch()">FIND RANKED MATCH</button>
       <button class="claimbtn blue" id="rankedcancel" onclick="pvpLeave()" style="display:none">CANCEL SEARCH</button>
+      <button class="claimbtn blue" id="botduel" onclick="pvpPlayBot()">DUEL BOT · NO RP</button>
      </div>
+     <p class="rankednote" id="botnote">No opponent online? Duel the server <b>BOT</b> right away — honestly labelled, smaller rewards (win 150 Gems), <b>no ranked RP</b>, max 5 rewarded BOT duels/day.</p>
      <p class="rankednote">Server-ranked duel: deck from your collection, 90s turn timer, rewards paid by the server. Disconnect and you can resume the same duel.</p>
     </div>
     <div class="pvpsteps"><span><b>1</b>Find match</span><span><b>2</b>Paired by rank</span><span><b>3</b>Duel &amp; climb!</span></div>
+    <div class="pvpcard">
+     <h3>Private Duel — Invite a Friend</h3>
+     <p>Create a one-time invite code (valid 30 minutes) and send the link to a friend. They log in, open the link, and the duel starts. Same server rules and anti-farming reward caps as ranked.</p>
+     <div class="pvprow">
+      <button class="claimbtn" id="invitecreate" onclick="pvpInviteCreate()">CREATE INVITE CODE</button>
+      <button class="claimbtn blue" id="invitecancel" onclick="pvpInviteCancel()" style="display:none">CANCEL INVITE</button>
+     </div>
+     <div id="invitebox" style="display:none">
+      <p style="margin-top:12px">Your code: <b id="invitecode" style="font-size:22px;letter-spacing:3px"></b></p>
+      <input class="pvpcode" id="invitelink" readonly style="min-height:44px" onclick="this.select()">
+      <div class="pvprow"><button class="claimbtn blue" onclick="pvpInviteCopy()">COPY INVITE LINK</button></div>
+      <p class="rankednote" id="invitestatus">Waiting for your friend to join…</p>
+     </div>
+     <div class="pvprow">
+      <input class="pvpcode" id="invitejoininput" placeholder="Enter friend's code" maxlength="8"
+        style="min-height:48px;flex:1;text-transform:uppercase;letter-spacing:3px;font-size:17px">
+      <button class="claimbtn" style="flex:none" onclick="pvpInviteJoin()">JOIN DUEL</button>
+     </div>
+    </div>
     <div id="pvphistory"></div>
    </div></div></section>
  <section class="screen" id="scr-predict">
@@ -8475,15 +8496,21 @@ function renderPvp(){
   <div class="rhbody"><div class="rhtier">${esc(t.name.toUpperCase())}</div>
   <div class="rhsub">${esc(S.name)} · ${S.rp.toLocaleString()} RP · Rank #${myRankPos()} · ${S.wins}W / ${S.losses}L</div></div>`;
  pvpLoadHistory();pvpCheckActive();
+ const duelCode=new URLSearchParams(location.search).get("duel");
+ if(duelCode){
+  const input=$("#invitejoininput");if(input)input.value=duelCode.toUpperCase();
+  if(lfAuthed&&!PVP.duelLinkTried){PVP.duelLinkTried=true;pvpInviteJoin(duelCode)}
+  else if(!lfAuthed)pvpStatus("You have a private duel invite ("+duelCode.toUpperCase()+") — log in, then tap JOIN DUEL.","wait");
+ }
 }
 async function pvpLoadHistory(){
  const el=$("#pvphistory");if(!el||!lfAuthed)return;
  try{
   const d=await pvpApi("/api/pvp/history");
   if(!d.history.length){el.innerHTML="";return}
-  el.innerHTML=`<h3 class="pvphisttitle">Recent ranked duels</h3>`+d.history.slice(0,5).map(h=>
+  el.innerHTML=`<h3 class="pvphisttitle">Recent duels (ranked · BOT · private)</h3>`+d.history.slice(0,5).map(h=>
    `<div class="pvphistrow"><span class="${h.win?"win":"lose"}">${h.win?"VICTORY":"DEFEAT"}</span>
-    <span>vs ${esc(h.opponent)}</span><span>${h.turns} turns</span>
+    <span>vs ${esc(h.opponent)}${h.mode==="private"?" · PRIVATE":""}</span><span>${h.turns} turns</span>
     <span>${h.reward?`◆ +${h.reward.gems} · ★ +${h.reward.rp} RP`:""}</span></div>`).join("");
  }catch(e){el.innerHTML=""}
 }
@@ -8511,37 +8538,120 @@ function pvpQueueUi(searching){
 async function pvpFindMatch(){
  if(PVP.resumeView&&!PVP.matchId){const v=PVP.resumeView;PVP.resumeView=null;pvpEnter(v);return}
  if(!lfAuthed){pvpStatus("Log in with your account to play ranked PvP — guests cannot queue.","err");return}
- if(PVP.queueTimer)return;
+ if(PVP.searching)return;
  sfx("spell");pvpQueueUi(true);
  pvpStatus("Entering the ranked queue…","wait");
  try{
   const d=await pvpApi("/api/pvp/queue/join","POST",{});
   if(d.status==="matched"){pvpQueueUi(false);pvpEnter(d.view);return}
-  PVP.searchingSince=Date.now();
-  pvpStatus("Searching for a duelist near "+S.rp.toLocaleString()+" RP…","wait");
-  PVP.queueTimer=setInterval(pvpQueuePoll,1500);
+  PVP.searchingSince=Date.now();PVP.botOffered=false;PVP.searching=true;
+  pvpStatus("Searching for a duelist near "+S.rp.toLocaleString()+" RP… 0s · BOT duel available in 15s","wait");
+  PVP.queueTimer=setInterval(pvpQueueTick,500);
+  pvpQueueLoop();
  }catch(e){
   pvpQueueUi(false);
   pvpStatus(e.message,"err");sfx("error");
  }
 }
-async function pvpQueuePoll(){
+function pvpQueueTick(){
+ if(!PVP.searching)return;
+ const sec=Math.floor((Date.now()-PVP.searchingSince)/1000);
+ if(sec>=15&&!PVP.botOffered){PVP.botOffered=true;sfx("confirm");
+  const b=$("#botduel");if(b)b.textContent="DUEL BOT NOW"}
+ pvpStatus(sec>=15
+  ?"No human opponent yet ("+sec+"s). Keep waiting, or tap DUEL BOT for an instant duel."
+  :"Searching for a duelist near "+S.rp.toLocaleString()+" RP… "+sec+"s · BOT duel available in "+(15-sec)+"s","wait");
+}
+async function pvpQueueLoop(){
+ // Long-poll: server answers the instant an opponent queues.
+ while(PVP.searching){
+  try{
+   const d=await pvpApi("/api/pvp/queue?wait=5000");
+   if(!PVP.searching)return;
+   if(d.status==="matched"){
+    PVP.searching=false;clearInterval(PVP.queueTimer);PVP.queueTimer=null;pvpQueueUi(false);
+    pvpStatus("Opponent found — "+d.view.foe.name+"!","ok");sfx("confirm");
+    pvpEnter(d.view);return;
+   }
+   if(d.status==="idle"){
+    PVP.searching=false;clearInterval(PVP.queueTimer);PVP.queueTimer=null;pvpQueueUi(false);
+    pvpStatus("Queue cancelled.","err");return;
+   }
+  }catch(e){await new Promise(r=>setTimeout(r,800))}
+ }
+}
+async function pvpPlayBot(){
+ if(!lfAuthed){pvpStatus("Log in with your account to duel the BOT — guests cannot play server duels.","err");return}
+ PVP.searching=false;
+ if(PVP.queueTimer){clearInterval(PVP.queueTimer);PVP.queueTimer=null}
+ pvpInviteStop();sfx("spell");
+ pvpStatus("Starting instant duel vs AEGIS Bot [BOT]…","wait");
  try{
-  const d=await pvpApi("/api/pvp/queue");
-  if(d.status==="matched"){
-   clearInterval(PVP.queueTimer);PVP.queueTimer=null;pvpQueueUi(false);
-   pvpStatus("Opponent found — "+d.view.foe.name+"!","ok");sfx("confirm");
-   pvpEnter(d.view);return;
-  }
-  if(d.status==="idle"){
-   clearInterval(PVP.queueTimer);PVP.queueTimer=null;pvpQueueUi(false);
-   pvpStatus("Queue cancelled.","err");return;
-  }
-  const sec=Math.floor((Date.now()-PVP.searchingSince)/1000);
-  pvpStatus("Searching for a duelist near "+S.rp.toLocaleString()+" RP… "+sec+"s","wait");
- }catch(e){/* transient network error: keep polling */}
+  const d=await pvpApi("/api/pvp/bot","POST",{});
+  pvpQueueUi(false);pvpEnter(d.view);
+ }catch(e){pvpQueueUi(false);pvpStatus(e.message,"err");sfx("error")}
+}
+function pvpInviteStop(){
+ if(PVP.inviteTimer){clearInterval(PVP.inviteTimer);PVP.inviteTimer=null}
+ const box=$("#invitebox"),cancel=$("#invitecancel");
+ if(box)box.style.display="none";if(cancel)cancel.style.display="none";
+}
+async function pvpInviteCreate(){
+ if(!lfAuthed){pvpStatus("Log in with your account to create a private invite.","err");return}
+ sfx("spell");
+ try{
+  const d=await pvpApi("/api/pvp/invite/create","POST",{});
+  if(d.status==="matched"){pvpEnter(d.view);return}
+  PVP.inviteCode=d.code;
+  const link=location.origin+location.pathname+"?duel="+d.code;
+  $("#invitecode").textContent=d.code;
+  $("#invitelink").value=link;
+  $("#invitebox").style.display="";
+  $("#invitecancel").style.display="";
+  $("#invitestatus").textContent="Waiting for your friend to join… code valid 30 minutes, one use only.";
+  pvpStatus("Private invite ready — send the link to your friend.","wait");
+  if(PVP.inviteTimer)clearInterval(PVP.inviteTimer);
+  PVP.inviteTimer=setInterval(pvpInvitePoll,1500);
+ }catch(e){pvpStatus(e.message,"err");sfx("error")}
+}
+async function pvpInvitePoll(){
+ if(!PVP.inviteCode)return;
+ try{
+  const d=await pvpApi("/api/pvp/invite/status?code="+encodeURIComponent(PVP.inviteCode));
+  if(d.status==="matched"){pvpInviteStop();PVP.inviteCode=null;
+   pvpStatus("Friend joined — "+d.view.foe.name+"!","ok");sfx("confirm");pvpEnter(d.view)}
+  else if(d.status==="expired"){pvpInviteStop();PVP.inviteCode=null;
+   pvpStatus("Invite expired — create a new code.","err")}
+ }catch(e){/* transient: keep polling */}
+}
+async function pvpInviteCancel(){
+ pvpInviteStop();PVP.inviteCode=null;
+ pvpApi("/api/pvp/invite/cancel","POST",{}).catch(()=>{});
+ pvpStatus("Invite cancelled.");sfx("click");
+}
+function pvpInviteCopy(){
+ const el=$("#invitelink");if(!el)return;
+ el.select();
+ const done=()=>toast("Invite link copied — send it to your friend");
+ if(navigator.clipboard&&navigator.clipboard.writeText)
+  navigator.clipboard.writeText(el.value).then(done).catch(()=>{document.execCommand("copy");done()});
+ else{document.execCommand("copy");done()}
+}
+async function pvpInviteJoin(codeArg){
+ const input=$("#invitejoininput");
+ const code=String(codeArg||(input?input.value:"")||"").trim().toUpperCase();
+ if(!code){pvpStatus("Enter your friend's invite code first.","err");return}
+ if(!lfAuthed){pvpStatus("Log in with your account first, then tap JOIN DUEL — your code is saved in the box.","err");
+  if(input)input.value=code;return}
+ sfx("spell");pvpStatus("Joining private duel "+code+"…","wait");
+ try{
+  const d=await pvpApi("/api/pvp/invite/join","POST",{code});
+  history.replaceState(null,"",location.pathname);
+  pvpQueueUi(false);pvpEnter(d.view);
+ }catch(e){pvpStatus(e.message,"err");sfx("error")}
 }
 async function pvpLeave(){
+ PVP.searching=false;
  if(PVP.queueTimer){clearInterval(PVP.queueTimer);PVP.queueTimer=null;
   pvpApi("/api/pvp/queue/leave","POST",{}).catch(()=>{})}
  pvpStopPoll();
@@ -8550,6 +8660,7 @@ async function pvpLeave(){
  pvpStatus("Ready when you are, Duelist.");sfx("click");
 }
 function pvpStopPoll(){
+ PVP.polling=false;
  if(PVP.pollTimer)clearInterval(PVP.pollTimer);
  if(PVP.tickTimer)clearInterval(PVP.tickTimer);
  PVP.pollTimer=null;PVP.tickTimer=null;
@@ -8561,7 +8672,7 @@ function pvpEnter(view){
  pvpApplyView(view,false);
  banner(view.myTurn?"YOUR TURN":"OPPONENT TURN",!view.myTurn);sfx("bong");
  pvpStopPoll();
- PVP.pollTimer=setInterval(pvpPoll,1500);
+ PVP.polling=true;pvpPollLoop();
  PVP.tickTimer=setInterval(pvpTick,500);
 }
 async function pvpPoll(){
@@ -8570,6 +8681,23 @@ async function pvpPoll(){
   const d=await pvpApi("/api/pvp/state?matchId="+encodeURIComponent(PVP.matchId));
   if(d.view&&d.view.version!==PVP.version)await pvpApplyView(d.view,true);
  }catch(e){/* keep polling; disconnects resume automatically */}
+}
+async function pvpPollLoop(){
+ // Long-poll while waiting on the opponent: their move is pushed
+ // back within ~250ms. On my turn, a light 2s check is enough
+ // (my own actions return the new state in the same response).
+ while(PVP.polling&&PVP.matchId){
+  if(PVP.busy){await new Promise(r=>setTimeout(r,200));continue}
+  const myTurn=D&&D.pvpServer&&D.myTurn&&!D.over;
+  try{
+   const d=await pvpApi("/api/pvp/state?matchId="+encodeURIComponent(PVP.matchId)+
+    "&since="+PVP.version+"&wait="+(myTurn?0:4000));
+   if(!PVP.polling||!PVP.matchId)return;
+   if(d.view&&d.view.version!==PVP.version)await pvpApplyView(d.view,true);
+   if(d.view&&d.view.status==="finished")return;
+  }catch(e){await new Promise(r=>setTimeout(r,800))}
+  if(myTurn)await new Promise(r=>setTimeout(r,2000));
+ }
 }
 function pvpTick(){
  const el=$("#pvptimer");
@@ -8580,7 +8708,7 @@ function pvpTick(){
  if(left<=0&&!PVP.busy)pvpPoll();
 }
 async function pvpApplyView(view,animate){
- PVP.version=view.version;PVP.foeName=view.foe.name;
+ PVP.version=view.version;PVP.foeName=view.foe.name;PVP.mode=view.mode||"ranked";
  PVP.clockOffset=(view.serverNow||Date.now())-Date.now();
  const prevAttacker=D&&D.pvpServer?D.attacker:null;
  const prevPending=D&&D.pvpServer?D.pending:null;
@@ -8596,7 +8724,9 @@ async function pvpApplyView(view,animate){
     busy:false,over:view.status==="finished",justSet:null,trapFx:null,
     log:view.log,story:null,pvp:true,pvpServer:true,matchId:view.matchId,
     deadline:view.deadline,firstTurn:view.firstTurn,
-    foe:{name:view.foe.name,title:"Ranked Duelist",img:"hades",avatar:null}};
+    foe:{name:view.foe.name,
+     title:view.foe.isBot?"BOT · Server Duelist (no RP)":view.mode==="private"?"Private Duel":"Ranked Duelist",
+     img:"hades",avatar:null}};
  renderDuel();pvpTick();
  const fresh=(view.events||[]).filter(e=>e.seq>PVP.lastEventSeq);
  if(fresh.length)PVP.lastEventSeq=fresh[fresh.length-1].seq;
@@ -8648,10 +8778,10 @@ async function pvpShowResult(view){
    <div class="rt">${win?"VICTORY!":"DEFEAT"}</div>
    <p>${reason}</p>
    ${cardHTML(win?"zeus":"hades")}
-   <p>◆ +${r.gems} Gems · Coin +${r.coin} · ★ +${r.rp} RP${view.rewardCapped?"<br><span style=\"color:#ffd28a\">Daily PvP reward cap reached — RP only.</span>":""}<br>
+   <p>◆ +${r.gems} Gems · Coin +${r.coin} · ★ +${r.rp} RP${view.mode==="bot"?"<br><span style=\"color:#ffd28a\">BOT duel — no ranked RP, max 5 rewarded BOT duels/day.</span>":view.rewardCapped?"<br><span style=\"color:#ffd28a\">Daily PvP reward cap reached — RP only.</span>":""}<br>
    ${tierLogo(tierOf(S.rp),18)} ${tierOf(S.rp).name} · ${S.rp.toLocaleString()} RP · Rank #${myRankPos()}</p>
    <div class="actrow">
-    <button class="actbtn" onclick="$('#result').classList.remove('on');pvpLeave();go('pvp');pvpFindMatch()">PVP REMATCH</button>
+    <button class="actbtn" onclick="$('#result').classList.remove('on');pvpLeave();go('pvp');${view.mode==="bot"?"pvpPlayBot()":"pvpFindMatch()"}">${view.mode==="bot"?"REMATCH BOT":"PVP REMATCH"}</button>
     <button class="actbtn blue" onclick="$('#result').classList.remove('on');pvpLeave();go('pvp')">RANKED LOBBY</button>
     <button class="actbtn ghost" onclick="$('#result').classList.remove('on');pvpLeave();go('home')">HOME</button>
    </div></div>`;
