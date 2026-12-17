@@ -2298,8 +2298,9 @@ const PVP_BOT_DECK = [
   "voltragon","poseidon","aurelion","riteofdawn",
   "dragonfirejudgment","divinethunderbolt","scaleancients",
   "nectargods","shatterthechain","mirrordragonglass","cursetartarus",
-  "lotussnare","voidscaledecree",
-];
+  "lotussnare","voidscaledecree","harpy","pegasus","griffin",
+  "ambrosia","shattersnare",
+]; /* 30 kartu, sama dengan maks deck pemain */
 /* [kind, level, atk, def, fx, ritual, name] — mirrors CARDS in index.html */
 const PVP_CARDS = {
   hydra:["monster",8,2800,2400,"burn",0,"Lernaean Hydra"],
@@ -2667,6 +2668,11 @@ function pvpView(match, userId) {
       mine: state.pending.responderId === userId,
       deadline: state.pending.deadline,
       trapId: state.pending.responderId === userId ? state.pending.trapId : null,
+      options: state.pending.responderId === userId
+        ? (state.players[userId].st.map((x, i) => x && (state.pending.stage === "counter"
+            ? pvpCard(x.id).fx === "counter" : pvpCard(x.id).fx !== "counter")
+            ? { id: x.id, zone: i } : null).filter(Boolean))
+        : [],
       attackerZone: state.pending.attackerZone, target: state.pending.target,
     } : null,
     winner: state.winner ? (state.winner === userId ? "me" : "foe") : null,
@@ -2873,6 +2879,14 @@ function pvpApplyAction(state, userId, action) {
     const pend = state.pending;
     if (!pend) return "No Trap response is pending.";
     if (pend.responderId !== userId) return "Waiting for the other player's Trap response.";
+    if (action.activate && Number.isInteger(action.zone)) {
+      const mine = state.players[userId].st[action.zone];
+      const wantCounter = pend.stage === "counter";
+      if (!mine || (pvpCard(mine.id).fx === "counter") !== wantCounter)
+        return "That response card is not available.";
+      if (wantCounter) pend.counterZone = action.zone;
+      else { pend.trapZone = action.zone; pend.trapId = mine.id; }
+    }
     pvpResolvePending(state, !!action.activate);
     return null;
   }
@@ -3175,14 +3189,14 @@ function pvpBotAction(state) {
     // 7b) Flip Defense monsters that can fight into Attack Position.
     const flip = myMons.find((x) => x.m.pos === "def" && !x.m.attacked &&
       (x.m.posTurn === undefined || x.m.posTurn < state.turnCount) &&
-      pvpAtk(x.m) >= 1500);
+      pvpAtk(x.m) >= 1200);
     if (flip) return { type: "position", zone: flip.i };
     // 8) Battle if anyone can swing favourably (or directly).
     if (!state.firstTurn) {
       const canSwing = myMons.some((x) => x.m.faceup && x.m.pos === "atk" && !x.m.attacked &&
         (!foe.monsters.some(Boolean) || foeDown.length ||
-         foeFace.some((y) => y.m.pos === "atk" ? pvpAtk(x.m) >= pvpAtk(y.m)
-                                              : pvpAtk(x.m) > pvpCard(y.m.id).def)));
+         foeFace.some((y) => y.m.pos === "atk" ? pvpAtk(x.m) >= pvpAtk(y.m) - 500
+                                              : pvpAtk(x.m) > pvpCard(y.m.id).def - 300)));
       if (canSwing) return { type: "battle" };
     }
     return { type: "endTurn" };
@@ -3197,8 +3211,14 @@ function pvpBotAction(state) {
         ? pvpAtk(a.m) >= pvpAtk(y.m) : pvpAtk(a.m) > pvpCard(y.m.id).def)
       .sort((x, y) => pvpAtk(y.m) - pvpAtk(x.m))[0];
     if (killable) return { type: "attack", attacker: a.i, target: killable.i };
-    if (foeDown.length && pvpAtk(a.m) >= 1500)
+    if (foeDown.length && pvpAtk(a.m) >= 1200)
       return { type: "attack", attacker: a.i, target: foeDown[0] };
+    // Agresif: serang yang terlemah bila selisihnya kecil (trade),
+    // jangan diam total hanya karena tidak unggul mutlak.
+    const weakest = [...foeFace].sort((x, y) => pvpAtk(x.m) - pvpAtk(y.m))[0];
+    if (weakest && weakest.m.pos === "atk" && pvpAtk(a.m) >= 1400 &&
+        pvpAtk(a.m) >= pvpAtk(weakest.m) - 500)
+      return { type: "attack", attacker: a.i, target: weakest.i };
   }
   return { type: "endTurn" };
 }

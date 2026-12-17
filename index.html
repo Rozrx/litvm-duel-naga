@@ -5274,14 +5274,14 @@ function lfToastKind(m){const x=String(m).toLowerCase();
  if(/burn|permanent|careful|warning|again to|surrender|do not|don't|locked|first to unlock|clear chapter/.test(x))return"warn";
  if(/✓|claimed|sold|won|connected|linked|copied|updated|saved|minted|complete|\+|added|exchanged|bought|earned|unlocked|ready/.test(x))return"ok";
  return"info"}
-function toast(m,ms){const t=$("#toast");if(!t)return;const dur=ms||2600,kind=lfToastKind(m);
+function toast(m,ms){const t=$("#toast");if(!t)return;const dur=Math.min(ms||2600,6000),kind=lfToastKind(m);
  t.className="";void t.offsetWidth;
  t.innerHTML='<span class="tic">'+LF_ICONS[kind]+'</span><span class="ttx"></span><span class="tbar" style="animation-duration:'+dur+'ms"></span>';
  t.querySelector(".ttx").textContent=m;
  t.classList.add("on","t-"+kind);
  clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("on"),dur)}
 function getGems(){
- toast("◆ Gems are free: win a duel +300, lose +100, daily missions +100-150. Opening Missions…",5000);
+ toast("◆ Duel rewards: win ◆+300 Gems · Coin +15 · ★+40 RP — lose ◆+100 · Coin +5 · ★+10 RP. Opening Missions…",6000);
  setTimeout(()=>go("missions"),650);
 }
 function toastClear(){const t=$("#toast");if(t){clearTimeout(t._h);t.classList.remove("on")}}
@@ -5804,7 +5804,7 @@ function updateHomeBadges(){try{heroStart()}catch(e){}try{heroStart()}catch(e){}
  const owned=Object.keys(CARDS).filter(id=>S.owned[id]>0).length;
  set("sub-collection",owned+" / "+Object.keys(CARDS).length+" OWNED");const cb=document.getElementById("colbarfill");if(cb)cb.style.width=Math.round(owned/Object.keys(CARDS).length*100)+"%";
  set("sub-deck","("+deckTotal()+"/30)");
- set("sub-story","STORY: SHATTERED PANTHEON · "+(S.story>=CHAPTERS.length?"COMPLETED ✓":"ACT "+(S.story+1)+" OF "+CHAPTERS.length));
+ set("sub-story","▶ STORY · "+(S.story>=CHAPTERS.length?"COMPLETED ✓":"ACT "+(S.story+1)+" OF "+CHAPTERS.length));
  const m=initMissions(),claimed=MISSIONS.filter(x=>m.claimed[x.id]).length,ready=claimableMissions().length;
  set("sub-missions",ready?ready+" ready to claim!":claimed+"/"+MISSIONS.length+" CLAIMED");const ms=document.getElementById("missionsegs");if(ms)ms.innerHTML=MISSIONS.map(x=>`<i class="${m.claimed[x.id]?"done":(m.prog[x.id]||0)>=x.goal?"ready":""}"></i>`).join("");
  const b=document.getElementById("badge-missions");
@@ -5905,7 +5905,7 @@ function buildScreens(){
      <div class="hpanel hmissions" onclick="go('missions')" role="button" tabindex="0" aria-label="Daily Missions">
       <span class="lfic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></span><b>MISSIONS</b><small id="sub-missions"></small>
       <span class="missionsegs" id="missionsegs" aria-hidden="true"></span>
-      <small class="hstory" id="sub-story" onclick="event.stopPropagation();go('story')"></small>
+      <button class="hstory" id="sub-story" onclick="event.stopPropagation();go('story')" aria-label="Play Story"></button>
       <span class="nbadge" id="badge-missions" style="display:none"></span>
      </div>
      <div class="hpanel hpredict" onclick="go('predict')" role="button" tabindex="0" aria-label="Prediction Arena">
@@ -5947,7 +5947,7 @@ function buildScreens(){
    <p class="sub">New here? Press <b>AUTO BUILD</b> — done in one tap. Or add cards yourself with + and −.</p>
    <div class="scroll"><div class="deckwrap">
     <button class="autobtn" onclick="autoBuildDeck()">✦ AUTO BUILD DECK</button>
-    <div class="autosub">Builds a balanced deck of up to 24 cards from your best cards</div>
+    <div class="autosub">Builds a balanced 30-card deck (deck maximum) from your best cards</div>
     <div class="decktray" id="decktray"></div>
     <div class="deckactions">
      <button class="bigbtn blue" id="deckduel" onclick="startDuel()">DUEL WITH THIS DECK</button>
@@ -7016,7 +7016,7 @@ async function exchangeGemsCoin(){
  if(S.gems<100){toast("Need ◆100 Gems to exchange");sfx("error");return}
  try{await lfEcon("/api/econ/exchange",{kind:"gems"})}catch(e){toast(e.message);sfx("error");return}
  syncGems();sfx("coin");renderShop();
- toast("Exchanged ◆100 Gems → 25 Coin (10 Gems fee burned) · balance "+S.coin+" Coin");
+ toast("Exchanged ◆100 Gems → 25 Coin. Fee: 10 of those 100 Gems burned (no extra charge) · balance "+S.coin+" Coin",5000);
 }
 async function exchangeAegisCoin(){
  if(S.token<10){toast("Need 10 $AEGIS to exchange");sfx("error");return}
@@ -7097,11 +7097,11 @@ function renderShop(){
  }else if(S.shopTab==="resource"){
   body=`<div class="shopsec2"><span class="secic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="9" cy="6.5" rx="5.5" ry="2.8"/><path d="M3.5 6.5v4c0 1.6 2.5 2.8 5.5 2.8s5.5-1.2 5.5-2.8v-4"/><path d="M3.5 10.5v4c0 1.6 2.5 2.8 5.5 2.8 1.2 0 2.3-.2 3.2-.5"/><path d="m17.8 13.2 2.7 2.8-2.7 5-2.7-5Z"/><path d="M15.1 16h5.4"/></svg></span><div><div class="secname">Resource</div><div class="secsub">◆ Gems free · C Coin premium · $AEGIS token · zkLTC testnet gas/NFT Gacha</div></div></div>
    <div class="panel premium"><h3>◆ Gems — <span class="gemnum">${S.gems.toLocaleString()}</span></h3>
-   <p>Free currency. Duel <b>+300</b> win · <b>+100</b> lose · missions. Stake Gems in Predictions, or exchange to Coin below.</p>
+   <p>Free currency. Duel win <b>◆+300 Gems · Coin +15 · ★+40 RP</b> · lose <b>◆+100 · Coin +5 · ★+10 RP</b> · missions. Stake Gems in Predictions, or exchange to Coin below.</p>
    <button class="bigbtn" style="margin:12px 0 0;width:100%" onclick="startDuel()">DUEL NOW · EARN GEMS + COIN</button></div>
    <div class="panel premium"><h3><span class="coinic">C</span> Coin — <span class="coinnum">${S.coin.toLocaleString()}</span></h3>
    <p>Premium currency. Duel <b>+15</b> win · <b>+5</b> lose · missions <b>+10</b>. Buys booster packs/boxes (17 / 150 Coin), Premium Gacha, Combine fee, playmat themes.</p>
-   <p style="margin-top:10px"><b>◆100 Gems = 25 Coin</b> · 10% fee · max ◆1,000/day</p>
+   <p style="margin-top:10px"><b>◆100 Gems = 25 Coin</b> · fee 10 Gems is taken from those 100 (burned, no extra charge) · max ◆1,000/day</p>
    <button class="bigbtn" style="margin:10px 0 0;width:100%" ${S.gems<100?"disabled":""} onclick="exchangeGemsCoin()">EXCHANGE ◆100 GEMS → 25 COIN</button>
    <button class="bigbtn" style="margin:10px 0 0;width:100%" onclick="shopTab('shop')">OPEN PREMIUM GACHA</button></div>
    <div class="panel premium"><h3>${AEGIS_IC_LG} $AEGIS — <span class="tokennum">${S.token.toLocaleString()}</span></h3>
@@ -7510,7 +7510,7 @@ function lfBusy(on){
  clearTimeout(_lfBusyT);
  if(_lfBusyN>0){_lfBusyT=setTimeout(()=>{if(_lfBusyN>0)el.style.opacity="1"},160);
   /* watchdog: pill tidak boleh nyangkut selamanya (Mat ronde 4) */
-  setTimeout(()=>{if(_lfBusyN>0){_lfBusyN=0;el.style.opacity="0"}},25000)}
+  setTimeout(()=>{if(_lfBusyN>0){_lfBusyN=0;el.style.opacity="0"}},12000)}
  else el.style.opacity="0";
 }
 async function lfEcon(path,body){
@@ -7737,7 +7737,7 @@ function autoBuildDeck(){
  const ownedTotal=owned.reduce((a,id)=>a+S.owned[id],0);
  if(ownedTotal<20){toast("You need at least 20 cards — open packs or buy in the Marketplace");sfx("error");return}
  const byScore=(a,b)=>cardScore(b)-cardScore(a);
- const deck={};let total=0;const TARGET=Math.min(24,ownedTotal);
+ const deck={};let total=0;const TARGET=Math.min(30,ownedTotal);
  const add=(id,cap)=>{let n=0;while(total<TARGET&&(deck[id]||0)<Math.min(3,S.owned[id])&&n<(cap||3)){deck[id]=(deck[id]||0)+1;total++;n++}return n};
  const kindCount=k=>Object.entries(deck).reduce((a,[id,n])=>a+(CARDS[id].kind===k?n:0),0);
  const mons=owned.filter(id=>CARDS[id].kind==="monster"&&!CARDS[id].ritual).sort(byScore);
@@ -7748,16 +7748,16 @@ function autoBuildDeck(){
  /* 2) monster besar terkuat maks 3, total monster maks 14 */
  let bigN=0;
  mons.filter(id=>CARDS[id].lv>=5).forEach(id=>{if(bigN<3&&kindCount("monster")<14){bigN+=add(id,1)}});
- mons.filter(id=>CARDS[id].lv<=4).forEach(id=>{if(kindCount("monster")<14)add(id,3)});
+ mons.filter(id=>CARDS[id].lv<=4).forEach(id=>{if(kindCount("monster")<17)add(id,3)});
  /* 3) pasangan Ritual bila dua-duanya punya */
  const rMon=owned.filter(id=>CARDS[id].ritual&&CARDS[id].kind==="monster").sort(byScore)[0];
  const rSpell=owned.filter(id=>CARDS[id].ritual&&CARDS[id].kind==="spell").sort(byScore)[0];
  if(rMon&&rSpell){add(rSpell,1);add(rMon,1)}
  /* 4) Spell maks 6, Trap maks 4 */
  owned.filter(id=>CARDS[id].kind==="spell"&&!CARDS[id].ritual&&(CARDS[id].fx!=="ritualsearch"||(rMon&&rSpell))).sort(byScore)
-   .forEach(id=>{if(kindCount("spell")<6)add(id,1)});
+   .forEach(id=>{if(kindCount("spell")<8)add(id,1)});
  owned.filter(id=>CARDS[id].kind==="trap").sort(byScore)
-   .forEach(id=>{if(kindCount("trap")<4)add(id,1)});
+   .forEach(id=>{if(kindCount("trap")<5)add(id,1)});
  /* 5) isi sampai 24 dengan kartu terbaik yang tersisa — potongan
     Ritual & pencari Ritual (Oracle) HANYA bila pasangan lengkap
     sudah masuk deck; tanpa pasangan mereka kartu mati (Mat). */
@@ -7932,6 +7932,7 @@ async function marketSell(id){
  MKT.listings[d.listingId]={lid:d.listingId,card:id,seller:S.name,price:d.price,mine:true};
  if((S.deck[id]||0)>(S.owned[id]||0)){S.deck[id]=S.owned[id]||0;if(!S.deck[id])delete S.deck[id]}
  closeDetail();sfx("confirm");renderMarket();updateHomeBadges();
+ try{markSaveOk();const _c={...S};delete _c.minting;lfLastSaved=JSON.stringify(_c)}catch(e){}
  toast(CARDS[id].name+" listed for ◆ "+d.price+" — other duelists can buy it now!");
 }
 async function marketCancel(lid){
@@ -8285,7 +8286,7 @@ let D=null,uidC=1;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function expandDeck(obj){const a=[];Object.entries(obj).forEach(([id,n])=>{for(let i=0;i<n;i++)a.push(id)});return shuffle(a)}
-const AI_DECK={harpy:2,pegasus:2,amaterasu:1,pyrewing:1,emberwhelp:1,pyrejet:1,griffin:1,minotaur:1,medusa:1,cerberus:1,hydra:1,athena:1,ares:1,poseidon:1,odin:1,ritepantheon:1,divinethunderbolt:1,mirroraegis:1};
+const AI_DECK={harpy:2,pegasus:3,amaterasu:2,pyrewing:2,emberwhelp:2,pyrejet:1,griffin:2,minotaur:1,medusa:1,cerberus:1,hydra:1,athena:2,ares:2,poseidon:1,odin:1,ritepantheon:1,divinethunderbolt:1,mirroraegis:1,ambrosia:1,nectargods:1,shattersnare:1}; /* 30 kartu, sama dengan maks deck pemain (Mat ronde 5) */
 function newPlayer(deckObj,lp){lp=lp||4000;return{lp,maxLp:lp,deck:expandDeck(deckObj),hand:[],grave:0,monsters:[null,null,null],st:[null,null,null]}}
 let matchTimers=[];
 function startDuel(){
@@ -8475,21 +8476,34 @@ function hudHTML(side){
   <div class="lp"><small>LIFE POINTS</small><b>${Math.max(0,p.lp)}</b>
   <div class="lpbar"><i style="width:${Math.max(0,Math.min(100,p.lp/(p.maxLp||4000)*100))}%"></i></div></div></div>`;
 }
+function duelLogOpen(){
+ const lines=(D&&D.logHist&&D.logHist.length)?D.logHist:[(D&&D.log)||"No events yet."];
+ let ov=document.getElementById("duellogov");
+ if(!ov){ov=document.createElement("div");ov.id="duellogov";ov.className="overlay";document.body.appendChild(ov)}
+ ov.innerHTML=`<div class="resultbox" style="max-height:78vh;overflow:auto;text-align:left">
+  <div class="rt" style="font-size:20px">DUEL LOG</div>
+  ${lines.map((l,i)=>`<p style="margin:6px 0;opacity:${i===lines.length-1?1:.75}">${i+1}. ${esc(l)}</p>`).join("")}
+  <div class="actrow"><button class="actbtn" onclick="document.getElementById('duellogov').classList.remove('on')">CLOSE</button></div></div>`;
+ ov.classList.add("on");sfx("click");
+ const box=ov.querySelector(".resultbox");if(box)box.scrollTop=box.scrollHeight}
 function renderDuel(){
  if(!D)return;
+ if(D.log&&D._logSeen!==D.log){D._logSeen=D.log;D.logHist=D.logHist||[];
+  if(D.logHist[D.logHist.length-1]!==D.log){D.logHist.push(D.log);if(D.logHist.length>80)D.logHist.shift()}}
  const phaseLabel=D.phase==="main"?"Main Phase":"Battle Phase";
  const canBattle=D.myTurn&&!D.busy&&D.phase==="main"&&(D.pvpServer?!D.firstTurn:D.turn>1);
  const phaseBtn=D.over?"":!D.myTurn?`<button class="phasebtn" disabled>OPPONENT TURN</button>`
   :D.phase==="main"?((D.pvpServer?D.firstTurn:D.turn===1)?`<button class="phasebtn" onclick="endMyTurn()">END TURN ›</button>`:`<button class="phasebtn battle" onclick="toBattle()">BATTLE ›</button><button class="phasebtn" onclick="endMyTurn()">END TURN</button>`)
   :`<button class="phasebtn" onclick="endMyTurn()">END TURN ›</button>`;
- const cancelBtn=D.pending&&!D.over?`<button class="phasebtn" onclick="cancelSpell()">CANCEL SPELL</button>`:"";
- const directBtn=!D.over&&D.myTurn&&D.phase==="battle"&&D.attacker!==null&&!D.ai.monsters.some(Boolean)
-  ?`<button class="phasebtn battle" onclick="directTap()">DIRECT ATTACK!</button>`:"";
+ const cancelBtn=(D.pending&&!D.over?`<button class="phasebtn" onclick="cancelSpell()">CANCEL SPELL</button>`:"")+`<button class="phasebtn" onclick="duelLogOpen()">LOG</button>`;
+ const directBtn=!D.over&&D.myTurn&&D.phase==="battle"&&D.attacker!==null&&!D.ai.monsters.some(Boolean)&&D.me.monsters[D.attacker]
+  ?`<button class="phasebtn battle" onclick="directTap()">DIRECT ATTACK · ${esc(CARDS[D.me.monsters[D.attacker].id].name)}!</button>`:"";
  const foeEmpty=!D.ai.monsters.some(Boolean);
  const canDirect=D.myTurn&&!D.over&&D.phase==="battle"&&foeEmpty&&
   D.me.monsters.some(m=>m&&m.faceup&&m.pos==="atk"&&!m.attacked);
- const directBtn2=canDirect&&D.attacker===null
-  ?`<button class="phasebtn battle" onclick="directAttackPick()">DIRECT ATTACK!</button>`:"";
+ const _directReady=D.me.monsters.find(m=>m&&m.faceup&&m.pos==="atk"&&!m.attacked);
+ const directBtn2=canDirect&&D.attacker===null&&_directReady
+  ?`<button class="phasebtn battle" onclick="directAttackPick()">DIRECT ATTACK · ${esc(CARDS[_directReady.id].name)}!</button>`:"";
  const hint=D.over?"Duel finished."
   :D.pending?(D.pending.fx==="stkill"?"Tap a glowing enemy Set card to destroy it."
     :D.pending.fx==="boost"?"Tap YOUR glowing monster — it gains +700 ATK."
@@ -9204,34 +9218,41 @@ function quickPlayPrompt(h){
   el.querySelector(".tpact").onclick=e=>{e.stopPropagation();if(Date.now()-t0<500)return;finish(true)};
   el.querySelector(".tpskip").onclick=e=>{e.stopPropagation();if(Date.now()-t0<500)return;finish(false)};
   const tick=()=>{if(done)return;const left=1-(Date.now()-t0)/LIMIT;
-   if(left<=0){finish(false);return}
+   if(left<=0){finish(options?null:false);return}
    bar.style.transform="scaleX("+left+")";setTimeout(tick,120)};
   setTimeout(tick,120);
  });
 }
 async function opponentQuickPlayWindow(){
  if(!D||D.over||D.myTurn||D.pvpServer)return;
- const i=D.me.hand.findIndex(h=>{const c=CARDS[h.id];return isQuickPlay(c)&&
+ const cand=D.me.hand.map((h,i)=>({h,i})).filter(({h})=>{const c=CARDS[h.id];return isQuickPlay(c)&&
   (c.fx==="destroy"?D.ai.monsters.some(Boolean):c.fx==="stkill"?D.ai.st.some(Boolean):D.me.monsters.some(m=>m&&m.faceup))});
- if(i<0)return;
+ if(!cand.length)return;
  D.log="Quick-Play window — you may respond!";renderDuel();
- if(await quickPlayPrompt(D.me.hand[i])){
+ const qpPick=await trapPrompt(cand[0].h.id,foeName()+"'s turn",false,
+  cand.map(({h,i})=>({id:h.id,zone:i})));
+ const i=qpPick?qpPick.zone:-1;
+ if(i>=0){
   D.busy=false;await activateSpell(i);
   /* wait for targeting to resolve */
   while(D&&(D.pending||D.busy)&&!D.over)await sleep(200);
   if(D)D.busy=true;
  }
 }
-function trapPrompt(cardId,attackerName,counter){
+function trapPrompt(cardId,attackerName,counter,options){
  return new Promise(resolve=>{
-  const c=CARDS[cardId];const el=document.createElement("div");el.className="trapprompt";
-  el.innerHTML=`<h3>${counter?"⚡ Counter Trap?":"⚡ Activate Trap?"}</h3><p><b>${c.name}</b> — ${c.desc}<br>${counter?"Negate the Trap that just sprang?":attackerName+" is attacking!"}</p><div class="tpbar"><i></i></div><div class="tprow"><button class="tpact">ACTIVATE</button><button class="tpskip">SKIP</button></div>`;
+  const opts=(options&&options.length)?options:[{id:cardId,zone:null}];
+  const el=document.createElement("div");el.className="trapprompt";
+  el.innerHTML=`<h3>${counter?"⚡ Counter Trap?":"⚡ Activate a response?"}</h3><p>${counter?"Negate the Trap that just sprang?":esc(attackerName)+" is attacking!"} Choose a card:</p>`
+   +opts.map((o,i)=>`<button class="tpact tpopt" data-i="${i}" style="display:block;width:100%;margin:6px 0;text-align:left">⚡ <b>${esc(CARDS[o.id].name)}</b> — ${esc(CARDS[o.id].desc)}</button>`).join("")
+   +`<div class="tpbar"><i></i></div><div class="tprow"><button class="tpskip">SKIP — HOLD ALL</button></div>`;
   document.body.appendChild(el);sfx("trap");
   const bar=el.querySelector(".tpbar i");const t0=Date.now(),LIMIT=30000;let done=false;
   const finish=v=>{if(done)return;done=true;el.classList.add("leaving");
    setTimeout(()=>el.remove(),200);resolve(v)};
-  el.querySelector(".tpact").onclick=e=>{e.stopPropagation();if(Date.now()-t0<500)return;finish(true)};
-  el.querySelector(".tpskip").onclick=e=>{e.stopPropagation();if(Date.now()-t0<500)return;finish(false)};
+  el.querySelectorAll(".tpopt").forEach(b=>b.onclick=e=>{e.stopPropagation();if(Date.now()-t0<500)return;
+   const o=opts[+b.dataset.i];finish(options?o:true)});
+  el.querySelector(".tpskip").onclick=e=>{e.stopPropagation();if(Date.now()-t0<500)return;finish(options?null:false)};
   const tick=()=>{if(done)return;const left=1-(Date.now()-t0)/LIMIT;
    if(left<=0){finish(false);return}
    bar.style.transform="scaleX("+left+")";setTimeout(tick,120)};
@@ -9247,10 +9268,12 @@ async function resolveAttack(attSide,attIdx,defIdx){
  const lpFrom={me:D.me.lp,ai:D.ai.lp};
  /* trap check (Counter Traps never spring on attacks — they negate Traps).
     Urutan terbaca: serangan mulai (charge) -> trap aktif -> hasil. */
- const trapIdx=B.st.findIndex(s=>s&&CARDS[s.id].fx!=="counter");
+ let trapIdx=B.st.findIndex(s=>s&&CARDS[s.id].fx!=="counter");
  let trapGo=trapIdx>=0&&(defSide==="ai"?Math.random()<0.92:false);
- if(trapIdx>=0&&defSide==="me"){D.log=CARDS[att.id].name+" attacks — your Trap can respond!";renderDuel();
-  trapGo=await trapPrompt(B.st[trapIdx].id,CARDS[att.id].name,false);
+ if(trapIdx>=0&&defSide==="me"){D.log=CARDS[att.id].name+" attacks — choose a response!";renderDuel();
+  const opts=B.st.map((x,i)=>x&&CARDS[x.id].fx!=="counter"?{id:x.id,zone:i}:null).filter(Boolean);
+  const pick=await trapPrompt(opts[0].id,CARDS[att.id].name,false,opts);
+  trapGo=!!pick;if(pick)trapIdx=pick.zone;
   if(!trapGo){D.log="You hold your Trap. The attack continues!";renderDuel();await sleep(420)}}
  if(trapGo){
   const trap=B.st[trapIdx];
@@ -9261,7 +9284,9 @@ async function resolveAttack(attSide,attIdx,defIdx){
   await summonFx(trap.id);
   /* counter trap check: attacker side may negate this Trap */
   let ctrIdx=A.st.findIndex(s=>s&&CARDS[s.id].fx==="counter");
-  if(ctrIdx>=0&&attSide==="me"&&!(await trapPrompt(A.st[ctrIdx].id,CARDS[trap.id].name,true)))ctrIdx=-1;
+  if(ctrIdx>=0&&attSide==="me"){const copts=A.st.map((x,i)=>x&&CARDS[x.id].fx==="counter"?{id:x.id,zone:i}:null).filter(Boolean);
+   const cpick=await trapPrompt(copts[0].id,CARDS[trap.id].name,true,copts);
+   ctrIdx=cpick?cpick.zone:-1}
   if(ctrIdx>=0){
    const ctr=A.st[ctrIdx];
    D.trapFx={side:attSide,i:ctrIdx};D.log=`Counter Trap! ${CARDS[ctr.id].name} negates ${CARDS[trap.id].name}!`;
@@ -9425,7 +9450,7 @@ async function aiTurnInner(){
  for(const m of D.ai.monsters){
   if(!m||m.pos!=="def")continue;
   const foeBest=Math.max(0,...D.me.monsters.filter(t=>t&&t.faceup).map(atkOf));
-  if(atkOf(m)>=1500&&atkOf(m)>=foeBest-400&&(m.posTurn===undefined||m.posTurn<D.turn)){m.pos="atk";m.faceup=true;m.posTurn=D.turn;
+  if(atkOf(m)>=1200&&atkOf(m)>=foeBest-600&&(m.posTurn===undefined||m.posTurn<D.turn)){m.pos="atk";m.faceup=true;m.posTurn=D.turn;
    D.log=`${foeName()} flips ${CARDS[m.id].name} to Attack Position!`;renderDuel();await sleep(480)}}
  await opponentQuickPlayWindow();
  if(D.over)return;
@@ -9443,8 +9468,8 @@ async function aiTurnInner(){
   const facedown=targets.find(j=>!D.me.monsters[j].faceup);
   const weakest=targets.slice().sort((a,b)=>atkOf(D.me.monsters[a])-atkOf(D.me.monsters[b]))[0];
   const pick=win!==undefined?win
-    :(facedown!==undefined&&atkOf(m)>=1200?facedown
-    :(atkOf(m)>=2100&&atkOf(m)>=atkOf(D.me.monsters[weakest])-300?weakest:undefined));
+    :(facedown!==undefined&&atkOf(m)>=1000?facedown
+    :(atkOf(m)>=1400&&atkOf(m)>=atkOf(D.me.monsters[weakest])-500?weakest:undefined));
   if(pick!==undefined){D.busy=false;await resolveAttack("ai",i,pick);D.busy=true;await sleep(350)}
  }
  }
@@ -9914,9 +9939,10 @@ async function pvpPendingPrompt(view){
  const attMon=pend.stage==="trap"
   ?(view.foe.monsters[pend.attackerZone]||{}):(view.me.monsters[pend.attackerZone]||{});
  const attName=attMon.id&&CARDS[attMon.id]?CARDS[attMon.id].name:"The attacker";
- const activate=await trapPrompt(pend.trapId,attName,pend.stage==="counter");
+ const opts=(pend.options&&pend.options.length)?pend.options:[{id:pend.trapId,zone:null}];
+ const pick=await trapPrompt(opts[0].id,attName,pend.stage==="counter",opts);
  if(PVP.matchId===view.matchId&&D&&D.pvpServer&&!D.over)
-  pvpAction({type:"trapResponse",activate});
+  pvpAction({type:"trapResponse",activate:!!pick,zone:pick?pick.zone:null});
 }
 async function pvpAction(action){
  if(!PVP.matchId||PVP.busy)return;
@@ -10444,7 +10470,7 @@ function lmCardHTML(m){
      const myPool=(PRED.live.pick==="yes"?m.pool[cur+"Yes"]:m.pool[cur+"No"])||0;
      const oppPool=(PRED.live.pick==="yes"?m.pool[cur+"No"]:m.pool[cur+"Yes"])||0;
      const profit=oppPool>0?Math.floor(stake/(myPool+stake)*oppPool*0.95):0;
-     return `<p class="pm-terms" style="color:${oppPool>0?"#8ff5cf":"#ffd28a"}">To win: ${curAmt(cur,stake+profit)}${oppPool>0?" (stake + pool profit, 5% fee)":" — stake back only, no opposing pool yet. Profit needs someone on the other side."}</p>`})()}
+     return `<p class="pm-terms" style="color:${oppPool>0?"#8ff5cf":"#ffd28a"}">To win: ${curAmt(cur,stake+profit)}${oppPool>0?" (stake + pool profit, 5% fee)":" — ⚠ NO OPPOSING POOL YET: winning returns your stake only, no profit. Profit needs someone betting the other side."}</p>`})()}
    <p class="pm-terms">${mine?`Your position: ${mine.pick.toUpperCase()} ${curAmt(betCur(mine),mine.stake)} · ${mine.status}`
     :holder?"NFT holder: stake $AEGIS. Win = token back + pool profit, plus Gems bonus 2x stake."
            :"Free player: stake Gems (50–500). Win = stake back + share of the losing Gems pool (5% fee to pool). Exchange Gems to Coin for premium cards."}</p>
@@ -10823,7 +10849,7 @@ function renderProfile(){
   <p>${S.story>=CHAPTERS.length?"The Shattered Pantheon is whole again.":"Next: Chapter "+(S.story+1)+" · "+CHAPTERS[S.story].title+" vs "+CHAPTERS[S.story].foe+"."}</p>
   <button class="bigbtn blue" style="margin:12px 0 0;width:100%" onclick="go('story')">Play Story</button></div>
  <div class="panel"><h3>◆ Gems — ${S.gems.toLocaleString()} · Coin — ${S.coin.toLocaleString()} · ${AEGIS_IC} $AEGIS — <span class="tokennum">${S.token.toLocaleString()}</span></h3>
-  <p>Earn Gems by dueling: +300 for a victory, +100 for a defeat. NFT holders stake $AEGIS in Market &amp; Duel Predictions — win token + Gems 2x. Free players stake Gems.</p>
+  <p>Duel rewards: win ◆+300 Gems · Coin +15 · ★+40 RP — lose ◆+100 · Coin +5 · ★+10 RP. NFT holders stake $AEGIS in Market &amp; Duel Predictions — win token + Gems 2x. Free players stake Gems.</p>
   <button class="bigbtn" style="margin:12px 0 0;width:100%" onclick="go('predict')">Open Predictions</button></div>
  <div class="panel"><h3>Duel Pass</h3><p>Season 1 Pass unlocks exclusive card sleeves, a golden arena and bonus Gems. Coming with the LiteForge Testnet launch.</p></div>`;
  }else if(S.profTab==="settings"){
@@ -11795,7 +11821,7 @@ let _lfSaveChain=Promise.resolve();
 function lfSave(force){
  _lfSaveChain=_lfSaveChain.then(()=>lfSaveInner(force)).catch(()=>{});
  return _lfSaveChain}
-async function lfSaveInner(force){
+async function lfSaveInner(force,retry){
  if(!lfAuthed)return;
  const clean={...S};delete clean.minting;
  const text=JSON.stringify(clean);
@@ -11814,12 +11840,16 @@ async function lfSaveInner(force){
     syncGems();updateHomeBadges();
     const ds=document.getElementById("scr-deck");
     if(ds&&ds.classList.contains("on"))renderDeck()}
-   /* deck berubah selama PUT berjalan: simpan lagi snapshot terbaru */
+   /* snapshot sesudah merge server = yang tersimpan; hanya simpan
+      ulang bila deck benar-benar berubah selama PUT (dulu snapshot
+      lama dibandingkan sehingga simpan berulang tanpa henti dan
+      sesekali gagal -> peringatan palsu sesudah listing Market) */
    const now={...S};delete now.minting;
-   if(JSON.stringify(now)!==lfLastSaved){deckDirty=true;deckTouched()}
-   else deckDirty=false}
+   lfLastSaved=JSON.stringify(now);
+   if(deckDirty)deckTouched()}
+  else if(!retry){await sleep(900);return lfSaveInner(true,true)}
   else markSaveError();
- }catch(e){markSaveError()}}
+ }catch(e){if(!retry){await sleep(900);return lfSaveInner(true,true)}markSaveError()}}
 setInterval(()=>{const d=document.getElementById("scr-duel");if(d&&d.classList.contains("on"))return;lfSave(false)},4000);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)lfSave(true)});
 window.addEventListener("pagehide",()=>lfSave(true));
@@ -12270,7 +12300,7 @@ document.addEventListener("visibilitychange",function(){last=0});
 .missionsegs i{flex:1;height:5px;border-radius:99px;background:rgba(255,255,255,.2)}
 .missionsegs i.done{background:#39c6ff}
 .missionsegs i.ready{background:#ffd28a}
-.hstory{margin-top:7px!important;font-size:8.5px!important;letter-spacing:.05em;color:#8fa3cc!important}
+.hstory{display:block;width:100%;margin-top:7px;padding:7px 4px;border-radius:9px;border:1px solid rgba(255,210,138,.55);background:rgba(255,180,60,.14);color:#ffe9a8;font-weight:800;font-size:9.5px;letter-spacing:.04em;cursor:pointer}
 .hpredict{background:linear-gradient(150deg,rgba(110,40,190,.62),rgba(40,14,90,.66));border-color:rgba(190,130,255,.55)}
 #scr-home .bottomnav{margin-top:auto;background:linear-gradient(180deg,rgba(10,18,42,.72),rgba(5,9,24,.88))}
 #scr-home .bottomnav button{font-size:9.5px;letter-spacing:.08em;font-weight:800}
@@ -12454,7 +12484,7 @@ document.addEventListener("visibilitychange",function(){last=0});
 #scr-home .missionsegs{margin-top:5px}
 #scr-home .deckstack{height:50%}
 @media (max-height:760px){
- #scr-home .hstory{display:none}
+ 
  #scr-home .packthumbs img{width:28px;height:38px}
  #scr-home .hpredict small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
@@ -12819,7 +12849,7 @@ document.addEventListener("visibilitychange",function(){last=0});
 #scr-home .hshop b{font-size:10px}
 #scr-home .hmarket{font-size:8.5px;gap:3px}
 #scr-home .hmarket .lfic{width:11px;height:11px}
-#scr-home .hstory{display:none!important}
+
 @media (min-width:768px){
  #scr-home .homehero{height:min(330px,40dvh);padding-left:40px;padding-right:40px}
  #scr-home .herocard{flex-basis:30%}
