@@ -8437,10 +8437,12 @@ function zoneHTML(side,i){
  const pendingTarget=D.pending&&((D.pending.fx==="destroy"&&side==="ai"&&m)||(D.pending.fx==="boost"&&side==="me"&&m&&m.faceup));
  if(!m)return `<div class="zone ${side==="ai"?"opp":""}" data-zone="${side}-${i}"><span class="diamond">✦</span><span class="zonelabel">MONSTER<br>ZONE</span></div>`;
  const c=CARDS[m.id];
- if(!m.faceup)return `<div class="zone occupied facedown ${side==="ai"?"opp":""} defpos ${pendingTarget?"spelltgt":targetable?"targetable":""}" data-zone="${side}-${i}" onclick="zoneTap('${side}',${i})">${backHTML("setcard")}<div class="fdplate">${side==="me"?"SET · DEF":"FACE-DOWN"}</div></div>`;
+ if(!m.faceup){const flipOk=side==="me"&&canSwitchPos(m);
+  return `<div class="zone occupied facedown ${side==="ai"?"opp":""} defpos ${flipOk?"posswitch":""} ${pendingTarget?"spelltgt":targetable?"targetable":""}" data-zone="${side}-${i}" onclick="zoneTap('${side}',${i})">${backHTML("setcard")}<div class="fdplate">${side==="me"?(flipOk?"⇪ FLIP ATK":"SET · VIEW"):"FACE-DOWN"}</div></div>`}
  return `<div class="zone occupied ${side==="ai"?"opp":""} ${m.pos==="def"?"defpos":""} ${pendingTarget?"spelltgt":targetable?"targetable":""} ${side==="me"&&D.attacker===i?"attacker":""} ${D.justSummoned&&D.justSummoned.side===side&&D.justSummoned.i===i?"justsummoned":""} ${m.atkMod>0?"boosted":""}" data-zone="${side}-${i}" onclick="zoneTap('${side}',${i})">
   <div class="mini">${cardHTML(m.id)}</div>
   <div class="holo"><i class="beam"></i><img src="${A}holo/${c.img}.webp" alt="" decoding="async" onerror="this.onerror=null;this.src='assets/${c.img}.webp'"${holoFit(c.img)}><i class="spark s1"></i><i class="spark s2"></i><i class="spark s3"></i><i class="spark s4"></i></div>
+  ${side==="me"&&m.pos==="def"&&canSwitchPos(m)?`<div class="posbadge">⇪ TO ATK</div>`:""}
   <div class="nameplate"><span class="npstars">${"★".repeat(c.lv)}</span><span class="npname">${c.name.split(",")[0]}</span><span class="npstats"><span class="a">ATK/${atkOf(m)}</span> <span class="d">DEF/${c.def}</span></span></div></div>`;
 }
 function stHTML(side,i){
@@ -8448,9 +8450,10 @@ function stHTML(side,i){
  if(!s)return `<div class="zone st ${side==="ai"?"opp":""}" data-st="${side}-${i}"><span class="diamond">✧</span><span class="zonelabel">SPELL &amp;<br>TRAP ZONE</span></div>`;
  const just=D.justSet&&D.justSet.side===side&&D.justSet.i===i?" justset":"";
  const trig=D.trapFx&&D.trapFx.side===side&&D.trapFx.i===i?" traptrigger":"";
- const plate=`<div class="stplate">SET CARD</div>`;
+ const plate=`<div class="stplate">${side==="me"?"SET · VIEW":"SET CARD"}</div>`;
  const tgt=D.pending&&D.pending.fx==="stkill"&&side==="ai";
- return `<div class="zone st occupied ${side==="ai"?"opp":""}${just}${trig}${tgt?" spelltgt":""}" data-st="${side}-${i}"${tgt?` onclick="stTap(${i})"`:""}>${backHTML("setcard")}${plate}</div>`;
+ const tap=tgt?` onclick="stTap(${i})"`:side==="me"?` onclick="ownStTap(${i})"`:"";
+ return `<div class="zone st occupied ${side==="ai"?"opp":"ownset"}${just}${trig}${tgt?" spelltgt":""}" data-st="${side}-${i}"${tap}>${backHTML("setcard")}${plate}</div>`;
 }
 function pickStSlot(p){ /* back-row slot behind a monster first, centre preferred */
  const order=[1,0,2];
@@ -8494,7 +8497,9 @@ function renderDuel(){
     :"Tap a glowing target.")
   :D.phase==="battle"?(foeEmpty?(canDirect?"Enemy field is empty — DIRECT ATTACK!":"Enemy field is empty — no monster ready to attack.")
     :(D.attacker!==null?"Tap an enemy monster to attack!":"Tap your monster, then tap a target."))
-  :"Tap a hand card to summon.";
+  :D.me.monsters.some(m=>m&&m.pos==="def"&&canSwitchPos(m))
+    ?"Tap your Defense monster — switch it to Attack Position."
+    :"Tap a hand card to summon.";
  /* anti glitch: simpan node hologram lama per zona+kartu, pasang lagi
     sesudah render — animasi float tidak restart dari nol dan gambar
     tidak decode ulang tiap renderDuel (penyebab kedap-kedip/kejang) */
@@ -8741,7 +8746,7 @@ async function petalFx(side){
 }
 function placeMonster(p,id,pos){
  const i=p.monsters.findIndex(m=>!m);if(i<0)return -1;
- p.monsters[i]={id,pos,faceup:pos==="atk",atkMod:0,attacked:false};return i;
+ p.monsters[i]={id,pos,faceup:pos==="atk",atkMod:0,attacked:false,posTurn:D?D.turn:0};return i;
 }
 function applySummonFx(side,id){
  const c=CARDS[id],me=D.me,ai=D.ai;
@@ -8866,22 +8871,48 @@ async function activateSpell(i){
  renderDuel();
 }
 function cancelSpell(){if(!D||D.busy)return;if(D.pending&&D.pending.card)D.me.hand.push(D.pending.card);D.pending=null;D.log="Spell cancelled — card returned to hand.";sfx("click");renderDuel()}
+function canSwitchPos(m){
+ return !!(D&&!D.over&&D.myTurn&&D.phase==="main"&&!D.pending&&m&&!m.attacked
+  &&(m.posTurn===undefined||m.posTurn<D.turn));
+}
+function ownMonsterDetail(i){
+ const m=D&&D.me.monsters[i];if(!m||!m.id)return;
+ let acts="";
+ if(canSwitchPos(m)){
+  acts=`<button class="actbtn" onclick="switchPosition(${i})">${!m.faceup?"⇪ FLIP SUMMON · ATTACK":m.pos==="def"?"⚔ SWITCH TO ATTACK":"🛡 SWITCH TO DEFENSE"}</button>`;
+ }else if(D.myTurn&&D.phase==="main"&&!D.over){
+  acts=`<span class="nftnote">${m.attacked?"Already attacked — switch position next turn.":"Just Summoned/Set — switch position next turn."}</span>`;
+ }else if(!D.over){
+  acts=`<span class="nftnote">${!m.faceup?"Your Set monster — Flip Summon it in your next Main Phase.":m.pos==="def"?"Defense Position — switch to Attack in your next Main Phase.":"Attack Position."}</span>`;
+ }
+ sfx("click");showDetail(m.id,acts);
+}
+async function switchPosition(i){
+ if(!D||D.busy||D.over)return;
+ const m=D.me.monsters[i];if(!m||!canSwitchPos(m))return;
+ closeDetail();
+ if(D.pvpServer){pvpAction({type:"position",zone:i});return}
+ if(!m.faceup){ /* Flip Summon */
+  D.busy=true;m.faceup=true;m.pos="atk";m.posTurn=D.turn;
+  D.justSummoned={side:"me",i};D.log=`Flip Summon! ${CARDS[m.id].name} rises in Attack Position!`;
+  sfx("flip");renderDuel();await summonFx(m.id,"me");
+  applySummonFx("me",m.id);D.busy=false;renderDuel();
+  summonLanded("me",i,"#8fe3ff");checkEnd();flushEndQueued();return}
+ m.pos=m.pos==="def"?"atk":"def";m.posTurn=D.turn;
+ D.log=CARDS[m.id].name+" switches to "+(m.pos==="atk"?"Attack":"Defense")+" Position.";
+ sfx("click");renderDuel();
+}
+function ownStTap(i){
+ /* kartu Set sendiri: pemilik boleh lihat detailnya kapan pun;
+    musuh tidak pernah dapat id kartu ini dari server (hanya {set:true}) */
+ const s=D&&D.me.st[i];if(!s||!s.id)return;
+ sfx("click");
+ showDetail(s.id,`<span class="nftnote">Your Set card — only you can see this.</span>`);
+}
 async function zoneTap(side,i){
  if(!D||D.busy||D.over)return;
- /* ganti posisi: monster DEF face-up (mis. kena snare) bisa balik ATK
-    di Main Phase giliran sendiri berikutnya (attacked sudah reset) */
- if(side==="me"&&D.myTurn&&D.phase==="main"&&!D.pending){
-  const m=D.me.monsters[i];
-  if(m&&m.faceup&&m.pos==="def"&&!m.attacked){
-   if(D.pvpServer){pvpAction({type:"position",zone:i});return}
-   m.pos="atk";D.log=CARDS[m.id].name+" switches to Attack Position.";sfx("click");renderDuel();return}
-  if(m&&m.faceup&&m.pos==="atk"&&!m.attacked&&D._posTap===i){
-   if(D.pvpServer){pvpAction({type:"position",zone:i});D._posTap=null;return}
-   m.pos="def";D._posTap=null;D.log=CARDS[m.id].name+" switches to Defense Position.";sfx("click");renderDuel();return}
-  D._posTap=m&&m.faceup?i:null;
- }
- if(!D.myTurn&&!(D.pending&&isQuickPlay(CARDS[D.pending.id])))return;
  if(D.pending){
+  if(!D.myTurn&&!isQuickPlay(CARDS[D.pending.id]))return;
   const p=D.pending;
   if(D.pvpServer){
    if((p.fx==="destroy"&&side==="ai"&&D.ai.monsters[i])||(p.fx==="boost"&&side==="me"&&D.me.monsters[i])){
@@ -8901,7 +8932,7 @@ async function zoneTap(side,i){
     :"Wrong target — tap an enemy Set card");
   return;
  }
- if(D.phase==="battle"){
+ if(D.myTurn&&D.phase==="battle"){
   if(side==="me"){const m=D.me.monsters[i];
    if(m&&m.faceup&&m.pos==="atk"&&!m.attacked){D.attacker=D.attacker===i?null:i;sfx("click");
     document.querySelectorAll(".zone.attacker").forEach(e=>e.classList.remove("attacker"));
@@ -8910,14 +8941,18 @@ async function zoneTap(side,i){
      D.ai.monsters.forEach((t,j)=>{if(t){const te=zoneEl("ai",j);if(te)te.classList.add("targetable")}});
      if(!D.ai.monsters.some(Boolean))renderDuel()}
     const hl=document.querySelector(".hintline");if(hl)hl.textContent=D.attacker!==null?"Tap an enemy monster to attack!":"Tap your monster, then tap a target."}
-   else if(m)toast(m.attacked?"That monster already attacked":"Only face-up Attack Position monsters can attack");
+   else if(m&&m.pos==="def")ownMonsterDetail(i);
+   else if(m)toast("That monster already attacked");
    return}
   if(side==="ai"&&D.attacker!==null&&D.ai.monsters[i]){
    if(D.pvpServer){const a=D.attacker;D.attacker=null;pvpAction({type:"attack",attacker:a,target:i});return}
    await resolveAttack("me",D.attacker,i);return}
  }
- if(side==="me"&&D.me.monsters[i])showDetail(D.me.monsters[i].id);
- if(side==="ai"&&D.ai.monsters[i]&&D.ai.monsters[i].faceup)showDetail(D.ai.monsters[i].id);
+ if(side==="me"&&D.me.monsters[i]){ownMonsterDetail(i);return}
+ if(side==="ai"&&D.ai.monsters[i]){
+  if(D.ai.monsters[i].faceup&&D.ai.monsters[i].id)showDetail(D.ai.monsters[i].id);
+  else toast("Face-down monster — hidden from you.");
+ }
 }
 async function stTap(i){
  if(!D||D.busy||D.over||!D.pending||D.pending.fx!=="stkill"||!D.ai.st[i])return;
@@ -9390,7 +9425,7 @@ async function aiTurnInner(){
  for(const m of D.ai.monsters){
   if(!m||m.pos!=="def")continue;
   const foeBest=Math.max(0,...D.me.monsters.filter(t=>t&&t.faceup).map(atkOf));
-  if(atkOf(m)>=1500&&atkOf(m)>=foeBest-400){m.pos="atk";m.faceup=true;
+  if(atkOf(m)>=1500&&atkOf(m)>=foeBest-400&&(m.posTurn===undefined||m.posTurn<D.turn)){m.pos="atk";m.faceup=true;m.posTurn=D.turn;
    D.log=`${foeName()} flips ${CARDS[m.id].name} to Attack Position!`;renderDuel();await sleep(480)}}
  await opponentQuickPlayWindow();
  if(D.over)return;
@@ -9765,6 +9800,8 @@ async function pvpApplyView(view,animate){
      renderDuel();
      if(sim){const sd=ev.mine?"me":"ai",z=sim[sd].monsters.findIndex(m=>!m);
       if(z>=0)sim[sd].monsters[z]={id:ev.cardId,faceup:true,pos:"atk",atkMod:0,attacked:false}}
+    }else if(ev.type==="position"&&ev.cardId&&CARDS[ev.cardId]&&/^Flip Summon/.test(ev.msg||"")){
+     await summonFx(ev.cardId,ev.mine?"me":"ai");renderDuel();
     }else if(ev.type==="spell"&&ev.cardId&&CARDS[ev.cardId]){
      await spellCastFx(ev.cardId);renderDuel();
     }else if(ev.type==="trap"&&ev.cardId&&CARDS[ev.cardId]){
@@ -13662,6 +13699,16 @@ body.fx-low .magiccircle i{animation-duration:9s}
  .overlay,.overlay .detailwrap,.overlay .lfmodal,.banner div,.banner::before,
  .trapprompt{transition-duration:.12s!important;animation-duration:.12s!important}
  .holo,.holo .ring{animation:none!important}}
+</style>
+<style id="lf-pos-switch">
+#scr-duel .zone.ownset{cursor:pointer}
+#scr-duel .zone.posswitch{box-shadow:0 0 0 2px rgba(255,210,122,.85),0 0 18px rgba(255,180,64,.45)}
+#scr-duel .posbadge{position:absolute;z-index:9;right:2px;top:2px;
+ background:linear-gradient(180deg,#ffd98a,#f0a63c);color:#2a1600;border:1px solid #fff0c0;
+ border-radius:99px;padding:2px 8px;font-weight:900;font-size:9.5px;letter-spacing:.5px;
+ white-space:nowrap;pointer-events:none;animation:pospulse 1.6s cubic-bezier(.37,0,.63,1) infinite}
+@keyframes pospulse{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@media (prefers-reduced-motion:reduce){#scr-duel .posbadge{animation:none}}
 </style>
 </body>
 </html>

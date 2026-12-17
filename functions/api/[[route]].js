@@ -2652,7 +2652,7 @@ function pvpView(match, userId) {
   const monsterView = (m, own) => {
     if (!m) return null;
     if (!own && !m.faceup) return { facedown: true, pos: m.pos };
-    return { id: m.id, pos: m.pos, faceup: m.faceup, atkMod: m.atkMod || 0, attacked: !!m.attacked };
+    return { id: m.id, pos: m.pos, faceup: m.faceup, atkMod: m.atkMod || 0, attacked: !!m.attacked, ...(own ? { posTurn: m.posTurn ?? null } : {}) };
   };
   return {
     matchId: match.id, version: match.version, status: match.status,
@@ -2692,10 +2692,10 @@ function pvpView(match, userId) {
   };
 }
 function pvpAtk(m) { return pvpCard(m.id).atk + (m.atkMod || 0); }
-function pvpPlaceMonster(p, id, pos) {
+function pvpPlaceMonster(p, id, pos, turnCount) {
   const i = p.monsters.findIndex((m) => !m);
   if (i < 0) return -1;
-  p.monsters[i] = { id, pos, faceup: pos === "atk", atkMod: 0, attacked: false };
+  p.monsters[i] = { id, pos, faceup: pos === "atk", atkMod: 0, attacked: false, posTurn: turnCount ?? 0 };
   return i;
 }
 function pvpSummonFx(state, sideId, cardId) {
@@ -2898,7 +2898,7 @@ function pvpApplyAction(state, userId, action) {
     }
     me.hand = me.hand.filter((x) => x.uid !== h.uid);
     state.summonUsed = true;
-    pvpPlaceMonster(me, h.id, pos);
+    pvpPlaceMonster(me, h.id, pos, state.turnCount);
     if (pos === "atk") {
       const fxMsg = pvpSummonFx(state, userId, h.id);
       pvpEvent(state, "summon", userId, h.id, `${myName} summoned ${c.name}!${fxMsg ? " " + fxMsg : ""}`);
@@ -2921,7 +2921,7 @@ function pvpApplyAction(state, userId, action) {
     const gone = new Set([spell.uid, target.uid, ...plan.sel.filter((m) => m.src === "hand").map((m) => m.uid)]);
     me.hand = me.hand.filter((h) => !gone.has(h.uid));
     me.grave += 1 + plan.sel.length;
-    pvpPlaceMonster(me, target.id, "atk");
+    pvpPlaceMonster(me, target.id, "atk", state.turnCount);
     const fxMsg = pvpSummonFx(state, userId, target.id);
     pvpEvent(state, "summon", userId, target.id,
       `Ritual Summon! ${myName} tributes ${plan.names.join(" + ")} — ${tc.name} descends!${fxMsg ? " " + fxMsg : ""}`);
@@ -2932,8 +2932,19 @@ function pvpApplyAction(state, userId, action) {
     if (state.phase !== "main") return "You can only switch position in the Main Phase.";
     const z = Number.isInteger(action.zone) ? action.zone : -1;
     const m = z >= 0 && z < 3 ? me.monsters[z] : null;
-    if (!m || !m.faceup) return "No face-up monster there.";
+    if (!m) return "No monster there.";
     if (m.attacked) return "That monster already attacked this turn.";
+    if (m.posTurn !== undefined && m.posTurn >= state.turnCount)
+      return "That monster was just Summoned/Set — switch its position next turn.";
+    m.posTurn = state.turnCount;
+    if (!m.faceup) { // Flip Summon: Set Defense monster rises to Attack
+      m.faceup = true; m.pos = "atk";
+      const fxMsg = pvpSummonFx(state, userId, m.id);
+      pvpEvent(state, "position", userId, m.id,
+        `Flip Summon! ${myName}'s ${pvpCard(m.id).name} rises in Attack Position!${fxMsg ? " " + fxMsg : ""}`);
+      pvpCheckEnd(state, userId);
+      return null;
+    }
     m.pos = m.pos === "def" ? "atk" : "def";
     pvpEvent(state, "position", userId, m.id,
       `${myName}'s ${pvpCard(m.id).name} switches to ${m.pos === "atk" ? "Attack" : "Defense"} Position.`);
@@ -3162,7 +3173,8 @@ function pvpBotAction(state) {
     if (search && me.deck.some((id) => pvpCard(id).ritual))
       return { type: "spell", handUid: search.uid, cardId: search.id };
     // 7b) Flip Defense monsters that can fight into Attack Position.
-    const flip = myMons.find((x) => x.m.faceup && x.m.pos === "def" && !x.m.attacked &&
+    const flip = myMons.find((x) => x.m.pos === "def" && !x.m.attacked &&
+      (x.m.posTurn === undefined || x.m.posTurn < state.turnCount) &&
       pvpAtk(x.m) >= 1500);
     if (flip) return { type: "position", zone: flip.i };
     // 8) Battle if anyone can swing favourably (or directly).
