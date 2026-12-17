@@ -4784,7 +4784,40 @@ h2.screentitle,#scr-pvp h2.screentitle,.deckhead h2{font-size:20px;letter-spacin
 .pm-mcard{width:100%;text-align:left}
 @media(max-width:480px){.pm-port{grid-template-columns:1fr 1fr}}
 </style>
-</head>
+<style>
+/* ===== LIVE prediction markets (Polymarket-style) ===== */
+.lm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.lm-card{text-align:left;background:#141926;border:1px solid #262c38;border-radius:16px;padding:13px;color:#e8ecf4;cursor:pointer;transition:transform .15s,border-color .15s}
+.lm-card:hover{transform:translateY(-2px);border-color:#3b4a63}
+.lm-card.sel{border-color:#2fbf71}
+.lm-head{display:flex;gap:10px;align-items:flex-start}
+.lm-logo{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:20px;color:#fff;overflow:hidden}
+.lm-logo img{width:100%;height:100%;object-fit:contain;background:#fff}
+.lm-logo.btc{background:#f7931a}.lm-logo.eth{background:#627eea}.lm-logo.spx{background:#1d4ed8;font-size:13px}
+.lm-logo.aapl{background:#111827;font-size:19px}.lm-logo.epl{background:#3d195b;font-size:12px}
+.lm-logo.aegis{background:linear-gradient(145deg,#f5c542,#b8860b);color:#231a00}
+.lm-q{font-weight:800;font-size:14.5px;line-height:1.35}
+.lm-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;font-size:11.5px;color:#8b93a7;font-weight:700}
+.lm-meta .tag{background:#1c2230;border:1px solid #262c38;border-radius:999px;padding:2px 8px}
+.lm-price{margin-top:9px;font-size:19px;font-weight:900}
+.lm-price small{font-size:11px;color:#8b93a7;font-weight:700}
+.lm-yn{display:flex;gap:8px;margin-top:10px}
+.lm-yn span{flex:1;text-align:center;border-radius:10px;padding:8px 4px;font-weight:900;font-size:14px}
+.lm-yn .y{background:rgba(47,191,113,.16);color:#3ddc84}
+.lm-yn .n{background:rgba(239,68,68,.14);color:#f87171}
+.lm-pool{height:7px;border-radius:99px;overflow:hidden;display:flex;margin-top:10px;background:#2a1215}
+.lm-pool i{display:block;height:100%;background:#2fbf71;transition:width .5s}
+.lm-pos{margin-top:9px;font-size:12px;font-weight:800;color:#7db4ff}
+.lm-detail{background:#141926;border:1px solid #262c38;border-radius:18px;padding:16px;margin-bottom:12px}
+.lm-detail h3{margin:0;font-size:19px;line-height:1.35}
+.lm-bigprice{font-size:34px;font-weight:900;margin:8px 0 2px}
+.lm-src{font-size:12px;color:#8b93a7;font-weight:700}
+.lm-trade{display:flex;gap:8px;margin-top:13px;flex-wrap:wrap}
+.lm-trade button{flex:1;min-width:120px;border:0;border-radius:12px;padding:13px;font-weight:900;font-size:15px;cursor:pointer}
+.lm-trade .yes{background:#1d7a4c;color:#fff}.lm-trade .no{background:#8c2b2b;color:#fff}
+.lm-trade button:disabled{opacity:.45;cursor:not-allowed}
+.lm-resolved{margin-top:9px;font-weight:900}
+</style></head>
 <body>
 <div id="app"></div>
 <div id="toast"></div>
@@ -5405,7 +5438,7 @@ function buildScreens(){
    </div></div></section>
  <section class="screen" id="scr-predict">
    ${topbar(true)}<h2 class="screentitle">Prediction Markets</h2>
-   <p class="sub">BTC, ETH, stocks &amp; football with real timers. Non-NFT stakes <b>Gems</b>; NFT holders stake <b>$AEGIS</b>, win token + <b>Gems 2x</b>. <span style="color:#6b7285">Testnet demo — odds &amp; resolution simulated.</span></p>
+   <p class="sub">BTC, ETH, stocks &amp; football with real timers. Non-NFT stakes <b>Gems</b>; NFT holders stake <b>$AEGIS</b>, win token + <b>Gems 2x</b>. <span style="color:#6b7285">Live prices · real resolution · testnet.</span></p>
    <div class="scroll"><div class="predwrap" id="predwrap"></div></div></section>
  <section class="screen" id="scr-duel"></section>
  <div class="overlay" id="storydlg"><div class="storybox" id="storybox"></div></div>
@@ -7459,6 +7492,7 @@ function predTick(){
  PRED.hist.push(PRED.poolUp);if(PRED.hist.length>42)PRED.hist.shift();
  PRED_EVENTS.forEach((ev,i)=>{if(Date.now()>=predEnds(ev))settleEvent(i)});
  if(PRED.duel.phase==="fighting")duelStep();
+ if(predOnScreen()&&S.predTab==="market")lmFetch(false);
  if(predOnScreen())predPaint();
 }
 function predChartPoints(){
@@ -7660,6 +7694,106 @@ function pmTradeHTML(o){
 }
 function predSelM(s){PRED.selM=s;sfx("click");renderPredict()}
 function predSelD(s){PRED.selD=s;sfx("click");renderPredict()}
+
+/* ================= LIVE PREDICTION MARKETS =================
+   Real prices + real resolution from the server (/api/pred/markets).
+   BTC/ETH: Coinbase/Kraken · Stocks: Yahoo Finance · Football:
+   TheSportsDB. Pari-mutuel pools, 5% fee to the prediction pool. */
+PRED.live={markets:[],sel:null,holder:false,at:0,loading:false,err:""};
+function lmLogo(m){
+ if(m.asset==="BTC")return `<span class="lm-logo btc" aria-label="Bitcoin logo">\u20bf</span>`;
+ if(m.asset==="ETH")return `<span class="lm-logo eth" aria-label="Ethereum logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 2l6 10-6 3.6L6 12z" opacity=".85"/><path d="M12 22l6-8.4-6 3.6-6-3.6z"/></svg></span>`;
+ if(m.asset==="SPX")return `<span class="lm-logo spx" aria-label="S and P 500">S&amp;P</span>`;
+ if(m.asset==="AAPL")return `<span class="lm-logo aapl" aria-label="Apple logo"></span>`;
+ if(m.asset==="EPL"&&m.meta&&m.meta.homeBadge)
+  return `<span class="lm-logo epl"><img src="${m.meta.homeBadge}" alt="${m.meta.home||"Home"} badge" loading="lazy"></span>`;
+ return `<span class="lm-logo aegis" aria-label="Aegis">A</span>`;
+}
+function lmUsd(n){return n==null?"—":"$"+Number(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}
+async function lmFetch(force){
+ if(PRED.live.loading)return;
+ if(!force&&Date.now()-PRED.live.at<4500)return;
+ PRED.live.loading=true;
+ try{
+  const r=await fetch("/api/pred/markets",{headers:{"accept":"application/json"}});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.error||"Live markets unavailable");
+  PRED.live.markets=d.markets||[];PRED.live.holder=!!d.holder;PRED.live.at=Date.now();PRED.live.err="";
+  if(!PRED.live.sel||!PRED.live.markets.some(m=>m.id===PRED.live.sel)){
+   const first=PRED.live.markets.find(m=>m.status==="open");PRED.live.sel=first?first.id:null;}
+ }catch(e){PRED.live.err=e.message}
+ PRED.live.loading=false;
+ if(predOnScreen()&&S.predTab==="market"){
+  const w=$("#scr-predict .scroll"),top=w?w.scrollTop:0;
+  renderPredict();const w2=$("#scr-predict .scroll");if(w2)w2.scrollTop=top;
+ }
+}
+function lmSel(id){PRED.live.sel=id;sfx("click");renderPredict()}
+async function lmBet(pick){
+ const m=PRED.live.markets.find(x=>x.id===PRED.live.sel);if(!m)return;
+ const holder=PRED.live.holder,stake=predStakeAmt();
+ if(holder?S.token<stake:S.gems<stake){toast(holder?"Not enough $AEGIS":"Not enough Gems");sfx("error");return}
+ try{
+  const d=await lfEcon("/api/pred/bet",{marketId:m.id,pick,stake});
+  if(d.state){Object.assign(S,d.state)}
+  syncGems();sfx("confirm");
+  toast("Position placed: "+pick.toUpperCase()+" "+(d.holder?"◈ ":"◆ ")+stake+(d.holder?" $AEGIS":""));
+ }catch(e){toast(e.message);sfx("error")}
+ lmFetch(true);
+}
+function lmCardHTML(m){
+ const open=m.status==="open";
+ const pos=m.myPosition?`<div class="lm-pos">● Your ${m.myPosition.pick.toUpperCase()} ${m.myPosition.holder?"◈":"◆"} ${m.myPosition.stake}${m.myPosition.holder?" $AEGIS":""}${m.myPosition.status==="settled"?" · settled":""}</div>`:"";
+ const price=m.kind==="price"
+  ?`<div class="lm-price">${lmUsd(m.livePrice!=null?m.livePrice:m.closePrice)} <small>${open?"live · "+(m.liveSource||m.source||""):"close · "+(m.source||"")}</small></div>`:"";
+ const resolved=m.status==="resolved"
+  ?`<div class="lm-resolved" style="color:${m.result==="yes"?"#3ddc84":"#f87171"}">Resolved ${m.result.toUpperCase()}${m.kind==="price"?" · close "+lmUsd(m.closePrice):""}</div>`:"";
+ return `<button class="lm-card ${PRED.live.sel===m.id?"sel":""}" onclick="lmSel('${m.id}')">
+  <span class="lm-head">${lmLogo(m)}<span class="lm-q">${m.question}</span></span>
+  ${price}
+  <span class="lm-yn"><span class="y">Yes ${m.yesPct}¢</span><span class="n">No ${m.noPct}¢</span></span>
+  <span class="lm-pool"><i style="width:${m.yesPct}%"></i></span>
+  <span class="lm-meta"><span class="tag">${m.meta.label||m.asset}</span>
+   <span class="tag">◆ ${(m.pool.gemsYes+m.pool.gemsNo).toLocaleString()} · ◈ ${(m.pool.aegisYes+m.pool.aegisNo).toLocaleString()} pool</span>
+   ${open?`<span class="tag">Ends in <span data-countdown="${m.closeAt}">${fmtCountdown(m.closeAt-Date.now())}</span></span>`
+         :`<span class="tag">${m.status}</span>`}</span>
+  ${pos}${resolved}</button>`;
+}
+function lmMainHTML(){
+ lmFetch(false);
+ const ms=PRED.live.markets;
+ if(!ms.length)return `<div class="pm-card"><h3>Live markets loading…</h3>
+  <p>${PRED.live.err?PRED.live.err:"Fetching real prices from Coinbase, Yahoo Finance and TheSportsDB."}</p></div>`;
+ const m=ms.find(x=>x.id===PRED.live.sel)||ms[0];
+ const holder=PRED.live.holder,stake=predStakeAmt();
+ const open=m.status==="open"&&Date.now()<m.closeAt;
+ const mine=m.myPosition;
+ const detail=`<div class="lm-detail">
+  <div class="lm-head">${lmLogo(m)}<div><h3>${m.question}</h3>
+   <div class="lm-src">${m.meta.label||m.asset} · ${open?"Ends in <span data-countdown=\""+m.closeAt+"\">"+fmtCountdown(m.closeAt-Date.now())+"</span>":"Status: "+m.status}
+   · Source: ${m.liveSource||m.source||"—"} · Pari-mutuel pool · 5% fee to pool</div></div></div>
+  ${m.kind==="price"?`<div class="lm-bigprice">${lmUsd(m.livePrice!=null?m.livePrice:m.closePrice)}</div>
+   <div class="lm-src">Strike ${lmUsd(m.strike)} · Yes wins if price closes above strike</div>`:""}
+  <div class="lm-yn"><span class="y">Yes ${m.yesPct}¢</span><span class="n">No ${m.noPct}¢</span></div>
+  <div class="lm-pool"><i style="width:${m.yesPct}%"></i></div>
+  <div class="lm-meta"><span class="tag">◆ Gems pool ${(m.pool.gemsYes+m.pool.gemsNo).toLocaleString()}</span>
+   <span class="tag">◈ $AEGIS pool ${(m.pool.aegisYes+m.pool.aegisNo).toLocaleString()}</span>
+   <span class="tag">${m.pool.bettors} bettor${m.pool.bettors===1?"":"s"}</span></div>
+  ${stakeRowHTML()}
+  <div class="lm-trade">
+   <button class="yes" ${!open||mine?"disabled":""} onclick="lmBet('yes')">Buy Yes · ${holder?"◈":"◆"} ${stake}</button>
+   <button class="no" ${!open||mine?"disabled":""} onclick="lmBet('no')">Buy No · ${holder?"◈":"◆"} ${stake}</button>
+  </div>
+  <p class="pm-terms">${mine?`Your position: ${mine.pick.toUpperCase()} ${mine.holder?"◈":"◆"} ${mine.stake}${mine.holder?" $AEGIS":""} · ${mine.status}${mine.status==="settled"?` · payout ◆ ${mine.payoutGems} ◈ ${mine.payoutToken}`:""}`
+   :holder?"NFT holder: stake $AEGIS. Win = token back + pool profit, plus Gems bonus 2x stake."
+          :"Non-NFT: stake Gems. Win = stake back + share of the losing pool (5% fee to pool). UR NFT holders stake $AEGIS."}</p>
+ </div>`;
+ const openMs=ms.filter(x=>x.status==="open"),doneMs=ms.filter(x=>x.status!=="open");
+ return `<div class="pm-main" style="display:block">${detail}
+  <div class="pm-sec"><h4>Live markets</h4><div class="lm-grid">${openMs.map(lmCardHTML).join("")}</div></div>
+  ${doneMs.length?`<div class="pm-sec"><h4>Recently resolved</h4><div class="lm-grid">${doneMs.map(lmCardHTML).join("")}</div></div>`:""}
+ </div>`;
+}
 function renderPredict(){
  predStart();
  const holder=predIsHolder();
@@ -7799,7 +7933,8 @@ function renderPredict(){
    <span>${h.kind} · ${h.pick} · ${h.unit||"◆"} ${h.stake}</span>
    <span class="res ${h.win?"win":"lose"}">${h.win?"★ Won":"✕ Lost"}</span></div>`).join("")}
  </div></div>`:"";
- $("#predwrap").innerHTML=`<div class="pm-wrap">${top}${openPos}${port}${main}${cards}${reward}${hist}</div>`;
+ if(S.predTab==="market"){main=lmMainHTML();}
+ $("#predwrap").innerHTML=`<div class="pm-wrap">${top}${S.predTab==="market"?"":openPos}${port}${main}${S.predTab==="market"?"":cards}${reward}${hist}</div>`;
 }
 function predSelM2(s){predSelM(s==="yes"?"up":"down")}
 function predSelD2(s){predSelD(s==="yes"?"a":"b")}
