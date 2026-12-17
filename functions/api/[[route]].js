@@ -1969,9 +1969,12 @@ async function pvpCreateMatch(db, a, b, mode) {
     VALUES (?, ?, ?, ?, 1, 'active', ?, ?, NULL, ?, ?, NULL, 0)`)
     .bind(id, a.userId, b.userId, JSON.stringify(state), first.userId,
       state.deadline, now, now).run();
-  if (a.userId > 0) await ledger(db, a.userId, "pvp_match_start", { matchId: id, opponent: b.username, mode: state.mode });
-  if (b.userId > 0) await ledger(db, b.userId, "pvp_match_start", { matchId: id, opponent: a.username, mode: state.mode });
-  return db.prepare("SELECT * FROM pvp_matches WHERE id = ?").bind(id).first();
+  await Promise.all([
+    a.userId > 0 ? ledger(db, a.userId, "pvp_match_start", { matchId: id, opponent: b.username, mode: state.mode }) : null,
+    b.userId > 0 ? ledger(db, b.userId, "pvp_match_start", { matchId: id, opponent: a.username, mode: state.mode }) : null,
+  ]);
+  return { id, p1: a.userId, p2: b.userId, state: JSON.stringify(state),
+           version: 1, status: "active", winner: null };
 }
 async function pvpActiveMatch(db, userId) {
   return db.prepare(
@@ -2118,7 +2121,7 @@ async function pvpApplyTimeout(db, match) {
     pvpEndTurn(state);
   }
   await pvpPersist(db, match, state);
-  return db.prepare("SELECT * FROM pvp_matches WHERE id = ?").bind(match.id).first();
+  return match;
 }
 function pvpView(match, userId) {
   const state = JSON.parse(match.state);
@@ -2403,10 +2406,12 @@ function pvpApplyAction(state, userId, action) {
   }
   return "Unknown action.";
 }
-async function pvpTryMatch(db, user) {
+async function pvpTryMatch(db, user, myRp) {
   const now = Date.now();
-  const econ = await db.prepare("SELECT rp FROM economy WHERE user_id = ?").bind(user.id).first();
-  const myRp = econ ? econ.rp : 0;
+  if (myRp === undefined) {
+    const econ = await db.prepare("SELECT rp FROM economy WHERE user_id = ?").bind(user.id).first();
+    myRp = econ ? econ.rp : 0;
+  }
   const rows = await db.prepare(
     "SELECT * FROM pvp_queue WHERE user_id != ? AND last_seen > ? ORDER BY joined_at ASC LIMIT 20")
     .bind(user.id, now - PVP_QUEUE_FRESH_MS).all();
@@ -2570,7 +2575,7 @@ async function pvpRunBotTurn(db, match) {
     await db.prepare(`INSERT INTO pvp_actions (match_id, user_id, action, version_after, created_at)
       VALUES (?, ?, ?, ?, ?)`)
       .bind(match.id, PVP_BOT_ID, JSON.stringify(action), match.version, Date.now()).run();
-  return db.prepare("SELECT * FROM pvp_matches WHERE id = ?").bind(match.id).first();
+  return match;
 }
 /* Private invite rooms: one-time code, 30-minute expiry. The table is
    created additively on first use (IF NOT EXISTS) so it can never
@@ -2592,7 +2597,8 @@ async function pvpRoute(db, request, route, method) {
   if (!route.startsWith("pvp/")) return null;
   const user = await currentUser(db, request);
   if (!user) return json({ error: "Log in with your account to play ranked PvP." }, 401);
-  await ensureEconomy(db, user);
+  const econ = await ensureEconomy(db, user);
+  const myRp = econ ? econ.rp : 0;
   const body = method === "POST" ? await request.json().catch(() => ({})) : {};
 
   if (route === "pvp/queue/join" && method === "POST") {
@@ -2604,15 +2610,15 @@ async function pvpRoute(db, request, route, method) {
     }
     const built = await pvpBuildDeck(db, user);
     if (built.error) return json({ error: built.error }, 400);
-    const econ = await db.prepare("SELECT rp FROM economy WHERE user_id = ?").bind(user.id).first();
     const now = Date.now();
     await db.prepare(`INSERT INTO pvp_queue (user_id, username, rp, deck, joined_at, last_seen)
       VALUES (?, ?, ?, ?, ?, ?)
       ON CONFLICT(user_id) DO UPDATE SET username = excluded.username, rp = excluded.rp,
         deck = excluded.deck, last_seen = excluded.last_seen`)
-      .bind(user.id, user.username, econ ? econ.rp : 0,
+      .bind(user.id, user.username, myRp,
         JSON.stringify(built.deck), now, now).run();
-    match = await pvpTryMatch(db, user);
+    match = await pvpTryMatch(db, user, myRp);
+    if (!match) match = await pvpActiveMatch(db, user.id);
     if (match) return json({ ok: true, status: "matched", view: pvpView(match, user.id) });
     const waiting = await db.prepare(
       "SELECT COUNT(*) AS n FROM pvp_queue WHERE last_seen > ?")
@@ -2628,6 +2634,14 @@ async function pvpRoute(db, request, route, method) {
     const waitMs = Math.min(5000, Math.max(0,
       parseInt(new URL(request.url).searchParams.get("wait") || "0", 10) || 0));
     const deadline = Date.now() + waitMs;
+    const upd = await db.prepare("UPDATE pvp_queue SET last_seen = ? WHERE user_id = ?")
+      .bind(Date.now(), user.id).run();
+    if (!upd.meta || upd.meta.changes !== 1) {
+      const match = await pvpActiveMatch(db, user.id);
+      if (match && match.status === "active")
+        return json({ ok: true, status: "matched", view: pvpView(match, user.id) });
+      return json({ ok: true, status: "idle" });
+    }
     for (;;) {
       let match = await pvpActiveMatch(db, user.id);
       if (match) {
@@ -2635,11 +2649,7 @@ async function pvpRoute(db, request, route, method) {
         if (match.status === "active")
           return json({ ok: true, status: "matched", view: pvpView(match, user.id) });
       }
-      const upd = await db.prepare("UPDATE pvp_queue SET last_seen = ? WHERE user_id = ?")
-        .bind(Date.now(), user.id).run();
-      if (!upd.meta || upd.meta.changes !== 1)
-        return json({ ok: true, status: "idle" });
-      match = await pvpTryMatch(db, user);
+      match = await pvpTryMatch(db, user, myRp);
       if (match) return json({ ok: true, status: "matched", view: pvpView(match, user.id) });
       if (Date.now() >= deadline) break;
       await pvpSleep(300);
@@ -2704,8 +2714,7 @@ async function pvpRoute(db, request, route, method) {
     await db.prepare(`INSERT INTO pvp_actions (match_id, user_id, action, version_after, created_at)
       VALUES (?, ?, ?, ?, ?)`)
       .bind(match.id, user.id, JSON.stringify(body.action || {}), match.version, Date.now()).run();
-    let fresh = await db.prepare("SELECT * FROM pvp_matches WHERE id = ?").bind(match.id).first();
-    fresh = await pvpRunBotTurn(db, fresh);
+    const fresh = await pvpRunBotTurn(db, match);
     return json({ ok: true, view: pvpView(fresh, user.id) });
   }
 
