@@ -10453,6 +10453,15 @@ function renderProfile(){
   <div class="setrow"><span class="setic">▲▼</span>
    <div class="settxt"><b>Predictions</b><small>Market &amp; Duel — free players stake Gems, NFT holders stake $AEGIS and win token + Gems 2x.</small></div>
    <button class="setbtn" onclick="go('predict')">Open</button></div></div>
+ <div class="panel"><h3>Account</h3>
+  <p>${AUTH.user?("Signed in as <b>"+esc(AUTH.provider==="google"&&AUTH.email?AUTH.email:AUTH.user)+"</b>. "):"Playing as Guest. "}Download a Backup file to keep an extra copy of your progress, or Restore from a Backup file on this device.</p>
+  <div class="accountactions" style="justify-content:flex-start;margin-top:12px">
+   <button class="logoutbtn blue" onclick="downloadBackup()">Backup</button>
+   <button class="logoutbtn ghost" onclick="triggerRestore()">Restore</button>
+   ${AUTH.user?`<button class="logoutbtn" onclick="lfLogout()">Logout</button>`
+    :`<button class="logoutbtn blue" onclick="showAuth('register',true)">Register</button>
+   <button class="logoutbtn" onclick="showAuth('login',true)">Login</button>`}
+  </div></div>
  <div class="panel"><h3>Audio Credits</h3>
   <p>Music: “Strength of the Titans”, “Clash Defiant”, “Final Battle of the Dark Wizards”, “Five Armies”, “Rite of Passage” and “Volatile Reaction” by Kevin MacLeod (incompetech.com) — licensed under Creative Commons: By Attribution 4.0 (creativecommons.org/licenses/by/4.0), edited into seamless loops.
   Destroy, trap and battle effects — forged in the LiteForge arena.
@@ -10959,7 +10968,7 @@ function showAuth(tab,closable){
   <button class="authguest" onclick="playGuest()">Play as Guest</button>
   <button class="authrestore" onclick="triggerRestore()">Restore account from Backup file</button>
   <p class="authnote">Your account and progress are saved on the server — login on any phone or browser.
-   Backup stays available in Profile as an extra copy.</p>
+   Backup stays available in Settings as an extra copy.</p>
  </div>`;
  el.classList.add("on");el.scrollTop=0;mountGoogleButton();
  if(!GOOGLE_CLIENT_ID)
@@ -11041,11 +11050,11 @@ function enterGame(msg){
  const hm=$("#scr-home");if(hm)hm.classList.add("on");
  try{if(Object.keys(PRED.bets).length||PRED.duelBet)predStart()}catch(e){}
  const ok=saveGame(true);
- if(msg)toast(ok?msg:msg+" ⚠ Save failed — open Profile → Backup now.");
+ if(msg)toast(ok?msg:msg+" ⚠ Save failed — open Settings → Backup now.");
 }
 function logout(){
  if((AUTH.user||AUTH.guest)&&!saveGame(true)){
-  toast("⚠ Logout held: progress could not be saved. Download a Backup in Profile first.");
+  toast("⚠ Logout held: progress could not be saved. Download a Backup in Settings first.");
   return}
  AUTH.user=null;AUTH.guest=false;AUTH.hash=null;AUTH.provider=null;AUTH.email=null;AUTH.baseRev=0;
  try{if(window.google&&google.accounts&&google.accounts.id)google.accounts.id.disableAutoSelect()}catch(e){}
@@ -11186,17 +11195,15 @@ function importBackup(input){
  reader.readAsText(f)}
 function accountBarHTML(){
  const ic=`<span class="abic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20.5a7.5 7.5 0 0 1 14 0"/></svg></span>`;
- const actions=`<span class="accountactions">
-  <button class="logoutbtn blue" onclick="downloadBackup()">Backup</button>
-  <button class="logoutbtn ghost" onclick="triggerRestore()">Restore</button>`;
+ /* Backup/Restore/Logout pindah ke Settings (Bos 18 Des 01:56) —
+    Profile bersih, account bar hanya identitas + status simpan. */
  if(AUTH.user)return`<div class="accountbar">${ic}
   <div class="abtxt"><b>${esc(AUTH.provider==="google"&&AUTH.email?AUTH.email:AUTH.user)}</b>
-  <small id="save-status">${esc(saveStatusText())}</small></div>
-  ${actions}<button class="logoutbtn" onclick="lfLogout()">Logout</button></span></div>`;
+  <small id="save-status">${esc(saveStatusText())}</small></div></div>`;
  return`<div class="accountbar">${ic}
   <div class="abtxt"><b>Guest</b>
   <small id="save-status">${esc(saveStatusText())}</small></div>
-  ${actions}<button class="logoutbtn blue" onclick="showAuth('register',true)">Register</button>
+  <span class="accountactions"><button class="logoutbtn blue" onclick="showAuth('register',true)">Register</button>
   <button class="logoutbtn" onclick="showAuth('login',true)">Login</button></span></div>`;
 }
 function initAccount(){
@@ -12681,6 +12688,19 @@ document.addEventListener("visibilitychange",function(){last=0});
 }
 body.fx-low #scr-shop .pricebtn::after{animation-duration:6s}
 body.fx-low #scr-shop .pricebtn .coin{animation-duration:7s}
+
+/* Frame NFT bersih tanpa pink (Bos 18 Des 01:55) */
+.card.nft{box-shadow:inset 0 0 0 .6cqw rgba(0,0,0,.7),0 12px 34px rgba(0,0,0,.65)}
+.card.nft::after{box-shadow:inset 0 0 0 .7cqw rgba(255,255,255,.22)}
+.card .foil{background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.5) 45%,rgba(140,220,255,.45) 52%,transparent 72%);background-size:250% 250%}
+.card.nft .foilshine{background:radial-gradient(58% 42% at 50% 50%,rgba(255,255,255,.40),rgba(255,255,255,.10) 42%,transparent 68%),linear-gradient(115deg,transparent 18%,rgba(255,190,0,.20) 47%,rgba(0,229,255,.26) 58%,transparent 86%);background-size:170% 170%,240% 240%;background-position:18% 12%,115% 0;animation:foilshine 3.8s ease-in-out infinite}
+#detailcard .card.nft.gyro-on .foilshine,.nfthero .card.nft.gyro-on .foilshine{animation:none}
+.card.nft .glitter{background-image:radial-gradient(circle,rgba(255,255,255,.95) 0 .45cqw,transparent .8cqw),radial-gradient(circle,rgba(140,240,255,.9) 0 .4cqw,transparent .75cqw),radial-gradient(circle,rgba(255,230,150,.9) 0 .35cqw,transparent .7cqw)}
+.nftbadge{background:linear-gradient(100deg,#7c3aed,#0891b2);background-size:220% 220%;box-shadow:0 .8cqw 3cqw rgba(0,0,0,.55)}
+/* Home nol pink/magenta (Bos 18 Des 01:55) */
+#scr-home .lf-amb .aur.b{background:radial-gradient(50% 50% at 50% 50%,rgba(255,176,64,.20),transparent 72%)}
+#scr-home .eabattle::before{background:radial-gradient(45% 60% at 22% 50%,rgba(255,205,110,.38),transparent 70%),radial-gradient(50% 65% at 78% 40%,rgba(90,220,255,.42),transparent 70%)}
+#scr-home .hpredict{background:linear-gradient(165deg,rgba(24,42,88,.18),rgba(8,16,38,.24))!important;border-color:rgba(120,190,245,.28)}
 </style>
 </body>
 </html>
