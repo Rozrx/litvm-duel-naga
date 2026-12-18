@@ -4635,6 +4635,18 @@ export async function onRequest(context) {
             (borderIds.includes(client.profileBorder) && ownedBorder))
           next.profileBorder = client.profileBorder;
       }
+      // Showcase NFT terpasang permanen di akun: hanya NFT milik server.
+      if (typeof client.showcaseNft === "string") {
+        const [sid, stok, scont] = client.showcaseNft.split("|");
+        const ownedShow = (serverState.nfts || []).some((n) => n &&
+          n.id === sid && String(n.token) === String(stok) &&
+          (!scont || !n.contract ||
+           String(n.contract).toLowerCase() === scont.toLowerCase()));
+        if (client.showcaseNft === "" || ownedShow)
+          next.showcaseNft = client.showcaseNft;
+      }
+      if (typeof client.showcaseManual === "boolean")
+        next.showcaseManual = client.showcaseManual;
       for (const f of ["predStake", "predTokenStake"])
         if (client[f] !== undefined) next[f] = clampInt(client[f], 10, 500);
       if (client.deck && typeof client.deck === "object" && !Array.isArray(client.deck)) {

@@ -6932,6 +6932,7 @@ function showDetail(id,acts,opt){
  }else dc.innerHTML=cardHTML(id,opt);
  $("#detailacts").innerHTML=(acts||"")+`<button class="actbtn ghost" onclick="closeDetail()">Close</button>`;
  $("#detail").classList.add("on");
+ const dw=$("#detail .detailwrap");if(dw)dw.scrollTop=0; /* selalu mulai dari atas, kartu tidak kepotong */
  if(opt&&opt.nft)startGyro();else stopGyro();
 }
 function closeDetail(){$("#detail").classList.remove("on");stopGyro()}
@@ -6941,7 +6942,7 @@ function closeDetail(){$("#detail").classList.remove("on");stopGyro()}
    overlay dipakai sebagai pengganti. */
 let gyroBase=null,gyroLast=null,gyroTX=0,gyroTY=0,gyroCX=0,gyroCY=0,gyroRAF=0,gyroBound=false,gyroPermAsked=false;
 function gyroCard(){return document.querySelector("#detailcard .card.nft")||document.querySelector("#packstage .nfthero .card.nft")}
-function gyroVisibleSlab(){return document.querySelector(".lfslab.lf-gyro-live")}
+function gyroVisibleSlab(){return document.querySelector(".lfslab.lf-gyro-live,#detail.on .lfslab,.lfshow-feat:not(.lf-gyro-off) .lfslab")}
 let lfSlabIO=null;
 function lfSlabObserve(root){
  if(!("IntersectionObserver" in window)){
@@ -12618,7 +12619,22 @@ function profTab(k){
 }
 
 /* NFT Showcase gaya Hall of Legends (referensi Bos 18 Des) */
-let lfShowSel=0,lfTiltOn=true; /* gyro slab Showcase langsung jalan */
+let lfShowSel=-1,lfTiltOn=true; /* gyro slab Showcase langsung jalan */
+function lfNftKey(n){return n?n.id+"|"+n.token+"|"+String(n.contract||"").toLowerCase():""}
+function lfNftTier(n){return CARDS[n.id]&&CARDS[n.id].fusion?2:1} /* Fusion tier tertinggi */
+function lfShowAuto(){ /* otomatis pasang tier tertinggi (Fusion) bila belum ada/manual belum memilih */
+ if(!S.nfts.length)return -1;
+ let eq=S.nfts.findIndex(n=>lfNftKey(n)===S.showcaseNft),best=0;
+ S.nfts.forEach((n,i)=>{if(lfNftTier(n)>lfNftTier(S.nfts[best]))best=i});
+ if(eq<0||(!S.showcaseManual&&lfNftTier(S.nfts[best])>lfNftTier(S.nfts[eq]))){
+  eq=best;S.showcaseNft=lfNftKey(S.nfts[eq]);
+  if(typeof lfSave==="function")lfSave(true)}
+ return eq}
+function lfShowEquip(i){const n=S.nfts[i];if(!n)return;
+ lfShowSel=i;S.showcaseNft=lfNftKey(n);S.showcaseManual=true;sfx("confirm");
+ renderProfile();if(typeof saveGame==="function")saveGame(true);
+ if(typeof lfSave==="function")lfSave(true);
+ if(typeof toast==="function")toast(CARDS[n.id].name+" equipped in Showcase")}
 function lfShowPick(i){lfShowSel=i;sfx("click");renderProfile()}
 function lfFlavor(c){const parts=String(c.desc||"").split(". ").filter(Boolean);
  return parts.length>1?parts[parts.length-1].replace(/\.?$/,"."):(c.desc||"")}
@@ -12627,7 +12643,7 @@ function lfTiltToggle(btn){lfTiltOn=!lfTiltOn;sfx("click");gyroPerm();
  const feat=document.querySelector(".lfshow-feat");
  if(feat)feat.classList.toggle("lf-gyro-off",!lfTiltOn);
  if(lfTiltOn)gyroRecal()}
-function lfTiltMove(e){if(!lfTiltOn||e.pointerType!=="mouse")return;
+function lfTiltMove(e){if(!lfTiltOn)return; /* mouse + sentuhan HP (cadangan bila sensor gyro diblokir browser) */
  const el=e.currentTarget,r=el.getBoundingClientRect();
  const x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
  gyroSet(x*28,-y*24)} /* case slab ikut miring, bukan kartu saja */
@@ -12636,7 +12652,8 @@ function renderProfile(){
  const ownedCount=BASE_CARD_IDS.filter(id=>S.owned[id]>0).length;
  const t=tierOf(S.rp),m=initMissions(),claimed=MISSIONS.filter(x=>m.claimed[x.id]).length;
  const wr=(S.wins+S.losses)?Math.round(S.wins/(S.wins+S.losses)*100)+"%":"—";
- if(lfShowSel>=S.nfts.length)lfShowSel=0;
+ const eqIdx=lfShowAuto();
+ if(lfShowSel<0||lfShowSel>=S.nfts.length)lfShowSel=eqIdx<0?0:eqIdx;
  const feat=S.nfts[lfShowSel]||null;
  const featCard=feat?CARDS[feat.id]:null;
  const featTok=feat?String(feat.token).padStart(4,"0"):"";
@@ -12644,7 +12661,7 @@ function renderProfile(){
    <span class="lfshow-timg">${cardHTML(n.id,{nft:true,token:n.token})}</span>
    <span class="lfshow-tname">${CARDS[n.id].name.split(/[\s,]/)[0]}</span>
    <span class="lfshow-ttok">#${String(n.token).padStart(4,"0")}</span>
-   ${i===lfShowSel?'<span class="lfshow-tsel">SELECTED</span>':""}</button>`).join("")
+   ${i===eqIdx?'<span class="lfshow-tsel">EQUIPPED</span>':i===lfShowSel?'<span class="lfshow-tsel prev">PREVIEW</span>':""}</button>`).join("")
   +`<button class="lfshow-thumb empty" onclick="openNftShop()" aria-label="Get another NFT">
    <span class="lfshow-plus">+</span><span class="lfshow-tname">UNLOCK</span><span class="lfshow-ttok">SLOT</span></button>`;
  const banner=`
@@ -12672,15 +12689,17 @@ function renderProfile(){
  const nftCase=feat?`<div class="nftcase lfshow"><div class="af-in">
   <div class="lfshow-head"><span>THE MYTHIC SHOWCASE \u00b7 HALL OF LEGENDS</span></div>
   <div class="lfshow-main">
-   <div class="lfshow-feat${lfTiltOn?"":" lf-gyro-off"}" onpointermove="lfTiltMove(event)" onpointerleave="lfTiltEnd(event)">
+   <div class="lfshow-feat${lfTiltOn?"":" lf-gyro-off"}" onpointermove="lfTiltMove(event)" onpointerleave="lfTiltEnd(event)" onpointerup="lfTiltEnd(event)">
     <span class="lfshow-spark s1">\u2726</span><span class="lfshow-spark s2">\u2726</span><span class="lfshow-spark s3">\u2726</span>
     <div class="lfshow-tilt" onclick="sfx('click');showNftDetail(${feat.token},'${feat.contract||""}')">${slabHTML(feat.id,feat.token)}</div>
     <div class="lfshow-podium"><i class="ring r1"></i><i class="ring r2"></i><i class="core"></i></div>
     <button class="lfshow-tiltbtn${lfTiltOn?" on":""}" onclick="lfTiltToggle(this)">&#10022; Foil Tilt${lfTiltOn?" \u00b7 On":""}</button>
+    ${lfShowSel===eqIdx?'<button class="lfshow-equipbtn equipped" disabled>&#10003; EQUIPPED</button>'
+      :`<button class="lfshow-equipbtn" onclick="lfShowEquip(${lfShowSel})">EQUIP</button>`}
    </div>
    <div class="lfshow-info">
     <div class="lfshow-name">${featCard.name} <span class="lfshow-star">\u2726</span></div>
-    <div class="lfshow-chip">NFT #${featTok} \u00b7 ${PACKS[featCard.pack]?PACKS[featCard.pack].name:"LiteForge"} \u00b7 UR</div>
+    <div class="lfshow-chip">NFT #${featTok} \u00b7 ${featCard.fusion?"Fusion Series":PACKS[featCard.pack]?PACKS[featCard.pack].name:"LiteForge"} \u00b7 ${featCard.fusion?"FUSION":"UR"}</div>
     <p class="lfshow-flavor">${lfFlavor(featCard)}</p>
     <div class="lfshow-stats">
      <div class="lfshow-stat atk"><span class="lfshow-ic">\u26a1</span><span class="lfshow-lab">ATK<b>${featCard.atk.toLocaleString()}</b></span></div>
@@ -13623,7 +13642,7 @@ function lfApply(data){
   filter:"all",deckFilter:"all",marketTab:"buy",shopTab:"shop",shopRar:"all",banner:"myth",history:[],colTab:"coin",
   wallet:null,nfts:[],nftSeq:0,minting:false,rp:0,story:0,missions:null,profTab:"overview",
   predTab:"market",predStake:50,predTokenStake:50,predHist:[],
-  name:data.username,avatar:"assets/hero.webp",profileBorder:""};
+  name:data.username,avatar:"assets/hero.webp",profileBorder:"",showcaseNft:"",showcaseManual:false};
  S=Object.assign(d,data.state||{});
  S.minting=false; /* transient UI flag: a saved true once froze NFT buttons on OPENING… */
  if(!Array.isArray(S.nfts))S.nfts=[];
@@ -13711,7 +13730,7 @@ async function lfSaveInner(force,retry){
    body:JSON.stringify({state:clean}),keepalive:true});
   if(r.ok){const d=await r.json().catch(()=>null);
    lfLastSaved=text;markSaveOk();
-   if(d&&d.state){for(const f of["gems","coin","token","owned","wins","losses","rp","story","missions","nfts","profileBorder"])
+   if(d&&d.state){for(const f of["gems","coin","token","owned","wins","losses","rp","story","missions","nfts","profileBorder","showcaseNft","showcaseManual"])
      S[f]=d.state[f];
     normMissions(S.missions);
     if(typeof packHeld!=="undefined"&&packHeld.length&&S.owned)
@@ -17138,6 +17157,28 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
  min-width:34px!important;min-height:34px!important;flex:0 0 34px!important;aspect-ratio:1/1!important}
 @media(max-width:370px){.topbar .backbtn,#scr-shop .shopback.backbtn{width:32px!important;height:32px!important;
  min-width:32px!important;min-height:32px!important;flex-basis:32px!important}}
+
+/* Gyro Fusion + tombol Pasang Showcase (Bos 19 Des): backdrop-blur Fusion
+   dimatikan (mengganggu compositing tilt di Chrome HP), slab Showcase &
+   detail selalu ikut gyro, Fusion detail dibatasi rasio aslinya agar
+   bagian atas tidak kepotong. */
+.lfslab-fusion{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.lfshow-feat:not(.lf-gyro-off) .lfslab,#detail.on .lfslab{
+ transform:rotateX(var(--gy,0deg)) rotateY(var(--gx,0deg));
+ transition:transform .14s ease-out;will-change:transform}
+.lfshow-feat{touch-action:pan-y}
+#detailcard .lfslab-fusion{width:min(88vw,340px,calc((100dvh - 258px)/1.98))}
+@media(max-height:700px){#detailcard .lfslab-fusion{width:min(84vw,320px,calc((100dvh - 258px)/1.98))}}
+.lfshow-equipbtn{display:block;margin:8px auto 0;padding:9px 26px;border-radius:999px;cursor:pointer;
+ font-size:13px;font-weight:900;letter-spacing:1.5px;color:#1a1204;
+ background:linear-gradient(180deg,#ffe9a8,#ffb340);border:1.5px solid #ffd28a;
+ box-shadow:0 6px 18px rgba(255,180,60,.45)}
+.lfshow-equipbtn:active{transform:scale(.95)}
+.lfshow-equipbtn.equipped{color:#ffe9a8;background:rgba(60,40,4,.72);
+ border-color:rgba(255,217,77,.8);cursor:default;box-shadow:none}
+.lfshow-tsel.prev{background:rgba(125,211,252,.85)}
+@media(prefers-reduced-motion:reduce){
+ .lfshow-feat:not(.lf-gyro-off) .lfslab,#detail.on .lfslab{transform:none}}
 </style>
 </body>
 </html>
