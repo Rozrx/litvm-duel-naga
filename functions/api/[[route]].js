@@ -2463,8 +2463,8 @@ const PVP_INVITE_TTL_MS = 30 * 60 * 1000;
    3 high monsters + spells/traps incl. ritual pieces). */
 const PVP_BOT_DECK = [
   "amaterasu","amaterasu","pyrewing","pyrewing","pegasus","harpy",
-  "emberwhelp","griffin","dunefang","artemis","ares","aurorawing",
-  "voltragon","poseidon","aurelion","riteofdawn",
+  "emberwhelp","griffin","dunefang","artemis","ares","odin",
+  "voidragon","zeus","aurelion","riteofdawn",
   "dragonfirejudgment","divinethunderbolt","scaleancients",
   "nectargods","shatterthechain","mirrordragonglass","cursetartarus",
   "lotussnare","voidscaledecree","harpy","pegasus","griffin",
@@ -2552,7 +2552,50 @@ const PVP_CARDS = {
   counterfielddragon:["trap",0,0,0,"fieldcounter",0,"Forgefire Reversal"],
   fieldmecha:["spell",0,0,0,"field",0,"Mecha Forgeworks"],
   counterfieldmecha:["trap",0,0,0,"fieldcounter",0,"Circuit Breaker Decree"],
+  /* FUSION EXTRA DECK: bukan kartu box/deck/Collection */
+  typhon:["monster",9,3400,3000,"fusionbattle",0,"Typhon, Labyrinth Chimera"],
+  allfather:["monster",9,3500,3200,"fusionnegate",0,"Allfather Storm King"],
+  eclipsedragon:["monster",9,3600,3000,"fusionburn",0,"Eclipse Dragon"],
+  omegaforge:["monster",9,3400,3400,"fusionimmune",0,"Omega Forge Titan"],
 };
+const FUSION_IDS = ["typhon", "allfather", "eclipsedragon", "omegaforge"];
+const FUSION_MATS = {
+  typhon: ["hydra", "cerberus"],
+  allfather: ["zeus", "odin"],
+  eclipsedragon: ["aurelion", "voidragon"],
+  omegaforge: ["aegisprime", "voidreaper"],
+};
+const FUSION_PACK = { typhon: "myth", allfather: "gods", eclipsedragon: "dragon", omegaforge: "mecha" };
+function pvpFusionZones(p, id) {
+  const mats = FUSION_MATS[id]; if (!mats) return null;
+  const zones = [];
+  for (const mat of mats) {
+    const z = p.monsters.findIndex((m, i) => m && m.faceup && m.id === mat && !zones.includes(i));
+    if (z < 0) return null; zones.push(z);
+  }
+  return zones;
+}
+function pvpNormalizeExtra(state) {
+  for (const id of state.order) {
+    const p = state.players[id];
+    if (!Array.isArray(p.extra) || p.extra.some((x) => !FUSION_IDS.includes(x)))
+      p.extra = [...FUSION_IDS];
+  }
+}
+function pvpEffReady(state, m, id) {
+  return !!(m && m.faceup && m.id === id && m.effTurn !== state.turnCount);
+}
+function pvpAllfather(state, playerId) {
+  const p = state.players[playerId];
+  const i = p.monsters.findIndex((m) => pvpEffReady(state, m, "allfather"));
+  return i < 0 ? null : { i, m: p.monsters[i] };
+}
+function pvpOmegaProtect(state, playerId, zone) {
+  const m = state.players[playerId].monsters[zone];
+  if (!pvpEffReady(state, m, "omegaforge")) return false;
+  m.effTurn = state.turnCount;
+  return true;
+}
 function pvpCard(id) {
   const c = PVP_CARDS[id];
   return c ? { kind: c[0], lv: c[1], atk: c[2], def: c[3], fx: c[4], ritual: !!c[5], name: c[6] } : null;
@@ -2577,7 +2620,7 @@ async function pvpBuildDeck(db, user) {
   const deck = {};
   let total = 0;
   for (const [cardId, qty] of Object.entries(state.deck || {})) {
-    if (!PVP_CARDS[cardId]) continue;
+    if (!PVP_CARDS[cardId] || FUSION_IDS.includes(cardId)) continue;
     const q = Math.min(3, owned[cardId] || 0, clampInt(qty, 0, 3));
     if (q > 0) { deck[cardId] = q; total += q; }
   }
@@ -2592,7 +2635,7 @@ async function pvpBuildDeck(db, user) {
       return c.lv <= 4 ? 0 : c.lv <= 6 ? 2 : 3;
     };
     const fill = Object.keys(owned)
-      .filter((id) => PVP_CARDS[id])
+      .filter((id) => PVP_CARDS[id] && CARD_INFO[id])
       .sort((a, b) => (curve(a) - curve(b)) ||
         (rarRank[CARD_INFO[a].rar] - rarRank[CARD_INFO[b].rar]) ||
         ((pvpCard(b).atk || 0) - (pvpCard(a).atk || 0)));
@@ -2609,39 +2652,23 @@ async function pvpBuildDeck(db, user) {
   }
   const list = [];
   for (const [id, q] of Object.entries(deck)) for (let i = 0; i < q; i++) list.push(id);
-  const extra = [];
-  for (const [cardId, qty] of Object.entries(state.extra || {})) {
-    if (extra.length >= 5) break;
-    const info = CARD_INFO[cardId], c = pvpCard(cardId);
-    if (!info || info.rar !== "UR" || !c || c.kind !== "monster") continue;
-    const q = Math.min(clampInt(qty, 0, 5), owned[cardId] || 0, 5 - extra.length);
-    for (let i = 0; i < q; i++) extra.push(cardId);
-  }
-  if (!extra.length && !state.extraTouched) {
-    // Auto-fill: strongest owned UR monsters, no spare copy required.
-    const urs = Object.keys(owned).filter((id) => owned[id] > 0 && CARD_INFO[id] &&
-      CARD_INFO[id].rar === "UR" && pvpCard(id) && pvpCard(id).kind === "monster")
-      .sort((a, b) => (pvpCard(b).atk || 0) - (pvpCard(a).atk || 0));
-    for (const id of urs) { if (extra.length >= 5) break; extra.push(id); }
-    for (const id of urs) while (extra.length < 5 &&
-      extra.filter((x) => x === id).length < (owned[id] || 0)) extra.push(id);
-  }
+  const extra = [...FUSION_IDS];
   return { deck: list.slice(0, 30), extra };
 }
 function pvpStoredDeck(json) {
   try {
     const v = JSON.parse(json || "[]");
-    if (Array.isArray(v)) return { deck: v, extra: [] };
-    return { deck: Array.isArray(v.deck) ? v.deck : [], extra: Array.isArray(v.extra) ? v.extra.slice(0, 5) : [] };
-  } catch { return { deck: [], extra: [] }; }
+    if (Array.isArray(v)) return { deck: v.filter((id) => !FUSION_IDS.includes(id)), extra: [...FUSION_IDS] };
+    return { deck: (Array.isArray(v.deck) ? v.deck : []).filter((id) => !FUSION_IDS.includes(id)), extra: [...FUSION_IDS] };
+  } catch { return { deck: [], extra: [...FUSION_IDS] }; }
 }
-function pvpNewPlayerState(deckList, uidSeq, extraList) {
+function pvpNewPlayerState(deckList, uidSeq) {
   const deck = pvpShuffle([...deckList]);
   const hand = [];
   for (let i = 0; i < 4 && deck.length; i++) hand.push({ uid: uidSeq.v++, id: deck.pop() });
   return { lp: 5000, deck, hand, grave: 0,
            monsters: [null, null, null], st: [null, null, null], timeouts: 0,
-           extra: [...(extraList || [])].slice(0, 5), extraUsed: false };
+           extra: [...FUSION_IDS], extraUsed: false };
 }
 async function pvpCreateMatch(db, a, b, mode) {
   // a/b: {userId, username, deck:[ids]} — first player is a coin flip.
@@ -2651,8 +2678,8 @@ async function pvpCreateMatch(db, a, b, mode) {
   const now = Date.now();
   const state = {
     players: {
-      [a.userId]: pvpNewPlayerState(a.deck, uidSeq, a.extra),
-      [b.userId]: pvpNewPlayerState(b.deck, uidSeq, b.extra),
+      [a.userId]: pvpNewPlayerState(a.deck, uidSeq),
+      [b.userId]: pvpNewPlayerState(b.deck, uidSeq),
     },
     names: { [a.userId]: a.username, [b.userId]: b.username },
     order: [first.userId, second.userId],
@@ -2874,12 +2901,13 @@ async function pvpApplyTimeout(db, match) {
 }
 function pvpView(match, userId) {
   const state = JSON.parse(match.state);
+  pvpNormalizeExtra(state);
   const foeId = state.order.find((id) => id !== userId);
   const me = state.players[userId], foe = state.players[foeId];
   const monsterView = (m, own) => {
     if (!m) return null;
     if (!own && !m.faceup) return { facedown: true, pos: m.pos };
-    return { id: m.id, pos: m.pos, faceup: m.faceup, atkMod: m.atkMod || 0, attacked: !!m.attacked, ...(own ? { posTurn: m.posTurn ?? null } : {}) };
+    return { id: m.id, pos: m.pos, faceup: m.faceup, atkMod: m.atkMod || 0, attacked: !!m.attacked, effTurn: m.effTurn ?? -1, ...(own ? { posTurn: m.posTurn ?? null } : {}) };
   };
   return {
     matchId: match.id, version: match.version, status: match.status,
@@ -2896,13 +2924,18 @@ function pvpView(match, userId) {
       deadline: state.pending.deadline,
       trapId: state.pending.responderId === userId ? state.pending.trapId : null,
       options: state.pending.responderId === userId
-        ? (state.players[userId].st.map((x, i) => x && (state.pending.stage === "counter"
+        ? (state.pending.stage === "allfather"
+            ? [{ id: "allfather", zone: -2 }]
+            : [...(state.pending.stage === "counter" && pvpAllfather(state, userId)
+                ? [{ id: "allfather", zone: -2 }] : []),
+               ...state.players[userId].st.map((x, i) => x && (state.pending.stage === "counter"
             ? pvpCard(x.id).fx === "counter"
             : state.pending.stage === "fieldcounter"
             ? pvpCard(x.id).fx === "fieldcounter"
             : pvpResponseOk(state,state.players[userId],x,state.pending.target))
-            ? { id: x.id, zone: i } : null).filter(Boolean))
+            ? { id: x.id, zone: i } : null).filter(Boolean)])
         : [],
+      cardId: state.pending.responderId === userId ? (state.pending.cardId || null) : null,
       attackerZone: state.pending.attackerZone, target: state.pending.target,
       fieldId: state.pending.fieldId || null,
     } : null,
@@ -2933,8 +2966,9 @@ function pvpView(match, userId) {
 const PVP_FIELD_MODS = { fieldmyth:[300,-200], fieldgods:[300,-200],
   fielddragon:[300,-200], fieldmecha:[300,-200] };
 function pvpFieldMatch(state, m) {
+  const pack = CARD_INFO[m.id] ? CARD_INFO[m.id].pack : FUSION_PACK[m.id];
   return !!(state && state.field && CARD_INFO[state.field.id] &&
-    CARD_INFO[m.id] && CARD_INFO[state.field.id].pack === CARD_INFO[m.id].pack);
+    pack && CARD_INFO[state.field.id].pack === pack);
 }
 function pvpFieldMod(state, m) {
   return pvpFieldMatch(state, m) ? (PVP_FIELD_MODS[state.field.id] || [0,0]) : [0,0];
@@ -2948,13 +2982,14 @@ function pvpDef(state, m) {
 function pvpPlaceMonster(p, id, pos, turnCount) {
   const i = p.monsters.findIndex((m) => !m);
   if (i < 0) return -1;
-  p.monsters[i] = { id, pos, faceup: pos === "atk", atkMod: 0, attacked: false, posTurn: turnCount ?? 0 };
+  p.monsters[i] = { id, pos, faceup: pos === "atk", atkMod: 0, attacked: false, posTurn: turnCount ?? 0, effTurn: -1 };
   return i;
 }
 function pvpSummonFx(state, sideId, cardId) {
   const c = pvpCard(cardId);
   const foeId = state.order.find((id) => id !== sideId);
-  if (c.fx === "burn") { state.players[foeId].lp -= 300; return `${c.name} burns for 200 damage!`; }
+  if (c.fx === "burn") { state.players[foeId].lp -= 200; return `${c.name} burns for 200 damage!`; }
+  if (c.fx === "fusionburn") { state.players[foeId].lp -= 500; return `${c.name} eclipses the field — 500 damage!`; }
   if (c.fx === "ritualburn") { state.players[foeId].lp -= 400; return `${c.name} burns for 400 damage!`; }
   if (c.fx === "heal") { state.players[sideId].lp += 500; return `${c.name} restores 500 LP.`; }
   if (c.fx === "draw") { pvpDraw(state, state.players[sideId]); return `${c.name} draws 1 card.`; }
@@ -3010,19 +3045,42 @@ function pvpResolveAttackDamage(state, attackerId, ai2, di) {
     if (def.pos === "atk") {
       const diff = pvpAtk(state, att) - pvpAtk(state, def);
       if (diff > 0) {
-        foe.lp -= diff; foe.monsters[di] = null; foe.grave++;
-        pvpEvent(state, "attack", attackerId, att.id, `${attName} destroys ${defName}! ${diff} damage.`);
+        foe.lp -= diff;
+        if (pvpEffReady(state, def, "typhon")) {
+          def.effTurn = state.turnCount;
+          pvpEvent(state, "attack", attackerId, att.id, `${attName} attacks ${defName}! ${diff} damage. ${defName} survives by its effect — it cannot be destroyed by battle this turn!`);
+        } else {
+          foe.monsters[di] = null; foe.grave++;
+          pvpEvent(state, "attack", attackerId, att.id, `${attName} destroys ${defName}! ${diff} damage.`);
+        }
       } else if (diff < 0) {
-        me.lp += diff; me.monsters[ai2] = null; me.grave++;
-        pvpEvent(state, "attack", attackerId, att.id, `${defName} wins the clash against ${attName}! ${-diff} damage.`);
+        me.lp += diff;
+        if (pvpEffReady(state, att, "typhon")) {
+          att.effTurn = state.turnCount;
+          pvpEvent(state, "attack", attackerId, att.id, `${defName} wins the clash! ${-diff} damage. ${attName} survives by its effect — it cannot be destroyed by battle this turn!`);
+        } else {
+          me.monsters[ai2] = null; me.grave++;
+          pvpEvent(state, "attack", attackerId, att.id, `${defName} wins the clash against ${attName}! ${-diff} damage.`);
+        }
       } else {
-        foe.monsters[di] = null; foe.grave++;
-        me.monsters[ai2] = null; me.grave++;
-        pvpEvent(state, "attack", attackerId, att.id, `${attName} and ${defName} destroy each other!`);
+        const attSaved = pvpEffReady(state, att, "typhon");
+        const defSaved = pvpEffReady(state, def, "typhon");
+        if (attSaved) att.effTurn = state.turnCount;
+        if (defSaved) def.effTurn = state.turnCount;
+        if (!defSaved) { foe.monsters[di] = null; foe.grave++; }
+        if (!attSaved) { me.monsters[ai2] = null; me.grave++; }
+        pvpEvent(state, "attack", attackerId, att.id,
+          attSaved || defSaved
+            ? `${attName} and ${defName} clash at equal strength! ${(attSaved ? attName : defName)} survives by its effect — it cannot be destroyed by battle this turn!`
+            : `${attName} and ${defName} destroy each other!`);
       }
     } else {
       const diff = pvpAtk(state, att) - pvpDef(state, def);
-      if (diff > 0) {
+      if (diff > 0 && pvpEffReady(state, def, "typhon")) {
+        def.effTurn = state.turnCount;
+        pvpEvent(state, "attack", attackerId, att.id,
+          `${attName} attacks ${defName}! ${defName} survives by its effect — it cannot be destroyed by battle this turn!`);
+      } else if (diff > 0) {
         foe.monsters[di] = null; foe.grave++;
         pvpEvent(state, "attack", attackerId, att.id,
           `${attName} breaks through ${wasFacedown ? "the face-down " : ""}${defName}'s defense!`);
@@ -3044,6 +3102,10 @@ function pvpApplyTrapEffect(state, pend) {
   if (!att) { pvpEvent(state, "trap", pend.defenderId, pend.trapId, `${trapName} springs, but the attacker is already gone.`); return; }
   const attName = pvpCard(att.id).name;
   if (fx === "destroy") {
+    if (pvpOmegaProtect(state, pend.attackerId, pend.attackerZone)) {
+      pvpEvent(state, "spell", pend.defenderId, pend.trapId, `${trapName} strikes ${attName}, but it survives by its effect — it cannot be destroyed by card effects this turn!`);
+      return;
+    }
     me.monsters[pend.attackerZone] = null; me.grave++;
     pvpEvent(state, "spell", pend.defenderId, pend.trapId, `${trapName} destroys ${attName}!`);
   } else if (fx === "boost" && pend.target !== null && foe.monsters[pend.target]) {
@@ -3051,6 +3113,10 @@ function pvpApplyTrapEffect(state, pend) {
     pvpEvent(state, "spell", pend.defenderId, pend.trapId, `${trapName}: ${pvpCard(foe.monsters[pend.target].id).name} gains 700 ATK!`);
     pvpResolveAttackDamage(state, pend.attackerId, pend.attackerZone, pend.target);
   } else if (fx === "mirror") {
+    if (pvpOmegaProtect(state, pend.attackerId, pend.attackerZone)) {
+      pvpEvent(state, "trap", pend.defenderId, pend.trapId, `${trapName} strikes ${attName}, but it survives by its effect — it cannot be destroyed by card effects this turn!`);
+      return;
+    }
     me.monsters[pend.attackerZone] = null; me.grave++;
     pvpEvent(state, "trap", pend.defenderId, pend.trapId, `${trapName} destroys ${attName}!`);
   } else if (fx === "weaken") {
@@ -3065,6 +3131,47 @@ function pvpApplyTrapEffect(state, pend) {
       `${trapName} negates the attack and switches ${attName} to Defense Position!`);
   }
 }
+function pvpConsumeActivation(state, activatorId, action) {
+  const p = state.players[activatorId];
+  if (action.type === "spell" && Number.isInteger(action.setZone)) {
+    if (p.st[action.setZone]) { p.st[action.setZone] = null; p.grave++; }
+  } else if (action.type === "fieldCounter") {
+    if (p.st[action.setZone]) { p.st[action.setZone] = null; p.grave++; }
+  } else {
+    const uid = action.type === "ritual" ? action.spellUid : action.handUid;
+    const before = p.hand.length;
+    p.hand = p.hand.filter((h) => h.uid !== uid);
+    if (p.hand.length < before) p.grave++;
+  }
+}
+/* Allfather gate: lawan punya Allfather siap -> aktivasi Spell/Trap
+   ditahan. Bot otomatis menegasikan; manusia memilih lewat pending.
+   Return true bila aktivasi sudah ditangani gate. */
+function pvpAllfatherGate(state, activatorId, cardId, action) {
+  if (action._afChecked) return false;
+  const foeId = state.order.find((id) => id !== activatorId);
+  const af = pvpAllfather(state, foeId);
+  if (!af) return false;
+  const checked = { ...action, _afChecked: true };
+  if (foeId === PVP_BOT_ID) {
+    af.m.effTurn = state.turnCount;
+    pvpConsumeActivation(state, activatorId, checked);
+    pvpEvent(state, "trap", foeId, "allfather",
+      `Allfather Storm King negates ${pvpCard(cardId).name}!`);
+    return true;
+  }
+  state.pending = {
+    id: (state.eventSeq || 0) + 1, stage: "allfather",
+    activatorId, responderId: foeId, defenderId: foeId,
+    cardId, spellAction: checked, attackerZone: null, target: null,
+    deadline: Date.now() + PVP_RESPONSE_MS,
+    turnRemaining: Math.max(5000, state.deadline - Date.now()),
+  };
+  state.deadline = state.pending.deadline;
+  pvpEvent(state, "spell", activatorId, cardId,
+    `${state.names[activatorId]} activates ${pvpCard(cardId).name}! ${state.names[foeId]} may negate with Allfather Storm King…`);
+  return true;
+}
 /* Continue a pending attack after the responder chose (or timed out
    = pass). Trap stage -> maybe Counter stage -> damage. */
 function pvpResolvePending(state, activate) {
@@ -3072,6 +3179,18 @@ function pvpResolvePending(state, activate) {
   if (!pend) return;
   state.pending = null;
   state.deadline = Date.now() + Math.max(5000, pend.turnRemaining || PVP_TURN_MS);
+  if (pend.stage === "allfather") {
+    const af = pvpAllfather(state, pend.responderId);
+    if (activate && af) {
+      af.m.effTurn = state.turnCount;
+      pvpConsumeActivation(state, pend.activatorId, pend.spellAction);
+      pvpEvent(state, "trap", pend.responderId, "allfather",
+        `Allfather Storm King negates ${pvpCard(pend.cardId).name}!`);
+      return;
+    }
+    pvpApplyAction(state, pend.activatorId, pend.spellAction);
+    return;
+  }
   if (pend.stage === "fieldcounter") {
     const activator = state.players[pend.activatorId];
     const responder = state.players[pend.responderId];
@@ -3106,13 +3225,21 @@ function pvpResolvePending(state, activate) {
     foe.st[pend.trapZone] = null; foe.grave++;
     const ctrIdx = pvpCard(pend.trapId).kind === "trap"
       ? me.st.findIndex((x) => x && pvpCard(x.id).fx === "counter") : -1;
-    if (ctrIdx >= 0 && pend.attackerId !== PVP_BOT_ID) {
+    const af = pvpAllfather(state, pend.attackerId);
+    if ((ctrIdx >= 0 || af) && pend.attackerId !== PVP_BOT_ID) {
       state.pending = { ...pend, stage: "counter", responderId: pend.attackerId,
         counterZone: ctrIdx, deadline: Date.now() + PVP_RESPONSE_MS,
         turnRemaining: Math.max(5000, state.deadline - Date.now()) };
       state.deadline = state.pending.deadline;
       pvpEvent(state, "trap", pend.defenderId, pend.trapId,
         `${pvpCard(pend.trapId).name} springs! ${state.names[pend.attackerId]} may Counter…`);
+      return;
+    }
+    if (af) { // bot attacker negates with Allfather automatically
+      af.m.effTurn = state.turnCount;
+      pvpEvent(state, "trap", pend.defenderId, pend.trapId,
+        `${pvpCard(pend.trapId).name} springs — but Allfather Storm King negates it! The attack continues!`);
+      pvpResolveAttackDamage(state, pend.attackerId, pend.attackerZone, pend.target);
       return;
     }
     if (ctrIdx >= 0) { // bot attacker counters automatically
@@ -3126,6 +3253,16 @@ function pvpResolvePending(state, activate) {
     return;
   }
   // counter stage
+  if (activate && pend.counterZone === -2) {
+    const af = pvpAllfather(state, pend.attackerId);
+    if (af) {
+      af.m.effTurn = state.turnCount;
+      pvpEvent(state, "trap", pend.attackerId, "allfather",
+        `Allfather Storm King negates ${pvpCard(pend.trapId).name}! The attack continues!`);
+      pvpResolveAttackDamage(state, pend.attackerId, pend.attackerZone, pend.target);
+      return;
+    }
+  }
   if (activate) {
     const ctr = me.st[pend.counterZone];
     if (ctr && pvpCard(ctr.id).fx === "counter") {
@@ -3140,6 +3277,7 @@ function pvpResolvePending(state, activate) {
 }
 /* Validate + apply one action. Returns an error string, or null. */
 function pvpApplyAction(state, userId, action) {
+  pvpNormalizeExtra(state);
   const foeId = state.order.find((id) => id !== userId);
   const me = state.players[userId], foe = state.players[foeId];
   const myName = state.names[userId];
@@ -3153,7 +3291,11 @@ function pvpApplyAction(state, userId, action) {
     const pend = state.pending;
     if (!pend) return "No Trap response is pending.";
     if (pend.responderId !== userId) return "Waiting for the other player's Trap response.";
-    if (action.activate && Number.isInteger(action.zone)) {
+    if (action.activate && action.zone === -2 &&
+        (pend.stage === "allfather" || pend.stage === "counter")) {
+      if (!pvpAllfather(state, userId)) return "Allfather Storm King is not available.";
+      if (pend.stage === "counter") pend.counterZone = -2;
+    } else if (action.activate && Number.isInteger(action.zone)) {
       const mine = state.players[userId].st[action.zone];
       const wantCounter = pend.stage === "counter";
       const wantFieldCounter = pend.stage === "fieldcounter";
@@ -3177,6 +3319,7 @@ function pvpApplyAction(state, userId, action) {
       return "A Set Counter Trap cannot activate the turn it was Set.";
     if (!state.field || state.field.owner !== foeId)
       return "Your opponent has no active Field Spell to destroy.";
+    if (pvpAllfatherGate(state, userId, s.id, action)) return null;
     const dead = state.field;
     me.st[z] = null; me.grave++;
     state.field = null; foe.grave++;
@@ -3192,7 +3335,7 @@ function pvpApplyAction(state, userId, action) {
     if (!h) return "That card is not in your hand.";
     if (action.cardId && action.cardId !== h.id) return "Card mismatch.";
     const c = pvpCard(h.id);
-    if (c.kind !== "monster" || c.ritual) return "That card cannot be Normal Summoned.";
+    if (c.kind !== "monster" || c.ritual || FUSION_IDS.includes(h.id)) return "That card cannot be Normal Summoned.";
     if (state.summonUsed) return "Normal Summon already used this turn.";
     const need = c.lv >= 7 ? 2 : c.lv >= 5 ? 1 : 0;
     const own = me.monsters.map((m, j) => (m ? j : -1)).filter((j) => j >= 0);
@@ -3224,6 +3367,7 @@ function pvpApplyAction(state, userId, action) {
       return "That is not a valid Ritual Summon.";
     const plan = pvpRitualPlan(me, [spell.uid, target.uid], tc.lv);
     if (!plan) return "Not enough tribute Levels for the ritual.";
+    if (pvpAllfatherGate(state, userId, spell.id, action)) return null;
     plan.sel.filter((m) => m.src === "field").forEach((m) => { me.monsters[m.i] = null; });
     const gone = new Set([spell.uid, target.uid, ...plan.sel.filter((m) => m.src === "hand").map((m) => m.uid)]);
     me.hand = me.hand.filter((h) => !gone.has(h.uid));
@@ -3278,6 +3422,7 @@ function pvpApplyAction(state, userId, action) {
     if (action.cardId && action.cardId !== h.id) return "Card mismatch.";
     const c = pvpCard(h.id);
     if (c.fx !== "field") return "That is not a Field Spell.";
+    if (pvpAllfatherGate(state, userId, h.id, action)) return null;
     me.hand = me.hand.filter((x) => x.uid !== h.uid);
     const ctrIdx = foe.st.findIndex((x) => x && pvpCard(x.id).fx === "fieldcounter" &&
       (x.setTurn === undefined || x.setTurn < state.turnCount));
@@ -3308,32 +3453,33 @@ function pvpApplyAction(state, userId, action) {
       `${myName} activated the Field Spell ${c.name} — its Field effect is active!`);
     return null;
   }
-  if (type === "extraSummon") {
-    if (state.phase !== "main") return "Extra Summon only in the Main Phase.";
-    if (me.extraUsed) return "Extra Summon already used this turn.";
-    const idx = Number.isInteger(action.extraIndex) ? action.extraIndex : -1;
-    const id = idx >= 0 && me.extra ? me.extra[idx] : null;
-    if (!id) return "That Extra Deck card is not available.";
-    if (action.cardId && action.cardId !== id) return "Card mismatch.";
-    const c = pvpCard(id);
-    if (!c || c.kind !== "monster" || !CARD_INFO[id] || CARD_INFO[id].rar !== "UR")
-      return "Only UR monsters can be Extra Summoned.";
-    const trib = Array.isArray(action.tributes) ? [...new Set(action.tributes)] : [];
-    if (trib.length !== 2) return "Extra Summon needs exactly 2 tributes.";
-    for (const z of trib) {
-      const m = Number.isInteger(z) && z >= 0 && z < 3 ? me.monsters[z] : null;
-      if (!m) return "Choose 2 of your monsters as tributes.";
-      if (!CARD_INFO[m.id] || CARD_INFO[m.id].pack !== CARD_INFO[id].pack)
-        return "Tributes must be the same series as the Extra Deck card.";
+  if (type === "fusionSummon" || type === "extraSummon") {
+    if (state.phase !== "main") return "Fusion Summon only in the Main Phase.";
+    if (me.extraUsed) return "Fusion Summon already used this turn.";
+    const id = action.cardId;
+    if (!FUSION_IDS.includes(id)) return "That is not a Fusion monster.";
+    if (!(me.extra || []).includes(id)) return "That Fusion monster has already been summoned.";
+    const zones = pvpFusionZones(me, id);
+    if (!zones) {
+      const need = FUSION_MATS[id].map((m) => pvpCard(m).name.split(",")[0]).join(" + ");
+      return `Fusion needs ${need} face-up on your field.`;
     }
-    const tribNames = trib.map((z) => pvpCard(me.monsters[z].id).name);
-    trib.forEach((z) => { me.monsters[z] = null; me.grave++; });
-    me.extra.splice(idx, 1);
+    if (Array.isArray(action.materials)) {
+      const given = [...new Set(action.materials)].sort();
+      const want = [...zones].sort();
+      if (given.length !== 2 || given[0] !== want[0] || given[1] !== want[1])
+        return "Fusion materials do not match the field.";
+    }
+    const c = pvpCard(id);
+    const matNames = zones.map((z) => pvpCard(me.monsters[z].id).name);
+    zones.forEach((z) => { me.monsters[z] = null; me.grave++; });
+    me.extra = me.extra.filter((x) => x !== id);
     me.extraUsed = true;
-    pvpPlaceMonster(me, id, "atk", state.turnCount);
+    const zi = pvpPlaceMonster(me, id, "atk", state.turnCount);
+    if (zi >= 0) me.monsters[zi].attacked = true; // cannot attack the turn it is Fusion Summoned
     const fxMsg = pvpSummonFx(state, userId, id);
     pvpEvent(state, "summon", userId, id,
-      `Extra Summon! ${myName} tributes ${tribNames.join(" + ")} — ${c.name} descends from the Extra Deck!${fxMsg ? " " + fxMsg : ""}`);
+      `Fusion Summon! ${myName} fuses ${matNames.join(" + ")} — ${c.name} descends! It cannot attack this turn.${fxMsg ? " " + fxMsg : ""}`);
     pvpCheckEnd(state, userId);
     return null;
   }
@@ -3360,13 +3506,18 @@ function pvpApplyAction(state, userId, action) {
       return "Choose a face-up monster you control.";
     if (c.fx === "ritualsearch" && !me.deck.some((id) => pvpCard(id).ritual || pvpCard(id).fx === "ritual"))
       return "No Ritual card left in your Deck.";
+    if (pvpAllfatherGate(state, userId, h.id, action)) return null;
     if (fromSet) me.st[action.setZone] = null;
     else me.hand = me.hand.filter((x) => x.uid !== h.uid);
     me.grave++;
     if (c.fx === "destroy") {
       const dead = foe.monsters[tz];
-      foe.monsters[tz] = null; foe.grave++;
-      pvpEvent(state, "spell", userId, h.id, `${c.name} destroys ${pvpCard(dead.id).name}!`);
+      if (pvpOmegaProtect(state, foeId, tz)) {
+        pvpEvent(state, "spell", userId, h.id, `${c.name} strikes ${pvpCard(dead.id).name}, but it survives by its effect — it cannot be destroyed by card effects this turn!`);
+      } else {
+        foe.monsters[tz] = null; foe.grave++;
+        pvpEvent(state, "spell", userId, h.id, `${c.name} destroys ${pvpCard(dead.id).name}!`);
+      }
     } else if (c.fx === "stkill" && tz === 3) {
       const dead = state.field;
       state.field = null; foe.grave++;
@@ -3507,18 +3658,15 @@ function pvpBotAction(state) {
       (x.setTurn === undefined || x.setTurn < state.turnCount));
     if (fcIdx >= 0 && state.field && state.field.owner === foeId)
       return { type: "fieldCounter", setZone: fcIdx, cardId: me.st[fcIdx].id };
-    // 0) Field Spell + Extra Summon sederhana.
+    // 0) Field Spell + Fusion Summon bila bahan lengkap.
     const fieldCard = hand.find((h) => h.c.fx === "field");
     if (fieldCard && !(state.field && CARD_INFO[state.field.id].pack === CARD_INFO[fieldCard.id].pack))
       return { type: "field", handUid: fieldCard.uid, cardId: fieldCard.id };
     if (!me.extraUsed && me.extra && me.extra.length) {
-      for (let idx = 0; idx < me.extra.length; idx++) {
-        const id = me.extra[idx];
-        const zones = myMons.filter((x) => CARD_INFO[x.m.id] && CARD_INFO[x.m.id].pack === CARD_INFO[id].pack)
-          .sort((a, b) => pvpAtk(state, a.m) - pvpAtk(state, b.m)).map((x) => x.i);
-        if (zones.length >= 2 && pvpCard(id).atk >= 2600)
-          return { type: "extraSummon", extraIndex: idx, cardId: id, tributes: zones.slice(0, 2) };
-      }
+      const cand = me.extra.map((id) => ({ id, zones: pvpFusionZones(me, id) }))
+        .filter((x) => x.zones)
+        .sort((a, b) => pvpCard(b.id).atk - pvpCard(a.id).atk)[0];
+      if (cand) return { type: "fusionSummon", cardId: cand.id, materials: cand.zones };
     }
     // 1) Ritual Summon when spell + ritual monster + tributes line up.
     const rite = hand.find((h) => h.c.fx === "ritual");
@@ -3954,7 +4102,7 @@ async function pvpRoute(db, request, route, method) {
     await db.prepare("DELETE FROM pvp_queue WHERE user_id = ?").bind(user.id).run();
     match = await pvpCreateMatch(db,
       { userId: user.id, username: user.username, deck: built.deck, extra: built.extra },
-      { userId: PVP_BOT_ID, username: PVP_BOT_NAME, deck: [...PVP_BOT_DECK], extra: ["zeus"] },
+      { userId: PVP_BOT_ID, username: PVP_BOT_NAME, deck: [...PVP_BOT_DECK], extra: [...FUSION_IDS] },
       "bot");
     /* Giliran pertama bot TIDAK dijalankan sinkron: view pertama papan
        bersih, poll klien memicu bot + animasinya (rematch Mat). */
@@ -4192,19 +4340,7 @@ export async function onRequest(context) {
         }
         if (deckTotal <= 30) next.deck = deck;
       }
-      if (client.extra && typeof client.extra === "object" && !Array.isArray(client.extra)) {
-        const extra = {};
-        let extraTotal = 0;
-        for (const [cardId, qty] of Object.entries(client.extra)) {
-          const info = CARD_INFO[cardId], c = pvpCard(cardId);
-          if (!info || info.rar !== "UR" || !c || c.kind !== "monster") continue;
-          const q = clampInt(qty, 0, Math.min(serverState.owned[cardId] || 0, 5 - extraTotal));
-          if (q > 0) { extra[cardId] = q; extraTotal += q; }
-          if (extraTotal >= 5) break;
-        }
-        next.extra = extra;
-      }
-      if (typeof client.extraTouched === "boolean") next.extraTouched = client.extraTouched;
+      delete next.extra; delete next.extraTouched; // Fusion Extra Deck tetap, bukan pilihan pemain
       for (const f of ["history", "predHist"])
         if (Array.isArray(client[f])) next[f] = client[f].slice(0, 60);
       const text = JSON.stringify(next);
