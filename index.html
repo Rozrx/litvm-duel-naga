@@ -5335,6 +5335,33 @@ html.gyro-on .lfslab .glitter{animation:none;opacity:.7;
 #detailacts .nftnote{flex:1 1 100%;text-align:center;font-size:12.5px;line-height:1.4;
  background:rgba(10,18,44,.88);border:1px solid rgba(125,211,252,.35);
  border-radius:12px;padding:7px 10px}
+
+/* Detail NFT Profile (Bos 18 Des 16:05): Close X sticky selalu terlihat,
+   slab + note + BURN/SELL/Close muat layar pendek, tidak kepotong. */
+#detail{padding:52px 12px 12px;align-items:flex-start;overflow:hidden}
+#detail .detailwrap{width:100%;max-height:100%;overflow-y:auto;overflow-x:hidden;
+ padding:2px 2px 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#detail .detailwrap::-webkit-scrollbar{display:none}
+#detailx{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:12px;z-index:60;
+ width:42px;height:42px;border-radius:50%;border:1.5px solid rgba(255,210,122,.85);
+ background:rgba(5,11,30,.94);color:#fff;font-size:22px;font-weight:900;line-height:1;
+ display:flex;align-items:center;justify-content:center;cursor:pointer;
+ box-shadow:0 6px 18px rgba(0,0,0,.65),0 0 14px rgba(56,189,248,.35);
+ -webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#detailx:active{transform:scale(.94)}
+#detailcard .lfslab{width:min(88vw,340px,calc((100dvh - 258px)/1.72))}
+#detailacts{width:min(92vw,430px);gap:8px;align-items:stretch}
+#detailacts .nftnote{font-size:11.5px;line-height:1.35;padding:6px 9px}
+#detailacts .burnbtn,#detailacts .sellbtn{flex:1 1 42%;width:auto;margin-top:0;
+ padding:11px 8px;font-size:13px;min-height:42px}
+#detailacts .listedbadge{flex:1 1 42%}
+#detailacts .actbtn{flex:1 1 100%;padding:10px 16px;font-size:15px;min-height:42px}
+@media(max-height:700px){
+ #detail{padding-top:50px}
+ #detailcard .lfslab{width:min(84vw,320px,calc((100dvh - 258px)/1.72))}
+ #detail .detailwrap{gap:8px}
+}
+/* lf-detail-close-x */
 </style>
 </head>
 <body class="lf-boot">
@@ -5802,7 +5829,35 @@ function topbar(back){
  <span class="pill" title="Coin — premium gacha & combine"><span class="coinic">C</span><b class="coinnum">${S.coin.toLocaleString()}</b></span>
  <span class="pill" title="$AEGIS — our token on LitVM testnet">${AEGIS_IC}<b class="tokennum">${S.token.toLocaleString()}</b></span>
  <button class="iconbtn" onclick="go('wallet')" aria-label="Wallet" title="Wallet"><svg class="walletic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg></button>
+ <button class="iconbtn featmenubtn" onclick="openFeatureMenu()" aria-label="Features menu" title="Features">☰</button>
  <button class="iconbtn soundbtn" onclick="toggleSound(this)" aria-label="Sound">${S.sound?"♪":"—"}</button></div>`;
+}
+
+/* ===== lf-feature-menu: semua fitur ekonomi satu menu terkelompok ===== */
+function goPity(){S.shopTab="shop";go("shop",true);
+ setTimeout(()=>{const p=document.querySelector("#scr-shop .pitypanel");
+  if(p)p.scrollIntoView({block:"center",behavior:"smooth"})},120)}
+function closeFeatureMenu(){const m=document.getElementById("featuremenu");if(m)m.remove()}
+function openFeatureMenu(){
+ closeFeatureMenu();try{sfx("click")}catch(e){}
+ const item=(ic,label,sub,fn)=>`<button class="fmitem" onclick="closeFeatureMenu();${fn}"><span class="fmic">${ic}</span><span class="fmtxt"><b>${label}</b><small>${sub}</small></span><span class="fmgo">›</span></button>`;
+ const m=document.createElement("div");m.id="featuremenu";m.className="featuremenu";
+ m.innerHTML=`<div class="fmbackdrop" onclick="closeFeatureMenu()"></div>
+  <div class="fmsheet" role="dialog" aria-label="Features">
+   <div class="fmhead"><b>FEATURES</b><button onclick="closeFeatureMenu()" aria-label="Close">✕</button></div>
+   <div class="fmgroup">Cards</div>
+   ${item("▦","Collection","Coin Cards · NFT Foil","go('collection')")}
+   ${item("🔥","Burn","Duplicates → Gems · NFT → AEGIS","S.colTab='burn';go('collection',true)")}
+   <div class="fmgroup">Shop &amp; Rewards</div>
+   ${item("🛒","Shop","Booster Box · Packs · NFT Gacha","go('shop')")}
+   ${item("★","UR Pity","30 Coin packs → UR guaranteed","goPity()")}
+   <div class="fmgroup">Trade &amp; Earn</div>
+   ${item("⇄","Marketplace","Buy &amp; sell cards and NFTs","go('market')")}
+   ${item("📈","Prediction","BTC · ETH · live markets","go('predict')")}
+   ${item("▣","Wallet","Balances · withdraw $AEGIS","go('wallet')")}
+  </div>`;
+ document.body.appendChild(m);
+ requestAnimationFrame(()=>m.classList.add("on"));
 }
 function toggleSound(el){S.sound=!S.sound;syncSoundBtns();bgmApply();if(S.sound)sfx("click");toast(S.sound?"Sound on":"Sound off")}
 function syncGems(){document.querySelectorAll(".lvlnum").forEach(e=>e.textContent="Lv. "+playerLevel());document.querySelectorAll(".coinnum").forEach(e=>e.textContent=S.coin.toLocaleString());
@@ -6254,11 +6309,17 @@ function buildScreens(){
      </div>
     </div>
    </div>
+   <nav class="featurestrip" aria-label="Features">
+    <button onclick="S.colTab='burn';go('collection',true)"><span class="fsic">🔥</span>Burn</button>
+    <button onclick="goPity()"><span class="fsic">★</span>Pity</button>
+    <button onclick="go('market')"><span class="fsic">⇄</span>Marketplace</button>
+    <button onclick="go('wallet')"><span class="fsic">▣</span>Wallet</button>
+   </nav>
    <nav class="bottomnav">
     <button class="on" onclick="go('home')"><span class="bnic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6.5 9.5V20h11V9.5"/><path d="M10 20v-5h4v5"/></svg></span>LOBBY</button>
-    <button onclick="go('collection')"><span class="bnic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></span>CARDS</button>
+    <button onclick="go('collection')"><span class="bnic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></span>COLLECTION</button>
     <button onclick="go('pvp')"><span class="bnic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 4.5L16 16M19.5 4.5L8 16"/><path d="M13.5 13.5l3 3M10.5 13.5l-3 3"/><path d="M15 18l3.5 3.5M9 18L5.5 21.5"/></svg></span>DUEL</button>
-    <button onclick="go('market')"><span class="bnic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 5.5H4.2a3 3 0 0 0 3.1 4M17 5.5h2.8a3 3 0 0 1-3.1 4"/><path d="M12 14v3M8.5 20.5h7M10 17h4l.8 3.5H9.2z"/></svg></span>MARKET</button>
+    <button onclick="go('market')"><span class="bnic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 5.5H4.2a3 3 0 0 0 3.1 4M17 5.5h2.8a3 3 0 0 1-3.1 4"/><path d="M12 14v3M8.5 20.5h7M10 17h4l.8 3.5H9.2z"/></svg></span>MARKETPLACE</button>
     <button onclick="go('profile')"><span class="bnic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20.5a7.5 7.5 0 0 1 14 0"/></svg></span>PROFILE</button>
    </nav>
  </div></section>
@@ -6268,6 +6329,7 @@ function buildScreens(){
      <div class="shoptitle">Shop</div>
      <span class="currencypill coinpill" title="Coin — premium gacha & combine"><span class="coinic">C</span><b class="coinnum">${S.coin.toLocaleString()}</b></span>
      <span class="currencypill"><span class="dia">◆</span><b class="gemnum">${S.gems.toLocaleString()}</b><button class="plusbtn" onclick="getGems()" aria-label="Get Gems">+</button></span>
+     <button class="shopback featmenubtn" onclick="openFeatureMenu()" aria-label="Features menu" title="Features">☰</button>
      <button class="shopback home" onclick="go('home')" aria-label="Home">⌂</button>
    </div>
    <div class="shoplayout">
@@ -6362,7 +6424,7 @@ function buildScreens(){
    <div class="scroll"><div class="predwrap" id="predwrap"></div></div></section>
  <section class="screen" id="scr-duel"></section>
  <div class="overlay" id="storydlg"><div class="storybox" id="storybox"></div></div>
- <div class="overlay" id="detail"><div class="detailwrap"><div id="detailcard"></div><div class="actrow" id="detailacts"></div></div></div>
+ <div class="overlay" id="detail"><button id="detailx" type="button" aria-label="Close" onclick="closeDetail()">✕</button><div class="detailwrap"><div id="detailcard"></div><div class="actrow" id="detailacts"></div></div></div>
  <div class="overlay" id="packopen"><div class="detailwrap" style="width:100%">
    <div id="packstage"></div><div class="actrow" id="packacts"></div></div></div>
  <div class="overlay" id="summonfx"><div class="detailwrap"><div id="summoncard"></div></div></div>
@@ -15013,6 +15075,52 @@ body.fx-low #scr-shop .boosterbox .bb-front::after{animation-duration:9s}
 #scr-pvp .tourneycard{position:relative;border:1px dashed rgba(216,190,140,.55)}
 #scr-pvp .tourneybadge{position:absolute;top:14px;right:14px;font-size:9.5px;font-weight:800;letter-spacing:1.2px;color:#0b1020;background:linear-gradient(180deg,#f3d27a,#d8a93c);border-radius:999px;padding:4px 9px}
 #scr-pvp .tourneybtn{opacity:.75;filter:saturate(.55);cursor:not-allowed;width:100%}
+</style>
+<style id="lf-feature-menu">
+/* Menu fitur rapi (Bos 18 Des): strip Home + menu ☰ terkelompok di semua
+   layar. Shop/Collection/Prediction tetap panel besar Home; Burn/Pity/
+   Marketplace/Wallet kini sekali ketuk. Nol pink, statis anti-lag. */
+#scr-home .featurestrip{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;
+ margin:10px 14px 0;flex:none}
+#scr-home .featurestrip button{display:flex;align-items:center;justify-content:center;gap:5px;
+ padding:9px 2px;border-radius:13px;border:1px solid rgba(96,190,245,.28);
+ background:linear-gradient(180deg,rgba(16,28,58,.66),rgba(6,10,26,.66));
+ color:#e8f1ff;font-size:11.5px;font-weight:800;letter-spacing:.01em;min-width:0;
+ white-space:nowrap;overflow:hidden}
+#scr-home .featurestrip button:active{transform:scale(.96)}
+#scr-home .featurestrip .fsic{color:#ffd76a;font-size:13px;line-height:1}
+#scr-home .bottomnav button{font-size:8.5px;letter-spacing:0}
+.featmenubtn{color:#ffd76a!important;font-weight:900}
+.featuremenu{position:fixed;inset:0;z-index:1200;display:flex;align-items:flex-end;justify-content:center}
+.featuremenu .fmbackdrop{position:absolute;inset:0;background:rgba(2,5,16,.66)}
+.featuremenu .fmsheet{position:relative;width:min(430px,100%);max-height:88dvh;overflow:auto;
+ margin:0 10px calc(10px + env(safe-area-inset-bottom,0px));padding:14px 14px 16px;
+ border-radius:20px;border:1px solid rgba(240,185,62,.4);
+ background:linear-gradient(180deg,#101a3a,#060b1e);color:#eef3ff;
+ box-shadow:0 -12px 44px rgba(0,0,0,.55);transform:translateY(14px);opacity:0;
+ transition:transform .22s ease,opacity .22s ease}
+.featuremenu.on .fmsheet{transform:none;opacity:1}
+.featuremenu .fmhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.featuremenu .fmhead b{letter-spacing:2px;font-size:14px;color:#ffd76a}
+.featuremenu .fmhead button{width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,.25);
+ background:rgba(255,255,255,.06);color:#fff;font-size:14px}
+.featuremenu .fmgroup{margin:12px 2px 6px;font-size:10.5px;font-weight:900;letter-spacing:1.6px;
+ text-transform:uppercase;color:#8fc9ee}
+.featuremenu .fmitem{display:flex;align-items:center;gap:11px;width:100%;text-align:left;
+ padding:11px 12px;margin:0 0 7px;border-radius:14px;border:1px solid rgba(120,170,240,.22);
+ background:rgba(14,24,52,.72);color:#eef3ff}
+.featuremenu .fmitem:active{transform:scale(.985)}
+.featuremenu .fmic{flex:none;width:36px;height:36px;display:grid;place-items:center;border-radius:11px;
+ background:rgba(240,185,62,.14);color:#ffd76a;font-size:17px}
+.featuremenu .fmtxt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.featuremenu .fmtxt b{font-size:14.5px}
+.featuremenu .fmtxt small{font-size:11px;color:#a9bce0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.featuremenu .fmgo{color:#8fc9ee;font-size:19px;font-weight:900}
+@media (max-height:820px) and (max-width:767px){
+ #scr-home .featurestrip{margin-top:7px}
+ #scr-home .featurestrip button{padding:7px 2px;font-size:11px}
+}
+@media (prefers-reduced-motion:reduce){.featuremenu .fmsheet{transition:none}}
 </style>
 </body>
 </html>
