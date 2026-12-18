@@ -5345,6 +5345,137 @@ function sfxSynth(kind){if(!S.sound)return;try{AC=AC||new (window.AudioContext||
    Trap = reverse swell into a magical snap. Quiet effects (summon,
    spell, heal, shield, flip) loudness-balanced to match. Synth above
    stays as fallback. */
+
+/* ---- premium synth layer (lf-battle-bgm-sfx-premium, Bos 18 Des) ----
+   Layered over the sampled SFX: generated-impulse reverb hall, taiko
+   drums, brass/choir swells, paper whooshes, metallic shings. One shared
+   AudioContext + compressor, created lazily on first sound — no files,
+   no per-frame cost, anti-lag. */
+let ACX=null;
+function acx(){
+ AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+ if(AC.state==="suspended")AC.resume().catch(()=>{});
+ if(!ACX){
+  const comp=AC.createDynamicsCompressor();
+  comp.threshold.value=-16;comp.ratio.value=6;comp.attack.value=.004;comp.release.value=.18;
+  const master=AC.createGain();master.gain.value=.92;
+  comp.connect(master).connect(AC.destination);
+  const conv=AC.createConvolver(),len=Math.floor(AC.sampleRate*1.7);
+  const ir=AC.createBuffer(2,len,AC.sampleRate);
+  for(let c=0;c<2;c++){const d=ir.getChannelData(c);
+   for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6)}
+  conv.buffer=ir;
+  const wet=AC.createGain();wet.gain.value=.20;
+  conv.connect(wet).connect(comp);
+  ACX={dry:comp,wet:conv};
+ }
+ return ACX;
+}
+function pTone(f,d,type,g,when,slide,verb){
+ const x=acx(),t=AC.currentTime+(when||0);
+ const o=AC.createOscillator(),v=AC.createGain();
+ o.type=type||"sine";o.frequency.setValueAtTime(f,t);
+ if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(24,slide),t+d);
+ v.gain.setValueAtTime(0,t);
+ v.gain.linearRampToValueAtTime(g,t+Math.min(.03,d*.25));
+ v.gain.exponentialRampToValueAtTime(.0008,t+d);
+ o.connect(v);v.connect(x.dry);if(verb!==0)v.connect(x.wet);
+ o.start(t);o.stop(t+d+.05);
+}
+function pNoise(d,g,when,fType,f0,f1,q){
+ const x=acx(),t=AC.currentTime+(when||0);
+ const len=Math.max(1,Math.floor(AC.sampleRate*d));
+ const b=AC.createBuffer(1,len,AC.sampleRate),ch=b.getChannelData(0);
+ for(let i=0;i<len;i++)ch[i]=(Math.random()*2-1)*Math.pow(1-i/len,1.25);
+ const src=AC.createBufferSource();src.buffer=b;
+ const f=AC.createBiquadFilter();f.type=fType||"bandpass";f.Q.value=q||.9;
+ f.frequency.setValueAtTime(f0,t);
+ if(f1)f.frequency.exponentialRampToValueAtTime(Math.max(40,f1),t+d);
+ const v=AC.createGain();
+ v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+.018);
+ v.gain.exponentialRampToValueAtTime(.0008,t+d);
+ src.connect(f);f.connect(v);v.connect(x.dry);v.connect(x.wet);
+ src.start(t);
+}
+function pDrum(g,when,f0){
+ pTone(f0||96,.55,"sine",g,when,(f0||96)*.46,0);
+ pNoise(.16,g*.35,when,"lowpass",900,240,.7);
+}
+function pBrass(freqs,d,g,when){
+ freqs.forEach(f=>{
+  const x=acx(),t=AC.currentTime+(when||0);
+  const o=AC.createOscillator(),o2=AC.createOscillator(),v=AC.createGain(),fl=AC.createBiquadFilter();
+  o.type="sawtooth";o.frequency.value=f;
+  o2.type="sawtooth";o2.frequency.value=f*1.003;
+  fl.type="lowpass";fl.Q.value=.6;
+  fl.frequency.setValueAtTime(f*2.2,t);
+  fl.frequency.linearRampToValueAtTime(f*5.2,t+d*.45);
+  fl.frequency.linearRampToValueAtTime(f*2.6,t+d);
+  v.gain.setValueAtTime(0,t);
+  v.gain.linearRampToValueAtTime(g,t+d*.32);
+  v.gain.setValueAtTime(g,t+d*.62);
+  v.gain.exponentialRampToValueAtTime(.0008,t+d);
+  o.connect(fl);o2.connect(fl);fl.connect(v);v.connect(x.dry);v.connect(x.wet);
+  o.start(t);o2.start(t);o.stop(t+d+.05);o2.stop(t+d+.05);
+ });
+}
+function sfxPremium(kind,big){
+ if(!S.sound)return;
+ try{
+  if(kind==="draw"){ /* ambil kartu: kertas meluncur + kilau tipis */
+   pNoise(.22,.16,0,"bandpass",850,2900,1.1);
+   pNoise(.13,.07,.07,"highpass",3200,5200,.7);
+   pTone(1568,.28,"sine",.028,.1);
+  }else if(kind==="summon"){
+   pDrum(.34,0,82);pDrum(.2,.34,98);
+   pBrass([146.8,220,293.7],1.15,.055,.05);
+   [587,880,1174].forEach((f,i)=>pTone(f,.7,"sine",.035,.28+i*.13));
+   pNoise(.7,.05,.05,"highpass",2400,6400,.6);
+  }else if(kind==="spell"){
+   [523,659,784,1046,1318].forEach((f,i)=>pTone(f,.85,"triangle",.045,i*.09));
+   pBrass([261.6,392],1.0,.028,.1);
+   pNoise(.8,.035,0,"bandpass",1600,4200,.8);
+  }else if(kind==="trap"){
+   pNoise(.42,.13,0,"bandpass",420,2600,2.2);
+   pTone(1174,.16,"square",.05,.4,587,0);
+   pBrass([233.1,311.1],.75,.05,.42);
+   pDrum(.22,.42,76);
+  }else if(kind==="attack"){ /* sabetan: whoosh + shing metal */
+   pNoise(.34,.20,0,"bandpass",3400,620,1.4);
+   [2093,2960,4186].forEach((f,i)=>pTone(f,.5-i*.09,"sine",.030,.16+i*.03));
+  }else if(kind==="damage"){
+   pDrum(big?.5:.38,0,big?64:78);
+   pNoise(.4,big?.26:.19,0,"lowpass",2600,180,.7);
+   pTone(big?52:64,.7,"triangle",.24,.02,34,0);
+  }else if(kind==="destroy"){
+   pDrum(.42,.02,58);
+   [2637,3520,4699,6272].forEach((f,i)=>pTone(f,.65,"sine",.026,.05+i*.07));
+  }else if(kind==="heal"){
+   [659,880,1174,1568].forEach((f,i)=>pTone(f,.9,"sine",.04,i*.11));
+  }else if(kind==="shield"){
+   pTone(392,.7,"triangle",.07,0);pTone(587,.8,"sine",.05,.08);
+   pNoise(.35,.06,0,"bandpass",1100,2400,1.6);
+  }else if(kind==="lightning"||kind==="fireball"){
+   pDrum(.3,.03,70);
+   pNoise(.5,.12,0,"highpass",1800,5200,.7);
+  }else if(kind==="bong"||kind==="battle"){ /* sting pembuka duel: merinding */
+   pDrum(.46,0,66);pDrum(.34,.46,82);pDrum(.52,.92,58);
+   pBrass([73.4,110,146.8,220],2.3,.062,.1);
+   pBrass([293.7,440],1.7,.036,.92);
+   [587,880].forEach((f,i)=>pTone(f,1.6,"sine",.030,1.0+i*.18));
+   pNoise(1.5,.045,.1,"highpass",2000,7000,.55);
+  }else if(kind==="win"){
+   pDrum(.4,0,72);pDrum(.3,.5,88);pDrum(.46,1.0,64);
+   [261.6,329.6,392,523.3].forEach((f,i)=>pBrass([f,f*1.5],1.15,.05,i*.24));
+   pBrass([523.3,659.3,784,1046.5],2.0,.05,1.05);
+   [1046,1318,1568,2093].forEach((f,i)=>pTone(f,1.1,"sine",.035,1.1+i*.14));
+  }else if(kind==="lose"){
+   pDrum(.42,0,60);pDrum(.3,.85,52);
+   [392,311.1,261.6,196].forEach((f,i)=>pBrass([f,f/2],1.25,.045,i*.34));
+   pTone(98,2.2,"triangle",.09,1.1,65);
+  }
+ }catch(e){}
+}
 const SFX_FILES={click:["click",.55],confirm:["confirm",.7],bong:["bong",.6],error:["error",.6],
  coin:["coin",.85],trap:["trap",.9],
  summon:["summon",.85],spell:["spell",.82],heal:["heal",.78],shield:["shield",.8],
@@ -5352,8 +5483,10 @@ const SFX_FILES={click:["click",.55],confirm:["confirm",.7],bong:["bong",.6],err
  gacha:["gacha",.9],fireball:["fireball",.85],tear:["tear",1],draw:["flip",.85],flip:["flip",.85],
  win:["gacha",.9]};
 const sfxCache={};
-function sfx(kind){
+function sfx(kind,big){
  if(!S.sound)return;
+ if(["attack","damage","win","lose","battle"].includes(kind)){sfxPremium(kind,big);return}
+ if(["draw","summon","spell","trap","destroy","heal","shield","lightning","fireball","bong"].includes(kind))sfxPremium(kind,big);
  const f=SFX_FILES[kind];if(!f){sfxSynth(kind);return}
  try{
   let base=sfxCache[kind];
@@ -5389,18 +5522,38 @@ function bgmApply(){
  bgmFade=setInterval(()=>{
   let done=true;
   Object.entries(BGM).forEach(([k,a])=>{
-   const t=(on&&k===bgmWant)?(k==="duel"?.3:.36):0;
-   if(Math.abs(a.volume-t)>.02){done=false;a.volume=Math.max(0,Math.min(1,a.volume+Math.sign(t-a.volume)*.02))}
+   const t=(on&&k===bgmWant)?(k==="duel"?.52:.36):0;
+   if(Math.abs(a.volume-t)>.02){done=false;a.volume=Math.max(0,Math.min(1,a.volume+Math.sign(t-a.volume)*.03))}
    else{a.volume=t;if(t===0&&!a.paused)a.pause()}
   });
   if(done)clearInterval(bgmFade);
  },60);
 }
-function setBgm(w){bgmWant=w;bgmApply()}
+function setBgm(w){
+ const entering=w==="duel"&&bgmWant!=="duel";
+ bgmWant=w;bgmApply();
+ if(entering&&S.sound&&S.music)sfxPremium("battle");
+}
+/* Unlock track duel di dalam gestur sentuh: play() pertama di luar gestur
+   (sesudah matchmaking/antre PvP) ditolak browser HP diam-diam — itu sebab
+   BGM battle tidak bunyi. Prime saat tombol duel ditekan, retry tiap tap. */
+function primeBgmDuel(){
+ if(!S.sound||!S.music||bgmWant==="duel")return;
+ const a=BGM.duel;if(!a||!a.paused)return;
+ a.volume=0;
+ const pr=a.play();
+ if(pr)pr.then(()=>{if(bgmWant!=="duel"){a.pause();try{a.currentTime=0}catch(e){}}}).catch(()=>{});
+}
 document.addEventListener("pointerdown",()=>{
- if(bgmStarted)return;bgmStarted=true;
- ["click","summon","spell","destroy","tear","sparkle","gacha","flip"].forEach(k=>{if(!sfxCache[k])sfxCache[k]=new Audio("assets/audio/"+SFX_FILES[k][0]+".mp3")});
- bgmApply();
+ if(!bgmStarted){
+  bgmStarted=true;
+  ["click","summon","spell","destroy","tear","sparkle","gacha","flip"].forEach(k=>{if(!sfxCache[k])sfxCache[k]=new Audio("assets/audio/"+SFX_FILES[k][0]+".mp3")});
+  bgmApply();return;
+ }
+ /* retry: track yang diinginkan tertahan autoplay policy -> coba lagi
+    di gestur ini (tap kartu pertama di duel menyalakan BGM battle) */
+ const a=BGM[bgmWant];
+ if(S.sound&&S.music&&!document.hidden&&a&&a.paused)bgmApply();
 });
 document.addEventListener("visibilitychange",bgmApply);
 function toggleMusic(){S.music=!S.music;sfx("click");bgmApply();renderProfile();toast(S.music?"Music on":"Music off")}
@@ -5768,7 +5921,7 @@ function renderStory(){
 let storyDlg=null;
 function openChapter(i){toastClear();
  if(i>S.story){toast("Clear Chapter "+(S.story+1)+" first to unlock this chapter");return}
- storyDlg={chap:i,line:0};sfx("click");renderStoryDlg();
+ storyDlg={chap:i,line:0};sfx("click");primeBgmDuel();renderStoryDlg();
  $("#storydlg").classList.add("on");
 }
 function renderStoryDlg(){
@@ -8288,7 +8441,7 @@ function startDuel(){
  const fx=$("#matchfx"),st=$("#matchstatus"),fill=$("#matchfill"),vs=$("#matchvs"),foe=$("#matchfoe"),cancel=$("#matchcancel"),foeImg=$("#matchfoeimg"),title=$("#matchtitle");
  vs.classList.remove("found");foe.textContent="???";cancel.style.display="";
  title.textContent="DUEL MATCH";
- fx.classList.add("on");sfx("spell");
+ fx.classList.add("on");sfx("spell");primeBgmDuel();
  const silhouettes=["zeus","medusa","fenrir","poseidon","cerberus"];
  const dots='<span class="mdots"><i>.</i><i>.</i><i>.</i></span>';
  D=null;toastClear();const _sd2=document.getElementById("scr-duel");if(_sd2)_sd2.innerHTML="";
@@ -9123,8 +9276,10 @@ async function attackFx(o){
    ?{transform:`translate(${dx*reach}px,${dy*reach}px) scale(1.7)`,opacity:0,offset:1}
    :{transform:"translate(0,0) scale(.9)",opacity:0,offset:1}
  ],{duration:dur*0.92,easing:"cubic-bezier(.3,.7,.3,1)",fill:"both"});
+ sfx("attack");
  await wait(tImpact);
  if(!skipped){
+  if(defLoss>0||attLoss>0)sfx("damage",defLoss>=1200||attLoss>=1200||direct);
   /* ---- benturan ---- */
   const flash=document.createElement("div");flash.className="atkfx-flash";
   const FS=S*(direct?1.15:1.3);
@@ -9613,7 +9768,7 @@ async function pvpFindMatch(){
  if(PVP.resumeView&&!PVP.matchId){const v=PVP.resumeView;PVP.resumeView=null;pvpEnter(v);return}
  if(!lfAuthed){pvpStatus("Log in with your account to play ranked PvP — guests cannot queue.","err");return}
  if(PVP.searching)return;
- sfx("spell");pvpQueueUi(true);
+ sfx("spell");primeBgmDuel();pvpQueueUi(true);
  pvpStatus("Entering the ranked queue…","wait");
  try{
   const d=await pvpApi("/api/pvp/queue/join","POST",{});
@@ -9658,7 +9813,7 @@ async function pvpPlayBot(){
  if(!lfAuthed){pvpStatus("Log in with your account to duel the BOT — guests cannot play server duels.","err");return}
  PVP.searching=false;
  if(PVP.queueTimer){clearInterval(PVP.queueTimer);PVP.queueTimer=null}
- pvpInviteStop();sfx("spell");
+ pvpInviteStop();sfx("spell");primeBgmDuel();
  pvpStatus("Starting instant duel vs AEGIS Bot [BOT]…","wait");
  try{
   const d=await pvpApi("/api/pvp/bot","POST",{});
