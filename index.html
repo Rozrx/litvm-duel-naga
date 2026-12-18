@@ -6940,9 +6940,9 @@ function closeDetail(){$("#detail").classList.remove("on");stopGyro()}
    Posisi HP saat kartu dibuka jadi titik nol, jadi nyaman dipegang
    miring sekalipun. Tanpa sensor (desktop), gerakan mouse di atas
    overlay dipakai sebagai pengganti. */
-let gyroBase=null,gyroLast=null,gyroTX=0,gyroTY=0,gyroCX=0,gyroCY=0,gyroRAF=0,gyroBound=false,gyroPermAsked=false;
+let gyroBase=null,gyroLast=null,gyroTX=0,gyroTY=0,gyroCX=0,gyroCY=0,gyroRAF=0,gyroBound=false,gyroPermAsked=false,gyroTouchUntil=0,gyroSensorSeen=false;
 function gyroCard(){return document.querySelector("#detailcard .card.nft")||document.querySelector("#packstage .nfthero .card.nft")}
-function gyroVisibleSlab(){return document.querySelector(".lfslab.lf-gyro-live,#detail.on .lfslab,.lfshow-feat:not(.lf-gyro-off) .lfslab")}
+function gyroVisibleSlab(){return document.querySelector("#detail.on .lfslab,.screen.on:not(#scr-duel) .lfslab,.lfslab.lf-gyro-live")}
 let lfSlabIO=null;
 function lfSlabObserve(root){
  if(!("IntersectionObserver" in window)){
@@ -6989,6 +6989,8 @@ function gyroRecal(){
 }
 function onGyro(e){
  if(e.gamma==null||e.beta==null||document.hidden)return;
+ gyroSensorSeen=true;
+ if(Date.now()<gyroTouchUntil)return; /* jari di slab menang, sensor jangan melawan */
  const _d=document.getElementById("scr-duel");
  if(_d&&_d.classList.contains("on"))return; /* arena: nol kerja sensor */
  if(!gyroVisibleSlab()&&!gyroCard())return;
@@ -7000,11 +7002,12 @@ function onGyro(e){
  gyroSet(dg*.9,-db*.7);
 }
 function gyroPerm(){
- if(gyroPermAsked)return;gyroPermAsked=true;
+ if(gyroPermAsked||gyroSensorSeen)return;
  if(typeof DeviceOrientationEvent!=="undefined"&&
     typeof DeviceOrientationEvent.requestPermission==="function"){
-  DeviceOrientationEvent.requestPermission().catch(()=>{});
- }
+  DeviceOrientationEvent.requestPermission().then(r=>{
+   if(r==="granted")gyroPermAsked=true}).catch(()=>{});
+ }else gyroPermAsked=true;
 }
 function ensureGyro(){
  if(gyroBound)return;gyroBound=true;
@@ -7016,12 +7019,23 @@ function ensureGyro(){
 function startGyro(){ensureGyro();gyroPerm();gyroRecal()}
 function stopGyro(){gyroRecal()}
 ensureGyro();
+/* Fallback sentuh/mouse SEMUA slab (Bos 19 Des): geser jari di atas slab
+   mana pun (Home, Showcase, detail, Shop, Collection, Wallet, Market)
+   kartu ikut miring walau sensor HP diblokir browser. */
+function gyroPointerTilt(e){
+ const sl=e.target.closest&&e.target.closest(".lfslab");
+ if(!sl||sl.closest(".lf-gyro-off"))return false;
+ const r=sl.getBoundingClientRect();if(!r.width)return false;
+ const x=Math.max(-.5,Math.min(.5,(e.clientX-r.left)/r.width-.5));
+ const y=Math.max(-.5,Math.min(.5,(e.clientY-r.top)/r.height-.5));
+ gyroTouchUntil=Date.now()+350;
+ gyroSet(x*28,-y*24);return true}
+document.addEventListener("pointerdown",e=>{gyroPerm();gyroPointerTilt(e)},{passive:true});
 document.addEventListener("pointermove",e=>{
- if(e.pointerType!=="mouse")return;
- if(!e.target.closest||!e.target.closest(".lfslab,#detailcard"))return;
- if(!gyroVisibleSlab()&&!gyroCard())return;
- gyroSet((e.clientX/innerWidth-.5)*24,-(e.clientY/innerHeight-.5)*20);
-});
+ if(e.pointerType==="mouse"||e.buttons>0)gyroPointerTilt(e)},{passive:true});
+["pointerup","pointercancel"].forEach(ev=>document.addEventListener(ev,e=>{
+ if(e.target.closest&&e.target.closest(".lfslab")){
+  gyroTouchUntil=Date.now()+350;gyroSet(0,0);gyroRecal()}},{passive:true}));
 /* slab baru dari render mana pun langsung ter-observe (sekali, ringan) */
 if("MutationObserver" in window){
  let lfObsT=0;
@@ -17179,6 +17193,19 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
 .lfshow-tsel.prev{background:rgba(125,211,252,.85)}
 @media(prefers-reduced-motion:reduce){
  .lfshow-feat:not(.lf-gyro-off) .lfslab,#detail.on .lfslab{transform:none}}
+
+/* Gyro SEMUA NFT (Bos 19 Des): slab di menu mana pun ikut miring.
+   Tanpa transition (transition+var sensor = terlihat diam), perspective
+   di slab sendiri supaya grid tanpa perspective parent tetap 3D, dan
+   prefers-reduced-motion tidak mematikan tilt pilihan Bos sendiri. */
+.lfslab,.lfslab.lf-gyro-live,.lfshow-feat:not(.lf-gyro-off) .lfslab,#detail.on .lfslab{
+ transform:perspective(900px) rotateX(var(--gy,0deg)) rotateY(var(--gx,0deg));
+ transition:none;touch-action:pan-y;will-change:transform}
+.lf-gyro-off .lfslab,.lf-gyro-off .lfslab.lf-gyro-live{transform:none}
+@media(prefers-reduced-motion:reduce){
+ .lfslab,.lfslab.lf-gyro-live,.lfshow-feat:not(.lf-gyro-off) .lfslab,#detail.on .lfslab{
+  transform:perspective(900px) rotateX(var(--gy,0deg)) rotateY(var(--gx,0deg))}
+ .lf-gyro-off .lfslab,.lf-gyro-off .lfslab.lf-gyro-live{transform:none}}
 </style>
 </body>
 </html>
