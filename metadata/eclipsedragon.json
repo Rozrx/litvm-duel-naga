@@ -1,0 +1,44 @@
+{
+  "name": "Eclipse Dragon \u2014 Fusion NFT",
+  "description": "LiteForge Duel Arena Fusion NFT for Eclipse Dragon (Dragonforge). Created by permanently burning the two material UR NFTs (Aurelion + Vexalith) plus 100 Coin in game (100% success). Fusion NFT holders earn 4x Prediction Gems bonus. Minted on LitVM LiteForge testnet.",
+  "image": "https://liteforge-duel-arena.pages.dev/assets/fusion-frame-eclipsedragon.webp",
+  "external_url": "https://liteforge-duel-arena.pages.dev",
+  "attributes": [
+    {
+      "trait_type": "Card ID",
+      "value": "eclipsedragon"
+    },
+    {
+      "trait_type": "Series",
+      "value": "Dragonforge"
+    },
+    {
+      "trait_type": "Rarity",
+      "value": "Fusion"
+    },
+    {
+      "trait_type": "Materials",
+      "value": "Aurelion + Vexalith"
+    },
+    {
+      "trait_type": "Level",
+      "value": 10
+    },
+    {
+      "trait_type": "ATK",
+      "value": 3600
+    },
+    {
+      "trait_type": "DEF",
+      "value": 3000
+    },
+    {
+      "trait_type": "Effect",
+      "value": "On Fusion Summon, opponent takes 500 damage."
+    },
+    {
+      "trait_type": "Prediction Gems Bonus",
+      "value": "4x"
+    }
+  ]
+}

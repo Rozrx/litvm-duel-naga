@@ -1,0 +1,44 @@
+{
+  "name": "Typhon, Labyrinth Chimera \u2014 Fusion NFT",
+  "description": "LiteForge Duel Arena Fusion NFT for Typhon, Labyrinth Chimera (Mythic Legends). Created by permanently burning the two material UR NFTs (Hydra + Cerberus) plus 100 Coin in game (100% success). Fusion NFT holders earn 4x Prediction Gems bonus. Minted on LitVM LiteForge testnet.",
+  "image": "https://liteforge-duel-arena.pages.dev/assets/fusion-frame-typhon.webp",
+  "external_url": "https://liteforge-duel-arena.pages.dev",
+  "attributes": [
+    {
+      "trait_type": "Card ID",
+      "value": "typhon"
+    },
+    {
+      "trait_type": "Series",
+      "value": "Mythic Legends"
+    },
+    {
+      "trait_type": "Rarity",
+      "value": "Fusion"
+    },
+    {
+      "trait_type": "Materials",
+      "value": "Hydra + Cerberus"
+    },
+    {
+      "trait_type": "Level",
+      "value": 10
+    },
+    {
+      "trait_type": "ATK",
+      "value": 3400
+    },
+    {
+      "trait_type": "DEF",
+      "value": 3000
+    },
+    {
+      "trait_type": "Effect",
+      "value": "Once per turn, cannot be destroyed by battle."
+    },
+    {
+      "trait_type": "Prediction Gems Bonus",
+      "value": "4x"
+    }
+  ]
+}

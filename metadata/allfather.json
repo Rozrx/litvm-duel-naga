@@ -1,0 +1,44 @@
+{
+  "name": "Allfather Storm King \u2014 Fusion NFT",
+  "description": "LiteForge Duel Arena Fusion NFT for Allfather Storm King (Pantheon of Gods). Created by permanently burning the two material UR NFTs (Zeus + Odin) plus 100 Coin in game (100% success). Fusion NFT holders earn 4x Prediction Gems bonus. Minted on LitVM LiteForge testnet.",
+  "image": "https://liteforge-duel-arena.pages.dev/assets/fusion-frame-allfather.webp",
+  "external_url": "https://liteforge-duel-arena.pages.dev",
+  "attributes": [
+    {
+      "trait_type": "Card ID",
+      "value": "allfather"
+    },
+    {
+      "trait_type": "Series",
+      "value": "Pantheon of Gods"
+    },
+    {
+      "trait_type": "Rarity",
+      "value": "Fusion"
+    },
+    {
+      "trait_type": "Materials",
+      "value": "Zeus + Odin"
+    },
+    {
+      "trait_type": "Level",
+      "value": 10
+    },
+    {
+      "trait_type": "ATK",
+      "value": 3500
+    },
+    {
+      "trait_type": "DEF",
+      "value": 3200
+    },
+    {
+      "trait_type": "Effect",
+      "value": "Once per turn, negate an opponent Spell or Trap."
+    },
+    {
+      "trait_type": "Prediction Gems Bonus",
+      "value": "4x"
+    }
+  ]
+}

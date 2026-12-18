@@ -1,0 +1,44 @@
+{
+  "name": "Omega Forge Titan \u2014 Fusion NFT",
+  "description": "LiteForge Duel Arena Fusion NFT for Omega Forge Titan (Mecha Forge). Created by permanently burning the two material UR NFTs (Aegis Prime + Voidreaper) plus 100 Coin in game (100% success). Fusion NFT holders earn 4x Prediction Gems bonus. Minted on LitVM LiteForge testnet.",
+  "image": "https://liteforge-duel-arena.pages.dev/assets/fusion-frame-omegaforge.webp",
+  "external_url": "https://liteforge-duel-arena.pages.dev",
+  "attributes": [
+    {
+      "trait_type": "Card ID",
+      "value": "omegaforge"
+    },
+    {
+      "trait_type": "Series",
+      "value": "Mecha Forge"
+    },
+    {
+      "trait_type": "Rarity",
+      "value": "Fusion"
+    },
+    {
+      "trait_type": "Materials",
+      "value": "Aegis Prime + Voidreaper"
+    },
+    {
+      "trait_type": "Level",
+      "value": 10
+    },
+    {
+      "trait_type": "ATK",
+      "value": 3400
+    },
+    {
+      "trait_type": "DEF",
+      "value": 3400
+    },
+    {
+      "trait_type": "Effect",
+      "value": "Once per turn, cannot be destroyed by card effects."
+    },
+    {
+      "trait_type": "Prediction Gems Bonus",
+      "value": "4x"
+    }
+  ]
+}

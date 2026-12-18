@@ -94,3 +94,40 @@
 - Deployed 18 Dec 2026: `0x70243FbEf21a3F756eB49d70171688478B7726ea`
   (deploy tx `0x81bcde4181c1f1ef563591574b7f1054e0b92beab19cf08bef6ee58d6788fd15`,
   block 82336537). validCards verified on-chain for the 3 mecha UR only.
+
+## Fusion NFT — LitVM LiteForge testnet
+
+- Contract: `LiteForgeFusionNFT.sol` (ERC-721, name "LiteForge Fusion",
+  symbol "LFFUSION"). SEPARATE contract only for the 4 Fusion monsters
+  (`typhon`, `allfather`, `eclipsedragon`, `omegaforge`); v1, LFDRAGON
+  and LFMECHA contracts/tokens are untouched.
+- Mint/burn: same free server-voucher pattern + owner-only `burn(tokenId)`
+  as LFDRAGON/LFMECHA, same server signer, baseURI
+  `https://liteforge-duel-arena.pages.dev/metadata/`
+  (`metadata/typhon.json`, `allfather.json`, `eclipsedragon.json`,
+  `omegaforge.json`; images are the framed Fusion cards
+  `assets/fusion-frame-<id>.webp`, rendered programmatically from the
+  original artwork by `tools/render-fusion-frames.py` — no AI re-edit).
+- Deployed 19 Dec 2026: `0x08f4FAe3a8588801eC6517e403Ff4fe7d3645Ece`
+  (deploy tx `0xdd67c434d6c5b04292635b971da193e2c1aa1472536c32fd202149ba6efcbdb8`,
+  block 82715406, gas 1,981,359). validCards verified on-chain for the
+  4 Fusion ids only; material cards rejected. Explorer source
+  verification was submitted but NOT confirmed verified as of deploy.
+- Fusion combine economy (server-authoritative, migration v15):
+  burn the 2 exact material UR NFTs permanently (v1 via dead-address
+  transfer, Dragon/Mecha via `burn(tokenId)`) + 100 Coin, 100% success,
+  1 Fusion NFT voucher (7-day expiry, resumable order, materials
+  reserved anti-double-spend, burn tx/token can never be reused or
+  claim the ordinary 10,000 AEGIS burn payout, ledger recorded).
+  Recipes: Typhon = Hydra + Cerberus; Allfather = Zeus + Odin;
+  Eclipse Dragon = Aurelion + Vexalith; Omega Forge Titan =
+  Aegis Prime + Voidreaper.
+- Prediction bonus: Fusion NFT holder = 4x bonus Gems, ordinary UR NFT
+  holder = 2x (multiplier recorded at bet placement; on-chain
+  `balanceOf` authoritative, listed/escrowed NFT does not count).
+- Fusion NFTs are sellable in the Marketplace (same escrow flow, 5%
+  fee) and are blocked from the ordinary burn-for-AEGIS path in-game.
+- Local tests: `NODE_PATH=~/workspace/litvm-tools/node_modules node
+  test/fusion-contract-test.js` (32/32) and `node test/fusion-e2e.js`
+  (42/42: combine/burn/voucher/mint, cancel/refund, anti-replay,
+  4x vs 2x prediction payout, Marketplace sale of a Fusion NFT).

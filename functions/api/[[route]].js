@@ -50,20 +50,42 @@ const FAUCET_URL = "https://faucet.testnet.liteforge.zeeve.net/";
 const CONTRACT_ADDRESS = "0x82867295C582e14AaE15e4dBc60BdE340B226B09"; // v1: 6 UR, no burn fn
 const DRAGON_CONTRACT_ADDRESS = "0x0b665C05d30d44ecD9346f211927557B610a69b0"; // LFDRAGON, owner-only burn()
 const MECHA_CONTRACT_ADDRESS = "0x70243FbEf21a3F756eB49d70171688478B7726ea"; // LFMECHA, owner-only burn() (Bos 18 Des)
+const FUSION_CONTRACT_ADDRESS = "0x08f4FAe3a8588801eC6517e403Ff4fe7d3645Ece"; // LFFUSION, owner-only burn() (Bos 19 Des)
 const UR_CARDS = ["hydra", "fenrir", "cerberus", "zeus", "odin", "poseidon"];
 const DRAGON_CARDS = ["aurelion", "voidragon", "voltragon"];
 const MECHA_CARDS = ["aegisprime", "voidreaper", "stormtitan"];
 const ALL_UR_CARDS = [...UR_CARDS, ...DRAGON_CARDS, ...MECHA_CARDS];
+/* FUSION NFT economy (Bos 19 Des): burn the 2 exact material UR NFTs
+   permanently + 100 Coin, 100% success, mint 1 Fusion NFT. Fusion NFT
+   holders earn 4x Prediction Gems bonus; ordinary NFT holders 2x.
+   Server-authoritative order + on-chain burn verification + ledger;
+   Fusion NFTs are sellable in the marketplace escrow like UR NFTs. */
+const FUSION_CARDS = ["typhon", "allfather", "eclipsedragon", "omegaforge"];
+const FUSION_RECIPES = {
+  typhon: ["hydra", "cerberus"],
+  allfather: ["zeus", "odin"],
+  eclipsedragon: ["aurelion", "voidragon"],
+  omegaforge: ["aegisprime", "voidreaper"],
+};
+const FUSION_COMBINE_COST = 100;   // Coin burned per Fusion combine
+const FUSION_COMBINE_ODDS = 100;   // % success, guaranteed
+const PRED_BONUS_MULT = 2;         // ordinary NFT holder Gems bonus
+const FUSION_BONUS_MULT = 4;       // Fusion NFT holder Gems bonus
 const BURN_DEAD_ADDRESS = "0x000000000000000000000000000000000000dEaD";
 /* Voucher digest binds the contract, so every voucher/mint/burn must be
    issued and verified against the contract that owns that cardId. */
 function contractForCard(cardId) {
-  return MECHA_CARDS.includes(cardId) ? MECHA_CONTRACT_ADDRESS : DRAGON_CARDS.includes(cardId) ? DRAGON_CONTRACT_ADDRESS : CONTRACT_ADDRESS;
+  return FUSION_CARDS.includes(cardId) ? FUSION_CONTRACT_ADDRESS
+    : MECHA_CARDS.includes(cardId) ? MECHA_CONTRACT_ADDRESS
+    : DRAGON_CARDS.includes(cardId) ? DRAGON_CONTRACT_ADDRESS : CONTRACT_ADDRESS;
 }
-function isNftContract(addr) {
-  const a = String(addr || "").toLowerCase();
-  return a === CONTRACT_ADDRESS.toLowerCase() || a === DRAGON_CONTRACT_ADDRESS.toLowerCase() || a === MECHA_CONTRACT_ADDRESS.toLowerCase();
+const NFT_CONTRACTS = [CONTRACT_ADDRESS, DRAGON_CONTRACT_ADDRESS,
+  MECHA_CONTRACT_ADDRESS, FUSION_CONTRACT_ADDRESS];
+function canonicalNftContract(addr) {
+  return NFT_CONTRACTS.find(
+    (c) => c.toLowerCase() === String(addr || "").toLowerCase()) || null;
 }
+function isNftContract(addr) { return !!canonicalNftContract(addr); }
 /* Paid NFT gacha (owner order 2026-12-17: "aku mau coba mint kok masih
    coming soon"). Real zkLTC payment, verified on-chain before anything
    is issued. Prices cut by owner 2026-12-17 20:38 WIB (Box 0.50->0.10,
@@ -408,8 +430,13 @@ function publicConfig() {
     contractAddress: CONTRACT_ADDRESS,
     dragonContractAddress: DRAGON_CONTRACT_ADDRESS,
     mechaContractAddress: MECHA_CONTRACT_ADDRESS,
-    nftContracts: { v1: CONTRACT_ADDRESS, dragon: DRAGON_CONTRACT_ADDRESS, mecha: MECHA_CONTRACT_ADDRESS },
+    fusionContractAddress: FUSION_CONTRACT_ADDRESS,
+    nftContracts: { v1: CONTRACT_ADDRESS, dragon: DRAGON_CONTRACT_ADDRESS, mecha: MECHA_CONTRACT_ADDRESS, fusion: FUSION_CONTRACT_ADDRESS },
     urCards: ALL_UR_CARDS,
+    fusionCombine: { cost: FUSION_COMBINE_COST, odds: FUSION_COMBINE_ODDS,
+      cards: FUSION_CARDS, recipes: FUSION_RECIPES,
+      bonusMult: FUSION_BONUS_MULT, holderBonusMult: PRED_BONUS_MULT,
+      contractAddress: FUSION_CONTRACT_ADDRESS },
     dragonCards: DRAGON_CARDS,
     mechaCards: MECHA_CARDS,
     nftBurn: { aegis: NFT_BURN_AEGIS_TENTHS / 10, deadAddress: BURN_DEAD_ADDRESS,
@@ -434,7 +461,8 @@ function publicConfig() {
     predFeePct: PRED_FEE_PCT,
     predStake: { min: PRED_GEMS_STAKE_MIN, gemsMax: PRED_GEMS_STAKE_MAX,
       holderMin: PRED_STAKE_MIN, aegisMax: PRED_AEGIS_STAKE_MAX,
-      currency: "gems", holderBonusCurrency: "gems" },
+      currency: "gems", holderBonusCurrency: "gems",
+      holderBonusMult: PRED_BONUS_MULT, fusionBonusMult: FUSION_BONUS_MULT },
     packCost: PACK_COST,
     gachaPity: { limit: PITY_LIMIT, coinOnly: true, boxCounts: 10 },
     dupeBurn: { keep: DUPE_KEEP, rates: DUPE_BURN_RATES },
@@ -692,7 +720,9 @@ async function escrowStep(db, listing, field, txParams) {
 function nftMarketPublic(r, userId) {
   return { id: r.id, cardId: r.card_id, tokenId: r.token_id,
     contractAddress: r.contract_address,
-    series: CARD_INFO[r.card_id] ? CARD_INFO[r.card_id].pack : null,
+    series: CARD_INFO[r.card_id] ? CARD_INFO[r.card_id].pack
+      : (typeof FUSION_PACK !== "undefined" ? FUSION_PACK[r.card_id] : null) || null,
+    fusion: FUSION_CARDS.includes(r.card_id),
     currency: r.currency,
     price: r.currency === "aegis" ? r.price_tenths / 10 : fmtScaled(r.price_wei, 18),
     priceTenths: r.price_tenths, priceWei: r.price_wei,
@@ -1115,6 +1145,41 @@ const MIGRATIONS = [
      ON pred_bets (user_id, status)`,
     `CREATE INDEX IF NOT EXISTS idx_sessions_user
      ON sessions (user_id)`,
+  ]},
+  { version: 15, statements: [
+    // FUSION NFT ECONOMY (Bos 19 Des): combine order burns the 2 exact
+    // material UR NFTs on-chain + 100 Coin, 100% success, 1 Fusion NFT
+    // voucher. Reservations make a material NFT single-use across all
+    // orders; material burns are unique per (contract, token) and per
+    // tx forever. Prediction bonus multiplier is recorded at bet time
+    // (Fusion holder 4x, ordinary holder 2x; old rows default 2x).
+    // Additive only; no existing table or player data is touched.
+    `CREATE TABLE IF NOT EXISTS fusion_combine_orders (
+      id TEXT PRIMARY KEY, user_id INTEGER NOT NULL, wallet TEXT NOT NULL,
+      fusion_card_id TEXT NOT NULL,
+      mat1_contract TEXT NOT NULL, mat1_token_id INTEGER NOT NULL,
+      mat1_card_id TEXT NOT NULL, mat1_burn_tx TEXT,
+      mat2_contract TEXT NOT NULL, mat2_token_id INTEGER NOT NULL,
+      mat2_card_id TEXT NOT NULL, mat2_burn_tx TEXT,
+      coin_cost INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'awaiting_burns',
+      voucher_id INTEGER, completed_token_id INTEGER,
+      created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)`,
+    `CREATE INDEX IF NOT EXISTS idx_fusion_orders_user
+     ON fusion_combine_orders (user_id, status, created_at)`,
+    `CREATE UNIQUE INDEX IF NOT EXISTS idx_fusion_orders_voucher
+     ON fusion_combine_orders (voucher_id) WHERE voucher_id IS NOT NULL`,
+    `CREATE TABLE IF NOT EXISTS fusion_material_reservations (
+      contract_address TEXT NOT NULL, token_id INTEGER NOT NULL,
+      order_id TEXT NOT NULL, slot INTEGER NOT NULL,
+      created_at INTEGER NOT NULL,
+      PRIMARY KEY (contract_address, token_id))`,
+    `CREATE TABLE IF NOT EXISTS fusion_material_burns (
+      contract_address TEXT NOT NULL, token_id INTEGER NOT NULL,
+      order_id TEXT NOT NULL, card_id TEXT NOT NULL,
+      tx_hash TEXT NOT NULL UNIQUE, created_at INTEGER NOT NULL,
+      PRIMARY KEY (contract_address, token_id))`,
+    `ALTER TABLE pred_positions ADD COLUMN bonus_mult INTEGER NOT NULL DEFAULT 2`,
+    `ALTER TABLE pred_bets ADD COLUMN bonus_mult INTEGER NOT NULL DEFAULT 2`,
   ]},
 ];
 
@@ -1916,7 +1981,9 @@ async function syncMirror(db, user) {
   state.nfts = (confirmed.results || []).map((v) => ({
     id: v.card_id, token: v.token_id, onchain: true,
     tx: v.tx_hash, contract: v.contract_address, wallet: v.wallet,
-    series: CARD_INFO[v.card_id] ? CARD_INFO[v.card_id].pack : null,
+    series: CARD_INFO[v.card_id] ? CARD_INFO[v.card_id].pack
+      : FUSION_PACK[v.card_id] || null,
+    fusion: FUSION_CARDS.includes(v.card_id),
   }));
   // Marketplace: mark NFTs this account has listed (escrow-held ones
   // cannot be burned or re-listed until cancelled/sold).
@@ -2166,9 +2233,10 @@ async function settleMarketPositions(db, market) {
       const profit = winPool > 0
         ? Math.floor(p.stake * 10 / winPool * losePool * (100 - PRED_FEE_PCT) / 100) : 0;
       // Stake escrow + net profit issued from the finite prediction
-      // pool; the 5% fee stays in the pool. Holder bonus 2x stake in
-      // the currency recorded at bet time: Gems for new bets, Coin
-      // for positions placed under the earlier Coin-bonus rule.
+      // pool; the 5% fee stays in the pool. Holder bonus is the
+      // multiplier recorded at bet time (Fusion NFT 4x, ordinary NFT
+      // 2x, old rows default 2x) in the currency recorded at bet
+      // time: Gems for new bets, Coin for earlier Coin-bonus rows.
       if (await aegisIssue(db, p.stake * 10 + profit, "prediction")) {
         payoutTenths = p.stake * 10 + profit;
       } else if (await aegisIssue(db, p.stake * 10, "prediction")) {
@@ -2176,11 +2244,13 @@ async function settleMarketPositions(db, market) {
       }
       if (payoutTenths > 0)
         await adjustBalance(db, p.user_id, "token_tenths", payoutTenths);
+      const bonusMult = p.bonus_mult === FUSION_BONUS_MULT
+        ? FUSION_BONUS_MULT : PRED_BONUS_MULT;
       if ((p.bonus_currency || "gems") === "coin") {
-        payoutCoin = p.stake * 2;
+        payoutCoin = p.stake * bonusMult;
         await adjustBalance(db, p.user_id, "coin", payoutCoin);
       } else {
-        payoutGems = p.stake * 2;
+        payoutGems = p.stake * bonusMult;
         await adjustBalance(db, p.user_id, "gems", payoutGems);
       }
     }
@@ -2194,7 +2264,8 @@ async function settleMarketPositions(db, market) {
       { marketId: market.id, pick: p.pick, stake: p.stake, currency: p.currency,
         holder: !!p.holder, won, result: market.result,
         closePrice: market.close_price, source: market.source,
-        payoutGems, payoutCoin, payoutToken: payoutTenths / 10, feePct: PRED_FEE_PCT });
+        payoutGems, payoutCoin, payoutToken: payoutTenths / 10,
+        bonusMult: p.bonus_mult || PRED_BONUS_MULT, feePct: PRED_FEE_PCT });
   }
 }
 async function resolveExpiredMarkets(db) {
@@ -2280,28 +2351,63 @@ async function marketPools(db, marketId) {
   return pool;
 }
 async function isNftHolderOnChain(db, userId) {
+  // Tier at bet time: Fusion NFT owner = 4x Gems bonus, ordinary NFT
+  // owner = 2x. On-chain balanceOf is authoritative (a listed NFT in
+  // marketplace escrow no longer counts for the seller); the mint
+  // record is only a fallback when the RPC cannot answer cleanly.
   const wallet = await linkedWallet(db, userId);
   if (wallet) {
-    // balanceOf(address) on BOTH NFT contracts; a burned NFT no longer
-    // counts. Only a clean 0 on both proves non-holder on-chain.
+    let fusion = null, ordinary = null;
+    try {
+      const data = "0x70a08231" + wallet.address.toLowerCase().replace("0x", "").padStart(64, "0");
+      const out = await rpcCall("eth_call",
+        [{ to: FUSION_CONTRACT_ADDRESS, data }, "latest"]);
+      fusion = BigInt(out) > 0n;
+    } catch (e) { fusion = null; }
     let cleanZero = true;
     for (const contract of [CONTRACT_ADDRESS, DRAGON_CONTRACT_ADDRESS, MECHA_CONTRACT_ADDRESS]) {
       try {
         const data = "0x70a08231" + wallet.address.toLowerCase().replace("0x", "").padStart(64, "0");
         const out = await rpcCall("eth_call", [{ to: contract, data }, "latest"]);
-        if (BigInt(out) > 0n) return { holder: true, wallet: wallet.address, via: "onchain" };
+        if (BigInt(out) > 0n) { ordinary = true; break; }
       } catch (e) { cleanZero = false; }
     }
-    if (cleanZero) return { holder: false, wallet: wallet.address, via: "onchain" };
+    if (ordinary === null && cleanZero) ordinary = false;
+    if (fusion === true)
+      return { holder: true, fusion: true, bonusMult: FUSION_BONUS_MULT,
+               wallet: wallet.address, via: "onchain" };
+    if (ordinary === true && fusion === false)
+      return { holder: true, fusion: false, bonusMult: PRED_BONUS_MULT,
+               wallet: wallet.address, via: "onchain" };
+    if (ordinary === false && fusion === false)
+      return { holder: false, fusion: false, bonusMult: PRED_BONUS_MULT,
+               wallet: wallet.address, via: "onchain" };
+    // RPC partially down: fall through to mint records below.
   }
-  const confirmed = await db.prepare(
-    `SELECT COUNT(*) AS n FROM mint_vouchers v
+  const rows = await db.prepare(
+    `SELECT v.card_id FROM mint_vouchers v
      WHERE v.user_id = ? AND v.status = 'confirmed'
        AND NOT EXISTS (SELECT 1 FROM nft_burn_claims_v2 b
          WHERE b.contract_address = COALESCE(v.contract_address, ?)
-           AND b.token_id = v.token_id AND b.status = 'credited')`)
-    .bind(userId, CONTRACT_ADDRESS).first();
-  return { holder: !!(confirmed && confirmed.n > 0),
+           AND b.token_id = v.token_id AND b.status = 'credited')
+       AND NOT EXISTS (SELECT 1 FROM nft_market_listings l
+         WHERE l.contract_address = COALESCE(v.contract_address, ?)
+           AND l.token_id = v.token_id AND l.seller_id = v.user_id
+           AND l.status IN ('awaiting_escrow','open','reserved',
+                            'sold_pending_release','returning'))`)
+    .bind(userId, CONTRACT_ADDRESS, CONTRACT_ADDRESS).all()
+    .catch(async () => db.prepare(
+      `SELECT v.card_id FROM mint_vouchers v
+       WHERE v.user_id = ? AND v.status = 'confirmed'
+         AND NOT EXISTS (SELECT 1 FROM nft_burn_claims_v2 b
+           WHERE b.contract_address = COALESCE(v.contract_address, ?)
+             AND b.token_id = v.token_id AND b.status = 'credited')`)
+      .bind(userId, CONTRACT_ADDRESS).all());
+  const cards = (rows.results || []).map((r) => r.card_id);
+  const fusion = cards.some((c) => FUSION_CARDS.includes(c));
+  const holder = cards.length > 0;
+  return { holder, fusion,
+           bonusMult: fusion ? FUSION_BONUS_MULT : PRED_BONUS_MULT,
            wallet: wallet ? wallet.address : null, via: "mint-record" };
 }
 
@@ -2353,6 +2459,179 @@ async function gachaVoucher(db, user, order) {
     to: order.wallet, cardId: order.result_card_id, nonce, expiry, signature,
     status: "pending", tokenId: null };
 }
+
+/* ---------- FUSION NFT COMBINE (Bos 19 Des) ----------
+   Burn the 2 exact material UR NFTs on-chain + 100 Coin -> 100%
+   success -> 1 Fusion NFT voucher (LFFUSION contract). The order is
+   server-authoritative: materials are reserved single-use, Coin is
+   debited with a guarded update, each material burn tx is verified
+   on-chain and recorded forever (it can never claim the ordinary
+   10,000 AEGIS burn payout), and exactly one live voucher exists per
+   order. Cancel refunds Coin only before any material is burned. */
+async function completeFusionOrder(db, user, voucher) {
+  if (!voucher || !FUSION_CARDS.includes(voucher.card_id)) return;
+  const upd = await db.prepare(`UPDATE fusion_combine_orders
+    SET status = 'completed', completed_token_id = ?, updated_at = ?
+    WHERE voucher_id = ? AND user_id = ? AND status != 'completed'`)
+    .bind(voucher.token_id, Date.now(), voucher.id, user.id).run()
+    .catch(() => null);
+  if (upd && upd.meta && upd.meta.changes === 1)
+    await ledger(db, user.id, "fusion_combine_completed",
+      { fusionCardId: voucher.card_id, tokenId: voucher.token_id,
+        voucherId: voucher.id, contract: FUSION_CONTRACT_ADDRESS,
+        bonusMult: FUSION_BONUS_MULT });
+}
+function fusionOrderPublic(o, voucher) {
+  if (!o) return null;
+  return { id: o.id, fusionCardId: o.fusion_card_id, wallet: o.wallet,
+    materials: [
+      { slot: 1, cardId: o.mat1_card_id, contractAddress: o.mat1_contract,
+        tokenId: o.mat1_token_id, burnTxHash: o.mat1_burn_tx,
+        burned: !!o.mat1_burn_tx },
+      { slot: 2, cardId: o.mat2_card_id, contractAddress: o.mat2_contract,
+        tokenId: o.mat2_token_id, burnTxHash: o.mat2_burn_tx,
+        burned: !!o.mat2_burn_tx },
+    ],
+    coinCost: o.coin_cost, odds: FUSION_COMBINE_ODDS,
+    bonusMult: FUSION_BONUS_MULT, status: o.status,
+    voucher: voucher || null, voucherId: o.voucher_id,
+    completedTokenId: o.completed_token_id,
+    createdAt: o.created_at, updatedAt: o.updated_at };
+}
+async function fusionVoucherFor(db, user, order) {
+  // Exactly one live voucher per order: reuse while valid, reissue
+  // only after expiry (old one marked expired so it can never mint).
+  if (order.voucher_id) {
+    const v = await db.prepare("SELECT * FROM mint_vouchers WHERE id = ?")
+      .bind(order.voucher_id).first();
+    if (v && v.status === "confirmed")
+      return { id: v.id, contractAddress: FUSION_CONTRACT_ADDRESS,
+        chainId: CHAIN_ID, to: v.wallet, cardId: v.card_id,
+        nonce: v.nonce, expiry: v.expiry, signature: v.signature,
+        status: v.status, tokenId: v.token_id };
+    if (v && v.status === "pending" &&
+        v.expiry > Math.floor(Date.now() / 1000) + 60)
+      return { id: v.id, contractAddress: FUSION_CONTRACT_ADDRESS,
+        chainId: CHAIN_ID, to: v.wallet, cardId: v.card_id,
+        nonce: v.nonce, expiry: v.expiry, signature: v.signature,
+        status: v.status, tokenId: v.token_id };
+    if (v && v.status === "pending")
+      await db.prepare("UPDATE mint_vouchers SET status = 'expired' WHERE id = ? AND status = 'pending'")
+        .bind(v.id).run();
+  }
+  const signerRow = await db.prepare(
+    "SELECT value FROM secrets WHERE key = 'voucher_signer_key'").first();
+  if (!signerRow) return null;
+  const nonce = BigInt("0x" + randomHex(16)).toString(10);
+  const expiry = Math.floor(Date.now() / 1000) + 7 * 86400; // materials burned: 7 days
+  const digest = voucherDigest(FUSION_CONTRACT_ADDRESS, CHAIN_ID,
+    order.wallet, order.fusion_card_id, nonce, expiry);
+  const signature = signDigest(signerRow.value, eip191Hash(digest));
+  const ins = await db.prepare(`INSERT INTO mint_vouchers
+    (user_id, wallet, card_id, nonce, expiry, signature, status, created_at, contract_address)
+    VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, ?)`)
+    .bind(user.id, order.wallet, order.fusion_card_id, nonce, expiry,
+      signature, Date.now(), FUSION_CONTRACT_ADDRESS).run();
+  const upd = await db.prepare(`UPDATE fusion_combine_orders
+    SET voucher_id = ?, status = 'voucher_issued', updated_at = ?
+    WHERE id = ? AND status IN ('awaiting_burns','voucher_issued')`)
+    .bind(ins.meta.last_row_id, Date.now(), order.id).run();
+  if (!upd.meta || upd.meta.changes !== 1) {
+    // Lost a race: kill our voucher, return the winner's.
+    await db.prepare("UPDATE mint_vouchers SET status = 'expired' WHERE id = ?")
+      .bind(ins.meta.last_row_id).run();
+    const fresh = await db.prepare(
+      "SELECT * FROM fusion_combine_orders WHERE id = ?").bind(order.id).first();
+    return fresh && fresh.voucher_id !== order.voucher_id
+      ? fusionVoucherFor(db, user, fresh) : null;
+  }
+  order.voucher_id = ins.meta.last_row_id;
+  order.status = "voucher_issued";
+  await ledger(db, user.id, "fusion_voucher_issued",
+    { orderId: order.id, fusionCardId: order.fusion_card_id,
+      voucherId: ins.meta.last_row_id, contract: FUSION_CONTRACT_ADDRESS });
+  return { id: ins.meta.last_row_id,
+    contractAddress: FUSION_CONTRACT_ADDRESS, chainId: CHAIN_ID,
+    to: order.wallet, cardId: order.fusion_card_id, nonce, expiry,
+    signature, status: "pending", tokenId: null };
+}
+/* Verify one material burn tx on-chain. Returns {ok} or {error,status}.
+   Same fail-closed checks as the ordinary NFT burn claim. */
+async function verifyMaterialBurn(db, order, slot, txHash) {
+  const contract = slot === 1 ? order.mat1_contract : order.mat2_contract;
+  const tokenId = slot === 1 ? order.mat1_token_id : order.mat2_token_id;
+  const cardId = slot === 1 ? order.mat1_card_id : order.mat2_card_id;
+  const walletAddr = order.wallet.toLowerCase();
+  const burnFn = contract !== CONTRACT_ADDRESS; // dragon/mecha burn()
+  let chainIdHex, tx, receipt;
+  try {
+    chainIdHex = await rpcCall("eth_chainId", []);
+    tx = await rpcCall("eth_getTransactionByHash", [txHash]);
+    receipt = await rpcCall("eth_getTransactionReceipt", [txHash]);
+  } catch (e) {
+    return { error: "Could not reach the LiteForge RPC. Your burn is safe — tap Verify again, do not burn again.", status: 502 };
+  }
+  if (parseInt(chainIdHex, 16) !== CHAIN_ID)
+    return { error: "RPC is on the wrong chain. Try again shortly.", status: 502 };
+  if (!tx || !receipt)
+    return { error: "Burn transaction not mined yet. Wait a few seconds and tap Verify again — do not burn again.", status: 409 };
+  if (receipt.status !== "0x1")
+    return { error: "Burn transaction failed on-chain. The material NFT is still yours.", status: 400 };
+  if ((tx.from || "").toLowerCase() !== walletAddr)
+    return { error: "Burn must be sent from your linked wallet " + order.wallet + ".", status: 400 };
+  if ((tx.to || "").toLowerCase() !== contract.toLowerCase())
+    return { error: "Burn transaction was not sent to the material NFT contract.", status: 400 };
+  if (BigInt(tx.value || "0x0") !== 0n)
+    return { error: "Burn transaction must carry 0 zkLTC value (gas only).", status: 400 };
+  const input = String(tx.input || "0x").toLowerCase();
+  const word = tokenId.toString(16).padStart(64, "0");
+  let transferOk = false, burnedCard = null;
+  for (const log of receipt.logs || []) {
+    if ((log.address || "").toLowerCase() !== contract.toLowerCase()) continue;
+    if (!log.topics || log.topics.length < 3) continue;
+    if (log.topics[0] === TRANSFER_TOPIC && log.topics[3]) {
+      const wantTo = burnFn
+        ? "0x0000000000000000000000000000000000000000"
+        : BURN_DEAD_ADDRESS.toLowerCase();
+      if (topicAddress(log.topics[1]) === walletAddr &&
+          topicAddress(log.topics[2]) === wantTo &&
+          Number(BigInt(log.topics[3])) === tokenId) transferOk = true;
+    } else if (log.topics[0] === BURNED_TOPIC && burnFn) {
+      if (topicAddress(log.topics[1]) === walletAddr &&
+          Number(BigInt(log.topics[2])) === tokenId)
+        burnedCard = decodeAbiString(log.data);
+    }
+  }
+  if (burnFn) {
+    if (!input.startsWith(BURN_SELECTOR) || !input.includes(word))
+      return { error: "Transaction is not a burn(tokenId) call for this material.", status: 400 };
+    if (!transferOk || burnedCard !== cardId)
+      return { error: "No matching burn of this material NFT by your wallet in that transaction.", status: 400 };
+  } else {
+    const fromWord = walletAddr.replace("0x", "").padStart(64, "0");
+    const deadWord = BURN_DEAD_ADDRESS.toLowerCase().replace("0x", "").padStart(64, "0");
+    if (!input.startsWith(TRANSFER_FROM_SELECTOR) ||
+        !input.includes(fromWord) || !input.includes(deadWord) ||
+        !input.includes(word))
+      return { error: "Transaction is not a transfer of this material NFT to the dead address.", status: 400 };
+    if (!transferOk)
+      return { error: "No transfer of this material NFT from your wallet to the dead address in that transaction.", status: 400 };
+    try {
+      const cardOut = await rpcCall("eth_call",
+        [{ to: contract, data: CARD_OF_SELECTOR + word }, "latest"]);
+      const ownerOut = await rpcCall("eth_call",
+        [{ to: contract, data: OWNER_OF_SELECTOR + word }, "latest"]);
+      if (decodeAbiString(cardOut) !== cardId)
+        return { error: "On-chain card does not match the material NFT.", status: 400 };
+      if (topicAddress(ownerOut) !== BURN_DEAD_ADDRESS.toLowerCase())
+        return { error: "That material NFT is not held by the dead address.", status: 400 };
+    } catch (e) {
+      return { error: "Could not verify the burned material on-chain. Tap Verify again — do not burn again.", status: 502 };
+    }
+  }
+  return { ok: true, contract, tokenId, cardId };
+}
+
 /* Fulfill a PAID order exactly once: server RNG at the shown odds,
    coin cards granted server-side, NFT win issues a mint voucher.
    The plan (roll/cards/result) is stored before granting and the grant
@@ -2558,13 +2837,8 @@ const PVP_CARDS = {
   eclipsedragon:["monster",9,3600,3000,"fusionburn",0,"Eclipse Dragon"],
   omegaforge:["monster",9,3400,3400,"fusionimmune",0,"Omega Forge Titan"],
 };
-const FUSION_IDS = ["typhon", "allfather", "eclipsedragon", "omegaforge"];
-const FUSION_MATS = {
-  typhon: ["hydra", "cerberus"],
-  allfather: ["zeus", "odin"],
-  eclipsedragon: ["aurelion", "voidragon"],
-  omegaforge: ["aegisprime", "voidreaper"],
-};
+const FUSION_IDS = FUSION_CARDS;
+const FUSION_MATS = FUSION_RECIPES;
 const FUSION_PACK = { typhon: "myth", allfather: "gods", eclipsedragon: "dragon", omegaforge: "mecha" };
 function pvpFusionZones(p, id) {
   const mats = FUSION_MATS[id]; if (!mats) return null;
@@ -4695,6 +4969,294 @@ export async function onRequest(context) {
           chainId: CHAIN_ID, to: wallet.address, cardId, nonce, expiry, signature } });
     }
 
+    /* ---------- FUSION NFT COMBINE (Bos 19 Des) ----------
+       Order: reserve the 2 exact material NFTs + debit 100 Coin.
+       Player burns each material on-chain (value 0, gas only, no
+       approvals); server verifies each burn; then exactly one Fusion
+       mint voucher is issued. 100% success. Cancel refunds Coin only
+       before any material burn. */
+    if (route === "fusion-combine/order" && method === "POST") {
+      const user = await currentUser(db, request);
+      if (!user) return json({ error: "Not logged in." }, 401);
+      const rateKey = `fusioncombine|${ip}|${user.id}`;
+      if (await rateLimited(db, rateKey))
+        return json({ error: "Too many attempts. Try again in a few minutes." }, 429);
+      const body = await request.json().catch(() => ({}));
+      const fusionCardId = String(body.fusionCardId || "");
+      const recipe = FUSION_RECIPES[fusionCardId];
+      if (!recipe) return json({ error: "Pick a Fusion monster." }, 400);
+      const matsIn = Array.isArray(body.materials) ? body.materials : [];
+      if (matsIn.length !== 2)
+        return json({ error: "Pick exactly the 2 material NFTs." }, 400);
+      const wallet = await linkedWallet(db, user.id);
+      if (!wallet) return json({ error: "Connect and link your wallet first." }, 400);
+      const signerRow = await db.prepare(
+        "SELECT value FROM secrets WHERE key = 'voucher_signer_key'").first();
+      if (!signerRow) return json({ error: "Mint signer is not configured yet." }, 503);
+      // Normalize + assign slots by the exact recipe card ids.
+      const slots = [null, null];
+      for (const m of matsIn) {
+        const contract = canonicalNftContract(m && m.contractAddress);
+        const tokenId = Number(m && m.tokenId);
+        if (!contract || contract === FUSION_CONTRACT_ADDRESS ||
+            !Number.isInteger(tokenId) || tokenId <= 0)
+          return json({ error: "Invalid material NFT." }, 400);
+        const record = await db.prepare(
+          `SELECT card_id, wallet FROM mint_vouchers
+           WHERE user_id = ? AND status = 'confirmed' AND token_id = ?
+             AND COALESCE(contract_address, ?) = ?`)
+          .bind(user.id, tokenId, CONTRACT_ADDRESS, contract).first();
+        if (!record)
+          return json({ error: "A material NFT is not in this account's collection." }, 404);
+        const slot = recipe.indexOf(record.card_id);
+        if (slot < 0 || contractForCard(record.card_id) !== contract)
+          return json({ error: "Materials must be exactly " +
+            recipe.join(" + ") + " for this Fusion." }, 400);
+        if (slots[slot])
+          return json({ error: "Pick one NFT of each material card." }, 400);
+        if (record.wallet.toLowerCase() !== wallet.address.toLowerCase())
+          return json({ error: "A material NFT was minted to a different wallet than the one linked now." }, 409);
+        slots[slot] = { contract, tokenId, cardId: record.card_id };
+      }
+      if (!slots[0] || !slots[1])
+        return json({ error: "Materials must be exactly " + recipe.join(" + ") + "." }, 400);
+      // Idempotent retry: same materials already in an active order.
+      const existing = await db.prepare(
+        `SELECT * FROM fusion_combine_orders WHERE user_id = ?
+           AND fusion_card_id = ? AND status IN ('awaiting_burns','voucher_issued')
+           AND mat1_contract = ? AND mat1_token_id = ?
+           AND mat2_contract = ? AND mat2_token_id = ?
+         ORDER BY created_at DESC LIMIT 1`)
+        .bind(user.id, fusionCardId, slots[0].contract, slots[0].tokenId,
+          slots[1].contract, slots[1].tokenId).first();
+      if (existing) {
+        const voucher = existing.mat1_burn_tx && existing.mat2_burn_tx
+          ? await fusionVoucherFor(db, user, existing) : null;
+        return json({ ok: true, already: true,
+          order: fusionOrderPublic(existing, voucher),
+          state: await syncMirror(db, user) });
+      }
+      // Materials must be unburned, unlisted, unreserved, owned on-chain.
+      for (const m of slots) {
+        const burned = await db.prepare(
+          `SELECT status FROM nft_burn_claims_v2
+           WHERE contract_address = ? AND token_id = ?`)
+          .bind(m.contract, m.tokenId).first();
+        if (burned)
+          return json({ error: "A material NFT was already burned." }, 409);
+        const consumed = await db.prepare(
+          `SELECT order_id FROM fusion_material_burns
+           WHERE contract_address = ? AND token_id = ?`)
+          .bind(m.contract, m.tokenId).first();
+        if (consumed)
+          return json({ error: "A material NFT was already used in a Fusion combine." }, 409);
+        if (await activeNftListing(db, m.contract, m.tokenId))
+          return json({ error: "A material NFT is listed in the marketplace. Cancel the listing first." }, 409);
+        let owner, card;
+        try {
+          owner = await nftOwnerOf(m.contract, m.tokenId);
+          card = owner ? await nftCardOf(m.contract, m.tokenId) : null;
+        } catch (e) {
+          return json({ error: "Could not reach the LiteForge RPC. Try again." }, 502);
+        }
+        if (!owner || owner !== wallet.address.toLowerCase())
+          return json({ error: "A material NFT is not owned by your linked wallet on-chain." }, 403);
+        if (card !== m.cardId)
+          return json({ error: "On-chain material card does not match this account's record." }, 400);
+      }
+      const econ = await ensureEconomy(db, user);
+      if (econ.coin < FUSION_COMBINE_COST)
+        return json({ error: `Need ${FUSION_COMBINE_COST} Coin to Fusion combine (you have ${econ.coin}).` }, 400);
+      const id = "f" + randomHex(10), now = Date.now();
+      await db.prepare(`INSERT INTO fusion_combine_orders
+        (id, user_id, wallet, fusion_card_id,
+         mat1_contract, mat1_token_id, mat1_card_id,
+         mat2_contract, mat2_token_id, mat2_card_id,
+         coin_cost, status, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'awaiting_burns', ?, ?)`)
+        .bind(id, user.id, wallet.address, fusionCardId,
+          slots[0].contract, slots[0].tokenId, slots[0].cardId,
+          slots[1].contract, slots[1].tokenId, slots[1].cardId,
+          FUSION_COMBINE_COST, now, now).run();
+      try {
+        for (const [i, m] of slots.entries())
+          await db.prepare(`INSERT INTO fusion_material_reservations
+            (contract_address, token_id, order_id, slot, created_at)
+            VALUES (?, ?, ?, ?, ?)`)
+            .bind(m.contract, m.tokenId, id, i + 1, now).run();
+      } catch (e) {
+        await db.prepare("DELETE FROM fusion_material_reservations WHERE order_id = ?")
+          .bind(id).run();
+        await db.prepare("DELETE FROM fusion_combine_orders WHERE id = ?")
+          .bind(id).run();
+        return json({ error: "A material NFT is already reserved by another Fusion combine." }, 409);
+      }
+      if (!(await adjustBalance(db, user.id, "coin", -FUSION_COMBINE_COST))) {
+        await db.prepare("DELETE FROM fusion_material_reservations WHERE order_id = ?")
+          .bind(id).run();
+        await db.prepare("DELETE FROM fusion_combine_orders WHERE id = ?")
+          .bind(id).run();
+        return json({ error: "Not enough Coin on the server." }, 409);
+      }
+      await ledger(db, user.id, "fusion_combine_order",
+        { orderId: id, fusionCardId, coin: FUSION_COMBINE_COST,
+          odds: FUSION_COMBINE_ODDS, bonusMult: FUSION_BONUS_MULT,
+          materials: slots.map((m) => ({ cardId: m.cardId,
+            contract: m.contract, tokenId: m.tokenId })) });
+      const order = await db.prepare(
+        "SELECT * FROM fusion_combine_orders WHERE id = ?").bind(id).first();
+      return json({ ok: true, order: fusionOrderPublic(order, null),
+        state: await syncMirror(db, user) }, 201);
+    }
+
+    if (route === "fusion-combine/verify-burn" && method === "POST") {
+      const user = await currentUser(db, request);
+      if (!user) return json({ error: "Not logged in." }, 401);
+      const rateKey = `fusionburn|${ip}|${user.id}`;
+      if (await rateLimited(db, rateKey))
+        return json({ error: "Too many failed verifications. Try again in a few minutes." }, 429);
+      const body = await request.json().catch(() => ({}));
+      const orderId = String(body.orderId || "");
+      const slot = Number(body.slot);
+      const txHash = String(body.txHash || "").toLowerCase();
+      if (slot !== 1 && slot !== 2)
+        return json({ error: "Invalid material slot." }, 400);
+      if (!/^0x[0-9a-f]{64}$/.test(txHash))
+        return json({ error: "Invalid transaction hash." }, 400);
+      let order = await db.prepare(
+        "SELECT * FROM fusion_combine_orders WHERE id = ? AND user_id = ?")
+        .bind(orderId, user.id).first();
+      if (!order) return json({ error: "Fusion order not found for this account." }, 404);
+      if (order.status === "cancelled")
+        return json({ error: "This Fusion order was cancelled." }, 409);
+      const slotTx = slot === 1 ? order.mat1_burn_tx : order.mat2_burn_tx;
+      if (slotTx) {
+        if (slotTx !== txHash)
+          return json({ error: "That material was already burned with another transaction." }, 409);
+        const voucher = order.mat1_burn_tx && order.mat2_burn_tx
+          ? await fusionVoucherFor(db, user, order) : null;
+        return json({ ok: true, already: true,
+          order: fusionOrderPublic(order, voucher),
+          state: await syncMirror(db, user) });
+      }
+      const otherTx = slot === 1 ? order.mat2_burn_tx : order.mat1_burn_tx;
+      if (otherTx === txHash)
+        return json({ error: "That transaction already burned the other material." }, 409);
+      const txUsed = await db.prepare(
+        `SELECT order_id FROM fusion_material_burns WHERE tx_hash = ?
+         UNION SELECT contract_address FROM nft_burn_claims_v2 WHERE tx_hash = ? LIMIT 1`)
+        .bind(txHash, txHash).first();
+      if (txUsed)
+        return json({ error: "That transaction was already used for another burn." }, 409);
+      const contract = slot === 1 ? order.mat1_contract : order.mat2_contract;
+      const tokenId = slot === 1 ? order.mat1_token_id : order.mat2_token_id;
+      const cardId = slot === 1 ? order.mat1_card_id : order.mat2_card_id;
+      const priorClaim = await db.prepare(
+        `SELECT status, amount_tenths FROM nft_burn_claims_v2
+         WHERE contract_address = ? AND token_id = ?`)
+        .bind(contract, tokenId).first();
+      if (priorClaim)
+        return json({ error: "That material NFT burn was already claimed." }, 409);
+      if (await activeNftListing(db, contract, tokenId))
+        return json({ error: "That material NFT is listed in the marketplace." }, 409);
+      const verdict = await verifyMaterialBurn(db, order, slot, txHash);
+      if (!verdict.ok) {
+        if (verdict.status === 400) await recordFail(db, rateKey);
+        return json({ error: verdict.error }, verdict.status || 400);
+      }
+      // Record forever: material can never be reused nor claim the
+      // ordinary 10,000 AEGIS burn payout (zero-AEGIS credited row).
+      try {
+        await db.prepare(`INSERT INTO fusion_material_burns
+          (contract_address, token_id, order_id, card_id, tx_hash, created_at)
+          VALUES (?, ?, ?, ?, ?, ?)`)
+          .bind(contract, tokenId, order.id, cardId, txHash, Date.now()).run();
+        await db.prepare(`INSERT INTO nft_burn_claims_v2
+          (contract_address, token_id, user_id, wallet, card_id, tx_hash,
+           amount_tenths, status, created_at, claimed_at)
+          VALUES (?, ?, ?, ?, ?, ?, 0, 'credited', ?, ?)`)
+          .bind(contract, tokenId, user.id, order.wallet.toLowerCase(),
+            cardId, txHash, Date.now(), Date.now()).run();
+      } catch (e) {
+        return json({ error: "That material burn was already recorded." }, 409);
+      }
+      const col = slot === 1 ? "mat1_burn_tx" : "mat2_burn_tx";
+      await db.prepare(`UPDATE fusion_combine_orders
+        SET ${col} = ?, updated_at = ? WHERE id = ? AND ${col} IS NULL`)
+        .bind(txHash, Date.now(), order.id).run();
+      await ledger(db, user.id, "fusion_material_burned",
+        { orderId: order.id, fusionCardId: order.fusion_card_id, slot,
+          cardId, contract, tokenId, txHash, aegis: 0 });
+      await clearFails(db, rateKey);
+      order = await db.prepare(
+        "SELECT * FROM fusion_combine_orders WHERE id = ?").bind(order.id).first();
+      let voucher = null;
+      if (order.mat1_burn_tx && order.mat2_burn_tx) {
+        voucher = await fusionVoucherFor(db, user, order);
+        if (!voucher)
+          return json({ error: "Both materials burned, but the mint signer is not configured. Your Fusion is safe — tap Resume shortly.",
+            order: fusionOrderPublic(order, null) }, 503);
+        order = await db.prepare(
+          "SELECT * FROM fusion_combine_orders WHERE id = ?").bind(order.id).first();
+      }
+      return json({ ok: true, order: fusionOrderPublic(order, voucher),
+        state: await syncMirror(db, user) });
+    }
+
+    if (route === "fusion-combine/orders" && method === "GET") {
+      const user = await currentUser(db, request);
+      if (!user) return json({ error: "Not logged in." }, 401);
+      const rows = await db.prepare(
+        `SELECT * FROM fusion_combine_orders WHERE user_id = ?
+         ORDER BY created_at DESC LIMIT 20`).bind(user.id).all();
+      const orders = [];
+      for (const o of rows.results || []) {
+        let voucher = null;
+        if (o.status !== "cancelled" && o.mat1_burn_tx && o.mat2_burn_tx)
+          voucher = await fusionVoucherFor(db, user, o);
+        orders.push(fusionOrderPublic(o, voucher));
+      }
+      return json({ ok: true, orders,
+        cost: FUSION_COMBINE_COST, odds: FUSION_COMBINE_ODDS,
+        bonusMult: FUSION_BONUS_MULT, holderBonusMult: PRED_BONUS_MULT,
+        recipes: FUSION_RECIPES, contractAddress: FUSION_CONTRACT_ADDRESS });
+    }
+
+    if (route === "fusion-combine/cancel" && method === "POST") {
+      const user = await currentUser(db, request);
+      if (!user) return json({ error: "Not logged in." }, 401);
+      const body = await request.json().catch(() => ({}));
+      const order = await db.prepare(
+        "SELECT * FROM fusion_combine_orders WHERE id = ? AND user_id = ?")
+        .bind(String(body.orderId || ""), user.id).first();
+      if (!order) return json({ error: "Fusion order not found for this account." }, 404);
+      if (order.status === "cancelled")
+        return json({ ok: true, already: true,
+          order: fusionOrderPublic(order, null),
+          state: await syncMirror(db, user) });
+      if (order.mat1_burn_tx || order.mat2_burn_tx ||
+          order.status === "voucher_issued" || order.status === "completed")
+        return json({ error: "A material NFT is already burned — this Fusion combine cannot be cancelled. Resume it instead." }, 409);
+      const upd = await db.prepare(`UPDATE fusion_combine_orders
+        SET status = 'cancelled', updated_at = ?
+        WHERE id = ? AND status = 'awaiting_burns'
+          AND mat1_burn_tx IS NULL AND mat2_burn_tx IS NULL`)
+        .bind(Date.now(), order.id).run();
+      if (!upd.meta || upd.meta.changes !== 1)
+        return json({ error: "Fusion order state changed. Refresh and try again." }, 409);
+      await db.prepare(
+        "DELETE FROM fusion_material_reservations WHERE order_id = ?")
+        .bind(order.id).run();
+      await adjustBalance(db, user.id, "coin", order.coin_cost);
+      await ledger(db, user.id, "fusion_combine_cancelled",
+        { orderId: order.id, fusionCardId: order.fusion_card_id,
+          coinRefunded: order.coin_cost });
+      const fresh = await db.prepare(
+        "SELECT * FROM fusion_combine_orders WHERE id = ?").bind(order.id).first();
+      return json({ ok: true, order: fusionOrderPublic(fresh, null),
+        state: await syncMirror(db, user) });
+    }
+
     if (route === "mint/confirm" && method === "POST") {
       const user = await currentUser(db, request);
       if (!user) return json({ error: "Not logged in." }, 401);
@@ -4713,12 +5275,16 @@ export async function onRequest(context) {
       if (!voucher) return json({ error: "Voucher not found for this account." }, 404);
       const voucherContract = voucher.contract_address || contractForCard(voucher.card_id);
       if (voucher.status === "confirmed") {
-        if (voucher.tx_hash === txHash)
+        if (voucher.tx_hash === txHash) {
+          await completeFusionOrder(db, user, voucher);
           return json({ ok: true, already: true, tokenId: voucher.token_id,
                         cardId: voucher.card_id, contractAddress: voucherContract,
                         state: await syncMirror(db, user) });
+        }
         return json({ error: "Voucher already confirmed with another transaction." }, 409);
       }
+      if (voucher.status === "expired")
+        return json({ error: "That voucher expired. Resume the order to get a fresh voucher — do not mint with the old one." }, 409);
       let receipt;
       try { receipt = await rpcCall("eth_getTransactionReceipt", [txHash]); }
       catch (e) { return json({ error: "Could not reach the LiteForge RPC. Try again." }, 502); }
@@ -4758,6 +5324,7 @@ export async function onRequest(context) {
         .bind(voucherContract, voucherId).run();
       await ledger(db, user.id, "mint_confirmed",
         { cardId: voucher.card_id, tokenId, txHash, voucherId, contract: voucherContract });
+      await completeFusionOrder(db, user, { ...voucher, token_id: tokenId });
       // First on-chain NFT: one-time holder AEGIS grant from the finite
       // treasury pool (fixed 10B supply, never newly minted).
       await ensureEconomy(db, user);
@@ -4792,12 +5359,12 @@ export async function onRequest(context) {
       if (await rateLimited(db, rateKey))
         return json({ error: "Too many failed verifications. Try again in a few minutes." }, 429);
       const body = await request.json().catch(() => ({}));
-      const contract = isNftContract(body.contractAddress)
-        ? [CONTRACT_ADDRESS, DRAGON_CONTRACT_ADDRESS, MECHA_CONTRACT_ADDRESS]
-            .find(c => c.toLowerCase() === String(body.contractAddress).toLowerCase()) : null;
+      const contract = canonicalNftContract(body.contractAddress);
       const tokenId = Number(body.tokenId);
       const txHash = String(body.txHash || "").toLowerCase();
       if (!contract) return json({ error: "Unknown NFT contract." }, 400);
+      if (contract === FUSION_CONTRACT_ADDRESS)
+        return json({ error: "Fusion NFTs cannot be burned for AEGIS — they carry the 4x Prediction bonus. Sell it in the Marketplace instead." }, 400);
       if (!Number.isInteger(tokenId) || tokenId <= 0)
         return json({ error: "Invalid token id." }, 400);
       if (!/^0x[0-9a-f]{64}$/.test(txHash))
@@ -4810,6 +5377,16 @@ export async function onRequest(context) {
       const existing = await db.prepare(
         "SELECT * FROM nft_burn_claims_v2 WHERE contract_address = ? AND token_id = ?")
         .bind(contract, tokenId).first();
+      if (existing && existing.amount_tenths === 0)
+        return json({ error: "That NFT was burned as a Fusion combine material. It pays no AEGIS." }, 409);
+      const reserved = await db.prepare(
+        `SELECT r.order_id FROM fusion_material_reservations r
+         JOIN fusion_combine_orders o ON o.id = r.order_id
+         WHERE r.contract_address = ? AND r.token_id = ?
+           AND o.status IN ('awaiting_burns','voucher_issued')`)
+        .bind(contract, tokenId).first().catch(() => null);
+      if (reserved)
+        return json({ error: "That NFT is reserved by a Fusion combine order. Finish or cancel that order first." }, 409);
       if (existing && existing.status === "credited") {
         if (existing.user_id === user.id && existing.tx_hash === txHash)
           return json({ ok: true, already: true, aegis: NFT_BURN_AEGIS_TENTHS / 10,
@@ -5182,14 +5759,17 @@ export async function onRequest(context) {
           myPosition: myPos[m.id] ? {
             id: myPos[m.id].id, pick: myPos[m.id].pick, stake: myPos[m.id].stake,
             holder: !!myPos[m.id].holder, currency: myPos[m.id].currency,
+            bonusMult: myPos[m.id].bonus_mult || PRED_BONUS_MULT,
             status: myPos[m.id].status, payoutGems: myPos[m.id].payout_gems,
             payoutCoin: myPos[m.id].payout_coin || 0,
             payoutToken: myPos[m.id].payout_token_tenths / 10 } : null,
         });
       }
-      let holderInfo = { holder: false, wallet: null };
+      let holderInfo = { holder: false, fusion: false, bonusMult: PRED_BONUS_MULT, wallet: null };
       if (user) holderInfo = await isNftHolderOnChain(db, user.id);
       return json({ markets: out, feedErrors, holder: holderInfo.holder,
+                    holderFusion: !!holderInfo.fusion,
+                    bonusMult: holderInfo.bonusMult || PRED_BONUS_MULT,
                     wallet: holderInfo.wallet, serverTime: Date.now(),
                     stakeMin: PRED_GEMS_STAKE_MIN, stakeMax: PRED_GEMS_STAKE_MAX,
                     holderStakeMin: PRED_STAKE_MIN,
@@ -5241,10 +5821,12 @@ export async function onRequest(context) {
       try {
         ins = await db.prepare(`INSERT INTO pred_positions
           (user_id, market_id, pick, stake, holder, currency, bonus_currency,
-           status, created_at)
-          VALUES (?, ?, ?, ?, ?, ?, 'gems', 'open', ?)`)
+           bonus_mult, status, created_at)
+          VALUES (?, ?, ?, ?, ?, ?, 'gems', ?, 'open', ?)`)
           .bind(user.id, marketId, pick, stake, holder ? 1 : 0,
-            holder ? "aegis" : "gems", Date.now()).run();
+            holder ? "aegis" : "gems",
+            holder ? (holderInfo.bonusMult || PRED_BONUS_MULT) : PRED_BONUS_MULT,
+            Date.now()).run();
       } catch (e) {
         // Refund escrow if the insert lost a race.
         if (holder) {
@@ -5256,12 +5838,16 @@ export async function onRequest(context) {
       await ledger(db, user.id, "pred_live_bet",
         { positionId: ins.meta.last_row_id, marketId, pick, stake,
           currency: holder ? "aegis" : "gems", holder,
+          fusion: !!holderInfo.fusion,
+          bonusMult: holder ? (holderInfo.bonusMult || PRED_BONUS_MULT) : PRED_BONUS_MULT,
           strike: market.strike, closeAt: market.close_at });
       const pool = await marketPools(db, marketId);
       const yesPool = pool.gemsYes + pool.aegisYes * 10 + pool.coinYes;
       const noPool = pool.gemsNo + pool.aegisNo * 10 + pool.coinNo;
       const yesPct = yesPool + noPool > 0 ? Math.round(yesPool / (yesPool + noPool) * 100) : 50;
       return json({ ok: true, positionId: ins.meta.last_row_id, holder,
+                    fusion: !!holderInfo.fusion,
+                    bonusMult: holder ? (holderInfo.bonusMult || PRED_BONUS_MULT) : PRED_BONUS_MULT,
                     currency: holder ? "aegis" : "gems", stake, pick, pool, yesPct,
                     state: await syncMirror(db, user) });
     }
@@ -5302,6 +5888,8 @@ export async function onRequest(context) {
       const holderInfo = await isNftHolderOnChain(db, user.id);
       return json({ ok: true, duels, recent,
         queueCount: queueRow ? queueRow.n : 0, holder: holderInfo.holder,
+        holderFusion: !!holderInfo.fusion,
+        bonusMult: holderInfo.bonusMult || PRED_BONUS_MULT,
         stakeMin: PRED_GEMS_STAKE_MIN, stakeMax: PRED_GEMS_STAKE_MAX,
         holderStakeMin: PRED_STAKE_MIN, holderStakeMax: PRED_AEGIS_STAKE_MAX,
         betCurrency: "gems", holderBonusCurrency: "gems",
@@ -5361,10 +5949,11 @@ export async function onRequest(context) {
       try {
         ins = await db.prepare(`INSERT INTO pred_positions
           (user_id, market_id, pick, stake, holder, currency, bonus_currency,
-           status, created_at)
-          VALUES (?, ?, ?, ?, ?, ?, 'gems', 'open', ?)`)
+           bonus_mult, status, created_at)
+          VALUES (?, ?, ?, ?, ?, ?, 'gems', ?, 'open', ?)`)
           .bind(user.id, market.id, pickSide === "p1" ? "yes" : "no",
             stake, holder ? 1 : 0, holder ? "aegis" : "gems",
+            holder ? (holderInfo.bonusMult || PRED_BONUS_MULT) : PRED_BONUS_MULT,
             Date.now()).run();
       } catch (e) {
         if (holder) {
@@ -5377,9 +5966,13 @@ export async function onRequest(context) {
         { positionId: ins.meta.last_row_id, marketId: market.id,
           matchId: match.id, pick: pickSide,
           pickName: pickSide === "p1" ? state.names[match.p1] : state.names[match.p2],
-          stake, holder, currency: holder ? "aegis" : "gems",
+          stake, holder, fusion: !!holderInfo.fusion,
+          bonusMult: holder ? (holderInfo.bonusMult || PRED_BONUS_MULT) : PRED_BONUS_MULT,
+          currency: holder ? "aegis" : "gems",
           feePct: PRED_FEE_PCT });
       return json({ ok: true, positionId: ins.meta.last_row_id, holder,
+        fusion: !!holderInfo.fusion,
+        bonusMult: holder ? (holderInfo.bonusMult || PRED_BONUS_MULT) : PRED_BONUS_MULT,
         currency: holder ? "aegis" : "gems", stake,
         duel: await pvpDuelPublic(db, match, user.id),
         state: await syncMirror(db, user) });
@@ -5396,6 +5989,7 @@ export async function onRequest(context) {
       return json({ positions: (rows.results || []).map((r) => ({
         id: r.id, marketId: r.market_id, question: r.question, asset: r.asset,
         pick: r.pick, stake: r.stake, holder: !!r.holder, currency: r.currency,
+        bonusMult: r.bonus_mult || PRED_BONUS_MULT,
         status: r.status, marketStatus: r.market_status, result: r.result,
         closePrice: r.close_price, source: r.source, closeAt: r.close_at,
         resolvedAt: r.resolved_at, payoutGems: r.payout_gems,
@@ -5437,9 +6031,7 @@ export async function onRequest(context) {
         if (await rateLimited(db, rateKey))
           return json({ error: "Too many failed attempts. Try again in a few minutes." }, 429);
         if (!esc) return json({ error: "Marketplace escrow is not configured yet." }, 503);
-        const contract = isNftContract(body.contractAddress)
-          ? [CONTRACT_ADDRESS, DRAGON_CONTRACT_ADDRESS, MECHA_CONTRACT_ADDRESS]
-              .find(c => c.toLowerCase() === String(body.contractAddress).toLowerCase()) : null;
+        const contract = canonicalNftContract(body.contractAddress);
         const tokenId = Number(body.tokenId);
         const currency = String(body.currency || "");
         if (!contract) return json({ error: "Unknown NFT contract." }, 400);
@@ -5480,10 +6072,19 @@ export async function onRequest(context) {
         if (owner !== sellerWallet) { await recordFail(db, rateKey);
           return json({ error: "Only the on-chain owner can list this NFT. " +
             "ownerOf is not your linked wallet." }, 403); }
-        if (!ALL_UR_CARDS.includes(cardId) || contractForCard(cardId) !== contract) {
+        if ((!ALL_UR_CARDS.includes(cardId) && !FUSION_CARDS.includes(cardId)) ||
+            contractForCard(cardId) !== contract) {
           await recordFail(db, rateKey);
-          return json({ error: "That token is not a LiteForge UR NFT card." }, 400);
+          return json({ error: "That token is not a LiteForge NFT card." }, 400);
         }
+        const fusionReserved = await db.prepare(
+          `SELECT r.order_id FROM fusion_material_reservations r
+           JOIN fusion_combine_orders o ON o.id = r.order_id
+           WHERE r.contract_address = ? AND r.token_id = ?
+             AND o.status IN ('awaiting_burns','voucher_issued')`)
+          .bind(contract, tokenId).first().catch(() => null);
+        if (fusionReserved)
+          return json({ error: "That NFT is reserved by a Fusion combine order. Finish or cancel that order first." }, 409);
         const burned = await db.prepare(`SELECT status FROM nft_burn_claims_v2
           WHERE contract_address = ? AND token_id = ?`).bind(contract, tokenId).first();
         if (burned) return json({ error: "That NFT was already burned." }, 409);
@@ -6218,10 +6819,8 @@ export async function onRequest(context) {
         const kind = body.kind === "duel" ? "duel" : null;
         const stake = clampInt(body.stake, 0, PRED_AEGIS_STAKE_MAX);
         if (!kind || stake < 10) return json({ error: "Invalid prediction stake." }, 400);
-        const confirmed = await db.prepare(
-          `SELECT COUNT(*) AS n FROM mint_vouchers
-           WHERE user_id = ? AND status = 'confirmed'`).bind(user.id).first();
-        const holder = !!(confirmed && confirmed.n > 0);
+        const holderInfo = await isNftHolderOnChain(db, user.id);
+        const holder = holderInfo.holder;
         const wantCur = String(body.currency || "").toLowerCase();
         if (!holder && wantCur && wantCur !== "gems")
           return json({ error: "Free players stake Gems only." }, 400);
@@ -6273,15 +6872,21 @@ export async function onRequest(context) {
         const simWon = kind === "duel" ? (rand01() * 100 < chance) : null;
         const ins = await db.prepare(`INSERT INTO pred_bets
           (user_id, kind, event_idx, pick, stake, holder, mult, chance, status,
-           settle_after, created_at, currency, bonus_currency, result)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, 'gems', ?)`)
+           settle_after, created_at, currency, bonus_currency, bonus_mult, result)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, 'gems', ?, ?)`)
           .bind(user.id, kind, eventIdx, pick, stake, holder ? 1 : 0, mult,
             chance, settleAfter, Date.now(), holder ? "aegis" : "gems",
+            holder ? (holderInfo.bonusMult || PRED_BONUS_MULT) : PRED_BONUS_MULT,
             simWon === null ? null : (simWon ? "win" : "lose")).run();
         await ledger(db, user.id, "pred_bet",
           { betId: ins.meta.last_row_id, kind, eventIdx, pick, stake, holder, mult,
+            fusion: !!holderInfo.fusion,
+            bonusMult: holder ? (holderInfo.bonusMult || PRED_BONUS_MULT) : PRED_BONUS_MULT,
             currency: holder ? "aegis" : "gems" });
-        return json({ ok: true, betId: ins.meta.last_row_id, holder, stake, mult,
+        return json({ ok: true, betId: ins.meta.last_row_id, holder,
+                      fusion: !!holderInfo.fusion,
+                      bonusMult: holder ? (holderInfo.bonusMult || PRED_BONUS_MULT) : PRED_BONUS_MULT,
+                      stake, mult,
                       currency: holder ? "aegis" : "gems",
                       winnerSide: simWon === null ? null
                         : (simWon ? pick : (pick === "a" ? "b" : "a")),
@@ -6338,8 +6943,9 @@ export async function onRequest(context) {
           const profit = Math.floor(grossProfit * (100 - PRED_FEE_PCT) / 100);
           // Stake returns from escrow; net profit is issued from the
           // finite prediction pool (5% fee stays in the pool);
-          // holder bonus 2x stake in the currency recorded at bet
-          // time (Gems for new bets, Coin for older positions).
+          // holder bonus = multiplier recorded at bet time (Fusion
+          // NFT 4x, ordinary NFT 2x, old rows 2x) in the currency
+          // recorded at bet time (Gems new, Coin older positions).
           if (await aegisIssue(db, (bet.stake + profit) * 10, "prediction")) {
             await adjustBalance(db, user.id, "token_tenths", (bet.stake + profit) * 10);
             payout.token = bet.stake + profit;
@@ -6347,11 +6953,13 @@ export async function onRequest(context) {
             await adjustBalance(db, user.id, "token_tenths", bet.stake * 10);
             payout.token = bet.stake;
           }
+          const bonusMult = bet.bonus_mult === FUSION_BONUS_MULT
+            ? FUSION_BONUS_MULT : PRED_BONUS_MULT;
           if ((bet.bonus_currency || "gems") === "coin") {
-            payout.coin = bet.stake * 2;
+            payout.coin = bet.stake * bonusMult;
             await adjustBalance(db, user.id, "coin", payout.coin);
           } else {
-            payout.gems = bet.stake * 2;
+            payout.gems = bet.stake * bonusMult;
             await adjustBalance(db, user.id, "gems", payout.gems);
           }
         } else if (won) {
@@ -6368,7 +6976,8 @@ export async function onRequest(context) {
         await db.prepare("UPDATE pred_bets SET payout_coin = ? WHERE id = ?")
           .bind(payout.coin, betId).run();
         await ledger(db, user.id, "pred_settle",
-          { betId, kind: bet.kind, won, stake: bet.stake, holder: !!bet.holder, payout });
+          { betId, kind: bet.kind, won, stake: bet.stake, holder: !!bet.holder,
+            bonusMult: bet.bonus_mult || PRED_BONUS_MULT, payout });
         const state = await syncMirror(db, user);
         state.predHist = [{ betId, kind: bet.kind === "duel" ? "⚔ AI Duel" : "◆ Event",
           pick: bet.kind === "duel"
