@@ -5562,10 +5562,9 @@ body.fx-low .lfslab .artfx{display:none!important}
 #scr-duel .fieldzone .fzglow{position:absolute;inset:-22% -30%;z-index:0;border-radius:50%;pointer-events:none;background:radial-gradient(ellipse at center,rgba(255,214,110,.42),rgba(255,190,60,.16) 45%,transparent 72%);animation:fzglow 2.6s ease-in-out infinite}
 @keyframes fzglow{0%,100%{opacity:.55}50%{opacity:1}}
 #scr-duel .fieldzone .fzcard{position:absolute;inset:0;z-index:1;display:grid;place-items:center}
-#scr-duel .fieldzone .fzcard .card{width:auto;height:92%;max-width:92%;aspect-ratio:59/86;box-shadow:0 0 10px rgba(255,205,90,.65),0 4px 10px rgba(0,0,0,.55)}
-#scr-duel .fieldzone .fzcard .card .cart img{object-fit:contain}
-#scr-duel .fieldzone .fzcard .card .cbox,#scr-duel .fieldzone .fzcard .card .cserial{display:none}
-#scr-duel .fieldzone .fzcard .card .cart{flex:1;min-height:0}
+#scr-duel .fieldzone .fzcard .card{width:92%;height:auto;max-height:92%;aspect-ratio:59/86;transform:none;box-shadow:0 0 10px rgba(255,205,90,.65),0 4px 10px rgba(0,0,0,.55)}
+#scr-duel .board .zrow.opp .fieldzone .fzcard .card,#scr-duel .board .zrow:not(.opp) .fieldzone .fzcard .card{transform:none}
+#scr-duel .fieldzone .fzcard .card .cart img{object-fit:cover}
 #scr-duel .fieldzone .fzpart{position:absolute;z-index:2;width:3.5px;height:3.5px;border-radius:50%;background:#ffe9a8;box-shadow:0 0 6px rgba(255,215,110,1);pointer-events:none;opacity:0;animation:fzrise 3.2s linear infinite}
 @keyframes fzrise{0%{transform:translateY(6px);opacity:0}18%{opacity:.9}80%{opacity:.55}100%{transform:translateY(-20px);opacity:0}}
 #scr-duel .fieldzone .fzpart:nth-child(3){left:14%;bottom:8%}
@@ -6067,7 +6066,7 @@ function artFxHTML(id){
 }
 function cardHTML(id,opt){
  const c=CARDS[id],nft=!!(opt&&opt.nft);
- const stars=c.kind==="monster"?Array.from({length:c.lv},()=>"<i>★</i>").join(""):`<span class="kind">${c.ritual?"RITUAL":c.kind==="spell"?"SPELL":c.field?"FIELD SPELL":c.fx==="counter"?"COUNTER TRAP":"TRAP"}</span>`;
+ const stars=c.kind==="monster"?Array.from({length:c.lv},()=>"<i>★</i>").join(""):`<span class="kind">${c.field?"FIELD SPELL":c.ritual?"RITUAL":c.kind==="spell"?"SPELL":c.fx==="counter"?"COUNTER TRAP":"TRAP"}</span>`;
  const stats=c.kind==="monster"?`<div class="cstats"><span>ATK/${c.atk}</span><span>DEF/${c.def}</span></div>`:"";
  const foot=nft?`<span>◈ NFT #${String(opt.token||0).padStart(4,"0")}</span><span class="crest">LF</span><span>LitVM · Full Art</span>`
    :`<span>${serial[id]}</span><span class="crest">LF</span><span>★ 1st Edition</span>`;
