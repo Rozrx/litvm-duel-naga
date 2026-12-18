@@ -441,7 +441,7 @@ function publicConfig() {
       contractAddress: FUSION_CONTRACT_ADDRESS },
     dragonCards: DRAGON_CARDS,
     mechaCards: MECHA_CARDS,
-    nftBurn: { aegis: NFT_BURN_AEGIS_TENTHS / 10, deadAddress: BURN_DEAD_ADDRESS,
+    nftBurn: { aegis: NFT_BURN_AEGIS_TENTHS / 10, fusionAegis: FUSION_BURN_AEGIS_TENTHS / 10, deadAddress: BURN_DEAD_ADDRESS,
       payout: "in-game AEGIS ledger balance (testnet); withdraw to your linked wallet from the Wallet page" },
     aegisTokenAddress: AEGIS_TOKEN_ADDRESS,
     aegisWithdraw: { min: AEGIS_WITHDRAW_MIN_TENTHS / 10,
@@ -1597,7 +1597,8 @@ async function currentUser(db, request) {
 const AEGIS_TOTAL_SUPPLY = 10000000000;
 const AEGIS_SUPPLY_TENTHS = AEGIS_TOTAL_SUPPLY * 10;
 const HOLDER_AEGIS_GRANT_TENTHS = 5000; // 500 AEGIS, once, from ecosystem pool
-const NFT_BURN_AEGIS_TENTHS = 100000; // 10,000 AEGIS per burned NFT (next stage)
+const NFT_BURN_AEGIS_TENTHS = 100000; // 10,000 AEGIS per burned UR NFT
+const FUSION_BURN_AEGIS_TENTHS = 250000; // 25,000 AEGIS per burned Fusion NFT (Bos 19 Des)
 const PRED_FEE_PCT = 5; // prediction fee returns to the pool
 const AEGIS_ALLOCATION = { ecosystem: 40, prediction: 25, liquidity_locked: 15,
                            treasury_reserve: 10, team_vesting: 10 };
@@ -5411,8 +5412,6 @@ export async function onRequest(context) {
       const tokenId = Number(body.tokenId);
       const txHash = String(body.txHash || "").toLowerCase();
       if (!contract) return json({ error: "Unknown NFT contract." }, 400);
-      if (contract === FUSION_CONTRACT_ADDRESS)
-        return json({ error: "Fusion NFTs cannot be burned for AEGIS — they carry the 4x Prediction bonus. Sell it in the Marketplace instead." }, 400);
       if (!Number.isInteger(tokenId) || tokenId <= 0)
         return json({ error: "Invalid token id." }, 400);
       if (!/^0x[0-9a-f]{64}$/.test(txHash))
@@ -5420,7 +5419,8 @@ export async function onRequest(context) {
       const wallet = await linkedWallet(db, user.id);
       if (!wallet) return json({ error: "Connect and link your wallet first." }, 400);
       const walletAddr = wallet.address.toLowerCase();
-      const isDragon = contract === DRAGON_CONTRACT_ADDRESS || contract === MECHA_CONTRACT_ADDRESS; // burn() contracts
+      const isDragon = contract === DRAGON_CONTRACT_ADDRESS || contract === MECHA_CONTRACT_ADDRESS || contract === FUSION_CONTRACT_ADDRESS; // burn() contracts
+      const burnTenths = contract === FUSION_CONTRACT_ADDRESS ? FUSION_BURN_AEGIS_TENTHS : NFT_BURN_AEGIS_TENTHS;
 
       const existing = await db.prepare(
         "SELECT * FROM nft_burn_claims_v2 WHERE contract_address = ? AND token_id = ?")
@@ -5437,7 +5437,7 @@ export async function onRequest(context) {
         return json({ error: "That NFT is reserved by a Fusion order. Finish or cancel that order first." }, 409);
       if (existing && existing.status === "credited") {
         if (existing.user_id === user.id && existing.tx_hash === txHash)
-          return json({ ok: true, already: true, aegis: NFT_BURN_AEGIS_TENTHS / 10,
+          return json({ ok: true, already: true, aegis: (existing.amount_tenths || burnTenths) / 10,
                         contractAddress: contract, tokenId,
                         state: await syncMirror(db, user) });
         return json({ error: "That NFT burn was already claimed." }, 409);
@@ -5545,7 +5545,7 @@ export async function onRequest(context) {
              amount_tenths, status, created_at)
             VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?)`)
             .bind(contract, tokenId, user.id, walletAddr, record.card_id, txHash,
-              NFT_BURN_AEGIS_TENTHS, Date.now()).run();
+              burnTenths, Date.now()).run();
         } catch (e) {
           return json({ error: "That NFT burn was already claimed." }, 409);
         }
@@ -5555,15 +5555,15 @@ export async function onRequest(context) {
         (user_id, claim_key, created_at) VALUES (?, ?, ?)`)
         .bind(user.id, `nft_burn_credit_${contract.toLowerCase()}_${tokenId}`, Date.now()).run();
       if (guard.meta && guard.meta.changes === 1) {
-        if (!(await aegisIssue(db, NFT_BURN_AEGIS_TENTHS, "ecosystem"))) {
+        if (!(await aegisIssue(db, burnTenths, "ecosystem"))) {
           await db.prepare("DELETE FROM claims WHERE user_id = ? AND claim_key = ?")
             .bind(user.id, `nft_burn_credit_${contract.toLowerCase()}_${tokenId}`).run();
           return json({ error: "Ecosystem pool cannot pay this burn right now. Your burn is recorded — tap Verify again shortly." }, 503);
         }
-        await adjustBalance(db, user.id, "token_tenths", NFT_BURN_AEGIS_TENTHS);
+        await adjustBalance(db, user.id, "token_tenths", burnTenths);
         await ledger(db, user.id, "nft_burn_claim",
           { contract, tokenId, cardId: record.card_id, txHash,
-            aegis: NFT_BURN_AEGIS_TENTHS / 10, pool: "ecosystem",
+            aegis: burnTenths / 10, pool: "ecosystem",
             payout: "in-game ledger" });
       }
       await db.prepare(`UPDATE nft_burn_claims_v2
@@ -5571,7 +5571,7 @@ export async function onRequest(context) {
         WHERE contract_address = ? AND token_id = ?`)
         .bind(Date.now(), contract, tokenId).run();
       await clearFails(db, rateKey);
-      return json({ ok: true, aegis: NFT_BURN_AEGIS_TENTHS / 10,
+      return json({ ok: true, aegis: burnTenths / 10,
         contractAddress: contract, tokenId, cardId: record.card_id, txHash,
         state: await syncMirror(db, user),
         explorerUrl: EXPLORER_URL + "/tx/" + txHash });

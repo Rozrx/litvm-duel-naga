@@ -6255,6 +6255,7 @@ function openFeatureMenu(){
    ${item("🛒","Shop","Booster Box · Packs · NFT Gacha","go('shop')")}
    <div class="fmgroup">Trade &amp; Earn</div>
    ${item("⇄","Marketplace","Buy &amp; sell cards and NFTs","go('market')")}
+   ${item("🔒","Rent NFT","Coming soon — Fusion NFT rental","toast('Rent NFT coming soon — Fusion NFT rental opens later.',6000)")}
    ${item("📈","Prediction","BTC · ETH · live markets","go('predict')")}
    ${item("▣","Wallet","Balances · withdraw $AEGIS","go('wallet')")}
   </div>`;
@@ -6772,6 +6773,7 @@ function buildScreens(){
      <button id="mkttab-sell" onclick="marketTab('sell')">SELL CARDS</button>
      <button id="mkttab-mine" onclick="marketTab('mine')">MY LISTINGS</button>
      <button id="mkttab-nft" onclick="marketTab('nft')">◈ NFT MARKET</button>
+     <button id="mkttab-rent" class="tourney-locked" onclick="toast('Rent NFT coming soon — Fusion NFT rental opens later.',6000)" aria-label="Rent NFT, locked, coming soon">🔒 RENT NFT</button>
     </div>
     <div id="mktbody"></div>
    </div></div></section>
@@ -7018,14 +7020,13 @@ function nftIsMecha(n){return !!(n&&LF_CFG.mechaContractAddress&&n.contract&&
 function nftIsDragon(n){return !!(n&&((LF_CFG.dragonContractAddress&&n.contract&&
  n.contract.toLowerCase()===LF_CFG.dragonContractAddress.toLowerCase())||
  ["aurelion","voidragon","voltragon"].includes(n.id)))}
-function nftBurnable(n){return nftIsDragon(n)||nftIsMecha(n)||["aegisprime","voidreaper","stormtitan"].includes(n.id)}
+function nftBurnable(n){return nftIsFusion(n)||nftIsDragon(n)||nftIsMecha(n)||["aegisprime","voidreaper","stormtitan"].includes(n.id)}
 function nftSeriesLabel(n){const pk=CARDS[n.id]&&PACKS[CARDS[n.id].pack];
  return (pk?pk.name:"UR")+" · "+(nftIsFusion(n)?"Fusion NFT (LFFUSION) · 4x Gems":nftIsMecha(n)?"Mecha NFT (LFMECHA)":nftIsDragon(n)?"Dragon NFT (LFDRAGON)":"NFT v1")}
 function nftMetaHTML(n){return `<span class="nftmeta">${nftSeriesLabel(n)} · #${n.token}</span>`}
 function burnBtnHTML(n){if(!n||!n.onchain)return "";
- if(nftIsFusion(n)&&!n.listed)return `<button class="listedbadge" onclick="event.stopPropagation();toast('Fusion NFT carries the 4x Prediction Gems bonus — sell it in the Marketplace instead of burning it',6000)">◈ FUSION NFT · 4x GEMS BONUS</button>`;
  if(n.listed)return `<button class="listedbadge" onclick="event.stopPropagation();marketTab('nft');go('market',true)">◈ LISTED · ${n.listed.currency==="aegis"?AEGIS_IC+" ":""}${n.listed.price} ${n.listed.currency==="aegis"?"AEGIS":"zkLTC"}</button>`;
- return `<button class="burnbtn" onclick="event.stopPropagation();burnNft(${n.token},'${n.contract||""}')">🔥 BURN → ${AEGIS_IC} 10,000 AEGIS</button>`}
+ return `<button class="burnbtn" onclick="event.stopPropagation();burnNft(${n.token},'${n.contract||""}')">🔥 BURN → ${AEGIS_IC} ${nftIsFusion(n)?"25,000":"10,000"} AEGIS</button>`}
 function sellBtnHTML(n){if(!n||!n.onchain||n.listed)return "";
  return `<button class="sellbtn" onclick="event.stopPropagation();sellNftForm(${n.token},'${n.contract||""}')">◈ SELL NFT</button>`}
 function showNftDetail(token,contract){
@@ -7060,7 +7061,7 @@ async function finishBurnClaim(contract,tokenId,txHash){
  renderCollection();if(typeof renderShop==="function")renderShop();
  if(typeof renderProfile==="function")renderProfile();updateHomeBadges();
  sfx("gacha");
- toast("🔥 NFT burned — +10,000 AEGIS added to your in-game balance (testnet ledger). Withdraw it to your linked wallet from the Wallet page.",8000);
+ toast("🔥 NFT burned — +"+Number(d.aegis||10000).toLocaleString()+" AEGIS added to your in-game balance (testnet ledger). Withdraw it to your linked wallet from the Wallet page.",8000);
  return d;
 }
 async function burnNft(token,contract){
@@ -7090,7 +7091,7 @@ async function burnNft(token,contract){
   (dragon
    ?"Your wallet will call burn("+token+") on the NFT contract "+cAddr+". The NFT is destroyed permanently."
    :"This NFT is from the first contract, which has no burn function. Your wallet will transfer it to the dead address "+dead+". It can never come back — that is the burn proof.")
-  +"\n\nYou receive 10,000 AEGIS into your in-game balance (testnet ledger, from the ecosystem pool). This does NOT send AEGIS to your wallet directly — withdraw it from the Wallet page after the burn."
+  +"\n\nYou receive "+(nftIsFusion(n)?"25,000":"10,000")+" AEGIS into your in-game balance (testnet ledger, from the ecosystem pool). This does NOT send AEGIS to your wallet directly — withdraw it from the Wallet page after the burn."
   +"\n\nThis cannot be undone. The NFT disappears from your collection and holder benefits end if it was your only NFT."
   +"\n\nIn MetaMask check: recipient = NFT contract "+cAddr+", amount = 0 zkLTC (gas only), function = "+(dragon?"burn":"transferFrom to the dead address")+" — never an approval.")))return;
  lfBurnBusy=true;
@@ -8562,7 +8563,7 @@ function burnMenuHTML(){
   :`<p class="burnempty">No duplicate copies above ${d.keep} right now. Open packs and excess copies will appear here.</p>`}
  </div>`;
  const nftPanel=`<div class="burnpanel"><h3>◈ Burn NFT Cards</h3>
-  <p>Burning a UR NFT is permanent and pays <b>${AEGIS_IC} 10,000 AEGIS</b> (in-game) per NFT. Fusion NFTs cannot be burned for AEGIS — they carry the 4x Prediction Gems bonus; sell them in the Marketplace.</p>
+  <p>Burning an NFT is permanent: UR NFT pays <b>${AEGIS_IC} 10,000 AEGIS</b>, Fusion NFT pays <b>${AEGIS_IC} 25,000 AEGIS</b> (in-game balance; withdraw to your wallet from the Wallet page). Your wallet signs the burn transaction on-chain.</p>
   ${S.nfts.length?"":`<p class="burnempty">No NFT cards yet — mint one from Combine or the NFT Gacha in the Shop.</p>`}</div>`;
  const nftCells=S.nfts.map(n=>`<div class="cell" onclick="sfx('click');showNftDetail(${n.token},'${n.contract||""}')">
    <span class="ownbadge">#${String(n.token).padStart(4,"0")}</span>${nftCardOrSlab(n.id,n.token)}${nftMetaHTML(n)}${burnBtnHTML(n)}</div>`).join("");
@@ -17016,6 +17017,8 @@ body.fx-low #scr-duel .zone.urzone .holo img{
  50%{box-shadow:0 8px 30px rgba(245,197,66,.65),0 0 22px rgba(255,220,120,.55),inset 0 1px 0 #fffbe8}}
 body.fx-low #scr-home .fusionhomebtn{animation-duration:6s,6s}
 @media(prefers-reduced-motion:reduce){#scr-home .fusionhomebtn{animation:none}}
+
+#mkttab-rent{grid-column:1/-1}
 </style>
 </body>
 </html>
