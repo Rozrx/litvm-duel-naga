@@ -5156,7 +5156,46 @@ body.lf-boot #app{visibility:hidden!important}
  .duelwrap{width:min(100%,calc((100dvh - 215px)*1.08))}
  .showcase .card{transform:scale(.88)}
 }
-</style></head>
+</style><style id="lf-slab">
+/* ===== SLAB GRADING NFT (Bos 18 Des): case plastik bening + label UR10,
+   isi kartu asli persis. Statis semua (anti lag), nol pink. ===== */
+.lfslab{position:relative;container-type:inline-size;width:100%;box-sizing:border-box;
+ padding:3.2cqw;border-radius:6cqw;
+ background:linear-gradient(155deg,rgba(210,230,250,.34),rgba(120,150,190,.16) 30%,rgba(70,95,140,.28) 55%,rgba(190,215,245,.30) 82%,rgba(90,120,165,.24));
+ border:1px solid rgba(220,238,255,.75);
+ box-shadow:0 18px 38px rgba(0,0,0,.62),0 0 26px rgba(56,189,248,.22),
+  inset 0 2px 3px rgba(255,255,255,.75),inset 0 -3px 6px rgba(20,40,80,.45),
+  inset 2px 0 4px rgba(255,255,255,.35),inset -2px 0 4px rgba(20,40,80,.35)}
+.lfslab::before,.lfslab::after{content:"";position:absolute;width:3.4cqw;height:3.4cqw;border-radius:50%;
+ background:radial-gradient(circle at 35% 30%,#f4f9ff,#93a9c4 55%,#42506a);
+ box-shadow:inset 0 0 2px rgba(0,0,0,.6),0 1px 2px rgba(0,0,0,.5);z-index:3}
+.lfslab::before{left:2.2cqw;top:2.2cqw}
+.lfslab::after{right:2.2cqw;bottom:2.2cqw}
+.lfslab-label{display:flex;align-items:center;gap:3cqw;margin:0 1cqw 3cqw;padding:2.6cqw 3.4cqw;
+ border-radius:3.4cqw;color:#eaf4ff;text-align:left;
+ background:linear-gradient(100deg,#0a1430,#12275e 55%,#0a1a42);
+ border:1px solid rgba(255,210,122,.65);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 3px 8px rgba(0,0,0,.45)}
+.lfslab-brand{flex:none;font-family:Cinzel,serif;font-weight:900;font-size:4.6cqw;line-height:1.15;color:#ffd98a}
+.lfslab-brand small{display:block;font-size:3cqw;letter-spacing:1.6px;color:#9fd8ff}
+.lfslab-meta{flex:1;min-width:0}
+.lfslab-meta b{display:block;font-size:5.2cqw;line-height:1.12;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lfslab-meta small{display:block;margin-top:.8cqw;font-size:3.4cqw;font-weight:800;letter-spacing:.6px;color:#a9c6ee;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lfslab-grade{flex:none;text-align:center;font-family:Cinzel,serif;font-weight:900;font-size:9.5cqw;line-height:1;
+ color:#67e8f9;text-shadow:0 0 14px rgba(56,189,248,.65)}
+.lfslab-grade small{display:block;margin-top:1cqw;font-family:inherit;font-size:2.9cqw;letter-spacing:2px;color:#ffd98a;text-shadow:none}
+.lfslab-window{position:relative;border-radius:4cqw;padding:2.4cqw;overflow:hidden;
+ background:linear-gradient(160deg,rgba(255,255,255,.20),rgba(255,255,255,.04) 40%,rgba(10,20,50,.18));
+ box-shadow:inset 0 2px 6px rgba(255,255,255,.5),inset 0 -4px 10px rgba(5,12,35,.55),
+  inset 3px 0 8px rgba(255,255,255,.22),inset -3px 0 8px rgba(5,12,35,.4)}
+.lfslab-window .card{width:100%!important}
+.lfslab-gloss{position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:2;
+ background:linear-gradient(112deg,transparent 30%,rgba(255,255,255,.20) 42%,rgba(255,255,255,.05) 50%,transparent 62%)}
+#detailcard .lfslab{width:min(78vw,322px)}
+@media(min-width:768px) and (orientation:landscape){#detailcard .lfslab{width:min(292px,62dvh)}}
+.lfshow-tilt .lfslab{filter:none}
+</style>
+</head>
 <body class="lf-boot">
 <div id="app"></div>
 <div id="toast"></div>
@@ -6190,8 +6229,18 @@ function buildScreens(){
  </div></div>`;
  $("#detail").addEventListener("click",e=>{if(e.target.id==="detail")closeDetail()});
 }
+function slabHTML(id,token){
+ const c=CARDS[id];if(!c)return cardHTML(id,{nft:true,token});
+ const series=(typeof PACKS!=="undefined"&&PACKS[c.pack])?PACKS[c.pack].name:"LiteForge";
+ return `<div class="lfslab"><div class="lfslab-label">
+  <span class="lfslab-brand">\u25c6 LITEFORGE<small>CERTIFIED NFT</small></span>
+  <span class="lfslab-meta"><b>${c.name.split(",")[0]}</b><small>NFT #${String(token).padStart(4,"0")} \u00b7 UR</small></span>
+  <span class="lfslab-grade">UR10<small>GEM MINT</small></span></div>
+  <div class="lfslab-window">${cardHTML(id,{nft:true,token})}</div>
+  <i class="lfslab-gloss"></i></div>`;
+}
 function showDetail(id,acts,opt){
- $("#detailcard").innerHTML=cardHTML(id,opt);
+ $("#detailcard").innerHTML=(opt&&opt.nft)?slabHTML(id,opt.token):cardHTML(id,opt);
  $("#detailacts").innerHTML=(acts||"")+`<button class="actbtn ghost" onclick="closeDetail()">Close</button>`;
  $("#detail").classList.add("on");
  if(opt&&opt.nft)startGyro();else stopGyro();
@@ -11062,7 +11111,7 @@ function renderProfile(){
   <div class="lfshow-main">
    <div class="lfshow-feat" onpointermove="lfTiltMove(event)" onpointerleave="lfTiltEnd(event)">
     <span class="lfshow-spark s1">\u2726</span><span class="lfshow-spark s2">\u2726</span><span class="lfshow-spark s3">\u2726</span>
-    <div class="lfshow-tilt" onclick="sfx('click');showNftDetail(${feat.token},'${feat.contract||""}')">${cardHTML(feat.id,{nft:true,token:feat.token})}</div>
+    <div class="lfshow-tilt" onclick="sfx('click');showNftDetail(${feat.token},'${feat.contract||""}')">${slabHTML(feat.id,feat.token)}</div>
     <div class="lfshow-podium"><i class="ring r1"></i><i class="ring r2"></i><i class="core"></i></div>
     <button class="lfshow-tiltbtn${lfTiltOn?" on":""}" onclick="lfTiltToggle(this)">&#10022; Foil Tilt${lfTiltOn?" \u00b7 On":""}</button>
    </div>
