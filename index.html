@@ -9879,7 +9879,7 @@ async function attackFx(o){
  const direct=o.defIdx===null||o.defIdx===undefined;
  const tgtEl=direct?hudEl(o.defSide):zoneEl(o.defSide,o.defIdx);
  if(!attEl||!tgtEl){await sleep(80);document.body.classList.remove("lf-fx-busy");return}
- const dur=o.fast?1420:1550,tImpact=Math.round(dur*0.52); /* Bos 18 Des 22:24: attack 1,55 dtk (cepat 1,42), fase proporsional, hantaman 52% */
+ const dur=o.fast?1190:1300,tImpact=Math.round(dur*0.52); /* Bos 18 Des 22:36: attack 1,30 dtk (cepat 1,19), fase proporsional, hantaman 52% */
  const ar=attEl.getBoundingClientRect(),tr=tgtEl.getBoundingClientRect();
  const lp=o.lp||{},lpEls={};
  for(const side of["me","ai"]){
