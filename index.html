@@ -6623,7 +6623,7 @@ function updateHomeBadges(){try{syncHomeBorder()}catch(e){}try{heroStart()}catch
  set("sub-deck","("+deckTotal()+"/30)");
  set("sub-story","▶ STORY · "+(S.story>=CHAPTERS.length?"DONE ✓":"ACT "+(S.story+1)+"/"+CHAPTERS.length));
  const m=initMissions(),claimed=MISSIONS.filter(x=>m.claimed[x.id]).length,ready=claimableMissions().length;
- set("sub-missions",ready?ready+" ready to claim!":claimed+"/"+MISSIONS.length+" CLAIMED");const ms=document.getElementById("missionsegs");if(ms)ms.innerHTML=MISSIONS.map(x=>`<i class="${m.claimed[x.id]?"done":(m.prog[x.id]||0)>=x.goal?"ready":""}"></i>`).join("");
+ set("sub-missions",ready?ready+" ready!":claimed+"/"+MISSIONS.length+" CLAIMED");const ms=document.getElementById("missionsegs");if(ms)ms.innerHTML=MISSIONS.map(x=>`<i class="${m.claimed[x.id]?"done":(m.prog[x.id]||0)>=x.goal?"ready":""}"></i>`).join("");
  const b=document.getElementById("badge-missions");
  if(b){b.style.display=ready?"grid":"none";b.textContent=ready||""}
  const t=tierOf(S.rp);
@@ -17206,6 +17206,20 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
  .lfslab,.lfslab.lf-gyro-live,.lfshow-feat:not(.lf-gyro-off) .lfslab,#detail.on .lfslab{
   transform:perspective(900px) rotateX(var(--gy,0deg)) rotateY(var(--gx,0deg))}
  .lf-gyro-off .lfslab,.lf-gyro-off .lfslab.lf-gyro-live{transform:none}}
+
+/* Panel Story/Missions Home rapi (Bos 19 Des): badge angka tidak lagi
+   menambah baris di bawah tombol STORY (info sama dengan teks ready),
+   judul+status satu baris utuh tidak wrap/kepotong. */
+#scr-home .hmissions .nbadge{display:none!important}
+#scr-home .hmissions{justify-content:center}
+#scr-home .hmissions b,#scr-home .hmissions small{white-space:nowrap}
+@media (max-height:820px) and (max-width:767px){
+ #scr-home .hmissions{align-content:center;row-gap:0}
+ #scr-home .hmissions b{font-size:10px}
+ #scr-home .hmissions small{font-size:8.5px}
+ #scr-home .missionsegs{margin-top:4px}
+ #scr-home .hstory{margin-top:4px;padding:4px 1px}
+}
 </style>
 </body>
 </html>
