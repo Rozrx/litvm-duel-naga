@@ -15519,5 +15519,27 @@ body.lf-fx-busy #scr-duel .posbadge{animation-play-state:paused}
  #summonfx{transition:opacity .18s ease}
 }
 </style>
+<style id="lf-holo-particles">
+/* Partikel kecil hologram arena (Bos 18 Des 19:04): 3 butir per monster,
+   transform/opacity saja, tanpa shadow/blend/filter. Meja tidak disentuh. */
+#scr-duel .holo .spark{display:block;width:3px;height:3px;bottom:5%;z-index:2;
+ border-radius:50%;pointer-events:none;box-shadow:none;mix-blend-mode:normal;
+ filter:none;will-change:auto;opacity:0;
+ background:radial-gradient(circle,#fff 0 24%,rgba(var(--hr),var(--hg),var(--hb),.95) 48%,transparent 74%);
+ animation:lf-holo-particle 4.4s cubic-bezier(.3,.1,.6,1) infinite}
+#scr-duel .holo .spark.s1{left:28%;animation-delay:-.4s}
+#scr-duel .holo .spark.s2{left:50%;width:2.4px;height:2.4px;animation-duration:5.1s;animation-delay:-2.2s}
+#scr-duel .holo .spark.s3{left:71%;width:2.7px;height:2.7px;animation-duration:4.8s;animation-delay:-3.4s}
+#scr-duel .holo .spark.s4{display:none}
+@keyframes lf-holo-particle{
+ 0%{opacity:0;transform:translate3d(0,0,0) scale(.65)}
+ 20%{opacity:.85}
+ 72%{opacity:.5}
+ 100%{opacity:0;transform:translate3d(3px,-52cqh,0) scale(1)}}
+body.lf-fx-busy #scr-duel .holo .spark{animation-play-state:paused}
+body.fx-low #scr-duel .holo .spark.s2,body.fx-low #scr-duel .holo .spark.s3{display:none}
+body.fx-low #scr-duel .holo .spark.s1{animation-duration:6s}
+@media(prefers-reduced-motion:reduce){#scr-duel .holo .spark{display:none}}
+</style>
 </body>
 </html>
