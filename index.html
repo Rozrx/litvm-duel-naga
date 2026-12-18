@@ -10072,8 +10072,13 @@ async function attackFx(o){
     turun halus ke 0 di akhir. smootherstep = kecepatan 0 di
     ujung-ujung, maksimum di tengah, tanpa denyut per segmen. */
  const smoother=u=>{u=Math.max(0,Math.min(1,u));return u*u*u*(u*(u*6-15)+10)};
- const reachAt=t=>t<0.45?smoother(t/0.45):1-smoother((t-0.45)/0.55);
- const ghostKf=[];const STEPS=24;
+ /* Return: kurva lama smootherstep = kecepatan 0 persis di hantaman,
+    monster diam dulu lalu baru meluncur pulang (terasa lag/patah di
+    fase kembali kata Bos). Return sekarang Hermite slope awal 0,85:
+    langsung mengalir pulang dari hantaman, mendarat slope 0 di rumah. */
+ const reachAt=t=>{if(t<0.45)return smoother(t/0.45);
+  const u=(t-0.45)/0.55;return 1-(0.85*(u*u*u-2*u*u+u)+(-2*u*u*u+3*u*u))};
+ const ghostKf=[];const STEPS=48;
  for(let k=0;k<=STEPS;k++){const t=k/STEPS,r=reachAt(t);
   const fade=attDestroyed&&t>0.56?Math.max(0,1-(t-0.56)/0.44):1;
   const drop=attDestroyed&&t>0.45?(t-0.45)*54:0;
@@ -10108,13 +10113,13 @@ async function attackFx(o){
     {transform:"translate(-50%,-50%) scale(1)",opacity:.88,offset:.24},
     {transform:"translate(-50%,-56%) scale(1)",opacity:.88,offset:.78},
     {transform:"translate(-50%,-78%) scale(1)",opacity:0}],
-   {duration:Math.round(dur*0.917),delay:tImpact,easing:"cubic-bezier(.22,1,.36,1)",fill:"both"});
+   {duration:Math.round(dur*0.50),delay:tImpact,easing:"cubic-bezier(.22,1,.36,1)",fill:"both"});
   else d.animate([
     {transform:"translate(-50%,10px) scale(.6)",opacity:0},
     {transform:"translate(-50%,-6px) scale(1.18)",opacity:1,offset:.28},
     {transform:"translate(-50%,-16px) scale(1)",opacity:1,offset:.55},
     {transform:"translate(-50%,-44px) scale(1)",opacity:0}],
-   {duration:Math.round(dur*0.528),delay:tImpact,easing:"cubic-bezier(.22,1,.36,1)",fill:"both"})});
+   {duration:Math.round(dur*0.40),delay:tImpact,easing:"cubic-bezier(.22,1,.36,1)",fill:"both"})});
  deadNodes.forEach(({zel,hel,dg,shards})=>{
   if(hel)hel.animate([{opacity:1},{opacity:0}],
    {duration:1,delay:tImpact,fill:"both"});
@@ -10122,19 +10127,19 @@ async function attackFx(o){
     {transform:"translate(0,0) scale(1)",opacity:1},
     {transform:"translate(0,8px) scale(1.08)",opacity:.75,offset:.35},
     {transform:"translate(0,34px) scale(1.18)",opacity:0}],
-   {duration:Math.round(dur*0.422),delay:tImpact,easing:"cubic-bezier(.22,1,.36,1)",fill:"both"});
+   {duration:Math.round(dur*0.36),delay:tImpact,easing:"cubic-bezier(.22,1,.36,1)",fill:"both"});
   shards.forEach(sh=>{
    const ang=Math.random()*Math.PI*2,dist=42+Math.random()*84;
    sh.animate([
      {transform:"translate(-50%,-50%) rotate(0deg) scale(1)",opacity:1},
      {transform:`translate(calc(-50% + ${Math.cos(ang)*dist}px),calc(-50% + ${Math.sin(ang)*dist+44}px)) rotate(${Math.round(Math.random()*480-240)}deg) scale(.35)`,opacity:0}],
-    {duration:dur*(0.378+Math.random()*0.122),delay:tImpact,
+    {duration:dur*(0.30+Math.random()*0.10),delay:tImpact,
      easing:"cubic-bezier(.17,.84,.44,1)",fill:"both"})});
  });
  for(const side in lpEls){const e=lpEls[side];
   if(e.bar&&e.from>0)e.bar.animate(
    [{transform:"scaleX(1)"},{transform:`scaleX(${Math.max(0,e.to)/e.from})`}],
-   {duration:Math.round(dur*0.5),delay:tImpact,easing:"cubic-bezier(.22,1,.36,1)",fill:"forwards"})}
+   {duration:Math.round(dur*0.30),delay:tImpact,easing:"cubic-bezier(.22,1,.36,1)",fill:"forwards"})}
  /* flash target tanpa gerak zona: kelas dipasang sekarang,
     animasi CSS-nya di-delay sampai hantaman */
  const hitCls=direct?"lphit":"hit";
@@ -10148,8 +10153,8 @@ async function attackFx(o){
   for(const side in lpEls){const e=lpEls[side];if(!e.b)continue;
    const t0=performance.now();let lastTxt=0;
    const step=t=>{if(!ov.isConnected)return;
-    const k=Math.min(1,(t-t0)/(dur*0.5)),ez=1-Math.pow(1-k,3);
-    if(k>=1||t-lastTxt>=80){lastTxt=t;
+    const k=Math.min(1,(t-t0)/(dur*0.30)),ez=1-Math.pow(1-k,3);
+    if(k>=1||t-lastTxt>=120){lastTxt=t;
      e.b.textContent=Math.max(0,Math.round(e.from+(e.to-e.from)*ez))}
     if(k<1)requestAnimationFrame(step)};
    requestAnimationFrame(step)}
@@ -10163,6 +10168,10 @@ async function attackFx(o){
  if(!attDestroyed){attEl.classList.add("atkfx-show");
   attEl.classList.remove("atkfx-dim");
   requestAnimationFrame(()=>attEl.classList.remove("atkfx-show"))}
+ /* jangan lepas lf-fx-busy + render pemanggil di frame yang sama
+    dengan swap ghost->hologram: semua animasi papan hidup lagi
+    serentak = hitch persis saat monster mendarat. Beri 2 frame. */
+ if(!skipped)await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
  document.body.classList.remove("lf-fx-busy");
 }
 function isQuickPlay(c){return c&&c.kind==="spell"&&["destroy","stkill","boost"].includes(c.fx)}
@@ -10336,11 +10345,11 @@ async function resolveAttack(attSide,attIdx,defIdx){
   lp:{me:[lpFrom.me,D.me.lp],ai:[lpFrom.ai,D.ai.lp]}});
  if(flipAfter&&def)def.faceup=true;
  D.busy=false;renderDuel();checkEnd();
- busyDone()
+ busyDone(true) /* render sudah sekali di atas, jangan dobel */
 }
 function toBattle(){if(D.pvpServer){if(D.firstTurn){toast("No attacks on the first turn");return}pvpAction({type:"battle"});return}
  if(D.turn===1){toast("No attacks on the first turn");return}D.phase="battle";D.log="Battle Phase!";banner("BATTLE PHASE");sfx("bong");renderDuel()}
-function busyDone(){if(!D)return;D.busy=false;renderDuel();
+function busyDone(skipRender){if(!D)return;D.busy=false;if(!skipRender)renderDuel();
  if(D.directQueued){D.directQueued=false;
   if(D.myTurn&&!D.over&&D.phase==="battle"&&!D.ai.monsters.some(Boolean)){directTap();return}}
  flushEndQueued()}
