@@ -6032,23 +6032,23 @@ function renderMissions(){
  $("#missionsub").textContent="New missions every day · resets in "+Math.floor(left/60)+"h "+(left%60)+"m";
  const bonusReady=claimed===MISSIONS.length&&!m.bonus;
  $("#missionwrap").innerHTML=`
-  <div class="sumbar"><div class="srow"><h3>◆ Daily Bonus Chest</h3>
+  <div class="sumbar"><div class="srow"><h3><span class="dia">◆</span> Daily Bonus Chest</h3>
    ${m.bonus?`<button class="claimbtn" disabled>CLAIMED ✓</button>`
-    :bonusReady?`<button class="claimbtn" onclick="claimMissionBonus()">CLAIM ◆ ${MISSION_BONUS} + 50 COIN</button>`
+    :bonusReady?`<button class="claimbtn" onclick="claimMissionBonus()">CLAIM <span class="dia">◆</span> ${MISSION_BONUS} + 50 COIN</button>`
     :ready?`<span class="mreward">${ready} mission${ready>1?"s":""} ready — tap CLAIM on each mission below</span>`:""}
   </div>
-  <p>Claim each of the ${MISSIONS.length} missions today to open the chest: <span class="mreward">◆ ${MISSION_BONUS} Gems + 50 Coin</span> · ${claimed}/${MISSIONS.length} claimed</p>
+  <p>Claim each of the ${MISSIONS.length} missions today to open the chest: <span class="mreward"><span class="dia">◆</span> ${MISSION_BONUS} Gems + 50 Coin</span> · ${claimed}/${MISSIONS.length} claimed</p>
   <div class="mbar"><i style="width:${claimed/MISSIONS.length*100}%"></i></div></div>`
  +MISSIONS.map((x,i)=>{
    const prog=m.prog[x.id]||0,done=!!m.claimed[x.id],can=prog>=x.goal&&!done;
    return `<div class="mrow ${can?"ready":""} ${done?"done":""}" style="${window._misAnimDone?"animation:none;":"animation-delay:"+(i*.06).toFixed(2)+"s"}">
     <div class="mic">${done?"✓":x.ic}</div>
-    <div class="mbody"><b>${x.name}</b><small>${x.desc} · <span class="mreward">◆ ${x.reward} Gems + 10 Coin</span></small>
+    <div class="mbody"><b>${x.name}</b><small>${x.desc} · <span class="mreward"><span class="dia">◆</span> ${x.reward} Gems + 10 Coin</span></small>
      <div class="mbar blue"><i style="width:${prog/x.goal*100}%"></i></div></div>
     <div class="mside"><span class="mprog">${prog}/${x.goal}</span>
      ${done?`<button class="claimbtn" disabled>DONE ✓</button>`
       :can?`<button class="claimbtn" onclick="claimMission('${x.id}')">CLAIM</button>`
-      :`<button class="claimbtn" disabled>◆ ${x.reward} + C10</button>`}</div></div>`;
+      :`<button class="claimbtn" disabled><span class="dia">◆</span> ${x.reward} + C10</button>`}</div></div>`;
   }).join("");
  window._misAnimDone=true;
 }
@@ -6168,7 +6168,7 @@ function renderStory(){
     <span class="cbody"><span class="cnum">CHAPTER ${i+1}</span>
      <span class="ctitle" style="display:block">${c.title}</span>
      <span class="cfoe">vs ${c.foe}, ${c.foeTitle} · Foe ${c.lp.toLocaleString()} LP · You 4,000 LP · Foe deck 30 cards · Your deck ${deckTotal()}/30</span>
-     <span class="creward" style="display:block">${done?"Replay for duel rewards":"First clear: ◆ "+c.reward+" Gems"+(c.card?" + "+CARDS[c.card].name+" card":"")}</span>
+     <span class="creward" style="display:block">${done?"Replay for duel rewards":"First clear: <span class='dia'>◆</span> "+c.reward+" Gems"+(c.card?" + "+CARDS[c.card].name+" card":"")}</span>
     </span></button>`;
   }).join("");
 }
@@ -6413,7 +6413,7 @@ function buildScreens(){
       <button class="claimbtn blue" id="rankedcancel" onclick="pvpLeave()" style="display:none">CANCEL SEARCH</button>
       <button class="claimbtn blue" id="botduel" onclick="pvpPlayBot()">DUEL BOT · NO RP</button>
      </div>
-     <p class="rankednote" id="botnote">No opponent? Duel the&nbsp;<b>BOT</b> — win ◆ +150 Gems · Coin +8, lose ◆ +50 · Coin +3, <b>no RP</b>, max 5 rewarded/day.</p>
+     <p class="rankednote" id="botnote">No opponent? Duel the&nbsp;<b>BOT</b> — win <span class="dia">◆</span> +150 Gems · Coin +8, lose <span class="dia">◆</span> +50 · Coin +3, <b>no RP</b>, max 5 rewarded/day.</p>
      <p class="rankednote">90s turns · disconnect? Resume the same duel.</p>
     </div>
     <div class="pvpcard tourneycard" id="lf-tournament-locked">
@@ -7156,10 +7156,10 @@ function renderWalletKeepChain(){
 function walletInGameHTML(){
  const copies=Object.values(S.owned||{}).reduce((a,b)=>a+(Number(b)||0),0);
  const kinds=Object.keys(S.owned||{}).filter(id=>S.owned[id]>0).length;
- return `<div class="wsec"><h3>◆ In-Game Assets</h3>
+ return `<div class="wsec"><h3><span class="dia">◆</span> In-Game Assets</h3>
   <p class="wsub">Balances inside your game account. These live in the game, not in your wallet.</p>
   <div class="wgrid">
-   <div class="wasset"><small>◆ Gems</small><b>${S.gems.toLocaleString()}</b>
+   <div class="wasset"><small><span class="dia">◆</span> Gems</small><b>${S.gems.toLocaleString()}</b>
     <span class="wnote">Win duels to earn more</span></div>
    <div class="wasset"><small><span class="coinic">C</span> Coin</small><b>${S.coin.toLocaleString()}</b>
     <span class="wnote">Premium gacha &amp; combine</span></div>
@@ -7608,14 +7608,14 @@ function renderShop(){
  }else if(S.shopTab==="item"){
   body=playmatShopHTML();
  }else if(S.shopTab==="resource"){
-  body=`<div class="shopsec2"><span class="secic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="9" cy="6.5" rx="5.5" ry="2.8"/><path d="M3.5 6.5v4c0 1.6 2.5 2.8 5.5 2.8s5.5-1.2 5.5-2.8v-4"/><path d="M3.5 10.5v4c0 1.6 2.5 2.8 5.5 2.8 1.2 0 2.3-.2 3.2-.5"/><path d="m17.8 13.2 2.7 2.8-2.7 5-2.7-5Z"/><path d="M15.1 16h5.4"/></svg></span><div><div class="secname">Resource</div><div class="secsub">◆ Gems free · C Coin premium · $AEGIS token · zkLTC testnet gas/NFT Gacha</div></div></div>
-   <div class="panel premium"><h3>◆ Gems — <span class="gemnum">${S.gems.toLocaleString()}</span></h3>
-   <p>Free currency. Duel win <b>◆+300 Gems · Coin +15</b> · lose <b>◆+100 · Coin +5</b> · missions. RP is Ranked-only. Stake Gems in Predictions, or exchange to Coin below.</p>
+  body=`<div class="shopsec2"><span class="secic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="9" cy="6.5" rx="5.5" ry="2.8"/><path d="M3.5 6.5v4c0 1.6 2.5 2.8 5.5 2.8s5.5-1.2 5.5-2.8v-4"/><path d="M3.5 10.5v4c0 1.6 2.5 2.8 5.5 2.8 1.2 0 2.3-.2 3.2-.5"/><path d="m17.8 13.2 2.7 2.8-2.7 5-2.7-5Z"/><path d="M15.1 16h5.4"/></svg></span><div><div class="secname">Resource</div><div class="secsub"><span class="dia">◆</span> Gems free · Coin premium · $AEGIS token · zkLTC testnet gas/NFT Gacha</div></div></div>
+   <div class="panel premium"><h3><span class="dia">◆</span> Gems — <span class="gemnum">${S.gems.toLocaleString()}</span></h3>
+   <p>Free currency. Duel win <b><span class="dia">◆</span>+300 Gems · Coin +15</b> · lose <b><span class="dia">◆</span>+100 · Coin +5</b> · missions. RP is Ranked-only. Stake Gems in Predictions, or exchange to Coin below.</p>
    <button class="bigbtn" style="margin:12px 0 0;width:100%" onclick="startDuel()">DUEL NOW · EARN GEMS + COIN</button></div>
    <div class="panel premium"><h3><span class="coinic">C</span> Coin — <span class="coinnum">${S.coin.toLocaleString()}</span></h3>
    <p>Premium currency. Duel <b>+15</b> win · <b>+5</b> lose · missions <b>+10</b>. Buys booster packs/boxes (17 / 150 Coin), Premium Gacha, Combine fee, playmat themes.</p>
-   <p style="margin-top:10px"><b>◆100 Gems = 25 Coin</b> · fee 10 Gems is taken from those 100 (burned, no extra charge) · max ◆1,000/day</p>
-   <button class="bigbtn" style="margin:10px 0 0;width:100%" ${S.gems<100?"disabled":""} onclick="exchangeGemsCoin()">EXCHANGE ◆100 GEMS → 25 COIN</button>
+   <p style="margin-top:10px"><b><span class="dia">◆</span> 100 Gems = 25 Coin</b> · fee 10 Gems is taken from those 100 (burned, no extra charge) · max <span class="dia">◆</span>1,000/day</p>
+   <button class="bigbtn" style="margin:10px 0 0;width:100%" ${S.gems<100?"disabled":""} onclick="exchangeGemsCoin()">EXCHANGE <span class="dia">◆</span> 100 GEMS → 25 COIN</button>
    <button class="bigbtn" style="margin:10px 0 0;width:100%" onclick="shopTab('shop')">OPEN PREMIUM GACHA</button></div>
    <div class="panel premium"><h3>${AEGIS_IC_LG} $AEGIS — <span class="tokennum">${S.token.toLocaleString()}</span></h3>
    <p>Our token on LitVM (testnet). NFT holders stake $AEGIS in Predictions and win token + Gems 2x. First NFT grants a 500 $AEGIS welcome balance.</p>
@@ -8389,10 +8389,10 @@ function renderMarket(){
   +(mine.length?`<div class="decksec" style="margin-top:2px">YOUR LISTINGS <small>other players can buy these now</small></div>
    <div class="mktgrid">${mine.map(m=>`
     <div class="cell"><div onclick="sfx('click');showDetail('${m.card}')">${cardHTML(m.card)}</div>
-     <div class="mktseller">Listed for <b>◆ ${m.price}</b></div>
+     <div class="mktseller">Listed for <b><span class="dia">◆</span> ${m.price}</b></div>
      <button class="mktbtn cant" onclick="marketCancel('${m.lid}')">CANCEL LISTING</button>
     </div>`).join("")}</div>`:"")
-  +`<div class="decksec">SELL A CARD <small>UR ◆350 · SR ◆140 · R ◆50</small></div>
+  +`<div class="decksec">SELL A CARD <small>UR <span class="dia">◆</span>350 · SR <span class="dia">◆</span>140 · R <span class="dia">◆</span>50</small></div>
   <p class="autosub" style="margin-top:0">Tap SELL and your card is listed for every duelist. When someone buys it, the Gems arrive instantly.</p>
   <div class="mktgrid">${ids.map(id=>`
    <div class="cell"><span class="ownbadge">×${S.owned[id]}</span>
@@ -8445,13 +8445,13 @@ async function renderMyListings(){
   <div class="decksec">MY CARD LISTINGS <small>${openCards.length} live</small></div>
   ${openCards.length?`<div class="mktgrid">${openCards.map(h=>`
     <div class="cell"><div onclick="sfx('click');showDetail('${h.card}')">${cardHTML(h.card)}</div>
-     <div class="mktseller">Listed for <b>◆ ${h.price} Gems</b></div>
+     <div class="mktseller">Listed for <b><span class="dia">◆</span> ${h.price} Gems</b></div>
      <button class="mktbtn cant" onclick="marketCancel('${h.id}')">CANCEL LISTING</button>
     </div>`).join("")}</div>`
    :`<div class="panel" style="margin:0"><h3>No live card listings</h3><p>Sell a card in <b>SELL CARDS</b> — it will appear here until it sells.</p></div>`}
   ${soldCards.length?`<div class="decksec">SOLD CARDS</div><div class="nftmkt-hist">${soldCards.map(h=>`
     <div class="nftmkt-row"><img src="${A}${CARDS[h.card]?CARDS[h.card].img:"hero"}.webp" alt="">
-     <div class="hn"><b>${esc(CARDS[h.card]?CARDS[h.card].name:h.card)} — ◆ ${h.price} Gems</b>
+     <div class="hn"><b>${esc(CARDS[h.card]?CARDS[h.card].name:h.card)} — <span class="dia">◆</span> ${h.price} Gems</b>
       <small>Sold${h.buyer?" to "+esc(h.buyer):""}${h.soldAt?" · "+new Date(h.soldAt).toLocaleString():""} · Gems credited</small></div>
      <span class="st sold">sold</span></div>`).join("")}</div>`:""}
   <div class="decksec">MY NFT LISTINGS <small>${nftMine.length}</small></div>
@@ -8466,7 +8466,7 @@ async function renderMyListings(){
 function marketBuyDetail(lid){
  const m=MKT.listings[lid];if(!m){toast("That card was just sold");renderMarket();return}
  const can=S.gems>=m.price;
- showDetail(m.card,`<button class="actbtn" ${can?"":"disabled"} onclick="marketBuy('${lid}')">${can?"BUY FOR ◆ "+m.price+" · from "+esc(m.seller):"NEED ◆ "+(m.price-S.gems)+" MORE GEMS"}</button>`);
+ showDetail(m.card,`<button class="actbtn" ${can?"":"disabled"} onclick="marketBuy('${lid}')">${can?'BUY FOR <span class="dia">◆</span> '+m.price+" · from "+esc(m.seller):"NEED ◆ "+(m.price-S.gems)+" MORE GEMS"}</button>`);
 }
 async function marketBuy(lid){
  const m=MKT.listings[lid];if(!m){closeDetail();toast("That card was just sold");renderMarket();return}
@@ -8480,7 +8480,7 @@ async function marketBuy(lid){
 function marketSellDetail(id){
  const inDeck=S.deck[id]||0,spare=S.owned[id]-inDeck;
  const warn=spare<=0&&inDeck>0?`<span style="font-weight:800;color:#ffd28a">This copy is in your deck — listing it removes it from the deck.</span>`:"";
- showDetail(id,warn+`<button class="actbtn" onclick="marketSell('${id}')">LIST FOR ◆ ${sellPrice(id)}</button>`);
+ showDetail(id,warn+`<button class="actbtn" onclick="marketSell('${id}')">LIST FOR <span class="dia">◆</span> ${sellPrice(id)}</button>`);
 }
 async function marketSell(id){
  if(!S.owned[id])return;
@@ -10172,9 +10172,9 @@ function checkEnd(){
         :esc(foe.name)+" takes this duel. Shuffle up and strike back.",
    extra:storyCard?`<p class="resnote">★ New card reward — added to your Collection</p>`+cardHTML(storyCard):"",
    chips:claimErr?[]:[
-    {icon:"◆",val:"+"+reward,label:"Gems",cls:"gem"},
-    {icon:"C",val:"+"+coinReward,label:"Coin",cls:"coin"},
-    storyBonus?{icon:"◆",val:"+"+storyBonus,label:"Chapter bonus",cls:"gem"}:null,
+    {icon:'<span class="dia">◆</span>',val:"+"+reward,label:"Gems",cls:"gem"},
+    {icon:'<span class="coinic">C</span>',val:"+"+coinReward,label:"Coin",cls:"coin"},
+    storyBonus?{icon:'<span class="dia">◆</span>',val:"+"+storyBonus,label:"Chapter bonus",cls:"gem"}:null,
     storyCard?{icon:"★",val:CARDS[storyCard].name,label:"New card",cls:"card"}:null],
    rankUp:tierAfter!==tierBefore?tierAfter:null,
    rankLine:claimErr?"Reward not credited: "+esc(claimErr)
@@ -10666,8 +10666,8 @@ async function pvpShowResult(view){
  $("#result").innerHTML=resultHTML({
   win,title:win?"VICTORY!":"DEFEAT",sub:reason,
   chips:[
-   {icon:"◆",val:"+"+(r.gems||0),label:"Gems",cls:"gem"},
-   {icon:"C",val:"+"+(r.coin||0),label:"Coin",cls:"coin"},
+   {icon:'<span class="dia">◆</span>',val:"+"+(r.gems||0),label:"Gems",cls:"gem"},
+   {icon:'<span class="coinic">C</span>',val:"+"+(r.coin||0),label:"Coin",cls:"coin"},
    (r.rp||0)>0?{icon:"★",val:"+"+r.rp,label:"Ranked RP",cls:"rp"}:null],
   rankUp:tierNow!==tierWas?tierNow:null,
   rankLine:tierLogo(tierNow,16)+" "+tierNow.name+" · "+S.rp.toLocaleString()+" RP · Rank #"+myRankPos(),
@@ -11544,7 +11544,7 @@ function renderProfile(){
  <div class="panel"><h3>Story — ${Math.min(S.story,CHAPTERS.length)}/${CHAPTERS.length} chapters</h3>
   <p>${S.story>=CHAPTERS.length?"The Shattered Pantheon is whole again.":"Next: Chapter "+(S.story+1)+" · "+CHAPTERS[S.story].title+" vs "+CHAPTERS[S.story].foe+"."}</p>
   <button class="bigbtn blue" style="margin:12px 0 0;width:100%" onclick="go('story')">Play Story</button></div>
- <div class="panel"><h3>◆ Gems — ${S.gems.toLocaleString()} · Coin — ${S.coin.toLocaleString()} · ${AEGIS_IC} $AEGIS — <span class="tokennum">${S.token.toLocaleString()}</span></h3>
+ <div class="panel"><h3><span class="dia">◆</span> Gems — ${S.gems.toLocaleString()} · Coin — ${S.coin.toLocaleString()} · ${AEGIS_IC} $AEGIS — <span class="tokennum">${S.token.toLocaleString()}</span></h3>
   <p>Duel rewards: win ◆+300 Gems · Coin +15 — lose ◆+100 · Coin +5. RP is Ranked-only (win +40 · lose +10). NFT holders stake $AEGIS in Market &amp; Duel Predictions — win token + Gems 2x. Free players stake Gems.</p>
   <button class="bigbtn" style="margin:12px 0 0;width:100%" onclick="go('predict')">Open Predictions</button></div>
  <div class="panel"><h3>Duel Pass</h3><p>Season 1 Pass unlocks exclusive card sleeves, a golden arena and bonus Gems. Coming with the LiteForge Testnet launch.</p></div>`;
@@ -11590,7 +11590,7 @@ function renderProfile(){
   Pack tear by freemaster2 and card flip by Splashdust — Freesound, CC0.</p></div>`;
  }else{
   body=stats+`<div class="panel"><h3>Wallet — In-Game &amp; On-Chain</h3>
-  <p>◆ ${S.gems.toLocaleString()} Gems · Coin ${S.coin.toLocaleString()} · $AEGIS ${S.token.toLocaleString()} in game${S.wallet&&S.wallet.linked?` · wallet <b>${shortAddr(S.wallet.addr)}</b> linked`:" · wallet not connected yet"}. See every asset you own and withdraw AEGIS to your wallet.</p>
+  <p><span class="dia">◆</span> ${S.gems.toLocaleString()} Gems · Coin ${S.coin.toLocaleString()} · $AEGIS ${S.token.toLocaleString()} in game${S.wallet&&S.wallet.linked?` · wallet <b>${shortAddr(S.wallet.addr)}</b> linked`:" · wallet not connected yet"}. See every asset you own and withdraw AEGIS to your wallet.</p>
   <button class="bigbtn blue" style="margin:12px 0 0;width:100%" onclick="go('wallet')">Open Wallet</button></div>`
   +nftCase+`<div class="panel"><h3>Predictions — Market &amp; Duel</h3>
   <p>Everyone can enter. ${S.nfts.length
@@ -15169,6 +15169,26 @@ body.fx-low #scr-shop .boosterbox .bb-front::after{animation-duration:9s}
 /* fx-low: turun lebih jauh — aura/beam sangat tipis, float tetap */
 body.fx-low #scr-duel .holo::before{opacity:.35}
 body.fx-low #scr-duel .holo .beam{opacity:.4}
+</style>
+
+<style id="lf-currency-icons">
+/* lf-currency-icons-v1: logo Gems/Coin baru + AEGIS sama rata sejajar */
+.dia,.coinic{display:inline-block!important;background-size:contain!important;background-position:center!important;background-repeat:no-repeat!important;background-color:transparent!important;color:transparent!important;font-size:0!important;line-height:0!important;text-shadow:none!important;border:none!important;box-shadow:none!important;border-radius:0!important}
+.dia{background-image:url(assets/gems-logo.webp)!important}
+.coinic{background-image:url(assets/coin-logo.webp)!important}
+.dia,.coinic,.aegisic{width:18px!important;height:18px!important;flex:none!important;vertical-align:-4px!important;object-fit:contain!important}
+.aegisic.lg{width:26px!important;height:26px!important;vertical-align:-7px!important}
+#scr-shop .walletpanel h3 .aegisic.lg{width:20px!important;height:20px!important;vertical-align:-5px!important}
+.topbar .dia,.topbar .coinic,.topbar .aegisic{width:17px!important;height:17px!important;vertical-align:-4px!important}
+#scr-predict .pm-amt .dia,#scr-predict .pm-amt .coinic,#scr-predict .pm-amt .aegisic{width:25px!important;height:25px!important;vertical-align:-6px!important}
+#scr-predict .tag .dia,#scr-predict .tag .coinic,#scr-predict .tag .aegisic,#scr-predict .pm-chips .dia,#scr-predict .pm-chips .coinic,#scr-predict .pm-chips .aegisic{width:15px!important;height:15px!important;vertical-align:-3px!important}
+#scr-predict .lm-meta .tag .dia,#scr-predict .lm-meta .tag .coinic,#scr-predict .lm-meta .tag .aegisic,#scr-predict .lm-trade .dia,#scr-predict .lm-trade .coinic,#scr-predict .lm-trade .aegisic{width:14px!important;height:14px!important;vertical-align:-3px!important}
+.reschip .dia,.reschip .coinic,.reschip .aegisic{width:20px!important;height:20px!important;vertical-align:-5px!important}
+.currencypill,.pill,.homegem,.homecoin{min-width:0}
+.currencypill b,.pill b,.homegem b,.homecoin b{white-space:nowrap}
+.eamodes button{font-size:11px!important;letter-spacing:.01em!important;padding-left:5px!important;padding-right:5px!important;white-space:nowrap!important}
+.wsub .dia,.wsub .coinic,.wsub .aegisic{width:15px!important;height:15px!important;vertical-align:-3px!important;margin-right:2px}
+.eamodes button{flex:1 1 0!important;min-width:0!important;font-size:10px!important}.eamodes .tourney-locked{flex:1.35 1 0!important}
 </style>
 </body>
 </html>
