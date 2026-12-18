@@ -96,7 +96,16 @@ h2.screentitle{font-family:Cinzel,serif;font-size:26px;letter-spacing:2px;margin
 .card.fusionframe .nftbadge{position:absolute;z-index:30;left:50%;right:auto;top:auto;bottom:1.6cqw;transform:translateX(-50%)!important;white-space:nowrap}
 .xcell img.fusionframe{aspect-ratio:59/86;object-fit:contain;background:#0b0620}
 .fusioncombine{grid-column:1/-1}
-.fusionrow{display:grid;grid-template-columns:64px 1fr;gap:6px 11px;align-items:start;padding:12px 0;border-top:1px solid rgba(216,140,255,.25);text-align:left}
+.fusiongrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:12px}
+@media(min-width:760px){.fusiongrid{grid-template-columns:repeat(4,1fr)}}
+.fusionrow{display:flex;flex-direction:column;gap:8px;align-items:stretch;padding:10px;border:1px solid rgba(216,140,255,.35);border-radius:14px;background:rgba(20,8,44,.55);text-align:left}
+.fusionrow .ffthumb{width:100%!important}
+.fusionrow .cbinfo{flex:1}
+.coltabs{flex-wrap:wrap}.coltabs button{flex:1 1 30%;font-size:13px;padding:11px 2px}
+.coltabs button#coltab-combine{color:#ffe9a8;border-color:rgba(240,185,62,.65)}
+.coltabs button#coltab-combine.on{background:linear-gradient(100deg,#b45309,#d97706 55%,#f0b93e);border-color:#ffd28a;color:#fff}
+.coltabs button#coltab-fusion{color:#e9d5ff;border-color:rgba(216,140,255,.65)}
+.coltabs button#coltab-fusion.on{background:linear-gradient(100deg,#7c3aed,#0891b2);border-color:#d8b4fe;color:#fff}
 .fusionrow>.combinebtn,.fusionrow>.fusionbtns{grid-column:1/-1;width:100%}
 .fusionrow .combinebtn{width:100%}
 .fusionrow .ffthumb{width:64px;flex:none;border-radius:8px;overflow:hidden;border:1.5px solid rgba(255,201,77,.6);cursor:pointer;background:#0b0620;padding:0}
@@ -6199,7 +6208,7 @@ function go(name,keepTab){
  if(!["overview","nft","progress","settings"].includes(S.profTab))S.profTab="overview";
  if(!["market","duel","player"].includes(S.predTab))S.predTab="market";
  if(!["shop","nft","item","resource","special","history"].includes(S.shopTab))S.shopTab="shop";
- if(!["coin","nft","burn"].includes(S.colTab))S.colTab="coin";
+ if(!["coin","nft","combine","fusion","burn"].includes(S.colTab))S.colTab="coin";
  if(!["buy","sell","mine","nft"].includes(S.marketTab))S.marketTab="buy";
  const render={collection:renderCollection,deck:renderDeck,market:renderMarket,
   profile:renderProfile,wallet:renderWallet,shop:renderShop,missions:renderMissions,rank:renderRank,
@@ -6644,6 +6653,8 @@ function buildScreens(){
    <div class="coltabs" role="tablist" aria-label="Card type">
     <button id="coltab-coin" onclick="S.colTab='coin';sfx('click');renderCollection()"><span class="coinic">C</span> Coin Cards</button>
     <button id="coltab-nft" onclick="S.colTab='nft';sfx('click');renderCollection()">◈ NFT Foil <span id="coltab-nftcount"></span></button>
+    <button id="coltab-combine" onclick="S.colTab='combine';sfx('click');renderCollection()">◈ Combine</button>
+    <button id="coltab-fusion" onclick="S.colTab='fusion';sfx('click');renderCollection()">◈ Fusion NFT</button>
     <button id="coltab-burn" onclick="S.colTab='burn';sfx('click');renderCollection()">🔥 Burn</button>
    </div>
    <div class="tabs" id="colfilter">${[["all","All"],["monster","Monsters"],["ritual","Ritual"],["spell","Spells"],["trap","Traps"]].map(([k,l])=>`<button data-f="${k}" class="${S.filter===k?"on":""}" onclick="S.filter='${k}';renderCollection()">${l}</button>`).join("")}</div>
@@ -8509,7 +8520,7 @@ async function loadFusionOrders(force){
   if(r.ok){LF_FUSION.orders=d.orders||[];LF_FUSION.loaded=true}
  }catch(e){}
  LF_FUSION.loading=false;
- if(S.colTab==="nft"&&document.querySelector("#scr-collection.on"))renderCollection();
+ if(S.colTab==="fusion"&&document.querySelector("#scr-collection.on"))renderCollection();
 }
 function fusionCombineHTML(){
  const cfg=fusionCfg(),cost=cfg.cost,odds=cfg.odds;
@@ -8549,7 +8560,7 @@ function fusionCombineHTML(){
   <p>Burn the <b>2 exact material UR NFTs permanently</b> + <b><span class="coinic">C</span> ${cost} Coin</b> to forge its <b>Fusion NFT</b> — guaranteed, no roll. Fusion NFT holders earn <b>4x Prediction Gems bonus</b> (ordinary NFT holders stay 2x), and Fusion NFTs can be sold in the Marketplace. Fusion Summon in duels stays open to everyone; the NFT is the economy/collectible tier. Balance: <b><span class="coinic">C</span> ${S.coin.toLocaleString()} Coin</b>.</p>
   <p>${w&&w.linked?`Wallet linked: <b>${esc(shortAddr(w.addr))}</b> · burns + mint are value 0 zkLTC, testnet gas only, never an approval.`
       :`A linked LitVM wallet is required. <button class="walletbtn" onclick="connectWallet().then(()=>renderCollection())">Connect Wallet</button>`}</p>
-  ${rows}</div>`;
+  <div class="fusiongrid">${rows}</div></div>`;
 }
 async function fusionApi(path,body){
  const r=await fetch(path,{method:body?"POST":"GET",
@@ -8719,8 +8730,11 @@ async function cancelFusionOrder(orderId){
 function renderCollection(){
  document.querySelectorAll("#colfilter button").forEach(b=>b.classList.toggle("on",b.dataset.f===S.filter));
  const tc=$("#coltab-coin"),tn=$("#coltab-nft"),tb=$("#coltab-burn"),cnt=$("#coltab-nftcount");
+ const tcb=$("#coltab-combine"),tfu=$("#coltab-fusion");
  if(tc)tc.classList.toggle("on",S.colTab==="coin");
  if(tn)tn.classList.toggle("on",S.colTab==="nft");
+ if(tcb)tcb.classList.toggle("on",S.colTab==="combine");
+ if(tfu)tfu.classList.toggle("on",S.colTab==="fusion");
  if(tb)tb.classList.toggle("on",S.colTab==="burn");
  if(cnt)cnt.textContent=S.nfts.length?"· "+S.nfts.length:"";
  const kindOk=id=>S.filter==="all"||(S.filter==="ritual"?CARDS[id].ritual:CARDS[id].kind===S.filter);
@@ -8733,12 +8747,24 @@ function renderCollection(){
   $("#colgrid").innerHTML=burnMenuHTML();
   return;
  }
+ if(S.colTab==="combine"){
+  $("#colsub").textContent="Combine UR copies into an NFT";
+  $("#colgrid").innerHTML=combineHTML();
+  return;
+ }
+ if(S.colTab==="fusion"){
+  const mine=S.nfts.filter(n=>nftIsFusion(n));
+  $("#colsub").textContent="Forge a Fusion NFT · 100% success · 4x Prediction Gems";
+  $("#colgrid").innerHTML=fusionCombineHTML()+(mine.length?mine.map(n=>`<div class="cell" onclick="sfx('click');showNftDetail(${n.token},'${n.contract||""}')">
+    <span class="ownbadge">#${String(n.token).padStart(4,"0")}</span>${nftCardOrSlab(n.id,n.token)}${nftMetaHTML(n)}${burnBtnHTML(n)}${sellBtnHTML(n)}</div>`).join(""):"");
+  return;
+ }
  if(S.colTab==="nft"){
   const mine=S.nfts;
   $("#colsub").textContent=S.nfts.length
    ?`${S.nfts.length} NFT foil card${S.nfts.length>1?"s":""} in your LitVM wallet · UR NFT burn = 10,000 AEGIS · Fusion NFT = 4x Prediction Gems`
    :"NFT foil cards live here, separate from coin cards";
-  $("#colgrid").innerHTML=fusionCombineHTML()+(mine.length?mine.map(n=>`<div class="cell" onclick="sfx('click');showNftDetail(${n.token},'${n.contract||""}')">
+  $("#colgrid").innerHTML=(mine.length?mine.map(n=>`<div class="cell" onclick="sfx('click');showNftDetail(${n.token},'${n.contract||""}')">
     <span class="ownbadge">#${String(n.token).padStart(4,"0")}</span>${nftCardOrSlab(n.id,n.token)}${nftMetaHTML(n)}${burnBtnHTML(n)}${sellBtnHTML(n)}</div>`).join("")
    :`<div class="nftempty"><h3>◈ No NFT foil cards yet</h3>
      <p>NFT is UR tier only — 3 per series. Booster Box (${NFT_BOX_PRICE} zkLTC) is 100% NFT, Single Pack only ${NFT_PACK_ODDS}%, direct buy ${NFT_DIRECT_PRICE} zkLTC (50% of box) at ${NFT_DIRECT_ODDS}% rate.</p>
@@ -8748,8 +8774,18 @@ function renderCollection(){
  const ids=BASE_CARD_IDS.filter(kindOk);
  const ownedCount=BASE_CARD_IDS.filter(id=>S.owned[id]>0).length;
  $("#colsub").textContent=`${ownedCount} / ${BASE_CARD_IDS.length} coin cards discovered · Gems cards for dueling · tap to inspect`;
- $("#colgrid").innerHTML=(S.filter==="all"?combineHTML():"")+ids.map(id=>`<div class="cell ${S.owned[id]?"":"unowned"}" onclick="sfx('click');showDetail('${id}')">
-   ${S.owned[id]?`<span class="ownbadge">×${S.owned[id]}</span>`:""}${cardHTML(id)}</div>`).join("");
+ const cellHTML=id=>`<div class="cell ${S.owned[id]?"":"unowned"}" onclick="sfx('click');showDetail('${id}')">
+   ${S.owned[id]?`<span class="ownbadge">×${S.owned[id]}</span>`:""}${cardHTML(id)}</div>`;
+ /* Collection All dikelompokkan per series: judul series, kartu series
+    itu, lanjut series berikutnya ke bawah (Bos 19 Des). */
+ $("#colgrid").innerHTML=Object.keys(PACKS).map(pk=>{
+  const list=ids.filter(id=>CARDS[id].pack===pk);
+  if(!list.length)return "";
+  const all=BASE_CARD_IDS.filter(id=>CARDS[id].pack===pk);
+  const got=all.filter(id=>S.owned[id]>0).length;
+  return `<div class="colseries" style="--acc:${PACKS[pk].acc}"><span>${PACKS[pk].tag}</span><b>${PACKS[pk].name}</b><em>${got} / ${all.length} cards</em></div>`
+   +list.map(cellHTML).join("");
+ }).join("");
 }
 /* ================= DECK BUILDER (Duel Links style) =================
    Deck tray di atas, AUTO BUILD satu ketuk, grid koleksi di bawah
@@ -16739,6 +16775,22 @@ body.fx-low #scr-duel .zone.urzone .holo img{
 @media (min-width:1024px){
  #scr-shop .stage .foilpack{width:min(72%,176px)!important}
 }
+
+/* Collection 5 tab: Combine + Fusion NFT (Bos 19 Des) */
+.coltabs{flex-wrap:wrap!important}
+.coltabs button{flex:1 1 30%!important;font-size:13px!important;padding:11px 2px!important;height:auto!important;min-height:44px}
+.fusiongrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:12px}
+@media(min-width:760px){.fusiongrid{grid-template-columns:repeat(4,1fr)}}
+.fusionrow{display:flex;flex-direction:column;gap:8px;align-items:stretch}
+.fusionrow .ffthumb{width:100%!important}
+
+.colseries{grid-column:1/-1;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;
+ margin:14px 0 2px;padding:10px 12px;border-radius:12px;text-align:left;
+ background:linear-gradient(90deg,rgba(10,20,48,.92),rgba(10,20,48,.55));
+ border:1px solid rgba(140,195,255,.35);border-left:5px solid var(--acc,#38c8ff)}
+.colseries span{font-size:11px;font-weight:900;letter-spacing:1.6px;color:var(--acc,#9fd8ff)}
+.colseries b{font-family:Cinzel,serif;font-size:19px;color:#fff}
+.colseries em{margin-left:auto;font-style:normal;font-weight:800;font-size:12.5px;color:#cdbcf5}
 </style>
 </body>
 </html>
