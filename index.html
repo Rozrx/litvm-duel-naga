@@ -9202,7 +9202,7 @@ function zoneHTML(side,i){
  const c=CARDS[m.id];
  if(!m.faceup){const flipOk=side==="me"&&canSwitchPos(m);
   return `<div class="zone occupied facedown ${side==="ai"?"opp":""} defpos ${flipOk?"posswitch":""} ${pendingTarget?"spelltgt":targetable?"targetable":""}" data-zone="${side}-${i}" onclick="zoneTap('${side}',${i})">${backHTML("setcard")}<div class="fdplate">${side==="me"?(flipOk?"⇪ FLIP ATK":"SET · VIEW"):"FACE-DOWN"}</div></div>`}
- return `<div class="zone occupied ${side==="ai"?"opp":""} ${m.pos==="def"?"defpos":""} ${pendingTarget?"spelltgt":targetable?"targetable":""} ${side==="me"&&D.attacker===i?"attacker":""} ${D.justSummoned&&D.justSummoned.side===side&&D.justSummoned.i===i?"justsummoned":""} ${m.atkMod>0?"boosted":""}" data-zone="${side}-${i}" onclick="zoneTap('${side}',${i})">
+ return `<div class="zone occupied ${c.rar==="UR"?"urzone":""} ${side==="ai"?"opp":""} ${m.pos==="def"?"defpos":""} ${pendingTarget?"spelltgt":targetable?"targetable":""} ${side==="me"&&D.attacker===i?"attacker":""} ${D.justSummoned&&D.justSummoned.side===side&&D.justSummoned.i===i?"justsummoned":""} ${m.atkMod>0?"boosted":""}" data-zone="${side}-${i}" onclick="zoneTap('${side}',${i})">
   <div class="mini">${cardHTML(m.id)}</div>
   <div class="holo"><i class="beam"></i><img src="${A}holo/${c.img}.webp" alt="" decoding="async" onerror="this.onerror=null;this.src='assets/${c.img}.webp'"${holoFit(c.img)}><i class="spark s1"></i><i class="spark s2"></i><i class="spark s3"></i><i class="spark s4"></i></div>
   ${side==="me"&&m.pos==="def"&&canSwitchPos(m)?`<div class="posbadge">⇪ TO ATK</div>`:""}
@@ -15609,6 +15609,25 @@ body.fx-low #scr-duel .holo .spark.s2,body.fx-low #scr-duel .holo .spark.s4{disp
 @media(max-width:767px){.atkfx-dmg,.dmgpop,.hudpop:not(.heal){
  text-shadow:0 0 6px rgba(255,140,40,.7),0 0 12px rgba(255,64,24,.55),
   0 2px 0 rgba(96,12,0,.66)}}
+</style>
+<style id="lf-ur-holo-premium">
+/* lf-ur-holo-premium (Bos 18 Des 19:42): hologram UR gelap kecil
+   jelek. UR lebih besar 154->176cqw, terang jelas premium, aura
+   emas-cyan statis di belakang badan gelap, beam lebih tegas.
+   Partikel idle tetap, meja/zona tidak disentuh, gerak tetap
+   transform/opacity saja. Filter statis hanya img UR. */
+#scr-duel .zone.urzone{z-index:6}
+#scr-duel .zone.urzone .holo{bottom:28%;width:min(176cqw,137cqh)}
+#scr-duel .zone.urzone.defpos .holo{bottom:28%;width:min(158cqw,123cqh)}
+#scr-duel .zone.urzone .holo img{opacity:1;
+ filter:brightness(1.48) saturate(1.36) contrast(1.06)}
+#scr-duel .zone.urzone .holo::before{inset:-4% -8% -2%;opacity:1;
+ background:
+  radial-gradient(ellipse 48% 42% at 50% 54%,rgba(255,214,120,.66),rgba(var(--hr),var(--hg),var(--hb),.30) 55%,transparent 78%),
+  radial-gradient(ellipse 70% 60% at 50% 58%,rgba(120,220,255,.28),transparent 74%)}
+#scr-duel .zone.urzone .holo .beam{width:62%;opacity:1}
+body.fx-low #scr-duel .zone.urzone .holo img{
+ filter:brightness(1.18) saturate(1.15) contrast(1.05)}
 </style>
 </body>
 </html>
