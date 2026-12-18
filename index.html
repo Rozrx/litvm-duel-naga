@@ -14305,5 +14305,53 @@ body.fx-low #scr-duel::after{animation-duration:36s;opacity:.6}
  #scr-shop .pricebtn{font-size:20px}
 }
 </style>
+<style id="lf-shop-pack-anim">
+/* Animasi hidup box + single pack Shop (Bos 18 Des): melayang, kilau foil, glow napas.
+   Ringan: hanya translate/rotate/opacity/background-position, tanpa blur/filter animasi. */
+#scr-shop .stage .boosterbox,#scr-shop .stage .foilpack{
+ animation:lfPackFloat 3.8s ease-in-out infinite;will-change:translate}
+#scr-shop .product:nth-child(2n) .stage .boosterbox,
+#scr-shop .product:nth-child(2n) .stage .foilpack{animation-delay:-1.3s}
+#scr-shop .product:nth-child(3n) .stage .boosterbox,
+#scr-shop .product:nth-child(3n) .stage .foilpack{animation-delay:-2.5s}
+@keyframes lfPackFloat{
+ 0%,100%{translate:0 0;rotate:-.6deg}
+ 50%{translate:0 -7px;rotate:.8deg}}
+/* glow napas di belakang kemasan */
+#scr-shop .product .stage::before{content:"";position:absolute;z-index:-1;pointer-events:none;
+ left:12%;right:12%;bottom:2%;height:62%;border-radius:50%;
+ background:radial-gradient(50% 50% at 50% 50%,color-mix(in srgb,var(--acc,#ffc94d) 42%,transparent),transparent 70%);
+ animation:lfPackGlow 3.8s ease-in-out infinite}
+#scr-shop .product:nth-child(2n) .stage::before{animation-delay:-1.3s}
+#scr-shop .product:nth-child(3n) .stage::before{animation-delay:-2.5s}
+@keyframes lfPackGlow{
+ 0%,100%{opacity:.38;scale:.92}
+ 50%{opacity:.75;scale:1.06}}
+/* kilau foil menyapu berkala (ada jeda diam di awal siklus) */
+#scr-shop .foilpack .shine{background-size:100% 100%,260% 260%,100% 100%;
+ animation:lfFoilSweep 4.8s ease-in-out infinite}
+#scr-shop .boosterbox .bb-front::after{animation:lfBoxSweep 4.8s ease-in-out infinite}
+#scr-shop .product:nth-child(2n) .foilpack .shine,
+#scr-shop .product:nth-child(2n) .boosterbox .bb-front::after{animation-delay:-1.7s}
+#scr-shop .product:nth-child(3n) .foilpack .shine,
+#scr-shop .product:nth-child(3n) .boosterbox .bb-front::after{animation-delay:-3.2s}
+@keyframes lfFoilSweep{
+ 0%,52%{background-position:0 0,135% 0,0 0}
+ 82%,100%{background-position:0 0,-55% 0,0 0}}
+@keyframes lfBoxSweep{
+ 0%,52%{background-position:0 0,135% 0}
+ 82%,100%{background-position:0 0,-55% 0}}
+/* fx-low: gerak diperlambat, kilau dimatikan */
+body.fx-low #scr-shop .stage .boosterbox,
+body.fx-low #scr-shop .stage .foilpack{animation-duration:7s}
+body.fx-low #scr-shop .product .stage::before{animation-duration:7s}
+body.fx-low #scr-shop .foilpack .shine,
+body.fx-low #scr-shop .boosterbox .bb-front::after{animation-duration:9s}
+@media (prefers-reduced-motion:reduce){
+ #scr-shop .stage .boosterbox,#scr-shop .stage .foilpack,
+ #scr-shop .product .stage::before,
+ #scr-shop .foilpack .shine,
+ #scr-shop .boosterbox .bb-front::after{animation:none!important}}
+</style>
 </body>
 </html>
