@@ -38,7 +38,7 @@ const RATE_WINDOW_MS = 10 * 60 * 1000;
    frontend reads it from GET /api/config — changing 10 -> 50 later is
    this one value, nothing else. Same for the contract address. */
 const COMBINE_REQUIRED = 10;
-const COMBINE_COST = 100;      // Coin burned per combine attempt
+const COMBINE_COST = 75;      // Coin burned per combine attempt
 const COMBINE_ODDS = 25;       // % success chance, rolled server-side
 const CHAIN_ID = 4441;         // LitVM LiteForge testnet
 const RPC_URL = "https://rpc.testnet.liteforge.zeeve.net/";

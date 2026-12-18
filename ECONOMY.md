@@ -35,7 +35,7 @@ ignores every economy field.
 - All rates are single server constants, exposed via `GET /api/config`.
 
 ## Combine -> NFT
-- 10 copies of the same UR card + 100 Coin, **25% success odds**
+- 10 copies of the same UR card + 75 Coin, **25% success odds**
   (owner locked 2026-12-17; guaranteed-success proposal rejected).
 - `COMBINE_REQUIRED` / `COMBINE_COST` / `COMBINE_ODDS` are single
   server constants; owner may change combine count to 50 later.
