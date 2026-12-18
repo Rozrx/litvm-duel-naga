@@ -9179,8 +9179,8 @@ function queuePop(side,txt,heal){if(D){D.pendingPops=D.pendingPops||[];D.pending
 function summonLanded(side,i,color){
  const el=zoneEl(side,i);
  document.body.classList.add("lf-fx-busy");
- if(el){fxParticles(el,color||"#8fe3ff",LF_PHONE()?8:15,54);
-  if(!LF_PHONE())fxRise(el,[color||"#8fe3ff","#ffffff","#ffe27a"],11,false);
+ if(el){/* Bos 19:26: tanpa partikel saat hologram muncul;
+    partikel titik hanya saat hologram melayang idle */
   const ring=document.createElement("span");ring.className="fx-ring";ring.style.borderColor=color||"#8fe3ff";el.appendChild(ring);
   ring.animate([{opacity:.8,transform:"translate(-50%,-50%) scale(.75)"},{opacity:0,transform:"translate(-50%,-50%) scale(2.4)"}],{duration:780,easing:"cubic-bezier(.22,1,.36,1)"}).onfinish=()=>ring.remove();}
  setTimeout(()=>{if(D)D.justSummoned=null;const e=zoneEl(side,i);
@@ -9432,8 +9432,7 @@ async function summonFx(id,side){
   await sleep(reducedMotion()?220:880);lfFadeClear(fx,host);
   document.body.classList.remove("lf-fx-busy");return}
  const th=cineTheme(c);
- const parts=Array.from({length:Math.round(16*FXQ*(LF_PHONE()?.4:1))},(_,i)=>
-  `<i class="cine-p" style="--x:${8+Math.random()*84}%;--d:${(Math.random()*.7).toFixed(2)}s;--drift:${Math.round(Math.random()*90-45)}px"></i>`).join("");
+ const parts="";/* tanpa partikel saat summon (Bos 19:26) */
  host.innerHTML=`<div class="cine" style="--cine:${th[0]};--cine-glow:${th[1]}">
   <div class="cine-rays"></div><div class="cine-ring"></div>${parts}
   <div class="cine-card">${cardHTML(id,nft?{nft:true,token:nft.token}:undefined)}</div>
@@ -15551,7 +15550,7 @@ body.lf-fx-busy #scr-duel .posbadge{animation-play-state:paused}
  #summonfx{transition:opacity .18s ease}
 }
 </style>
-<style id="lf-holo-dots-transparan">
+<style id="lf-holo-dots-transparan lf-holo-idle-only">
 /* Partikel hologram transparan variasi kecil (Bos 18 Des 19:21):
    4 titik 1,5-4px, puncak opacity .55, inti putih transparan.
    Beam tidak diubah. fx-low 2 butir. Transform/opacity saja ringan. */
@@ -15569,7 +15568,9 @@ body.lf-fx-busy #scr-duel .posbadge{animation-play-state:paused}
  18%{opacity:.55}
  80%{opacity:.38}
  100%{opacity:0;transform:translate3d(0,-72px,0)}}
-body.lf-fx-busy #scr-duel .holo .spark{animation-play-state:paused}
+body.lf-fx-busy #scr-duel .holo .spark,
+#scr-duel .zone.justsummoned .holo .spark{opacity:0!important;animation:none}
+.cine .cine-p{display:none}
 body.fx-low #scr-duel .holo .spark.s1,body.fx-low #scr-duel .holo .spark.s3{display:block}
 body.fx-low #scr-duel .holo .spark.s2,body.fx-low #scr-duel .holo .spark.s4{display:none}
 @media(prefers-reduced-motion:reduce){#scr-duel .holo .spark{animation:none;opacity:.45}}
