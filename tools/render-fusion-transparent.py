@@ -218,6 +218,21 @@ def render(cid, lines, atk, dfn, mats, effect, focal):
 
 outs = {}
 for cid, lines, atk, dfn, mats, effect, focal in CARDS:
+    if cid == "eclipsedragon":
+        # Bos: Eclipse persis gambar beliau, utuh tidak kepotong.
+        # Passthrough resize only (rasio asli dipertahankan, CSS contain).
+        src = Image.open(os.path.join(
+            ROOT, "assets/eclipsedragon-frame-bos.webp")).convert("RGB")
+        out = src.resize((800, round(800 * src.height / src.width)),
+                         Image.LANCZOS)
+        # pad to sheet cell height for contact sheet only
+        cell = Image.new("RGB", (800, 1166), (11, 6, 32))
+        cell.paste(out, (0, (1166 - out.height) // 2))
+        outs[cid] = cell
+        path = os.path.join(ROOT, f"assets/fusion-frame-{cid}.webp")
+        out.save(path, "WEBP", quality=92)
+        print("saved", path, out.size)
+        continue
     out = render(cid, lines, atk, dfn, mats, effect, focal).resize(
         (800, 1166), Image.LANCZOS)
     path = os.path.join(ROOT, f"assets/fusion-frame-{cid}.webp")

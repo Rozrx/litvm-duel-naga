@@ -92,15 +92,15 @@ h2.screentitle{font-family:Cinzel,serif;font-size:26px;letter-spacing:2px;margin
 /* Frame Fusion final Bos: gambar kartu utuh jadi kartu itu sendiri */
 .card.fusionframe{padding:0;background:#0b0620}
 .card.fusionframe::before{display:none}
-.card.fusionframe .ffimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.card.fusionframe .ffimg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;display:block}
 .card.fusionframe .nftbadge{position:absolute;z-index:30;left:50%;right:auto;top:auto;bottom:1.6cqw;transform:translateX(-50%)!important;white-space:nowrap}
-.xcell img.fusionframe{aspect-ratio:59/86;object-fit:cover}
+.xcell img.fusionframe{aspect-ratio:59/86;object-fit:contain;background:#0b0620}
 .fusioncombine{grid-column:1/-1}
 .fusionrow{display:grid;grid-template-columns:64px 1fr;gap:6px 11px;align-items:start;padding:12px 0;border-top:1px solid rgba(216,140,255,.25);text-align:left}
 .fusionrow>.combinebtn,.fusionrow>.fusionbtns{grid-column:1/-1;width:100%}
 .fusionrow .combinebtn{width:100%}
 .fusionrow .ffthumb{width:64px;flex:none;border-radius:8px;overflow:hidden;border:1.5px solid rgba(255,201,77,.6);cursor:pointer;background:#0b0620;padding:0}
-.fusionrow .ffthumb img{width:100%;aspect-ratio:59/86;object-fit:cover;display:block}
+.fusionrow .ffthumb img{width:100%;aspect-ratio:59/86;object-fit:contain;background:#0b0620;display:block}
 .fusionrow .cbinfo{flex:1;min-width:0}
 .fusionrow b{color:#fff;font-size:14.5px;display:block}
 .fusionrow small{color:#cdbcf5;font-weight:700;line-height:1.45;display:block}
@@ -3011,7 +3011,7 @@ button:active{transform:scale(.97)}
 .deckstatus.ready{color:#7dffc4}
 .traygrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:7px}
 .traycard{position:relative;padding:0;border-radius:8px;overflow:hidden;border:2px solid #8a6a2e;aspect-ratio:59/86;background:#060b20;box-shadow:0 6px 16px rgba(0,0,0,.55)}
-.traycard img{width:100%;height:100%;object-fit:cover}
+.traycard img{width:100%;height:100%;object-fit:cover} .traycard.fusion img{object-fit:contain;background:#0b0620}
 .traycard.ur{border-color:#ffd94d;box-shadow:0 0 14px rgba(255,190,40,.55)}
 .traycard.sr{border-color:#9fd8ff}
 .traycard .tx{position:absolute;top:3px;right:3px;background:rgba(3,8,26,.9);border:1px solid #c9a86a;color:#ffe9b8;font-weight:900;font-size:12px;border-radius:999px;padding:0 7px;line-height:1.5}
