@@ -6335,6 +6335,25 @@ function syncProfile(){
  document.querySelectorAll(".pnameup").forEach(e=>e.textContent=S.name.toUpperCase());
 }
 const AVATARS=["hero","zeus","athena","fenrir","medusa","hades","pegasus","cerberus","artemis","poseidon"];
+const NFT_BORDER_IDS=["hydra","fenrir","cerberus","zeus","odin","poseidon","aurelion","voidragon","voltragon","aegisprime","voidreaper","stormtitan","typhon","allfather","eclipsedragon","omegaforge"];
+function nftBorderOwned(id){return Array.isArray(S.nfts)&&S.nfts.some(n=>n&&n.id===id&&n.onchain&&!n.listed)}
+function activeProfileBorder(){return NFT_BORDER_IDS.includes(S.profileBorder)&&nftBorderOwned(S.profileBorder)?S.profileBorder:""}
+function profileBorderHTML(){const id=activeProfileBorder();return id?`<img class="profborder" src="${A}border-${id}.webp" alt="">`:""}
+function pickProfileBorder(id){
+ if(id&&!nftBorderOwned(id)){toast("Own this NFT to unlock its profile border");return}
+ S.profileBorder=id||"";sfx("confirm");renderProfile();saveGame&&saveGame(true);
+ toast(id?CARDS[id].name.split(",")[0]+" border equipped":"Profile border removed");
+}
+function profileBorderPickerHTML(){
+ const active=activeProfileBorder();
+ return `<div class="panel"><h3>NFT Profile Borders</h3>
+ <p>Each UR and Fusion NFT unlocks its own profile border. Own the NFT in your linked wallet to equip it.</p>
+ <div class="borderedit">
+ <button class="${active?"":"sel"}" onclick="pickProfileBorder('')" aria-label="No profile border"><span>None</span></button>
+ ${NFT_BORDER_IDS.map(id=>{const owned=nftBorderOwned(id);return `<button class="${active===id?"sel":""}${owned?"":" locked"}" onclick="pickProfileBorder('${id}')" aria-label="${owned?"Equip":"Locked"} ${CARDS[id].name} border"><img src="${A}border-${id}.webp" alt="" loading="lazy">${owned?"":'<i class="lock">🔒</i>'}<span>${CARDS[id].name.split(",")[0]}</span></button>`}).join("")}
+ </div></div>`;
+}
+
 function pickAvatar(img){S.avatar=A+img+".webp";sfx("confirm");syncProfile();renderProfile();toast("Profile photo updated")}
 function saveName(){
  const inp=$("#profname");if(!inp)return;
@@ -6655,6 +6674,7 @@ function buildScreens(){
  app.innerHTML=`
  <section class="screen on" id="scr-home"><div id="home" style="position:absolute;inset:0;display:flex;flex-direction:column">
    <div class="hometop">
+    <button class="homeava${activeProfileBorder()?" hasborder":""}" onclick="go('profile',true)" aria-label="Profile"><img class="pava" src="${S.avatar}" alt="">${profileBorderHTML()}</button>
     <span class="homecoin" title="Coin — premium gacha & combine"><span class="coinic">C</span><b class="coinnum">${S.coin.toLocaleString()}</b></span>
     <span class="homegem" style="margin-left:0"><span class="dia">◆</span><b class="gemnum">${S.gems.toLocaleString()}</b><button class="gemplus" onclick="getGems()" aria-label="Get Gems">+</button></span>
     <button class="iconbtn soundbtn homesound" onclick="toggleSound(this)" aria-label="Sound">${S.sound?"♪":"—"}</button>
@@ -12624,7 +12644,7 @@ function renderProfile(){
  <div class="profbanner"><div class="af-in">
   <button class="profgear" onclick="profTab('settings')" aria-label="Settings">⚙</button>
   <div class="proftop">
-   <div class="profava"><img src="${S.avatar}" alt=""></div>
+   <div class="profava${activeProfileBorder()?" hasborder":""}"><img src="${S.avatar}" alt="">${profileBorderHTML()}</div>
    <div class="profinfo"><div class="pn">${esc(S.name)}</div>
     <span class="proftitle">${tierLogo(t,19)} ${t.name.toUpperCase()} DUELIST</span>
     <div class="profmeta">Rank <b>#${myRankPos()}</b> · <b>${S.rp.toLocaleString()} RP</b> · Lv. ${playerLevel()}</div></div>
@@ -12710,6 +12730,7 @@ function renderProfile(){
   <label class="uploadbtn">⬆ Upload your own photo<input type="file" accept="image/*" style="display:none" onchange="uploadAvatar(this)"></label>
   <div class="namerow"><input id="profname" maxlength="16" value="${esc(S.name)}" placeholder="Duelist name" aria-label="Duelist name"
     onkeydown="if(event.key==='Enter')saveName()"><button class="claimbtn" onclick="saveName()">Save Name</button></div></div>
+ ${profileBorderPickerHTML()}
  <div class="panel"><h3>Sound &amp; Music</h3>
   <div class="setrow"><span class="setic">♪</span>
    <div class="settxt"><b>Music</b><small>Epic orchestral theme in menus, full war theme in duels.</small></div>
@@ -13596,7 +13617,7 @@ function lfApply(data){
   filter:"all",deckFilter:"all",marketTab:"buy",shopTab:"shop",shopRar:"all",banner:"myth",history:[],colTab:"coin",
   wallet:null,nfts:[],nftSeq:0,minting:false,rp:0,story:0,missions:null,profTab:"overview",
   predTab:"market",predStake:50,predTokenStake:50,predHist:[],
-  name:data.username,avatar:"assets/hero.webp"};
+  name:data.username,avatar:"assets/hero.webp",profileBorder:""};
  S=Object.assign(d,data.state||{});
  S.minting=false; /* transient UI flag: a saved true once froze NFT buttons on OPENING… */
  if(!Array.isArray(S.nfts))S.nfts=[];
@@ -14079,7 +14100,7 @@ document.addEventListener("visibilitychange",function(){last=0});
 <style>
 #scr-home{background:linear-gradient(180deg,rgba(4,8,20,.18),rgba(4,8,20,.55) 55%,rgba(3,6,16,.92)),url(assets/home-olympus.webp) center top/cover no-repeat #050a1c}
 #scr-home #home{overflow:hidden}
-#scr-home .hometop{padding:10px 12px 2px;gap:7px;position:relative;z-index:5}
+#scr-home .hometop{padding:14px 12px 2px;gap:7px;position:relative;z-index:5}
 #scr-home .homeprofile{background:rgba(8,14,34,.55);border:1px solid rgba(150,175,235,.35);border-radius:14px;padding:5px 10px 5px 5px}
 #scr-home .roundava{width:44px;height:44px}
 #scr-home .hpinfo small{font-size:10px}
@@ -17022,6 +17043,28 @@ body.fx-low #scr-home .fusionhomebtn{animation-duration:6s,6s}
 /* Topbar Home tanpa avatar/nama/level/XP (Bos 19 Des) */
 #scr-home .hometop{justify-content:flex-end}
 #scr-home .homecoin{margin-left:auto;flex:0 0 auto!important;width:auto!important;max-width:110px!important}
+
+/* Border profil hadiah NFT UR + Fusion (Bos 19 Des) */
+.profava{position:relative;overflow:visible}
+.profava .profborder{position:absolute;inset:-17%;width:134%;height:134%;object-fit:contain;border:0!important;border-radius:0;box-shadow:none!important;pointer-events:none;z-index:2}
+.profava.hasborder img:first-child{border-color:transparent!important}
+.borderedit{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+.borderedit button{position:relative;aspect-ratio:1;padding:0;border-radius:16px;border:2px solid rgba(255,255,255,.14);background:rgba(3,10,28,.72);overflow:hidden}
+.borderedit button img{width:100%;height:100%;object-fit:contain}
+.borderedit button span{position:absolute;left:2px;right:2px;bottom:2px;padding:2px 1px;border-radius:7px;background:rgba(2,6,20,.82);font-size:10px;font-weight:800;line-height:1.1;color:#ffe9a8}
+.borderedit button.sel{border-color:#ffc456;box-shadow:0 0 0 2px rgba(255,196,86,.4),0 0 18px rgba(255,180,40,.45)}
+.borderedit button.locked img{filter:grayscale(1) brightness(.45)}
+.borderedit button.locked span{color:#b9c7dd}
+.borderedit button .lock{position:absolute;top:5px;right:6px;font-size:15px;filter:drop-shadow(0 2px 3px #000)}
+@media(max-width:380px){.borderedit{grid-template-columns:repeat(3,1fr)}}
+
+/* Home avatar saja kembali; nama/level/XP tetap dibuang (Bos 19 Des) */
+#scr-home .hometop{justify-content:flex-start}
+#scr-home .homecoin{margin-left:auto}
+#scr-home .homeava{position:relative;flex:0 0 42px!important;width:42px!important;min-width:42px!important;max-width:42px!important;height:42px!important;padding:0;border-radius:50%;background:none;overflow:visible}
+#scr-home .homeava>img:first-child{width:100%;height:100%;display:block;border-radius:50%;object-fit:cover;object-position:70% 18%;border:2px solid rgba(255,196,86,.9);box-shadow:0 5px 16px rgba(0,0,0,.5)}
+#scr-home .homeava.hasborder>img:first-child{border-color:transparent}
+#scr-home .homeava .profborder{position:absolute;inset:-17%;width:134%;height:134%;object-fit:contain;pointer-events:none;z-index:2}
 </style>
 </body>
 </html>
