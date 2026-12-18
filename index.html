@@ -5491,6 +5491,26 @@ body.fx-low .lfslab .artfx{display:none!important}
 @media(prefers-reduced-motion:reduce){.lfslab .artfx *{animation:none!important}}
 /* lf-element-fx-v6 lf-no-bolt-fire: petir+api besar kartu NFT dibuang, partikel kecil tetap */
 </style>
+<style id="lf-attack-perf-v5">
+/* Bos 18 Des 22:25: attack lag berat di HP. Selama attack: semua animasi
+   papan mati (bukan cuma pause), damage tanpa pseudo-gradient/shadow
+   berlapis, flash lebih kecil. Ghost 320px satu layer transform/opacity. */
+@media(max-width:767px){
+ body.lf-fx-busy #scr-duel .holo,body.lf-fx-busy #scr-duel .holo::before,
+ body.lf-fx-busy #scr-duel .holo .beam,body.lf-fx-busy #scr-duel .holo .beam::after,
+ body.lf-fx-busy #scr-duel .holo .spark,body.lf-fx-busy #scr-duel .board::after,
+ body.lf-fx-busy #scr-duel .phasebtn,body.lf-fx-busy #scr-duel .duelnow::after,
+ body.lf-fx-busy #scr-duel .bigbtn::after,body.lf-fx-busy #scr-duel .phasebtn::after,
+ body.lf-fx-busy #scr-duel .zone.attacker,body.lf-fx-busy #scr-duel .zone.targetable,
+ body.lf-fx-busy #scr-duel .handcard .card .foil,
+ body.lf-fx-busy #scr-duel .handcard .card .foilshine{animation:none!important}
+ body.lf-fx-busy #scr-duel .holo .spark{opacity:0!important}
+ .atkfx-dmg:not(.small)::before,.atkfx-dmg:not(.small)::after{display:none}
+ .atkfx-dmg,.atkfx-dmg.directdmg{text-shadow:0 2px 0 rgba(96,12,0,.66)}
+ .atkfx-flash{opacity:.6}
+ .atkfx-ghost{will-change:transform,opacity;backface-visibility:hidden}
+}
+</style>
 </head>
 <body class="lf-boot">
 <div id="app"></div>
@@ -5720,23 +5740,24 @@ function pTone(f,d,type,g,when,slide,verb){
  v.gain.setValueAtTime(0,t);
  v.gain.linearRampToValueAtTime(g,t+Math.min(.03,d*.25));
  v.gain.exponentialRampToValueAtTime(.0008,t+d);
- o.connect(v);v.connect(x.dry);if(verb!==0)v.connect(x.wet);
+ o.connect(v);v.connect(x.dry);if(verb!==0&&window.innerWidth>767)v.connect(x.wet); /* HP: tanpa convolver */
  o.start(t);o.stop(t+d+.05);
 }
+let _noiseBuf=null;
 function pNoise(d,g,when,fType,f0,f1,q){
  const x=acx(),t=AC.currentTime+(when||0);
- const len=Math.max(1,Math.floor(AC.sampleRate*d));
- const b=AC.createBuffer(1,len,AC.sampleRate),ch=b.getChannelData(0);
- for(let i=0;i<len;i++)ch[i]=(Math.random()*2-1)*Math.pow(1-i/len,1.25);
- const src=AC.createBufferSource();src.buffer=b;
+ if(!_noiseBuf){const len=Math.floor(AC.sampleRate*1.6); /* buffer noise sekali, dipakai ulang */
+  _noiseBuf=AC.createBuffer(1,len,AC.sampleRate);const ch=_noiseBuf.getChannelData(0);
+  for(let i=0;i<len;i++)ch[i]=Math.random()*2-1}
+ const src=AC.createBufferSource();src.buffer=_noiseBuf;
  const f=AC.createBiquadFilter();f.type=fType||"bandpass";f.Q.value=q||.9;
  f.frequency.setValueAtTime(f0,t);
  if(f1)f.frequency.exponentialRampToValueAtTime(Math.max(40,f1),t+d);
  const v=AC.createGain();
  v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+.018);
  v.gain.exponentialRampToValueAtTime(.0008,t+d);
- src.connect(f);f.connect(v);v.connect(x.dry);v.connect(x.wet);
- src.start(t);
+ src.connect(f);f.connect(v);v.connect(x.dry);if(window.innerWidth>767)v.connect(x.wet);
+ src.start(t,Math.random()*0.8,Math.min(d+0.05,0.8));
 }
 function pDrum(g,when,f0){
  pTone(f0||96,.55,"sine",g,when,(f0||96)*.46,0);
@@ -9053,17 +9074,18 @@ const FXQ=((navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory&&navig
    di tengah animasi). Cap 40 entri supaya memori HP aman. */
 const LF_PHONE=()=>window.innerWidth<=767;
 const LF_HOLO_CACHE=new Map();
-function lfPreloadHolo(img,decodeNow){
+function lfPreloadHolo(img,decodeNow,small){
  if(!img)return null;
- let im=LF_HOLO_CACHE.get(img);
- if(im){LF_HOLO_CACHE.delete(img);LF_HOLO_CACHE.set(img,im);
+ const key=small?img+"@sm":img;
+ let im=LF_HOLO_CACHE.get(key);
+ if(im){LF_HOLO_CACHE.delete(key);LF_HOLO_CACHE.set(key,im);
   if(decodeNow&&!im._lfDecoded&&im.decode){im._lfDecoded=true;im.decode().catch(()=>{})}
   return im}
  im=new Image();im.decoding="async";im.alt="";
- im.onerror=()=>{im.onerror=null;im.src="assets/"+img+".webp"};
- im.src=A+"holo/"+img+".webp";
+ im.onerror=()=>{im.onerror=null;im.src=small?A+"holo/"+img+".webp":"assets/"+img+".webp"};
+ im.src=A+(small?"holo-sm/":"holo/")+img+".webp"; /* HP: 320px, decode/raster jauh lebih ringan dari 512px */
  if(decodeNow&&im.decode){im._lfDecoded=true;im.decode().catch(()=>{})}
- LF_HOLO_CACHE.set(img,im);
+ LF_HOLO_CACHE.set(key,im);
  if(LF_HOLO_CACHE.size>40)LF_HOLO_CACHE.delete(LF_HOLO_CACHE.keys().next().value);
  return im;
 }
@@ -9074,8 +9096,9 @@ function lfPreloadDeckHolos(ids,decodeNow){
   .filter(img=>!LF_HOLO_CACHE.has(img));
  let i=0;
  const step=()=>{
+  if(document.body.classList.contains("lf-fx-busy")){setTimeout(step,400);return}
   const end=Math.min(imgs.length,i+(decodeNow?imgs.length:2));
-  for(;i<end;i++)lfPreloadHolo(imgs[i],true); /* decode di idle, bukan pas summon */
+  for(;i<end;i++)lfPreloadHolo(imgs[i],true,LF_PHONE()); /* decode di idle, bukan pas summon */
   if(i<imgs.length){
    if(window.requestIdleCallback)requestIdleCallback(step,{timeout:1200});
    else setTimeout(step,180);
@@ -9085,8 +9108,8 @@ function lfPreloadDeckHolos(ids,decodeNow){
  else if(window.requestIdleCallback)requestIdleCallback(step,{timeout:900});
  else setTimeout(step,120);
 }
-function lfHoloNode(img,cls){
- const im=lfPreloadHolo(img)||new Image();
+function lfHoloNode(img,cls,small){
+ const im=lfPreloadHolo(img,false,small)||new Image();
  const n=!im.isConnected?im:im.cloneNode();
  if(n.getAnimations)n.getAnimations().forEach(a=>a.cancel());
  n.className=cls;n.removeAttribute("style");return n;
@@ -9196,7 +9219,7 @@ function zoneHTML(side,i){
   return `<div class="zone occupied facedown ${side==="ai"?"opp":""} defpos ${flipOk?"posswitch":""} ${pendingTarget?"spelltgt":targetable?"targetable":""}" data-zone="${side}-${i}" onclick="zoneTap('${side}',${i})">${backHTML("setcard")}<div class="fdplate">${side==="me"?(flipOk?"⇪ FLIP ATK":"SET · VIEW"):"FACE-DOWN"}</div></div>`}
  return `<div class="zone occupied ${c.rar==="UR"?"urzone":""} ${side==="ai"?"opp":""} ${m.pos==="def"?"defpos":""} ${pendingTarget?"spelltgt":targetable?"targetable":""} ${side==="me"&&D.attacker===i?"attacker":""} ${D.justSummoned&&D.justSummoned.side===side&&D.justSummoned.i===i?"justsummoned":""} ${m.atkMod>0?"boosted":""}" data-zone="${side}-${i}" onclick="zoneTap('${side}',${i})">
   <div class="mini">${cardHTML(m.id)}</div>
-  <div class="holo"><i class="beam"></i><img src="${A}holo/${c.img}.webp" alt="" decoding="async" onerror="this.onerror=null;this.src='assets/${c.img}.webp'"${holoFit(c.img)}><i class="spark s1"></i><i class="spark s2"></i><i class="spark s3"></i><i class="spark s4"></i></div>
+  <div class="holo"><i class="beam"></i><img src="${A}${LF_PHONE()?"holo-sm/":"holo/"}${c.img}.webp" alt="" decoding="async" onerror="this.onerror=null;this.src='assets/${c.img}.webp'"${holoFit(c.img)}><i class="spark s1"></i><i class="spark s2"></i><i class="spark s3"></i><i class="spark s4"></i></div>
   ${side==="me"&&m.pos==="def"&&canSwitchPos(m)?`<div class="posbadge">⇪ TO ATK</div>`:""}
   <div class="nameplate"><span class="npstars">${"★".repeat(c.lv)}</span><span class="npname">${c.name.split(",")[0]}</span><span class="npstats"><span class="a">ATK/${atkOf(m)}</span> <span class="d">DEF/${c.def}</span></span></div></div>`;
 }
@@ -9857,13 +9880,14 @@ async function chargeFx(side,i){
 }
 async function attackFx(o){
  const att=CARDS[o.attId];if(!att)return;
- lfPreloadHolo(att.img,true);
- (o.destroyed||[]).forEach(d=>{if(CARDS[d.id])lfPreloadHolo(CARDS[d.id].img,true)});
+ document.body.classList.add("lf-fx-busy"); /* jeda animasi papan + polling sejak awal */
+ lfPreloadHolo(att.img,true,LF_PHONE());
+ (o.destroyed||[]).forEach(d=>{if(CARDS[d.id])lfPreloadHolo(CARDS[d.id].img,true,LF_PHONE())});
  const th=cineTheme(att),col=th[0],glow=th[1];
  const attEl=zoneEl(o.attSide,o.attIdx);
  const direct=o.defIdx===null||o.defIdx===undefined;
  const tgtEl=direct?hudEl(o.defSide):zoneEl(o.defSide,o.defIdx);
- if(!attEl||!tgtEl){await sleep(80);return}
+ if(!attEl||!tgtEl){await sleep(80);document.body.classList.remove("lf-fx-busy");return}
  const dur=o.fast?1420:1550,tImpact=Math.round(dur*0.52); /* Bos 18 Des 22:24: attack 1,55 dtk (cepat 1,42), fase proporsional, hantaman 52% */
  const ar=attEl.getBoundingClientRect(),tr=tgtEl.getBoundingClientRect();
  const lp=o.lp||{},lpEls={};
@@ -9922,22 +9946,22 @@ async function attackFx(o){
    dmgEl("-"+defLoss,p.x,p.y,defLoss>=1000?"crit":"",direct)}
   else if(attLoss>0)dmgEl("-"+attLoss,tx,ty-30,attLoss>=1000?"crit":"");
   else if(o.label)dmgEl(o.label,tx,ty-30,"small");
-  await wait(340);finishLp();ov.remove();return;
+  await wait(340);finishLp();ov.remove();document.body.classList.remove("lf-fx-busy");return;
  }
  const S=Math.min(ar.width*1.3,196);
  const dx=tx-ax,dy=ty-ay,reach=o.half?0.45:0.94;
- const ghost=lfHoloNode(att.img,"atkfx-ghost");
+ const ghost=lfHoloNode(att.img,"atkfx-ghost",LF_PHONE());
  ghost.style.cssText=`left:${ax-S/2}px;top:${ay-S/2}px;width:${S}px;height:${S}px`;
- const aura=document.createElement("div");aura.className="atkfx-aura";
- aura.style.cssText=`left:${ax-S*0.64}px;top:${ay-S*0.64}px;width:${S*1.28}px;height:${S*1.28}px`;
- if(LF_PHONE())ov.append(ghost);else ov.append(aura,ghost);
- document.body.classList.add("lf-fx-busy");
+ const aura=LF_PHONE()?null:document.createElement("div");
+ if(aura){aura.className="atkfx-aura";
+  aura.style.cssText=`left:${ax-S*0.64}px;top:${ay-S*0.64}px;width:${S*1.28}px;height:${S*1.28}px`;
+  ov.append(aura,ghost)}else ov.append(ghost); /* HP: satu layer ghost saja */
  attEl.classList.add("atkfx-dim");
  const attDestroyed=(o.destroyed||[]).some(d=>d.side===o.attSide&&d.i===o.attIdx);
  const rot=Math.max(-8,Math.min(8,dx*0.035));
- const deltas=[];let lastT=performance.now(),monitoring=true;
+ const deltas=[];let lastT=performance.now(),monitoring=!LF_PHONE();
  const mon=t=>{if(!monitoring)return;deltas.push(t-lastT);lastT=t;requestAnimationFrame(mon)};
- requestAnimationFrame(mon);
+ if(monitoring)requestAnimationFrame(mon); /* HP: tanpa loop rAF pemantau */
  if(!fxLow&&!o.half&&!LF_PHONE()){
   const len=Math.hypot(dx,dy)*reach,ang=Math.atan2(dy,dx);
   const trail=document.createElement("div");trail.className="atkfx-trail";
@@ -9967,7 +9991,7 @@ async function attackFx(o){
    {transform:`translate(${dx*reach*0.10}px,${dy*reach*0.10}px) scale(1.01)`,opacity:1,offset:.92,easing:"cubic-bezier(.45,0,.55,1)"},
    {...endKf,offset:1}])
  ],{duration:dur,easing:"linear",fill:"both"});
- aura.animate([
+ if(aura)aura.animate([
   {transform:`translate(${-dx*0.06}px,${-dy*0.06}px) scale(.82)`,opacity:.5,offset:0,easing:"cubic-bezier(.45,0,.55,1)"},
   {transform:`translate(${-dx*0.085}px,${-dy*0.085}px) scale(.8)`,opacity:.55,offset:.12,easing:"cubic-bezier(.45,0,.55,1)"},
   {transform:"translate(0,0) scale(1)",opacity:.85,offset:.22,easing:"cubic-bezier(.5,0,.2,1)"},
@@ -10024,7 +10048,7 @@ async function attackFx(o){
    const zel=zoneEl(d.side,d.i);if(!zel||!CARDS[d.id])continue;
    zel.classList.add("atkfx-dim");
    const zr=zel.getBoundingClientRect(),zx=zr.left+zr.width/2,zy=zr.top+zr.height*0.30;
-   const dg=lfHoloNode(CARDS[d.id].img,"atkfx-ghost");
+   const dg=lfHoloNode(CARDS[d.id].img,"atkfx-ghost",LF_PHONE());
    dg.style.cssText=`left:${zx-S/2}px;top:${zy-S/2}px;width:${S}px;height:${S}px`;
    ov.appendChild(dg);
    dg.animate([
@@ -10710,6 +10734,8 @@ async function pvpPollLoop(){
    const d=await pvpApi("/api/pvp/state?matchId="+encodeURIComponent(PVP.matchId)+
     "&since="+PVP.version+"&wait="+(myTurn?0:4000));
    if(!PVP.polling||!PVP.matchId)return;
+   while(document.body.classList.contains("lf-fx-busy")&&PVP.polling&&PVP.matchId)
+    await new Promise(r=>setTimeout(r,200)); /* jangan render ulang papan di tengah attack */
    if(d.view&&d.view.version>PVP.version)await pvpApplyView(d.view,true);
    if(d.view&&d.view.status==="finished")return;
   }catch(e){await new Promise(r=>setTimeout(r,800))}
@@ -10717,6 +10743,7 @@ async function pvpPollLoop(){
  }
 }
 function pvpTick(){
+ if(document.body.classList.contains("lf-fx-busy"))return;
  const el=$("#pvptimer");
  if(!el||!D||!D.pvpServer)return;
  if(D.over){el.textContent="Duel finished";el.classList.remove("low");return}
@@ -11068,6 +11095,7 @@ function predStart(){
 function predEvent(){return PRED_EVENTS[PRED.eventIdx%PRED_EVENTS.length]}
 function predMult(cents){return Math.max(1.05,Math.round((100/Math.max(5,cents))*100)/100)} /* odds adil; fee 5% sekali saja dari profit saat settle */
 function predTick(){
+ if(document.body.classList.contains("lf-fx-busy"))return; /* tunda 1 tick, jangan ganggu attack */
  PRED.poolUp=Math.max(8,Math.min(92,PRED.poolUp+(Math.random()-.5)*0.9));
  predEvent()._px=PRED.poolUp;
  PRED.hist.push(PRED.poolUp);if(PRED.hist.length>42)PRED.hist.shift();
@@ -14806,6 +14834,7 @@ function duelOn(){var d=document.getElementById("scr-duel");
  return !document.hidden&&d&&d.classList.contains("on")&&
   !document.body.classList.contains("fx-low")}
 function frame(t){
+ if(document.body.classList.contains("lf-fx-busy")){last=0;setTimeout(function(){requestAnimationFrame(frame)},400);return}
  if(!duelOn()){running=false;last=0;deltas=[];return}
  requestAnimationFrame(frame);
  if(last){var d=t-last;if(d>0&&d<120)deltas.push(d)}
