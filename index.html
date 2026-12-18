@@ -5220,13 +5220,33 @@ body.lf-boot #app{visibility:hidden!important}
 #detailcard .lfslab{width:min(90vw,368px)}
 @media(min-width:768px) and (orientation:landscape){#detailcard .lfslab{width:min(320px,64dvh)}}
 .lfshow-tilt .lfslab{filter:none}
-/* Slab ikut gyro tilt (Bos): case+label+kartu miring sebagai satu benda,
-   foil di dalam tetap bergeser mengikuti sudut. Berlaku semua NFT. */
-#detailcard .lfslab{transform:rotateX(var(--gy,0deg)) rotateY(var(--gx,0deg));transform-style:preserve-3d;will-change:transform}
-#detailcard .lfslab .card.nft{transform:none}
+/* Slab ikut gyro tilt (Bos 18 Des): case+label+kartu miring sebagai SATU
+   benda di Showcase, detail, Shop NFT, Home carousel. Slab hanya untuk
+   NFT (slabHTML) — kartu biasa tidak pernah kena. Variabel gyro di root,
+   foil di dalam tetap bergeser mengikuti sudut. */
+.lfslab{transform:rotateX(var(--gy,0deg)) rotateY(var(--gx,0deg));
+ transform-style:preserve-3d;will-change:transform}
+#detailcard .lfslab .card.nft,.lfslab .card.nft{transform:none}
+.lf-gyro-off .lfslab{transform:none}
+#detailcard,.lfshow-feat,.nftshowcase .showwrap,#herocard,
+.shopcards .cell,.nftdirect .cell{perspective:900px}
+html.gyro-on .lfslab .foil{animation:none;opacity:.8;
+ background-position:calc(50% + var(--gxn,0)*46%) calc(50% - var(--gyn,0)*46%)}
+html.gyro-on .lfslab .glitter{animation:none;opacity:.7;
+ transform:translate(calc(var(--gxn,0)*5px),calc(var(--gyn,0)*5px))}
 .lfslab-gloss{background-size:220% 100%,100% 100%;
  background-position:calc(50% + var(--gxn,0)*38%) 0,0 0}
-@media(prefers-reduced-motion:reduce){#detailcard .lfslab{transform:none}}
+/* Home carousel: slab lebih tinggi dari kartu, perkecil agar muat hero */
+#herocard{display:flex;align-items:center;justify-content:center}
+#herocard .lfslab{width:84%}
+@media(min-width:768px){#herocard .lfslab{width:78%}}
+/* slab kecil (Home carousel, grid Shop): label ringkas, nama tidak kepotong */
+@container (max-width:210px){
+ .lfslab-brand,.lfslab-auth,.lfslab-series,.lfslab-grade .gr,
+ .lfslab-logo,.lfslab-grade small{display:none}
+ .lfslab-name{font-size:10.5cqw}.lfslab-name.long{font-size:8.5cqw}
+ .lfslab-grade .g{font-size:11cqw}}
+@media(prefers-reduced-motion:reduce){.lfslab{transform:none}}
 /* Showcase: slab jadi fokus besar di tengah seperti preview, info di bawahnya */
 .lfshow .lfshow-main{flex-direction:column;align-items:center;gap:10px}
 .lfshow .lfshow-feat{width:min(80vw,330px)}
@@ -5720,6 +5740,7 @@ function go(name,keepTab){
  try{sfx("click");setBgm("menu")}catch(e){}
  if(name==="missions")window._misAnimDone=false;
  toastClear(); /* toast basi tidak menempel antarhalaman (Sam) */
+ if(typeof gyroRecal==="function")gyroRecal(); /* titik nol gyro per menu */
  if(typeof lfBusyReset==="function")lfBusyReset(); /* Processing tidak ikut pindah halaman */
  /* Tiap menu membuka tab utamanya sendiri (Mat): Shop->Shop,
     Collection->Coin Cards, Market->Buy Cards, Profile->Overview,
@@ -6054,7 +6075,7 @@ let heroIdx=0,heroTimer=null,heroTouchX=null,heroSwiped=false;
 function heroShow(i,anim){
  heroIdx=(i+HERO_CARDS.length)%HERO_CARDS.length;
  const el=document.getElementById("herocard");if(!el)return;
- el.innerHTML=cardHTML(HERO_CARDS[heroIdx],{nft:true,token:0});
+ el.innerHTML=slabHTML(HERO_CARDS[heroIdx],0); /* carousel NFT = slab gyro */
  if(anim&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
   el.classList.remove("hero-in");void el.offsetWidth;el.classList.add("hero-in");}
  const d=document.getElementById("herodots");
@@ -6295,58 +6316,60 @@ function closeDetail(){$("#detail").classList.remove("on");stopGyro()}
    Posisi HP saat kartu dibuka jadi titik nol, jadi nyaman dipegang
    miring sekalipun. Tanpa sensor (desktop), gerakan mouse di atas
    overlay dipakai sebagai pengganti. */
-let gyroBase=null,gyroTX=0,gyroTY=0,gyroCX=0,gyroCY=0,gyroRAF=0;
+let gyroBase=null,gyroTX=0,gyroTY=0,gyroCX=0,gyroCY=0,gyroRAF=0,gyroBound=false,gyroPermAsked=false;
 function gyroCard(){return document.querySelector("#detailcard .card.nft")||document.querySelector("#packstage .nfthero .card.nft")}
+function gyroVisibleSlab(){const els=document.querySelectorAll(".lfslab");
+ for(const el of els)if(el.getClientRects().length)return el;return null}
 function gyroApply(){
  gyroRAF=0;
  gyroCX+=(gyroTX-gyroCX)*.12;gyroCY+=(gyroTY-gyroCY)*.12;
- const c=gyroCard();
- const slab=document.querySelector("#detailcard .lfslab");
- if(slab){slab.style.setProperty("--gx",gyroCX.toFixed(2)+"deg");
-  slab.style.setProperty("--gy",gyroCY.toFixed(2)+"deg");
-  slab.style.setProperty("--gxn",(gyroCX/14).toFixed(3));
-  slab.style.setProperty("--gyn",(gyroCY/12).toFixed(3))}
- if(c){c.style.setProperty("--gx",gyroCX.toFixed(2)+"deg");
-  c.style.setProperty("--gy",gyroCY.toFixed(2)+"deg");
-  c.style.setProperty("--gxn",(gyroCX/14).toFixed(3));
-  c.style.setProperty("--gyn",(gyroCY/12).toFixed(3));}
+ /* variabel di root: SEMUA slab NFT yang terlihat (Showcase, detail,
+    Shop NFT, Home carousel) miring sebagai satu benda case+label+kartu */
+ const r=document.documentElement.style;
+ r.setProperty("--gx",gyroCX.toFixed(2)+"deg");
+ r.setProperty("--gy",gyroCY.toFixed(2)+"deg");
+ r.setProperty("--gxn",(gyroCX/14).toFixed(3));
+ r.setProperty("--gyn",(gyroCY/12).toFixed(3));
  if(Math.abs(gyroTX-gyroCX)>.02||Math.abs(gyroTY-gyroCY)>.02)
   gyroRAF=requestAnimationFrame(gyroApply);
 }
 function gyroSet(x,y){
  gyroTX=Math.max(-14,Math.min(14,x));
  gyroTY=Math.max(-12,Math.min(12,y));
+ document.documentElement.classList.add("gyro-on");
  const c=gyroCard();if(c)c.classList.add("gyro-on");
  if(!gyroRAF)gyroRAF=requestAnimationFrame(gyroApply);
 }
+function gyroRecal(){gyroBase=null;gyroSet(0,0)}
 function onGyro(e){
- if(e.gamma==null||e.beta==null||!gyroCard())return;
+ if(e.gamma==null||e.beta==null||document.hidden)return;
+ if(!gyroVisibleSlab()&&!gyroCard())return;
  if(!gyroBase)gyroBase={g:e.gamma,b:e.beta};
  let dg=e.gamma-gyroBase.g,db=e.beta-gyroBase.b;
  const ang=(window.screen&&screen.orientation&&screen.orientation.angle)||window.orientation||0;
  if(Math.abs(ang)===90){const t=dg;dg=db*(ang>0?1:-1);db=-t*(ang>0?1:-1)}
  gyroSet(dg*.9,-db*.7);
 }
-function startGyro(){
- gyroBase=null;gyroTX=gyroTY=gyroCX=gyroCY=0;
+function gyroPerm(){
+ if(gyroPermAsked)return;gyroPermAsked=true;
  if(typeof DeviceOrientationEvent!=="undefined"&&
     typeof DeviceOrientationEvent.requestPermission==="function"){
-  DeviceOrientationEvent.requestPermission()
-   .then(r=>{if(r==="granted")window.addEventListener("deviceorientation",onGyro)})
-   .catch(()=>{});
- }else if("DeviceOrientationEvent" in window){
-  window.addEventListener("deviceorientation",onGyro);
+  DeviceOrientationEvent.requestPermission().catch(()=>{});
  }
 }
-function stopGyro(){
- window.removeEventListener("deviceorientation",onGyro);
- gyroBase=null;gyroTX=gyroTY=0;
- if(!gyroRAF)gyroRAF=requestAnimationFrame(gyroApply);
+function ensureGyro(){
+ if(gyroBound)return;gyroBound=true;
+ if("DeviceOrientationEvent" in window)
+  window.addEventListener("deviceorientation",onGyro);
+ /* iOS: izin sensor butuh gestur — minta sekali saat sentuhan pertama */
+ document.addEventListener("pointerdown",gyroPerm,{once:true});
 }
+function startGyro(){ensureGyro();gyroPerm();gyroRecal()}
+function stopGyro(){gyroRecal()}
+ensureGyro();
 document.addEventListener("pointermove",e=>{
- if(e.pointerType!=="mouse"||!gyroCard())return;
- const d=$("#detail"),pk=$("#packopen");
- if(!(d&&d.classList.contains("on"))&&!(pk&&pk.classList.contains("on")))return;
+ if(e.pointerType!=="mouse")return;
+ if(!gyroVisibleSlab()&&!gyroCard())return;
  gyroSet((e.clientX/innerWidth-.5)*24,-(e.clientY/innerHeight-.5)*20);
 });
 function nftIsMecha(n){return !!(n&&LF_CFG.mechaContractAddress&&n.contract&&
@@ -6973,7 +6996,7 @@ function nftDirectHTML(){
   return `
   <div class="shopsec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 17.5 1.6-9 4.4 3.8L12 5l2.5 7.3 4.4-3.8 1.6 9Z"/><path d="M4.5 20.5h15"/><path d="m12 11 .8 1.7 1.9.3-1.4 1.3.35 1.9L12 15.3l-1.65.9.35-1.9L9.3 13l1.9-.3Z" fill="currentColor" stroke="none"/></svg>${pk.name} — Direct · ${NFT_DIRECT_ODDS}%</div>
   <div class="nftdirect">${nftPool(k).map(id=>`<div class="cell">
-    ${cardHTML(id,{nft:true,token:0})}
+    ${slabHTML(id,0)}
     <button class="directbtn" onclick="buyNftDirect('${id}')">
       BUY DIRECT · ${NFT_DIRECT_PRICE} zkLTC<small>${NFT_DIRECT_ODDS}% · no refund</small></button>
    </div>`).join("")}</div>`}).join("");
@@ -6981,7 +7004,7 @@ function nftDirectHTML(){
 function nftShopHTML(){
  const mine=S.nfts.length?`<div class="shopsec">YOUR NFT · ${S.nfts.length} UR FOIL CARD${S.nfts.length>1?"S":""}</div>
   <div class="shopcards">${S.nfts.map(n=>`<div class="cell" onclick="sfx('click');showNftDetail(${n.token},'${n.contract||""}')">
-   <span class="ownbadge">#${String(n.token).padStart(4,"0")}</span>${cardHTML(n.id,{nft:true,token:n.token})}${nftMetaHTML(n)}${burnBtnHTML(n)}</div>`).join("")}</div>`
+   <span class="ownbadge">#${String(n.token).padStart(4,"0")}</span>${slabHTML(n.id,n.token)}${nftMetaHTML(n)}${burnBtnHTML(n)}</div>`).join("")}</div>`
   :`<div class="panel"><h3>No NFT yet</h3><p>Box always drops an NFT. Hits land here + Collection › NFT Foil.</p></div>`;
  return `<div class="shopsec2 nftsec"><span class="secic"><img src="assets/aegis-token.svg" alt="AEGIS" style="width:26px;height:26px;border-radius:24%;display:block"></span>
    <div><div class="secname">NFT Gacha</div><div class="secsub">UR only · 3 NFT per series</div></div>
@@ -6992,9 +7015,9 @@ function nftShopHTML(){
   <div class="shopsec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M6 7.5h12M9.5 17.5h5"/><path d="m12 9.2.9 1.9 2.1.3-1.5 1.5.35 2.1L12 14l-1.85 1 .35-2.1L9 11.4l2.1-.3Z" fill="currentColor" stroke="none"/></svg>Single Pack — ${NFT_PACK_ODDS}% NFT</div>
   <div class="products">${Object.entries(PACKS).map(nftPackProd).join("")}</div>
   <div class="nftshowcase">
-   <div class="showwrap">${cardHTML("zeus",{nft:true,token:0})}</div>
+   <div class="showwrap">${slabHTML("zeus",0)}</div>
    <div><h3>UR-only foil NFT</h3><p>Full-art rainbow foil. Box always drops one.</p>
-    <span class="foilhint">◈ Gyro foil + particle effects — open an NFT and tilt your phone</span></div>
+    <span class="foilhint">◈ Gyro slab + foil — tilt your phone, the whole case moves</span></div>
   </div>
   ${nftDirectHTML()}
   <div id="gacha-history"></div>
@@ -11104,25 +11127,20 @@ function profTab(k){
 }
 
 /* NFT Showcase gaya Hall of Legends (referensi Bos 18 Des) */
-let lfShowSel=0,lfTiltOn=false;
+let lfShowSel=0,lfTiltOn=true; /* gyro slab Showcase langsung jalan */
 function lfShowPick(i){lfShowSel=i;sfx("click");renderProfile()}
 function lfFlavor(c){const parts=String(c.desc||"").split(". ").filter(Boolean);
  return parts.length>1?parts[parts.length-1].replace(/\.?$/,"."):(c.desc||"")}
-function lfTiltToggle(btn){lfTiltOn=!lfTiltOn;sfx("click");
+function lfTiltToggle(btn){lfTiltOn=!lfTiltOn;sfx("click");gyroPerm();
  if(btn){btn.classList.toggle("on",lfTiltOn);btn.innerHTML="&#10022; Foil Tilt"+(lfTiltOn?" \u00b7 On":"")}
- const card=document.querySelector(".lfshow-feat .lfshow-tilt");
- if(card&&!lfTiltOn)card.style.transform=""}
-function lfTiltMove(e){if(!lfTiltOn)return;const el=e.currentTarget;
- const r=el.getBoundingClientRect();
+ const feat=document.querySelector(".lfshow-feat");
+ if(feat)feat.classList.toggle("lf-gyro-off",!lfTiltOn);
+ if(lfTiltOn)gyroRecal()}
+function lfTiltMove(e){if(!lfTiltOn||e.pointerType!=="mouse")return;
+ const el=e.currentTarget,r=el.getBoundingClientRect();
  const x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
- const card=el.querySelector(".lfshow-tilt");
- if(card){card.style.transform="perspective(700px) rotateY("+(x*16).toFixed(1)+"deg) rotateX("+(-y*12).toFixed(1)+"deg)";
-  const nc=card.querySelector(".card.nft");
-  if(nc){nc.classList.add("gyro-on");
-   nc.style.setProperty("--gxn",(x*2).toFixed(3));
-   nc.style.setProperty("--gyn",(y*2).toFixed(3))}}}
-function lfTiltEnd(e){const card=e.currentTarget.querySelector(".lfshow-tilt");
- if(card)card.style.transform=""}
+ gyroSet(x*28,-y*24)} /* case slab ikut miring, bukan kartu saja */
+function lfTiltEnd(e){if(lfTiltOn)gyroSet(0,0)}
 function renderProfile(){
  const ownedCount=Object.keys(CARDS).filter(id=>S.owned[id]>0).length;
  const t=tierOf(S.rp),m=initMissions(),claimed=MISSIONS.filter(x=>m.claimed[x.id]).length;
@@ -11163,7 +11181,7 @@ function renderProfile(){
  const nftCase=feat?`<div class="nftcase lfshow"><div class="af-in">
   <div class="lfshow-head"><span>THE MYTHIC SHOWCASE \u00b7 HALL OF LEGENDS</span></div>
   <div class="lfshow-main">
-   <div class="lfshow-feat" onpointermove="lfTiltMove(event)" onpointerleave="lfTiltEnd(event)">
+   <div class="lfshow-feat${lfTiltOn?"":" lf-gyro-off"}" onpointermove="lfTiltMove(event)" onpointerleave="lfTiltEnd(event)">
     <span class="lfshow-spark s1">\u2726</span><span class="lfshow-spark s2">\u2726</span><span class="lfshow-spark s3">\u2726</span>
     <div class="lfshow-tilt" onclick="sfx('click');showNftDetail(${feat.token},'${feat.contract||""}')">${slabHTML(feat.id,feat.token)}</div>
     <div class="lfshow-podium"><i class="ring r1"></i><i class="ring r2"></i><i class="core"></i></div>
