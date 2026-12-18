@@ -308,7 +308,7 @@ h2.screentitle{font-family:Cinzel,serif;font-size:26px;letter-spacing:2px;margin
 .banner{position:absolute;inset:0;z-index:30;display:grid;place-items:center;pointer-events:none}
 .banner div{font-family:Cinzel,serif;font-weight:900;font-style:italic;font-size:clamp(38px,11vw,58px);letter-spacing:3px;color:#fff;text-shadow:0 0 30px rgba(56,180,255,.95),0 4px 0 rgba(0,30,80,.8);animation:bannerin 1.5s ease forwards;text-align:center;padding:0 12px}
 .banner.enemy div{text-shadow:0 0 30px rgba(255,60,90,.95),0 4px 0 rgba(80,0,20,.8)}
-@keyframes bannerin{0%{opacity:0;transform:scale(1.7)}22%{opacity:1;transform:scale(1)}78%{opacity:1}100%{opacity:0;transform:scale(.94)}}
+@keyframes bannerin{0%{opacity:0;transform:scale(1.7)}22%{opacity:1;transform:scale(1)}78%{opacity:1}100%{opacity:0;transform:scale(.90)}}
 #summoncard{width:min(70vw,290px);animation:summonin .8s cubic-bezier(.2,1.35,.35,1)}
 #summoncard .card{width:100%;filter:drop-shadow(0 0 36px rgba(255,200,80,.85))}
 @keyframes summonin{from{transform:translateY(70px) rotateY(88deg) scale(.7);opacity:0}to{transform:none;opacity:1}}
@@ -2376,7 +2376,7 @@ button:focus-visible,.cell:focus-visible,.tile:focus-visible{outline:2.5px solid
 .shopcards .cell{transition:transform .28s cubic-bezier(.22,1.35,.36,1)}
 .shopcards .cell:active{transform:scale(.95)}
 .navtab{transition:transform .2s cubic-bezier(.22,1.35,.36,1),color .25s,background .25s}
-.navtab:active{transform:scale(.94)}
+.navtab:active{transform:scale(.90)}
 .navtab.on{animation:navpop .45s cubic-bezier(.22,1.45,.36,1)}
 @keyframes navpop{0%{transform:scale(.88)}62%{transform:scale(1.06)}100%{transform:scale(1)}}
 /* --- cari lawan: duel splash dua duelist berhadapan (bukan radar) --- */
@@ -4852,7 +4852,7 @@ h2.screentitle,#scr-pvp h2.screentitle,.deckhead h2{font-size:20px;letter-spacin
 
 /* aura khas tiap dewa */
 .artfx .moonglow{left:24%;right:24%;top:-16cqw;height:46cqw;background:radial-gradient(50% 50% at 50% 50%,rgba(255,60,80,.55),rgba(255,40,70,.18) 55%,transparent 75%);animation:moonpulse 3.6s ease-in-out infinite alternate}
-@keyframes moonpulse{from{opacity:.5;transform:scale(.94)}to{opacity:1;transform:scale(1.07)}}
+@keyframes moonpulse{from{opacity:.5;transform:scale(.90)}to{opacity:1;transform:scale(1.07)}}
 .artfx .eyeglow{width:4.6cqw;height:4.6cqw;margin:-2.3cqw;background:radial-gradient(circle,rgba(255,70,70,.95),rgba(255,30,50,.35) 45%,transparent 70%);animation:eyepulse 2.2s ease-in-out infinite alternate}
 .artfx.fx-cerberus .eyeglow{background:radial-gradient(circle,rgba(240,171,252,.95),rgba(192,38,211,.4) 45%,transparent 70%)}
 @keyframes eyepulse{from{opacity:.45;transform:scale(.82)}to{opacity:1;transform:scale(1.18)}}
@@ -5380,7 +5380,7 @@ html.gyro-on .lfslab .glitter{animation:none;opacity:.7;
  display:flex;align-items:center;justify-content:center;cursor:pointer;
  box-shadow:0 6px 18px rgba(0,0,0,.65),0 0 14px rgba(56,189,248,.35);
  -webkit-tap-highlight-color:transparent;touch-action:manipulation}
-#detailx:active{transform:scale(.94)}
+#detailx:active{transform:scale(.90)}
 #detailcard .lfslab{width:min(88vw,340px,calc((100dvh - 258px)/1.72))}
 #detailacts{width:min(92vw,430px);gap:8px;align-items:stretch}
 #detailacts .nftnote{font-size:11.5px;line-height:1.35;padding:6px 9px}
@@ -5716,6 +5716,19 @@ body.fx-low .lfslab .artfx{display:none!important}
 .actbtn.summonbtn,.actbtn.activatebtn{background:linear-gradient(180deg,#2ee66b,#0a8a3c)!important;border:1.5px solid #a8ffc4!important;color:#fff!important;text-shadow:0 1px 6px rgba(0,70,25,.8);box-shadow:0 0 16px rgba(35,220,110,.5)}
 .actbtn:disabled{background:linear-gradient(180deg,#5a6270,#343a45)!important;border-color:#7a828f!important;color:#c8ced8!important;box-shadow:none!important;filter:grayscale(.9) brightness(.75);cursor:not-allowed}
 #scr-duel .phasebtn:disabled{background:linear-gradient(180deg,#5a6270,#343a45)!important;border-color:#7a828f!important;color:#c8ced8!important;box-shadow:none!important;filter:grayscale(.9) brightness(.75);cursor:not-allowed}
+/* lf-arena-kolom-sama (Bos 19 Des): lima kolom arena sama lebar —
+   Field Spell/Extra Deck/Deck/Grave tidak lagi sempit dan kartunya
+   tidak kepotong; label+hitungan di dalam zona. Ukuran meja luar
+   (board) tidak berubah, hanya pembagian kolom di dalamnya. */
+#scr-duel .board{padding-left:8px;padding-right:8px}
+#scr-duel .board .zrow{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+#scr-duel .board .zrow>.zone,#scr-duel .board .zrow>.pile,
+#scr-duel .board .zrow>.fieldzone,#scr-duel .board .zrow>.extrazone,
+#scr-duel .board .zrow>.sidegap{width:min(100%,67cqh);aspect-ratio:59/86;justify-self:center}
+#scr-duel .fieldzone .fzcard{inset:2px}
+#scr-duel .fieldzone .fzcard .card{width:100%;height:100%;max-height:none;aspect-ratio:auto;transform:scale(.90)}
+#scr-duel .extrazone .exlab,#scr-duel .pile .pilelabel{max-width:calc(100% - 4px);font-size:7px;letter-spacing:0;padding:0 2px}
+@media(min-width:700px){#scr-duel .board .zrow{gap:10px}}
 </style>
 </head>
 <body class="lf-boot">
