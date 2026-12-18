@@ -6682,10 +6682,10 @@ function buildScreens(){
  <section class="screen on" id="scr-home"><div id="home" style="position:absolute;inset:0;display:flex;flex-direction:column">
    <div class="hometop">
     <button class="homeava${activeProfileBorder()?" hasborder":""}" onclick="go('profile',true)" aria-label="Profile"><img class="pava" src="${S.avatar}" alt="">${profileBorderHTML()}</button>
-    <span class="homecoin" title="Coin — premium gacha & combine"><span class="coinic">C</span><b class="coinnum">${S.coin.toLocaleString()}</b></span>
-    <span class="homegem" style="margin-left:0"><span class="dia">◆</span><b class="gemnum">${S.gems.toLocaleString()}</b><button class="gemplus" onclick="getGems()" aria-label="Get Gems">+</button></span>
-    <button class="iconbtn soundbtn homesound" onclick="toggleSound(this)" aria-label="Sound">${S.sound?"♪":"—"}</button>
-    <button class="iconbtn homegear" onclick="S.profTab='settings';go('profile',true)" aria-label="Settings">⚙</button>
+    <span class="homecurr"><span class="homecoin" title="Coin — premium gacha & combine"><span class="coinic">C</span><b class="coinnum">${S.coin.toLocaleString()}</b></span>
+    <span class="homegem" style="margin-left:0"><span class="dia">◆</span><b class="gemnum">${S.gems.toLocaleString()}</b><button class="gemplus" onclick="getGems()" aria-label="Get Gems">+</button></span></span>
+    <span class="homeright"><button class="iconbtn soundbtn homesound" onclick="toggleSound(this)" aria-label="Sound">${S.sound?"♪":"—"}</button>
+    <button class="iconbtn homegear" onclick="S.profTab='settings';go('profile',true)" aria-label="Settings">⚙</button></span>
    </div>
    <div class="hometitle">
     <h1>LiteForge Duel Arena</h1>
@@ -17125,6 +17125,14 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
  border:none!important;border-radius:50%!important;color:transparent!important;font-size:0!important;
  box-shadow:0 4px 14px rgba(0,0,0,.55)!important;text-shadow:none!important;padding:0!important}
 .topbar .backbtn:active,#scr-shop .shopback.backbtn:active{transform:scale(.93);filter:brightness(1.08)}
+/* Coin+Gems Home pas tengah layar, tidak mepet avatar (Bos 19 Des) */
+#scr-home .hometop{display:grid!important;grid-template-columns:1fr auto 1fr!important;
+ align-items:center!important;justify-content:stretch!important}
+#scr-home .homeava{justify-self:start}
+#scr-home .homecurr{display:flex;align-items:center;gap:6px;justify-self:center}
+#scr-home .homecurr .homecoin,#scr-home .homecurr .homegem{margin:0!important;flex:none}
+#scr-home .homeright{display:flex;align-items:center;gap:6px;justify-self:end}
+#scr-home .homesound{margin-left:0!important}
 </style>
 </body>
 </html>
