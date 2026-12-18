@@ -6348,7 +6348,7 @@ function syncHomeBorder(){const b=document.querySelector("#scr-home .homeava");i
  const img=b.querySelector("img.pava");if(img&&S.avatar)img.src=S.avatar}
 function pickProfileBorder(id){
  if(id&&!nftBorderOwned(id)){toast("Own this NFT to unlock its profile border");return}
- S.profileBorder=id||"";sfx("confirm");renderProfile();syncHomeBorder();saveGame&&saveGame(true);
+ S.profileBorder=id||"";sfx("confirm");renderProfile();syncHomeBorder();saveGame&&saveGame(true);if(typeof lfSave==="function")lfSave(true);
  toast(id?CARDS[id].name.split(",")[0]+" border equipped":"Profile border removed");
 }
 function profileBorderPickerHTML(){
@@ -13711,7 +13711,7 @@ async function lfSaveInner(force,retry){
    body:JSON.stringify({state:clean}),keepalive:true});
   if(r.ok){const d=await r.json().catch(()=>null);
    lfLastSaved=text;markSaveOk();
-   if(d&&d.state){for(const f of["gems","coin","token","owned","wins","losses","rp","story","missions","nfts"])
+   if(d&&d.state){for(const f of["gems","coin","token","owned","wins","losses","rp","story","missions","nfts","profileBorder"])
      S[f]=d.state[f];
     normMissions(S.missions);
     if(typeof packHeld!=="undefined"&&packHeld.length&&S.owned)

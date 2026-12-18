@@ -4624,6 +4624,17 @@ export async function onRequest(context) {
       if (typeof client.avatar === "string" && client.avatar.length <= 220000 &&
           (client.avatar.startsWith("assets/") || client.avatar.startsWith("data:image/")))
         next.avatar = client.avatar;
+      // Profile border permanen di akun server: hanya border NFT yang
+      // benar-benar dimiliki (daftar NFT server), atau kosong (None).
+      if (typeof client.profileBorder === "string") {
+        const borderIds = ["hydra","fenrir","cerberus","zeus","odin","poseidon",
+          "aurelion","voidragon","voltragon","aegisprime","voidreaper",
+          "stormtitan","typhon","allfather","eclipsedragon","omegaforge"];
+        const ownedBorder = (serverState.nfts || []).some((n) => n && n.id === client.profileBorder);
+        if (client.profileBorder === "" ||
+            (borderIds.includes(client.profileBorder) && ownedBorder))
+          next.profileBorder = client.profileBorder;
+      }
       for (const f of ["predStake", "predTokenStake"])
         if (client[f] !== undefined) next[f] = clampInt(client[f], 10, 500);
       if (client.deck && typeof client.deck === "object" && !Array.isArray(client.deck)) {
