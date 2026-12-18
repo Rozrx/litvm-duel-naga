@@ -6973,6 +6973,9 @@ function gyroApply(){
   gyroRAF=requestAnimationFrame(gyroApply);
 }
 function gyroSet(x,y){
+ if(x||y){const _n=performance.now();
+  if(_n-(window.__lfGyroLast||0)<(typeof lfFps!=="undefined"&&lfFps===30?33:25))return;
+  window.__lfGyroLast=_n}
  x=Math.max(-14,Math.min(14,x));y=Math.max(-12,Math.min(12,y));
  if(Math.abs(x)<.15)x=0;if(Math.abs(y)<.15)y=0; /* deadband anti getar */
  if(Math.abs(x-gyroTX)<.05&&Math.abs(y-gyroTY)<.05)return;
@@ -10613,6 +10616,22 @@ function dmgPop(side,txt){
    fx-low (tanpa trail, keping lebih sedikit, rays summon diam). */
 let fxLow=(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory&&navigator.deviceMemory<=3);
 if(fxLow)document.body.classList.add("fx-low");
+/* Pilihan FPS Settings (Bos 19 Des): 30 atau 40 saja, default 40;
+   30 lebih hemat (fx-low: partikel sedikit, spark/beam diam, foil
+   pelan). Cap frame partikel ambient & gyro sesuai pilihan.
+   Tersimpan di perangkat. */
+let lfFps=40;try{if(localStorage.getItem("liteforge_fps")==="30")lfFps=30}catch(e){}
+let lfFpsFxLow=false;
+function applyLfFps(){
+ document.body.classList.toggle("lf-fps30",lfFps===30);
+ if(lfFps===30){if(!document.body.classList.contains("fx-low"))lfFpsFxLow=true;
+  document.body.classList.add("fx-low")}
+ else if(lfFpsFxLow&&!fxLow){document.body.classList.remove("fx-low");lfFpsFxLow=false}}
+function setLfFps(v){lfFps=v===30?30:40;
+ try{localStorage.setItem("liteforge_fps",String(lfFps))}catch(e){}
+ applyLfFps();sfx("click");renderProfile();
+ toast(lfFps===30?"30 FPS — hemat baterai":"40 FPS — mulus")}
+applyLfFps();
 function fxNoteFrames(deltas){
  if(fxLow||deltas.length<14)return;
  const avg=deltas.reduce((a,b)=>a+b,0)/deltas.length;
@@ -10747,8 +10766,11 @@ async function attackFx(o){
  if(reducedMotion()){
   await Promise.race([sleep(340),skipP]);
   document.removeEventListener("pointerdown",onSkip);
-  finishLp();ov.remove();dmgNodes.forEach(({d})=>d.remove());
-  attEl.classList.remove("atkfx-dim");
+  finishLp();attEl.classList.add("atkfx-show");attEl.classList.remove("atkfx-dim");
+  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+  ov.remove();dmgNodes.forEach(({d})=>d.remove());
+  await new Promise(r=>requestAnimationFrame(r));
+  attEl.classList.remove("atkfx-show");
   document.body.classList.remove("lf-fx-busy");return;
  }
  /* ---- kurva gerak: hanya maju lalu kembali, tanpa mundur ----
@@ -10846,16 +10868,22 @@ async function attackFx(o){
  await Promise.race([ghostAnim.finished.catch(()=>{}),skipP,sleep(dur+150)]);
  clearTimeout(impactTimer);
  document.removeEventListener("pointerdown",onSkip);
- finishLp();ov.remove();dmgNodes.forEach(({d})=>d.remove());
+ finishLp();
  tgtEl.classList.remove(hitCls);tgtEl.style.animationDelay="";
  deadNodes.forEach(({hel})=>{if(hel)hel.getAnimations().forEach(a=>a.cancel())});
+ /* Kedip saat kembali (Bos 19 Des): dulu ghost dicabut + dim dilepas
+    di frame yang sama, lalu atkfx-show dilepas 1 rAF kemudian SEBELUM
+    paint -> transition opacity hologram hidup lagi dan monster
+    memudar 0->1 sesaat. Sekarang hologram ditampilkan DULU di bawah
+    ghost yang masih persis di posisi rumah, tunggu 2 frame sampai
+    terlukis, baru ghost dicabut; atkfx-show dilepas sesudah paint
+    berikutnya. Nol frame kosong, nol fade, tanpa render tambahan. */
  if(!attDestroyed){attEl.classList.add("atkfx-show");
-  attEl.classList.remove("atkfx-dim");
-  requestAnimationFrame(()=>attEl.classList.remove("atkfx-show"))}
- /* jangan lepas lf-fx-busy + render pemanggil di frame yang sama
-    dengan swap ghost->hologram: semua animasi papan hidup lagi
-    serentak = hitch persis saat monster mendarat. Beri 2 frame. */
- if(!skipped)await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+  attEl.classList.remove("atkfx-dim")}
+ await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+ ov.remove();dmgNodes.forEach(({d})=>d.remove());
+ await new Promise(r=>requestAnimationFrame(r));
+ attEl.classList.remove("atkfx-show");
  document.body.classList.remove("lf-fx-busy");
 }
 function isQuickPlay(c){return c&&c.kind==="spell"&&["destroy","stkill","boost"].includes(c.fx)}
@@ -12786,6 +12814,10 @@ function renderProfile(){
   <label class="uploadbtn">⬆ Upload your own photo<input type="file" accept="image/*" style="display:none" onchange="uploadAvatar(this)"></label>
   <div class="namerow"><input id="profname" maxlength="16" value="${esc(S.name)}" placeholder="Duelist name" aria-label="Duelist name"
     onkeydown="if(event.key==='Enter')saveName()"><button class="claimbtn" onclick="saveName()">Save Name</button></div></div>
+ <div class="panel"><h3>Graphics</h3>
+  <div class="setrow"><span class="setic">▦</span>
+   <div class="settxt"><b>Frame Rate</b><small>40 FPS mulus. 30 FPS lebih hemat baterai &amp; ringan di HP.</small></div></div>
+  <div class="bgmrow"><button class="claimbtn ${lfFps===40?"":"blue"}" onclick="setLfFps(40)">40 FPS<small>Mulus (default)</small></button><button class="claimbtn ${lfFps===30?"":"blue"}" onclick="setLfFps(30)">30 FPS<small>Hemat baterai</small></button></div></div>
  <div class="panel"><h3>Sound &amp; Music</h3>
   <div class="setrow"><span class="setic">♪</span>
    <div class="settxt"><b>Music</b><small>Epic orchestral theme in menus, full war theme in duels.</small></div>
@@ -14044,6 +14076,8 @@ function frame(t){
  var cv=activeCanvas();
  if(!cv){last=0;setTimeout(function(){raf=requestAnimationFrame(frame)},700);return}
  raf=requestAnimationFrame(frame);
+ if(t-(window.__lfAmbLast||0)<(typeof lfFps!=="undefined"&&lfFps===30?33:25))return;
+ window.__lfAmbLast=t;
  var dt=last?Math.min(50,t-last):16;last=t;
  /* auto fx-low: frame rata-rata lambat -> kurangi partikel + aurora melambat */
  if(!slowChecked&&dt>0&&dt<50){deltas.push(dt);
