@@ -5611,7 +5611,8 @@ function toast(m,ms){const t=$("#toast");if(!t)return;const dur=Math.min(ms||240
  const tok=t._tok=(t._tok||0)+1;t._until=Date.now()+dur;
  t.className="";void t.offsetWidth;
  t.innerHTML='<span class="tic">'+LF_ICONS[kind]+'</span><span class="ttx"></span><span class="tbar" style="animation-duration:'+dur+'ms"></span>';
- t.querySelector(".ttx").textContent=m;
+ const tx=t.querySelector(".ttx");tx.textContent="";
+ String(m).split("◆").forEach((part,i)=>{if(i){const ic=document.createElement("span");ic.className="dia";ic.textContent="◆";tx.appendChild(ic)}tx.appendChild(document.createTextNode(part))});
  t.classList.add("on","t-"+kind);t.onclick=()=>toastClear();
  clearTimeout(t._h);t._h=setTimeout(()=>{if(t._tok===tok)toastClear()},dur)}
 function getGems(){
@@ -6108,7 +6109,7 @@ const MISSIONS=[
  {id:"summon",ic:"✦",name:"Summoner",desc:"Summon or Set 8 monsters",goal:8,reward:100},
  {id:"attack",ic:"➤",name:"Battle Fury",desc:"Declare 10 attacks",goal:10,reward:100},
  {id:"spell",ic:"✧",name:"Spellweaver",desc:"Activate 3 Spell Cards",goal:3,reward:100},
- {id:"pack",ic:"◆",name:"Pack Hunter",desc:"Open 2 booster packs in the Shop",goal:2,reward:100}
+ {id:"pack",ic:'<span class="dia">◆</span>',name:"Pack Hunter",desc:"Open 2 booster packs in the Shop",goal:2,reward:100}
 ];
 const MISSION_BONUS=300;
 function todayKey(){return new Date(Date.now()+7*3600000).toISOString().slice(0,10)} /* UTC, sama dengan serverDay() server — tanggal lokal WIB membuat progres server ter-reset tampilan tiap pagi */
@@ -6170,21 +6171,21 @@ function renderMissions(){
  $("#missionwrap").innerHTML=`
   <div class="sumbar"><div class="srow"><h3><span class="dia">◆</span> Daily Bonus Chest</h3>
    ${m.bonus?`<button class="claimbtn" disabled>CLAIMED ✓</button>`
-    :bonusReady?`<button class="claimbtn" onclick="claimMissionBonus()">CLAIM <span class="dia">◆</span> ${MISSION_BONUS} + 50 COIN</button>`
+    :bonusReady?`<button class="claimbtn" onclick="claimMissionBonus()">CLAIM <span class="dia">◆</span> ${MISSION_BONUS} + <span class="coinic">C</span> 50 COIN</button>`
     :ready?`<span class="mreward">${ready} mission${ready>1?"s":""} ready — tap CLAIM on each mission below</span>`:""}
   </div>
-  <p>Claim each of the ${MISSIONS.length} missions today to open the chest: <span class="mreward"><span class="dia">◆</span> ${MISSION_BONUS} Gems + 50 Coin</span> · ${claimed}/${MISSIONS.length} claimed</p>
+  <p>Claim each of the ${MISSIONS.length} missions today to open the chest: <span class="mreward"><span class="dia">◆</span> ${MISSION_BONUS} Gems + <span class="coinic">C</span> 50 Coin</span> · ${claimed}/${MISSIONS.length} claimed</p>
   <div class="mbar"><i style="width:${claimed/MISSIONS.length*100}%"></i></div></div>`
  +MISSIONS.map((x,i)=>{
    const prog=m.prog[x.id]||0,done=!!m.claimed[x.id],can=prog>=x.goal&&!done;
    return `<div class="mrow ${can?"ready":""} ${done?"done":""}" style="${window._misAnimDone?"animation:none;":"animation-delay:"+(i*.06).toFixed(2)+"s"}">
     <div class="mic">${done?"✓":x.ic}</div>
-    <div class="mbody"><b>${x.name}</b><small>${x.desc} · <span class="mreward"><span class="dia">◆</span> ${x.reward} Gems + 10 Coin</span></small>
+    <div class="mbody"><b>${x.name}</b><small>${x.desc} · <span class="mreward"><span class="dia">◆</span> ${x.reward} Gems + <span class="coinic">C</span> 10 Coin</span></small>
      <div class="mbar blue"><i style="width:${prog/x.goal*100}%"></i></div></div>
     <div class="mside"><span class="mprog">${prog}/${x.goal}</span>
      ${done?`<button class="claimbtn" disabled>DONE ✓</button>`
       :can?`<button class="claimbtn" onclick="claimMission('${x.id}')">CLAIM</button>`
-      :`<button class="claimbtn" disabled><span class="dia">◆</span> ${x.reward} + C10</button>`}</div></div>`;
+      :`<button class="claimbtn" disabled><span class="dia">◆</span> ${x.reward} + <span class="coinic">C</span>10</button>`}</div></div>`;
   }).join("");
  window._misAnimDone=true;
 }
@@ -6756,8 +6757,8 @@ function nftSeriesLabel(n){const pk=CARDS[n.id]&&PACKS[CARDS[n.id].pack];
  return (pk?pk.name:"UR")+" · "+(nftIsMecha(n)?"Mecha NFT (LFMECHA)":nftIsDragon(n)?"Dragon NFT (LFDRAGON)":"NFT v1")}
 function nftMetaHTML(n){return `<span class="nftmeta">${nftSeriesLabel(n)} · #${n.token}</span>`}
 function burnBtnHTML(n){if(!n||!n.onchain)return "";
- if(n.listed)return `<button class="listedbadge" onclick="event.stopPropagation();marketTab('nft');go('market',true)">◈ LISTED · ${n.listed.price} ${n.listed.currency==="aegis"?"AEGIS":"zkLTC"}</button>`;
- return `<button class="burnbtn" onclick="event.stopPropagation();burnNft(${n.token},'${n.contract||""}')">🔥 BURN → 10,000 AEGIS</button>`}
+ if(n.listed)return `<button class="listedbadge" onclick="event.stopPropagation();marketTab('nft');go('market',true)">◈ LISTED · ${n.listed.currency==="aegis"?AEGIS_IC+" ":""}${n.listed.price} ${n.listed.currency==="aegis"?"AEGIS":"zkLTC"}</button>`;
+ return `<button class="burnbtn" onclick="event.stopPropagation();burnNft(${n.token},'${n.contract||""}')">🔥 BURN → ${AEGIS_IC} 10,000 AEGIS</button>`}
 function sellBtnHTML(n){if(!n||!n.onchain||n.listed)return "";
  return `<button class="sellbtn" onclick="event.stopPropagation();sellNftForm(${n.token},'${n.contract||""}')">◈ SELL NFT</button>`}
 function showNftDetail(token,contract){
@@ -7007,7 +7008,7 @@ function walletPanelHTML(){
   <div class="walletrow">${w&&w.linked
    ?`<span class="walletaddr addr">${shortAddr(w.addr)}</span>
      <button class="walletbtn ghost" onclick="disconnectWallet()">Disconnect</button>
-     <button class="walletbtn ghost" onclick="addAegisToWallet()">Add $AEGIS</button>`
+     <button class="walletbtn ghost" onclick="addAegisToWallet()">${AEGIS_IC} Add $AEGIS</button>`
    :`<button class="walletbtn" onclick="connectWallet()">CONNECT WALLET</button>`}
   </div></div>
   <div class="wchips">
@@ -7016,7 +7017,7 @@ function walletPanelHTML(){
    <span>Single ${NFT_PACK_PRICE} · ${NFT_PACK_ODDS}%</span>
    <span>Direct ${NFT_DIRECT_PRICE} · ${NFT_DIRECT_ODDS}%</span>
   </div>
-  <p class="wnote">Testnet · no refund on a miss · 🔥 Burn UR NFT → 10,000 AEGIS in Collection</p>
+  <p class="wnote">Testnet · no refund on a miss · 🔥 Burn UR NFT → ${AEGIS_IC} 10,000 AEGIS in Collection</p>
   <details class="wcontracts"><summary>Contracts &amp; explorer</summary>
    <p><a href="https://explorer.testnet.liteforge.zeeve.net/token/${AEGIS_TOKEN_ADDRESS}" target="_blank" rel="noopener">$AEGIS token</a> · <a href="/token/aegis.json" target="_blank" rel="noopener">Metadata</a>${LF_CFG.contractAddress?` · <a href="${LF_CFG.explorerUrl}/address/${LF_CFG.contractAddress}" target="_blank" rel="noopener">NFT v1</a>`:""}${LF_CFG.dragonContractAddress?` · <a href="${LF_CFG.explorerUrl}/address/${LF_CFG.dragonContractAddress}" target="_blank" rel="noopener">Dragon NFT</a>`:""}</p>
   </details>
@@ -7152,7 +7153,7 @@ function walletChainHTML(){
   <div class="wgrid">
    <div class="wasset"><small>zkLTC Balance</small>${bal(lc.zkltc,"zkLTC")}
     <span class="wnote">LiteForge testnet</span></div>
-   <div class="wasset"><small>$AEGIS On-Chain</small>${bal(lc.aegis,"AEGIS")}
+   <div class="wasset"><small>${AEGIS_IC} $AEGIS On-Chain</small>${bal(lc.aegis,"AEGIS")}
     <span class="wnote">In your wallet, not in game</span></div>
   </div>
   ${lc.error?`<p class="wstatus err">⚠ ${esc(lc.error)}</p>`
@@ -7161,7 +7162,7 @@ function walletChainHTML(){
   ${nftHTML}
   <div class="wrow">
    <button class="walletbtn ghost" onclick="refreshWallet()" ${lc.loading?"disabled":""}>↻ Refresh</button>
-   <button class="walletbtn ghost" onclick="addAegisToWallet()">Add $AEGIS to Wallet</button>
+   <button class="walletbtn ghost" onclick="addAegisToWallet()">${AEGIS_IC} Add $AEGIS to Wallet</button>
    <button class="walletbtn ghost" onclick="disconnectWallet();renderWallet()">Disconnect</button>
   </div>
   <p class="wstatus"><a href="${LF_CFG.explorerUrl}/address/${w.addr}" target="_blank" rel="noopener" style="color:#7dd3fc">View wallet on LiteForge explorer ↗</a></p>
@@ -7209,25 +7210,25 @@ function withdrawHTML(){
   :`<span class="wdbadge">PROCESSING</span>`;
  const histHTML=hist===null?""
   :hist.length?`<div class="wdhist"><h4>Withdrawal History</h4>${hist.map(h=>
-    `<div class="wditem"><span class="wdamt">${fmtLedgerAegis(h.amount)} AEGIS</span>
+    `<div class="wditem"><span class="wdamt">${AEGIS_IC} ${fmtLedgerAegis(h.amount)} AEGIS</span>
      <span class="wdmeta">${new Date(h.createdAt).toLocaleString()} · to ${shortAddr(h.wallet)}
      ${h.txHash?`· <a href="${LF_CFG.explorerUrl}/tx/${h.txHash}" target="_blank" rel="noopener">tx ↗</a>`:""}
      ${h.status==="refunded"?"· returned to your in-game balance":""}</span>${badge(h.status)}</div>`).join("")}</div>`
   :`<div class="wdhist"><h4>Withdrawal History</h4><p class="wempty">No withdrawals yet.</p></div>`;
- if(!S.wallet||!S.wallet.linked)return `<div class="wdbox"><h4>⬆ Withdraw $AEGIS to Wallet</h4>
-  <p>Move AEGIS from your in-game balance (<b>${fmtLedgerAegis(S.token)} AEGIS</b>) to your own wallet.
-   Minimum <b>${min.toLocaleString()} AEGIS</b> · daily limit <b>${cap.toLocaleString()} AEGIS</b>.
+ if(!S.wallet||!S.wallet.linked)return `<div class="wdbox"><h4>⬆ Withdraw ${AEGIS_IC} $AEGIS to Wallet</h4>
+  <p>Move AEGIS from your in-game balance (<b>${AEGIS_IC} ${fmtLedgerAegis(S.token)} AEGIS</b>) to your own wallet.
+   Minimum <b>${AEGIS_IC} ${min.toLocaleString()} AEGIS</b> · daily limit <b>${AEGIS_IC} ${cap.toLocaleString()} AEGIS</b>.
    Connect your wallet first, then the withdraw button unlocks here.</p>
   <div class="wdrow">
    <input id="wd-amount" type="number" inputmode="decimal" placeholder="Amount (AEGIS)"
     aria-label="Withdrawal amount in AEGIS" disabled>
-   <button class="walletbtn" disabled>WITHDRAW AEGIS</button>
+   <button class="walletbtn" disabled>${AEGIS_IC} WITHDRAW AEGIS</button>
   </div>
   <button class="walletbtn" style="width:100%;margin-top:10px"
    onclick="connectWallet().then(()=>renderWallet())">CONNECT WALLET</button></div>`;
- return `<div class="wdbox"><h4>⬆ Withdraw $AEGIS to Wallet</h4>
-  <p>Move AEGIS from your in-game balance (<b>${fmtLedgerAegis(S.token)} AEGIS</b>) to your linked wallet <b>${shortAddr(S.wallet.addr)}</b> (LiteForge testnet).
-   Minimum <b>${min.toLocaleString()} AEGIS</b> · daily limit <b>${cap.toLocaleString()} AEGIS</b>${left!==null?` · <b>${fmtLedgerAegis(left)} AEGIS</b> left today`:""}.
+ return `<div class="wdbox"><h4>⬆ Withdraw ${AEGIS_IC} $AEGIS to Wallet</h4>
+  <p>Move AEGIS from your in-game balance (<b>${AEGIS_IC} ${fmtLedgerAegis(S.token)} AEGIS</b>) to your linked wallet <b>${shortAddr(S.wallet.addr)}</b> (LiteForge testnet).
+   Minimum <b>${AEGIS_IC} ${min.toLocaleString()} AEGIS</b> · daily limit <b>${AEGIS_IC} ${cap.toLocaleString()} AEGIS</b>${left!==null?` · <b>${AEGIS_IC} ${fmtLedgerAegis(left)} AEGIS</b> left today`:""}.
    Network fee is paid by the game treasury — you receive the full amount.</p>
   <div class="wdrow">
    <input id="wd-amount" type="number" inputmode="decimal" min="${min}" step="0.1"
@@ -7299,7 +7300,7 @@ function walletInGameHTML(){
     <span class="wnote">Win duels to earn more</span></div>
    <div class="wasset"><small><span class="coinic">C</span> Coin</small><b>${S.coin.toLocaleString()}</b>
     <span class="wnote">Premium gacha &amp; combine</span></div>
-   <div class="wasset"><small><img src="assets/aegis-token.svg" alt="AEGIS" style="width:15px;height:15px;vertical-align:-3px;border-radius:24%"> $AEGIS In Game</small><b>${fmtLedgerAegis(S.token)} <span class="unit">AEGIS</span></b>
+   <div class="wasset"><small><img class="aegisic" src="assets/aegis-token.svg" alt="AEGIS"> $AEGIS In Game</small><b>${fmtLedgerAegis(S.token)} <span class="unit">AEGIS</span></b>
     <span class="wnote">Withdrawable to your wallet below</span></div>
    <div class="wasset"><small>Card Collection</small><b>${copies.toLocaleString()} <span class="unit">cards</span></b>
     <span class="wnote">${kinds} different cards</span></div>
@@ -7311,8 +7312,8 @@ function walletInGameHTML(){
   <p class="wsub" style="margin-top:10px"><span class="dia">◆</span> <b>Gems</b> — free currency: win duels &amp; missions, stake in Predictions, exchange to Coin. ·
   <span class="coinic">C</span> <b>Coin</b> — premium: booster packs/boxes, combine fee, playmat themes. ·
   <b>zkLTC</b> — LiteForge testnet gas + NFT Gacha payments (in your wallet, not here). ·
-  <img src="assets/aegis-token.svg" alt="AEGIS" style="width:15px;height:15px;vertical-align:-3px;border-radius:24%"> <b>$AEGIS</b> — game token: NFT holders stake it in Predictions, withdrawable to your wallet.<br>
-  New account welcome (server, one time): <b>1,000 Gems + 50 Coin</b> + 24-card starter deck.
+  <img class="aegisic" src="assets/aegis-token.svg" alt="AEGIS"> <b>$AEGIS</b> — game token: NFT holders stake it in Predictions, withdrawable to your wallet.<br>
+  New account welcome (server, one time): <b><span class="dia">◆</span> 1,000 Gems + <span class="coinic">C</span> 50 Coin</b> + 24-card starter deck.
   A Casual/Ranked duel win adds <b>+15 Coin</b> (server BOT win +8 Coin) — so 50 welcome + 15 win = 65 Coin is normal, not a bug.</p></div>`;
 }
 function renderWallet(){
@@ -7380,7 +7381,7 @@ function nftShopHTML(){
   <div class="shopcards">${S.nfts.map(n=>`<div class="cell" onclick="sfx('click');showNftDetail(${n.token},'${n.contract||""}')">
    <span class="ownbadge">#${String(n.token).padStart(4,"0")}</span>${slabHTML(n.id,n.token)}${nftMetaHTML(n)}${burnBtnHTML(n)}</div>`).join("")}</div>`
   :`<div class="panel"><h3>No NFT yet</h3><p>Box always drops an NFT. Hits land here + Collection › NFT Foil.</p></div>`;
- return `<div class="shopsec2 nftsec"><span class="secic"><img src="assets/aegis-token.svg" alt="AEGIS" style="width:26px;height:26px;border-radius:24%;display:block"></span>
+ return `<div class="shopsec2 nftsec"><span class="secic"><img class="cursecic" src="assets/aegis-token.svg" alt="AEGIS"></span>
    <div><div class="secname">NFT Gacha</div><div class="secsub">UR only · 3 NFT per series</div></div>
    <span class="urchance">NFT BOX<br>100%!</span></div>
   ${walletPanelHTML()}
@@ -7715,7 +7716,7 @@ function playmatShopHTML(){
  const card=(mat)=>{const m=PLAYMATS[mat],own=owned.includes(mat),on=eq===mat;
   const btn=on?`<button class="bigbtn matbtn" disabled>EQUIPPED</button>`
    :own?`<button class="bigbtn matbtn" onclick="equipPlaymat('${mat}')">EQUIP</button>`
-   :`<button class="bigbtn matbtn ${S.coin<m.price?"cant":""}" onclick="buyPlaymat('${mat}')">BUY · ${m.price} COIN</button>`;
+   :`<button class="bigbtn matbtn ${S.coin<m.price?"cant":""}" onclick="buyPlaymat('${mat}')">BUY · <span class="coinic">C</span> ${m.price} COIN</button>`;
   return `<div class="matcard"><img src="${m.img}" alt="${m.name} arena theme">
    <div class="matrow"><div><div class="matname">${m.name}</div>
    <div class="matsub">${m.sub} · permanent</div></div>${btn}</div></div>`};
@@ -7750,14 +7751,14 @@ function renderShop(){
    <button class="bigbtn" style="margin:12px 0 0;width:100%" onclick="startDuel()">DUEL NOW · EARN GEMS + COIN</button></div>
    <div class="panel premium"><h3><span class="coinic">C</span> Coin — <span class="coinnum">${S.coin.toLocaleString()}</span></h3>
    <p>Premium currency. Duel <b>+15</b> win · <b>+5</b> lose · missions <b>+10</b>. Buys booster packs/boxes (17 / 150 Coin), Premium Gacha, Combine fee, playmat themes.</p>
-   <p style="margin-top:10px"><b><span class="dia">◆</span> 100 Gems = 25 Coin</b> · fee 10 Gems is taken from those 100 (burned, no extra charge) · max <span class="dia">◆</span>1,000/day</p>
-   <button class="bigbtn" style="margin:10px 0 0;width:100%" ${S.gems<100?"disabled":""} onclick="exchangeGemsCoin()">EXCHANGE <span class="dia">◆</span> 100 GEMS → 25 COIN</button>
+   <p style="margin-top:10px"><b><span class="dia">◆</span> 100 Gems = <span class="coinic">C</span> 25 Coin</b> · fee 10 Gems is taken from those 100 (burned, no extra charge) · max <span class="dia">◆</span>1,000/day</p>
+   <button class="bigbtn" style="margin:10px 0 0;width:100%" ${S.gems<100?"disabled":""} onclick="exchangeGemsCoin()">EXCHANGE <span class="dia">◆</span> 100 GEMS → <span class="coinic">C</span> 25 COIN</button>
    <button class="bigbtn" style="margin:10px 0 0;width:100%" onclick="shopTab('shop')">OPEN PREMIUM GACHA</button></div>
    <div class="panel premium"><h3>${AEGIS_IC_LG} $AEGIS — <span class="tokennum">${S.token.toLocaleString()}</span></h3>
    <p>Our token on LitVM (testnet). NFT holders stake $AEGIS in Predictions and win token + Gems 2x. First NFT grants a 500 $AEGIS welcome balance.</p>
-   <p style="margin-top:10px">Buy: <b>50 Coin = 8 $AEGIS</b> · max 40 $AEGIS/day.<br>Sell: <b>10 $AEGIS = 50 Coin</b>.</p>
-   <button class="bigbtn" style="margin:10px 0 0;width:100%" ${S.coin<50?"disabled":""} onclick="buyAegisCoin()">BUY 8 $AEGIS · 50 COIN</button>
-   <button class="bigbtn" style="margin:10px 0 0;width:100%" ${S.token<10?"disabled":""} onclick="exchangeAegisCoin()">SELL 10 $AEGIS → 50 COIN</button>
+   <p style="margin-top:10px">Buy: <b><span class="coinic">C</span> 50 Coin = ${AEGIS_IC} 8 $AEGIS</b> · max 40 $AEGIS/day.<br>Sell: <b>${AEGIS_IC} 10 $AEGIS = <span class="coinic">C</span> 50 Coin</b>.</p>
+   <button class="bigbtn" style="margin:10px 0 0;width:100%" ${S.coin<50?"disabled":""} onclick="buyAegisCoin()">BUY ${AEGIS_IC} 8 $AEGIS · <span class="coinic">C</span> 50 COIN</button>
+   <button class="bigbtn" style="margin:10px 0 0;width:100%" ${S.token<10?"disabled":""} onclick="exchangeAegisCoin()">SELL ${AEGIS_IC} 10 $AEGIS → <span class="coinic">C</span> 50 COIN</button>
    <p style="margin-top:10px;font-size:12.5px;opacity:.75">In-game buying uses Coin from the ecosystem pool. Buying $AEGIS with real money / zkLTC and DEX liquidity come with mainnet — not live yet.</p></div>`;
  }else if(S.shopTab==="special"){
   body=`<div class="shopsec2"><span class="secic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 17.5 1.6-9 4.4 3.8L12 5l2.5 7.3 4.4-3.8 1.6 9Z"/><path d="M4.5 20.5h15"/><path d="m12 11 .8 1.7 1.9.3-1.4 1.3.35 1.9L12 15.3l-1.65.9.35-1.9L9.3 13l1.9-.3Z" fill="currentColor" stroke="none"/></svg></span><div><div class="secname">Special</div><div class="secsub">Ultra Rare chase cards · UR 5% · SR 25% · R 70%</div></div></div>
@@ -7769,7 +7770,7 @@ function renderShop(){
   body=`<div class="shopsec2"><span class="secic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-2-1.4L14 21l-2-1.4L10 21l-2-1.4L6 21Z"/><path d="M9 8h6M9 12h6M9 16h3.5"/></svg></span><div><div class="secname">Purchase History</div><div class="secsub">From your account ledger — real purchases only</div></div></div>
    ${S.history.length?S.history.map(h=>{
      if(h.kind==="exchange"||h.kind==="buy_aegis"||h.kind==="playmat")
-      return `<div class="histrow" role="button" onclick="toast('${h.label.replace(/'/g,"")} — recorded in your account ledger',5000)"><span class="secic">${h.kind==="playmat"?"▦":h.kind==="buy_aegis"?'<img src="assets/aegis-token.svg" alt="AEGIS" style="width:24px;height:24px;border-radius:24%">':"◆"}</span>
+      return `<div class="histrow" role="button" onclick="toast('${h.label.replace(/'/g,"")} — recorded in your account ledger',5000)"><span class="secic">${h.kind==="playmat"?"▦":h.kind==="buy_aegis"?'<img class="cursecic" src="assets/aegis-token.svg" alt="AEGIS">':'<span class="dia">◆</span>'}</span>
        <div class="hn"><b>${h.label}</b><small>${h.at?new Date(h.at).toLocaleString():""}</small></div>
        <span class="hprice">${h.price}</span></div>`;
      const pk=PACKS[h.pack]||PACKS.myth;
@@ -7785,7 +7786,7 @@ function renderShop(){
        <div class="stage"><div class="boosterbox" onclick="buyPack('${k}',10)" role="button" aria-label="Open ${pk.name} booster box">${boxFace(pk,"15 CARDS","IN EVERY BOX","TRADING CARD GAME")}</div></div>
        <div class="nameplate2">${pk.name}<small>Booster Box</small></div>
        <div class="metachips"><span>15 Cards</span><span class="hot">SR+ Guaranteed</span><span>Coin Only</span></div>
-       <button class="pricebtn gold" onclick="buyPack('${k}',10)"><span class="coin">C</span>150 Coin</button>
+       <button class="pricebtn gold" onclick="buyPack('${k}',10)"><span class="coinic">C</span>150 Coin</button>
        <div class="perpack">10 Coin / card · SR+ guaranteed in every box</div>
        ${S.coin<150?`<div class="needmore">Need ${150-S.coin} more Coin — win duels or exchange Gems!</div>`:""}
      </div>`;
@@ -7794,7 +7795,7 @@ function renderShop(){
        <div class="stage"><div class="foilpack" onclick="buyPack('${k}',1)" role="button" aria-label="Open ${pk.name} single pack">${packFace(pk,"TRADING CARD GAME")}</div></div>
        <div class="nameplate2">${pk.name}<small>Single Pack</small></div>
        <div class="metachips"><span>3 Cards</span><span class="hot">UR 5% Chance</span><span>Coin · No NFT</span></div>
-       <button class="pricebtn gold" onclick="buyPack('${k}',1)"><span class="coin">C</span>17 Coin</button>
+       <button class="pricebtn gold" onclick="buyPack('${k}',1)"><span class="coinic">C</span>17 Coin</button>
        <div class="perpack">17 Coin / pack · 3 cards inside</div>
        ${S.coin<17?`<div class="needmore">Need ${17-S.coin} more Coin — win duels or exchange Gems!</div>`:""}
      </div>`;
@@ -7804,7 +7805,7 @@ function renderShop(){
     <div class="stage"><div class="foilpack" onclick="buyPack('${k}',1,true)" role="button" aria-label="Open ${pk.name} premium pack">${packFace(pk,"PREMIUM PACK")}</div></div>
     <div class="nameplate2">${pk.name}<small>Premium Pack · Coin Gacha</small></div>
     <div class="metachips"><span>3 Cards</span><span class="hot">UR 15% · SR 45%</span><span>Coin Only</span></div>
-    <button class="pricebtn gold" onclick="buyPack('${k}',1,true)"><span class="coin">C</span>30 Coin</button>
+    <button class="pricebtn gold" onclick="buyPack('${k}',1,true)"><span class="coinic">C</span>30 Coin</button>
     <div class="perpack">30 Coin / premium pack · 3 cards inside</div>
     ${S.coin<30?`<div class="needmore">Need ${30-S.coin} more Coin — win duels or exchange Gems!</div>`:""}
    </div>`;
@@ -7814,7 +7815,7 @@ function renderShop(){
     <div class="stage"><div class="boosterbox" onclick="buyPack('${k}',10,true)" role="button" aria-label="Open ${pk.name} premium box">${boxFace(pk,"30 CARDS","PREMIUM BOX","1 UR GUARANTEED")}</div></div>
     <div class="nameplate2">${pk.name}<small>Premium Box · Coin Gacha</small></div>
     <div class="metachips"><span>30 Cards</span><span class="hot">UR 15% · 1 UR Guaranteed</span><span>Coin Only</span></div>
-    <button class="pricebtn gold" onclick="buyPack('${k}',10,true)"><span class="coin">C</span>250 Coin</button>
+    <button class="pricebtn gold" onclick="buyPack('${k}',10,true)"><span class="coinic">C</span>250 Coin</button>
     <div class="perpack">250 Coin / premium box · save 50 Coin vs singles</div>
     ${S.coin<250?`<div class="needmore">Need ${250-S.coin} more Coin — win duels or exchange Gems!</div>`:""}
    </div>`;
@@ -7846,8 +7847,8 @@ function renderShop(){
     <div><div class="secname">Single Pack</div><div class="secsub">Buy just one pack!</div></div>
     <span class="urchance">★ UR CARD<br>CHANCE!</span></div>
   <div class="products">${Object.entries(PACKS).map(packProd).join("")}</div>
-  <div class="shopsec2 premsec"><span class="secic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.6" fill="#f5b921" stroke="#ffe9a8" stroke-width="1.4"/><circle cx="12" cy="13.5" r="5.7" fill="none" stroke="#b97a00" stroke-width="1.1"/><path d="m7.6 15.8.9-4.6 2.2 1.9L12 9.6l1.3 3.5 2.2-1.9.9 4.6Z" fill="#7a4a00"/><path d="M7.9 17.6h8.2" stroke="#7a4a00" stroke-width="1.5" stroke-linecap="round"/><path d="M19.6 2.4v3M18.1 3.9h3M4.4 3.4v2.4M3.2 4.6h2.4" stroke="#7dd3fc" stroke-width="1.6" stroke-linecap="round"/></svg></span>
-    <div><div class="secname">Premium Gacha — Coin</div><div class="secsub">Coin only · UR 15% · SR 45% · Premium Box guarantees 1 UR · balance <b class="coinnum">${S.coin.toLocaleString()}</b> Coin</div></div>
+  <div class="shopsec2 premsec"><span class="secic"><img class="cursecic" src="assets/coin-logo.webp" alt="Coin"></span>
+    <div><div class="secname">Premium Gacha — Coin</div><div class="secsub">Coin only · UR 15% · SR 45% · Premium Box guarantees 1 UR · balance <span class="coinic">C</span> <b class="coinnum">${S.coin.toLocaleString()}</b> Coin</div></div>
     <span class="urchance">★ UR 15%<br>PREMIUM!</span></div>
   <div class="shopsec premsec"><span>Premium Box — all series</span><small>30 cards · 1 UR guaranteed</small></div>
   <div class="products">${Object.entries(PACKS).map(premBoxProd).join("")}</div>
@@ -8114,12 +8115,12 @@ function combineHTML(){
    <div class="cbinfo"><b>${CARDS[id].name}</b>
     <small>${PACKS[CARDS[id].pack].name} · copies&nbsp;${Math.min(have,req)}/${req}${have>req?" (+"+(have-req)+" spare)":""}</small>
     <div class="cbbar"><i style="width:${Math.min(100,have/req*100)}%"></i></div></div>
-   <button class="combinebtn" ${ready?"":"disabled"} onclick="combineNft('${id}')">${mintReady?`COMBINE<br>${cost}&nbsp;Coin · ${odds}%`:"COMBINE"}</button>
+   <button class="combinebtn" ${ready?"":"disabled"} onclick="combineNft('${id}')">${mintReady?`COMBINE<br><span class="coinic">C</span> ${cost}&nbsp;Coin · ${odds}%`:"COMBINE"}</button>
   </div>`}).join("");
  const w=S.wallet;
  return `<div class="combinepanel">
   <h3>◈ Combine&nbsp;${req}&nbsp;copies → NFT — Hard Mode</h3>
-  <p>Burn <b>${req} copies of the same UR card</b> + <b>${cost} Coin</b> for a <b>${odds}%</b> chance to forge its NFT on the LitVM LiteForge testnet. Fail and the ${req} cards and Coin are gone. Balance: <b>${S.coin.toLocaleString()} Coin</b>. Premium Gacha (Coin, UR 15%) is the fastest way to farm copies.</p>
+  <p>Burn <b>${req} copies of the same UR card</b> + <b><span class="coinic">C</span> ${cost} Coin</b> for a <b>${odds}%</b> chance to forge its NFT on the LitVM LiteForge testnet. Fail and the ${req} cards and Coin are gone. Balance: <b><span class="coinic">C</span> ${S.coin.toLocaleString()} Coin</b>. Premium Gacha (Coin, UR 15%) is the fastest way to farm copies.</p>
   <p>${w&&w.linked?`Wallet linked: <b>${esc(w.addr)}</b> · mint is free, you only pay testnet gas (zkLTC).`
       :`A linked LitVM wallet is required to combine and mint. <button class="walletbtn" onclick="connectWallet().then(()=>renderCollection())">Connect Wallet</button>`}</p>
   ${rows}</div>`;
@@ -8292,17 +8293,17 @@ function burnMenuHTML(){
  const dupePanel=!d?`<div class="burnpanel"><h3>🔥 Burn Duplicates → Gems</h3><p>Loading burn rules from the server…</p></div>`
  :`<div class="burnpanel"><h3>🔥 Burn Duplicates → Gems</h3>
   <p>You keep your first <b>${d.keep} copies</b> of every card. Excess copies burn for <b>Gems only</b>:
-  R <b>+${d.rates.R}</b> · SR <b>+${d.rates.SR}</b> · UR <b>+${d.rates.UR}</b> Gems each.
+  R <b><span class="dia">◆</span> +${d.rates.R}</b> · SR <b><span class="dia">◆</span> +${d.rates.SR}</b> · UR <b><span class="dia">◆</span> +${d.rates.UR}</b> Gems each.
   UR copies also feed Combine (${LF_CFG.combineRequired??10} copies → NFT chance) — burn them only if you are sure.</p>
-  ${d.rows.length?`<button class="burnallbtn" onclick="burnDupes(null)">🔥 BURN ALL ${d.totalCards} EXCESS → +${d.totalGems.toLocaleString()} GEMS</button>`
+  ${d.rows.length?`<button class="burnallbtn" onclick="burnDupes(null)">🔥 BURN ALL ${d.totalCards} EXCESS → +<span class="dia">◆</span> ${d.totalGems.toLocaleString()} GEMS</button>`
    +d.rows.map(r=>`<div class="burnrow"><img src="${A}${CARDS[r.id].img}.webp" alt="">
      <div class="cbinfo"><b>${CARDS[r.id].name}</b>
      <small>${r.rar} · ×${r.have} owned · ${r.excess} excess</small></div>
-     <button class="burndupebtn" onclick="burnDupes('${r.id}')">BURN ×${r.excess}<br>+${r.gems.toLocaleString()} Gems</button></div>`).join("")
+     <button class="burndupebtn" onclick="burnDupes('${r.id}')">BURN ×${r.excess}<br>+<span class="dia">◆</span> ${r.gems.toLocaleString()} Gems</button></div>`).join("")
   :`<p class="burnempty">No duplicate copies above ${d.keep} right now. Open packs and excess copies will appear here.</p>`}
  </div>`;
  const nftPanel=`<div class="burnpanel"><h3>◈ Burn NFT Cards</h3>
-  <p>Burning an NFT is permanent and pays <b>10,000 AEGIS</b> (in-game) per NFT.</p>
+  <p>Burning an NFT is permanent and pays <b>${AEGIS_IC} 10,000 AEGIS</b> (in-game) per NFT.</p>
   ${S.nfts.length?"":`<p class="burnempty">No NFT cards yet — mint one from Combine or the NFT Gacha in the Shop.</p>`}</div>`;
  const nftCells=S.nfts.map(n=>`<div class="cell" onclick="sfx('click');showNftDetail(${n.token},'${n.contract||""}')">
    <span class="ownbadge">#${String(n.token).padStart(4,"0")}</span>${cardHTML(n.id,{nft:true,token:n.token})}${nftMetaHTML(n)}${burnBtnHTML(n)}</div>`).join("");
@@ -8346,7 +8347,7 @@ function renderCollection(){
  if(S.colTab==="nft"){
   const mine=S.nfts;
   $("#colsub").textContent=S.nfts.length
-   ?`${S.nfts.length} NFT foil card${S.nfts.length>1?"s":""} in your LitVM wallet · burn any NFT for 10,000 AEGIS (in-game)`
+   ?`${S.nfts.length} NFT foil card${S.nfts.length>1?"s":""} in your LitVM wallet · burn any NFT for ${AEGIS_IC} 10,000 AEGIS (in-game)`
    :"NFT foil cards live here, separate from coin cards";
   $("#colgrid").innerHTML=(mine.length?mine.map(n=>`<div class="cell" onclick="sfx('click');showNftDetail(${n.token},'${n.contract||""}')">
     <span class="ownbadge">#${String(n.token).padStart(4,"0")}</span>${cardHTML(n.id,{nft:true,token:n.token})}${nftMetaHTML(n)}${burnBtnHTML(n)}${sellBtnHTML(n)}</div>`).join("")
@@ -8644,7 +8645,7 @@ async function marketCancel(lid){
    stated honestly in the UI; not trustless. */
 let NFTMKT={listings:[],history:[],escrow:null,feePct:5,loaded:false,busy:false};
 function nftPriceLabel(l){return l.currency==="aegis"
- ?Number(l.price).toLocaleString()+" AEGIS":l.price+" zkLTC"}
+ ?AEGIS_IC+" "+Number(l.price).toLocaleString()+" AEGIS":l.price+" zkLTC"}
 function nftSeriesLabel(l){return {dragon:"LFDRAGON",mecha:"LFMECHA"}[l.series]||"NFT v1"}
 function nftContractLabel(l){return (l.series==="dragon"?"Dragon NFT (LFDRAGON)":l.series==="mecha"?"Mecha NFT (LFMECHA)":"NFT v1")+
  " · "+shortAddr(l.contractAddress)}
@@ -8769,7 +8770,7 @@ function sellNftForm(token,contract){
   <b style="color:#fff">◈ Sell ${esc(CARDS[n.id].name)} NFT #${token}</b>
   <p>${nftSeriesLabel(n)} · testnet escrow · market fee 5%</p>
   <div class="currow" style="margin-top:10px">
-   <button class="curbtn on" id="sellcur-aegis" onclick="sellCurPick('aegis')">AEGIS</button>
+   <button class="curbtn on" id="sellcur-aegis" onclick="sellCurPick('aegis')">${AEGIS_IC} AEGIS</button>
    <button class="curbtn" id="sellcur-zkltc" onclick="sellCurPick('zkltc')">zkLTC</button>
   </div>
   <input id="sellprice" inputmode="decimal" placeholder="Price in AEGIS (min 10)" autocomplete="off">
@@ -10505,7 +10506,7 @@ function resultHTML(o){
   ${o.note?`<p class="resnote">${o.note}</p>`:""}
   <div class="actrow">${o.acts}</div></div>`;
 }
-function rewardText(r){return "◆ +"+(r.gems||0)+" Gems · Coin +"+(r.coin||0)+((r.rp||0)>0?" · ★ +"+r.rp+" RP":"")}
+function rewardText(r){return '<span class="dia">◆</span> +'+(r.gems||0)+' Gems · <span class="coinic">C</span> Coin +'+(r.coin||0)+((r.rp||0)>0?" · ★ +"+r.rp+" RP":"")}
 async function pvpLoadHistory(){
  const el=$("#pvphistory");if(!el||!lfAuthed)return;
  try{
@@ -11143,7 +11144,7 @@ function settleEvent(i){
     if(predOnScreen())renderPredict();return}
    const won=predWon(d);
    PRED.lastMkt=won
-    ?{win:true,text:"Server resolution: your pick was RIGHT — payout "+(((d.payout||{}).coin)?d.payout.coin+" Coin":"◆ "+((d.payout||{}).gems||0)+" Gems")+(((d.payout||{}).token)?" + "+d.payout.token+" $AEGIS":"")}
+    ?{win:true,text:"Server resolution: your pick was RIGHT — payout "+(((d.payout||{}).coin)?curAmt("coin",d.payout.coin):curAmt("gems",(d.payout||{}).gems||0))+(((d.payout||{}).token)?" + "+curAmt("aegis",d.payout.token):"")}
     :{win:false,text:"Server resolution: your pick missed. "+bet.stake+(bet.holder?" $AEGIS":bet.currency==="gems"?" Gems":" Coin")+" lost."};
    syncGems();
    if(predOnScreen()){sfx(won?"pack":"error");renderPredict()}
@@ -11220,7 +11221,7 @@ function duelStep(){
     if(predOnScreen())renderPredict();return}
    const won=predWon(d2);
    PRED.lastDuel=won
-    ?{win:true,text:"Server resolution: your pick was RIGHT — payout "+((((d2||{}).payout||{}).coin)?d2.payout.coin+" Coin":"◆ "+(((d2||{}).payout||{}).gems||0)+" Gems")+((((d2||{}).payout||{}).token)?" + "+d2.payout.token+" $AEGIS":"")}
+    ?{win:true,text:"Server resolution: your pick was RIGHT — payout "+((((d2||{}).payout||{}).coin)?curAmt("coin",d2.payout.coin):curAmt("gems",((d2||{}).payout||{}).gems||0))+((((d2||{}).payout||{}).token)?" + "+curAmt("aegis",d2.payout.token):"")}
     :{win:false,text:"Server resolution: your pick "+bet.name+" missed. "+bet.stake+(bet.holder?" $AEGIS":bet.currency==="gems"?" Gems":" Coin")+" lost."};
    syncGems();
    if(predOnScreen()){sfx(won?"pack":"error");renderPredict()}
@@ -11324,7 +11325,7 @@ async function lmFetch(force){
      seen.push(p.id);changed=true;
      try{localStorage.setItem("lf_pred_seen",JSON.stringify(seen.slice(-80)))}catch(e){}
      const won=m.result&&p.pick===m.result;
-     const pay=[p.payoutToken>0?p.payoutToken+" $AEGIS":"",p.payoutGems>0?p.payoutGems+" Gems":"",p.payoutCoin>0?p.payoutCoin+" Coin":""].filter(Boolean).join(" + ");
+     const pay=[p.payoutToken>0?curAmt("aegis",p.payoutToken):"",p.payoutGems>0?curAmt("gems",p.payoutGems):"",p.payoutCoin>0?curAmt("coin",p.payoutCoin):""].filter(Boolean).join(" + ");
      toast(won?"Prediction WON — "+m.question+" · payout "+(pay||"credited")
               :"Prediction lost — "+m.question,7000);
     }
@@ -11494,7 +11495,7 @@ function pdCardHTML(d){
  const finished=d.status==="finished";
  const status=finished
    ?(d.result==="void"?"Void — stakes refunded (early surrender/timeout)"
-     :"Finished — "+(d.winnerName||"")+" won"+(mine?((mine.payoutGems>0||mine.payoutCoin>0||mine.payoutToken>0)?" · your payout "+[mine.payoutToken>0?mine.payoutToken+" $AEGIS":"",mine.payoutGems>0?mine.payoutGems+" Gems":"",mine.payoutCoin>0?mine.payoutCoin+" Coin":""].filter(Boolean).join(" + "):" · your stake lost"):""))
+     :"Finished — "+(d.winnerName||"")+" won"+(mine?((mine.payoutGems>0||mine.payoutCoin>0||mine.payoutToken>0)?" · your payout "+[mine.payoutToken>0?curAmt("aegis",mine.payoutToken):"",mine.payoutGems>0?curAmt("gems",mine.payoutGems):"",mine.payoutCoin>0?curAmt("coin",mine.payoutCoin):""].filter(Boolean).join(" + "):" · your stake lost"):""))
    :d.bettingOpen?"● Betting open — closes after turn 2"
    :"Betting closed — duel underway";
  const side=(key,name,lp,pct,poolGems,poolAegis)=>`<div class="pm-outcome ${key==="p2"?"foe":""}">
@@ -11784,7 +11785,7 @@ function renderProfile(){
    ${S.nfts.length?`<div class="nftgrid">${S.nfts.map(n=>`<div class="slot" onclick="sfx('click');showNftDetail(${n.token},'${n.contract||""}')"><span class="ownbadge">#${String(n.token).padStart(4,"0")}</span>${cardHTML(n.id,{nft:true,token:n.token})}${nftMetaHTML(n)}${burnBtnHTML(n)}</div>`).join("")}</div>`
     :`<button class="bigbtn" style="margin:14px 0 0;width:100%" onclick="openNftShop()">Gacha Box</button>`}
   </div>
-  <div class="panel"><h3>LiteForge Testnet</h3><p>${S.wallet&&S.wallet.linked?`Wallet linked: <b>${esc(S.wallet.addr)}</b> (chain 4441). Combine ${LF_CFG.combineRequired??"…"} UR copies to mint a real testnet NFT.`:"Wallet not connected yet. Connect your EVM wallet on LitVM LiteForge testnet (chain 4441) to link it and mint combine NFTs."} $AEGIS balance (in-game): <b>◈ ${S.token.toFixed(1)}</b> · net $AEGIS from Predictions: <b>◈ ${(S.predAegisEarned||0).toFixed(1)}</b>.</p>
+  <div class="panel"><h3>LiteForge Testnet</h3><p>${S.wallet&&S.wallet.linked?`Wallet linked: <b>${esc(S.wallet.addr)}</b> (chain 4441). Combine ${LF_CFG.combineRequired??"…"} UR copies to mint a real testnet NFT.`:"Wallet not connected yet. Connect your EVM wallet on LitVM LiteForge testnet (chain 4441) to link it and mint combine NFTs."} $AEGIS balance (in-game): <b>${AEGIS_IC} ${S.token.toFixed(1)}</b> · net $AEGIS from Predictions: <b>${AEGIS_IC} ${(S.predAegisEarned||0).toFixed(1)}</b>.</p>
   ${S.wallet&&S.wallet.linked?`<button class="bigbtn blue" style="margin:12px 0 0;width:100%" onclick="disconnectWallet();renderProfile()">Disconnect Wallet</button>`
   :`<button class="bigbtn blue" style="margin:12px 0 0;width:100%" onclick="connectWallet().then(()=>renderProfile())">Connect Wallet</button>`}</div>`;
  }else if(S.profTab==="progress"){
@@ -11792,13 +11793,13 @@ function renderProfile(){
   <p>Rank #${myRankPos()} on the Season 1 Arena Ladder. Ranked victory +40 RP, ranked defeat +10 RP. Casual, Story and BOT duels earn no RP.</p>
   <button class="bigbtn blue" style="margin:12px 0 0;width:100%" onclick="go('rank')">View Ranking</button></div>
  <div class="panel"><h3>Daily Missions — ${claimed}/${MISSIONS.length} claimed</h3>
-  <p>Finish today's missions and claim Gems, plus a ◆ ${MISSION_BONUS} bonus chest for claiming them all.</p>
+  <p>Finish today's missions and claim Gems, plus a <span class="dia">◆</span> ${MISSION_BONUS} bonus chest for claiming them all.</p>
   <button class="bigbtn blue" style="margin:12px 0 0;width:100%" onclick="go('missions')">View Missions</button></div>
  <div class="panel"><h3>Story — ${Math.min(S.story,CHAPTERS.length)}/${CHAPTERS.length} chapters</h3>
   <p>${S.story>=CHAPTERS.length?"The Shattered Pantheon is whole again.":"Next: Chapter "+(S.story+1)+" · "+CHAPTERS[S.story].title+" vs "+CHAPTERS[S.story].foe+"."}</p>
   <button class="bigbtn blue" style="margin:12px 0 0;width:100%" onclick="go('story')">Play Story</button></div>
  <div class="panel"><h3><span class="dia">◆</span> Gems — ${S.gems.toLocaleString()} · Coin — ${S.coin.toLocaleString()} · ${AEGIS_IC} $AEGIS — <span class="tokennum">${S.token.toLocaleString()}</span></h3>
-  <p>Duel rewards: win ◆+300 Gems · Coin +15 — lose ◆+100 · Coin +5. RP is Ranked-only (win +40 · lose +10). NFT holders stake $AEGIS in Market &amp; Duel Predictions — win token + Gems 2x. Free players stake Gems.</p>
+  <p>Duel rewards: win <span class="dia">◆</span>+300 Gems · <span class="coinic">C</span> Coin +15 — lose <span class="dia">◆</span>+100 · <span class="coinic">C</span> Coin +5. RP is Ranked-only (win +40 · lose +10). NFT holders stake $AEGIS in Market &amp; Duel Predictions — win token + Gems 2x. Free players stake Gems.</p>
   <button class="bigbtn" style="margin:12px 0 0;width:100%" onclick="go('predict')">Open Predictions</button></div>
  <div class="panel"><h3>Duel Pass</h3><p>Season 1 Pass unlocks exclusive card sleeves, a golden arena and bonus Gems. Coming with the LiteForge Testnet launch.</p></div>`;
  }else if(S.profTab==="settings"){
@@ -11847,11 +11848,11 @@ function renderProfile(){
   <button class="bigbtn blue" style="margin:12px 0 0;width:100%" onclick="go('wallet')">Open Wallet</button></div>`
   +nftCase+`<div class="panel"><h3>Predictions — Market &amp; Duel</h3>
   <p>Everyone can enter. ${S.nfts.length
-    ?`You are an NFT holder: stake <b>$AEGIS</b> (balance ${S.token.toLocaleString()} $AEGIS) — win token back + profit plus Gems bonus 2x your stake.`
+    ?`You are an NFT holder: stake <b>$AEGIS</b> (balance ${AEGIS_IC} ${S.token.toLocaleString()} $AEGIS) — win token back + profit plus Gems bonus 2x your stake.`
     :`Without an NFT, stake Gems (50–500) and win Gems. NFT holders stake $AEGIS and win token + Gems 2x.`}</p>
   <button class="bigbtn" style="margin:12px 0 0;width:100%" onclick="go('predict')">Play Predictions</button></div>
  <div class="panel"><h3>${t.name} · Rank #${myRankPos()} · ${S.rp.toLocaleString()} RP</h3>
-  <p>Missions ${claimed}/${MISSIONS.length} claimed · Story ${Math.min(S.story,CHAPTERS.length)}/${CHAPTERS.length} chapters · ◆ ${S.gems.toLocaleString()} Gems.</p>
+  <p>Missions ${claimed}/${MISSIONS.length} claimed · Story ${Math.min(S.story,CHAPTERS.length)}/${CHAPTERS.length} chapters · <span class="dia">◆</span> ${S.gems.toLocaleString()} Gems.</p>
   <button class="bigbtn blue" style="margin:12px 0 0;width:100%" onclick="profTab('progress')">View Progress</button></div>`;
  }
  lfSetHTML($("#profilebody"),banner+tabs+accountBarHTML()+body);
@@ -12674,7 +12675,7 @@ else setTimeout(preloadArt,1200);
  <p class="err" id="lf-err"></p>
  <div class="altrow"><button class="guest" id="lf-guest" onclick="lfPlayGuest()">PLAY AS GUEST</button>
  <button class="guest" id="lf-restore" onclick="triggerRestore()">RESTORE BACKUP</button></div>
- <p class="note">Progress saved on the server · new account gets ◆ 1,000 welcome Gems.</p>
+ <p class="note">Progress saved on the server · new account gets <span class="dia">◆</span> 1,000 welcome Gems.</p>
  <details><summary>Old progress or backup file?</summary>
  <p class="note">Played before on this device? Login or Register, then your old cards and Gems here will be offered for one-time import. Backup file is usually in your <b>Download</b> folder, named <b>liteforge-&lt;username&gt;-backup.json</b> — tap RESTORE BACKUP, then Login.</p></details>
  </div>
@@ -15629,6 +15630,18 @@ body.fx-low #scr-duel .holo .spark.s2,body.fx-low #scr-duel .holo .spark.s4{disp
 #scr-duel .zone.urzone .holo .beam{width:62%;opacity:1}
 body.fx-low #scr-duel .zone.urzone .holo img{
  filter:brightness(1.18) saturate(1.15) contrast(1.05)}
+</style>
+<style id="lf-currency-icons-v2">
+/* lf-currency-icons-v2 (Bos 18 Des 21:24): tombol harga Shop masih
+   ikon koin C CSS lama. Semua ikon mata uang memakai logo resmi:
+   Coin emas C pedang, Gems berlian biru, AEGIS sejajar. */
+#scr-shop .pricebtn .coinic{width:26px!important;height:26px!important;vertical-align:0!important;position:relative;z-index:2;flex:none}
+.cursecic{width:26px;height:26px;object-fit:contain;display:block}
+.secic .dia{width:24px!important;height:24px!important;vertical-align:0!important}
+.mic .dia{width:22px!important;height:22px!important;vertical-align:0!important}
+#toast .dia{width:16px!important;height:16px!important;vertical-align:-3px!important;margin:0 1px}
+.bigbtn .coinic,.bigbtn .dia,.bigbtn .aegisic,.matbtn .coinic,.claimbtn .coinic,.claimbtn .dia,.burnbtn .aegisic,.burnallbtn .dia{width:19px!important;height:19px!important;vertical-align:-4px!important}
+.curbtn .aegisic{width:17px!important;height:17px!important;vertical-align:-4px!important}
 </style>
 </body>
 </html>
