@@ -44,7 +44,7 @@ async function main() {
     new Set(imgNames).size === 18 &&
     imgNames.every((n) => fs.existsSync(path.join(root, "assets", `${n}.webp`))));
   const monsterImgs = ["aurelion", "voidragon", "voltragon", "aurorawing", "nerion",
-    "thornwyrm", "dunefang", "phoenix", "emberwhelp"];
+    "thornwyrm", "dunefang", "pyrewing", "emberwhelp"];
   ck("artwork: 9 hologram monster naga ada",
     monsterImgs.every((n) => fs.existsSync(path.join(root, "assets", "holo", `${n}.webp`))));
 
