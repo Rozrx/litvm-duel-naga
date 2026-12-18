@@ -8519,7 +8519,7 @@ function fusionCombineHTML(){
   const orderLine=order?`<small style="color:#ffe9a8">Order in progress: material 1 ${order.materials[0].burned?"burned ✓":"not burned"} · material 2 ${order.materials[1].burned?"burned ✓":"not burned"}${order.voucher?" · voucher ready to mint":""}. Resume — never burn twice.</small>`:"";
   const btns=order
    ?`<div class="fusionbtns"><button class="combinebtn" onclick="resumeFusionOrder('${order.id}')">RESUME<br>FUSION</button>${!order.materials[0].burned&&!order.materials[1].burned?`<button class="fusioncancel" onclick="cancelFusionOrder('${order.id}')">Cancel · refund ${cost} Coin</button>`:""}</div>`
-   :`<button class="combinebtn" ${ready?"":"disabled"} onclick="fusionCombineNft('${fid}')">FUSION COMBINE<br><span class="coinic">C</span> ${cost}&nbsp;Coin · ${odds}%</button>`;
+   :`<button class="combinebtn" ${ready?"":"disabled"} onclick="fusionCombineNft('${fid}')">FUSION<br><span class="coinic">C</span> ${cost}&nbsp;Coin · ${odds}%</button>`;
   return `<div class="fusionrow">
    <button class="ffthumb" onclick="sfx('click');showDetail('${fid}')" aria-label="${c.name}"><img src="${fusionFrameSrc(fid)}" alt="${c.name}" loading="lazy"></button>
    <div class="cbinfo"><b>${c.name}</b>
@@ -8532,7 +8532,7 @@ function fusionCombineHTML(){
  }).join("");
  const w=S.wallet;
  return `<div class="combinepanel fusioncombine">
-  <h3><img src="assets/fusion-logo.webp" alt="" style="width:26px;height:26px;border-radius:50%;vertical-align:-6px"> Fusion Combine → Fusion NFT — 100% Success</h3>
+  <h3><img src="assets/fusion-logo.webp" alt="" style="width:26px;height:26px;border-radius:50%;vertical-align:-6px"> FUSION → Fusion NFT — 100% Success</h3>
   <p>Burn the <b>2 exact material UR NFTs permanently</b> + <b><span class="coinic">C</span> ${cost} Coin</b> to forge its <b>Fusion NFT</b> — guaranteed, no roll. Fusion NFT holders earn <b>4x Prediction Gems bonus</b> (ordinary NFT holders stay 2x), and Fusion NFTs can be sold in the Marketplace. Fusion Summon in duels stays open to everyone; the NFT is the economy/collectible tier. Balance: <b><span class="coinic">C</span> ${S.coin.toLocaleString()} Coin</b>.</p>
   <p>${w&&w.linked?`Wallet linked: <b>${esc(shortAddr(w.addr))}</b> · burns + mint are value 0 zkLTC, testnet gas only, never an approval.`
       :`A linked LitVM wallet is required. <button class="walletbtn" onclick="connectWallet().then(()=>renderCollection())">Connect Wallet</button>`}</p>
@@ -8640,12 +8640,12 @@ async function fusionCombineNft(fid){
   const want=LF_FUSION.sel[fid+":"+i];
   return owned.find(n=>n.token===want)||owned[0]});
  if(mats.some(m=>!m)){toast("You need both material NFTs, unlisted, in your linked wallet");sfx("error");return}
- if(S.coin<cfg.cost){toast("Need "+cfg.cost+" Coin for Fusion Combine");sfx("error");return}
+ if(S.coin<cfg.cost){toast("Need "+cfg.cost+" Coin for Fusion");sfx("error");return}
  if(!S.wallet||!S.wallet.linked){
   const ok=await connectWallet();if(!ok)return;
-  renderCollection();toast("Wallet linked — tap FUSION COMBINE again");return}
+  renderCollection();toast("Wallet linked — tap FUSION again");return}
  if(!(await lfConfirm(
-  "Fusion Combine "+c.name+"?\n\n"+
+  "Fusion "+c.name+"?\n\n"+
   "PERMANENTLY BURNED:\n• "+CARDS[c.materials[0]].name+" NFT #"+mats[0].token+
   "\n• "+CARDS[c.materials[1]].name+" NFT #"+mats[1].token+
   "\n• "+cfg.cost+" Coin\n\n"+
@@ -8666,7 +8666,7 @@ async function fusionCombineNft(fid){
   sfx("error");
   toast((e&&e.code===4001)
    ?"Rejected in wallet — nothing extra was burned. Tap RESUME to continue safely."
-   :("Fusion Combine: "+((e&&e.message)||e)),9000);
+   :("Fusion: "+((e&&e.message)||e)),9000);
   await loadFusionOrders(true);
  }finally{LF_FUSION.busy=false;S.minting=false;renderCollection()}
 }
@@ -8693,7 +8693,7 @@ async function resumeFusionOrder(orderId){
 async function cancelFusionOrder(orderId){
  if(LF_FUSION.busy)return;
  if(!(await lfConfirm(
-  "Cancel this Fusion Combine order?\n\nNo material NFT has been burned yet, so your Coin is refunded in full and both material NFTs are released.",
+  "Cancel this Fusion order?\n\nNo material NFT has been burned yet, so your Coin is refunded in full and both material NFTs are released.",
   "CANCEL · REFUND COIN")))return;
  LF_FUSION.busy=true;
  try{

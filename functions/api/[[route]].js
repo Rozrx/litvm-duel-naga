@@ -5049,7 +5049,7 @@ export async function onRequest(context) {
            WHERE contract_address = ? AND token_id = ?`)
           .bind(m.contract, m.tokenId).first();
         if (consumed)
-          return json({ error: "A material NFT was already used in a Fusion combine." }, 409);
+          return json({ error: "A material NFT was already used in a Fusion." }, 409);
         if (await activeNftListing(db, m.contract, m.tokenId))
           return json({ error: "A material NFT is listed in the marketplace. Cancel the listing first." }, 409);
         let owner, card;
@@ -5066,7 +5066,7 @@ export async function onRequest(context) {
       }
       const econ = await ensureEconomy(db, user);
       if (econ.coin < FUSION_COMBINE_COST)
-        return json({ error: `Need ${FUSION_COMBINE_COST} Coin to Fusion combine (you have ${econ.coin}).` }, 400);
+        return json({ error: `Need ${FUSION_COMBINE_COST} Coin for Fusion (you have ${econ.coin}).` }, 400);
       const id = "f" + randomHex(10), now = Date.now();
       await db.prepare(`INSERT INTO fusion_combine_orders
         (id, user_id, wallet, fusion_card_id,
@@ -5089,7 +5089,7 @@ export async function onRequest(context) {
           .bind(id).run();
         await db.prepare("DELETE FROM fusion_combine_orders WHERE id = ?")
           .bind(id).run();
-        return json({ error: "A material NFT is already reserved by another Fusion combine." }, 409);
+        return json({ error: "A material NFT is already reserved by another Fusion." }, 409);
       }
       if (!(await adjustBalance(db, user.id, "coin", -FUSION_COMBINE_COST))) {
         await db.prepare("DELETE FROM fusion_material_reservations WHERE order_id = ?")
@@ -5236,7 +5236,7 @@ export async function onRequest(context) {
           state: await syncMirror(db, user) });
       if (order.mat1_burn_tx || order.mat2_burn_tx ||
           order.status === "voucher_issued" || order.status === "completed")
-        return json({ error: "A material NFT is already burned — this Fusion combine cannot be cancelled. Resume it instead." }, 409);
+        return json({ error: "A material NFT is already burned — this Fusion cannot be cancelled. Resume it instead." }, 409);
       const upd = await db.prepare(`UPDATE fusion_combine_orders
         SET status = 'cancelled', updated_at = ?
         WHERE id = ? AND status = 'awaiting_burns'
@@ -5378,7 +5378,7 @@ export async function onRequest(context) {
         "SELECT * FROM nft_burn_claims_v2 WHERE contract_address = ? AND token_id = ?")
         .bind(contract, tokenId).first();
       if (existing && existing.amount_tenths === 0)
-        return json({ error: "That NFT was burned as a Fusion combine material. It pays no AEGIS." }, 409);
+        return json({ error: "That NFT was burned as a Fusion material. It pays no AEGIS." }, 409);
       const reserved = await db.prepare(
         `SELECT r.order_id FROM fusion_material_reservations r
          JOIN fusion_combine_orders o ON o.id = r.order_id
@@ -5386,7 +5386,7 @@ export async function onRequest(context) {
            AND o.status IN ('awaiting_burns','voucher_issued')`)
         .bind(contract, tokenId).first().catch(() => null);
       if (reserved)
-        return json({ error: "That NFT is reserved by a Fusion combine order. Finish or cancel that order first." }, 409);
+        return json({ error: "That NFT is reserved by a Fusion order. Finish or cancel that order first." }, 409);
       if (existing && existing.status === "credited") {
         if (existing.user_id === user.id && existing.tx_hash === txHash)
           return json({ ok: true, already: true, aegis: NFT_BURN_AEGIS_TENTHS / 10,
@@ -6084,7 +6084,7 @@ export async function onRequest(context) {
              AND o.status IN ('awaiting_burns','voucher_issued')`)
           .bind(contract, tokenId).first().catch(() => null);
         if (fusionReserved)
-          return json({ error: "That NFT is reserved by a Fusion combine order. Finish or cancel that order first." }, 409);
+          return json({ error: "That NFT is reserved by a Fusion order. Finish or cancel that order first." }, 409);
         const burned = await db.prepare(`SELECT status FROM nft_burn_claims_v2
           WHERE contract_address = ? AND token_id = ?`).bind(contract, tokenId).first();
         if (burned) return json({ error: "That NFT was already burned." }, 409);
