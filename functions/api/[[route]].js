@@ -3152,7 +3152,7 @@ async function pvpPayRewards(db, match, state) {
     if (reward.coin) await adjustBalance(db, uid, "coin", reward.coin);
     await db.prepare(`UPDATE economy SET wins = wins + ?, losses = losses + ?,
         rp = rp + ?, updated_at = ? WHERE user_id = ?`)
-      .bind(isWin ? 1 : 0, isWin ? 0 : 1, reward.rp, Date.now(), uid).run();
+      .bind(mode === "bot" ? 0 : isWin ? 1 : 0, mode === "bot" ? 0 : isWin ? 0 : 1, reward.rp, Date.now(), uid).run();
     await missionProgress(db, uid, "duel", 1);
     if (isWin) await missionProgress(db, uid, "win", 1);
     await ledger(db, uid, "pvp_reward", {
@@ -5760,6 +5760,14 @@ export async function onRequest(context) {
         orders.push(pub);
       }
       return json({ orders });
+    }
+
+    if (route === "leaderboard" && method === "GET") {
+      const rows = await db.prepare(
+        `SELECT u.username AS name, e.rp, e.wins, e.losses
+         FROM economy e JOIN users u ON u.id = e.user_id
+         ORDER BY e.rp DESC, e.wins DESC LIMIT 50`).all();
+      return json({ players: rows.results || [] });
     }
 
     /* ---------- LIVE PREDICTION MARKETS ---------- */
