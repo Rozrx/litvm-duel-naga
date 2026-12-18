@@ -15797,5 +15797,76 @@ body.fx-low #scr-duel .zone.urzone .holo img{
  .atkfx-flash,.atkfx-slash{box-shadow:0 0 10px rgba(255,210,120,.55)!important}
 }
 </style>
+<style id="lf-ikon-polos-pack-utuh">
+/* Bos 18 Des 21:59: ikon musik/settings/top bar tanpa lingkaran;
+   pack/box Shop tampil utuh, panel nama tidak menimpa, tombol NFT rapi. */
+#scr-home .homesound,#scr-home .homegear,.topbar .iconbtn,#scr-shop .shopback{
+ background:transparent!important;border:none!important;border-radius:0!important;
+ box-shadow:none!important;text-shadow:none!important;backdrop-filter:none!important;
+ -webkit-backdrop-filter:none!important}
+#scr-home .homesound{color:#bfe9ff!important;font-size:20px!important}
+#scr-home .homegear{color:#ffd28a!important;font-size:20px!important}
+.topbar .iconbtn{color:#dbe6ff!important}
+.topbar .iconbtn.soundbtn{color:#bfe9ff!important;font-size:18px!important}
+#scr-shop .shopback{color:#dbe6ff!important}
+#scr-home .homesound:hover,#scr-home .homegear:hover,.topbar .iconbtn:hover,#scr-shop .shopback:hover{
+ background:transparent!important;border:none!important;box-shadow:none!important;filter:brightness(1.25)}
+#scr-home .homesound:active,#scr-home .homegear:active,.topbar .iconbtn:active,#scr-shop .shopback:active{
+ transform:scale(.92);filter:brightness(1.35)}
+@media (max-width:430px){
+ /* Stage mengikuti tinggi kemasan: tidak ada crop atas/samping. */
+ #scr-shop .product .stage{height:auto!important;min-height:0!important;
+  display:flex!important;align-items:flex-start!important;justify-content:center!important;
+  padding:2px 0 0!important;overflow:visible!important}
+ #scr-shop .product.boxprod .stage{height:auto!important}
+ #scr-shop .product.packprod .stage{height:auto!important}
+ #scr-shop .stage .boosterbox{width:min(100%,150px)!important;flex:none!important;margin:0 auto!important}
+ #scr-shop .stage .foilpack{width:min(74%,106px)!important;flex:none!important;margin:0 auto!important;
+  background:linear-gradient(180deg,#10204d,#050a22 55%,#0a1434)!important}
+ #scr-shop .foilpack img,#scr-shop .boosterbox .bb-back img,#scr-shop .boosterbox .bb-tray img{
+  object-fit:contain!important;object-position:center!important}
+ #scr-shop .boosterbox .bb-minipacks i{background-size:contain!important;background-repeat:no-repeat!important;
+  background-position:center!important;background-color:#0a1434!important}
+ /* Panel nama selalu di bawah gambar, tidak menimpa. */
+ #scr-shop .product .nameplate2{position:relative!important;z-index:2!important;
+  margin-top:8px!important;min-height:58px!important}
+ #scr-shop .product{overflow:hidden!important}
+ /* Tombol NFT kecil, tinggi sama, sejajar antar kartu. */
+ #scr-shop .product.nftprod .pricebtn{height:44px!important;min-height:44px!important;
+  font-size:13px!important;letter-spacing:.2px!important;line-height:1.15!important;
+  padding:4px 6px!important;display:flex!important;align-items:center!important;
+  justify-content:center!important;text-align:center!important;white-space:normal!important}
+}
+</style>
+<style id="lf-pad-laptop-rapi">
+/* Bos 18 Des 22:00: pad + laptop ikut dirapikan. */
+@media (min-width:700px){
+ #scr-home .eamodes{width:min(520px,100%)!important;max-width:520px!important;margin:0 auto!important}
+ #scr-home .eamodes button{flex:1 1 0!important;min-width:0!important;white-space:nowrap!important;
+  overflow:visible!important;text-overflow:clip!important;font-size:12px!important;letter-spacing:.4px!important}
+ #scr-shop .products{max-width:1060px!important;margin-left:auto!important;margin-right:auto!important}
+ #scr-shop .product .stage{height:auto!important;display:flex!important;align-items:flex-start!important;
+  justify-content:center!important;padding-top:4px!important;overflow:visible!important}
+ #scr-shop .stage .boosterbox{width:min(64%,228px)!important;flex:none!important;margin:0 auto!important}
+ #scr-shop .stage .foilpack{width:min(44%,168px)!important;flex:none!important;margin:0 auto!important;
+  background:linear-gradient(180deg,#10204d,#050a22 55%,#0a1434)!important}
+ #scr-shop .foilpack img,#scr-shop .boosterbox .bb-back img,#scr-shop .boosterbox .bb-tray img{
+  object-fit:contain!important;object-position:center!important}
+ #scr-shop .boosterbox .bb-minipacks i{background-size:contain!important;background-repeat:no-repeat!important;
+  background-position:center!important;background-color:#0a1434!important}
+ #scr-shop .product .nameplate2{max-width:440px!important;margin:10px auto 0!important;min-height:58px!important;
+  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important}
+ #scr-shop .product .pricebtn{max-width:440px!important;margin-left:auto!important;margin-right:auto!important;width:100%!important}
+ #scr-shop .product.nftprod .pricebtn{height:46px!important;font-size:15px!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;white-space:nowrap!important}
+}
+@media (min-width:1024px){
+ #scr-shop .products{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:12px!important}
+ #scr-shop .stage .boosterbox{width:min(88%,196px)!important}
+ #scr-shop .stage .foilpack{width:min(62%,150px)!important}
+ #scr-shop .product .nameplate2{font-size:15px!important}
+ #scr-shop .product.nftprod .pricebtn{font-size:13px!important;white-space:normal!important;line-height:1.15!important}
+}
+</style>
 </body>
 </html>
