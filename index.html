@@ -8909,6 +8909,18 @@ function renderCollection(){
    ${S.owned[id]?`<span class="ownbadge">×${S.owned[id]}</span>`:""}${cardHTML(id)}</div>`;
  /* Collection All dikelompokkan per series: judul series, kartu series
     itu, lanjut series berikutnya ke bawah (Bos 19 Des). */
+ const fusionMine=id=>S.nfts.filter(n=>n.id===id&&nftIsFusion(n));
+ const fusionOwned=FUSION_IDS.filter(id=>fusionMine(id).length).length;
+ $("#colsub").textContent=`${ownedCount} / ${BASE_CARD_IDS.length} coin cards discovered · ${fusionOwned} / 4 Fusion NFT owned · tap to inspect`;
+ /* Bagian Fusion di Collection All (Bos 19 Des): 4 kartu Fusion selalu
+    tampil, yang dimiliki ber-badge jumlah + nomor token, belum punya
+    tampil redup. Ketuk yang dimiliki membuka detail NFT-nya. */
+ const fusionSection=(S.filter==="all"||S.filter==="monster")?
+  `<div class="colseries" style="--acc:#f0b93e"><span>FUSION</span><b>Fusion NFT</b><em>${fusionOwned} / 4 owned</em></div>`
+  +FUSION_IDS.map(id=>{const mine=fusionMine(id);
+   return `<div class="cell ${mine.length?"":"unowned"}" onclick="sfx('click');${mine.length?`showNftDetail(${mine[0].token},'${mine[0].contract||""}')`:`showDetail('${id}')`}">`
+   +(mine.length?`<span class="ownbadge">\u00d7${mine.length} \u00b7 #${String(mine[0].token).padStart(4,"0")}</span>`:"")
+   +cardHTML(id)+`</div>`}).join(""):""; 
  $("#colgrid").innerHTML=Object.keys(PACKS).map(pk=>{
   const list=ids.filter(id=>CARDS[id].pack===pk);
   if(!list.length)return "";
@@ -8916,7 +8928,7 @@ function renderCollection(){
   const got=all.filter(id=>S.owned[id]>0).length;
   return `<div class="colseries" style="--acc:${PACKS[pk].acc}"><span>${PACKS[pk].tag}</span><b>${PACKS[pk].name}</b><em>${got} / ${all.length} cards</em></div>`
    +list.map(cellHTML).join("");
- }).join("");
+ }).join("")+fusionSection;
 }
 /* ================= DECK BUILDER (Duel Links style) =================
    Deck tray di atas, AUTO BUILD satu ketuk, grid koleksi di bawah
