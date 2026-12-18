@@ -5797,7 +5797,7 @@ function updateHomeBadges(){try{heroStart()}catch(e){}try{heroStart()}catch(e){}
  const owned=Object.keys(CARDS).filter(id=>S.owned[id]>0).length;
  set("sub-collection",owned+" / "+Object.keys(CARDS).length+" OWNED");const cb=document.getElementById("colbarfill");if(cb)cb.style.width=Math.round(owned/Object.keys(CARDS).length*100)+"%";
  set("sub-deck","("+deckTotal()+"/30)");
- set("sub-story","▶ STORY · "+(S.story>=CHAPTERS.length?"COMPLETED ✓":"ACT "+(S.story+1)+" OF "+CHAPTERS.length));
+ set("sub-story","▶ STORY · "+(S.story>=CHAPTERS.length?"DONE ✓":"ACT "+(S.story+1)+"/"+CHAPTERS.length));
  const m=initMissions(),claimed=MISSIONS.filter(x=>m.claimed[x.id]).length,ready=claimableMissions().length;
  set("sub-missions",ready?ready+" ready to claim!":claimed+"/"+MISSIONS.length+" CLAIMED");const ms=document.getElementById("missionsegs");if(ms)ms.innerHTML=MISSIONS.map(x=>`<i class="${m.claimed[x.id]?"done":(m.prog[x.id]||0)>=x.goal?"ready":""}"></i>`).join("");
  const b=document.getElementById("badge-missions");
@@ -5902,7 +5902,8 @@ function buildScreens(){
       <span class="nbadge" id="badge-missions" style="display:none"></span>
      </div>
      <div class="hpanel hpredict" onclick="go('predict')" role="button" tabindex="0" aria-label="Prediction Arena">
-      <span class="lfic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/><circle cx="12" cy="15" r="3"/><path d="M12 13.5V15l1.2.8"/></svg></span><b>PREDICTION</b><small>BTC · ETH</small>
+      <span class="predtop" aria-hidden="true"><span class="predlogos"><i class="plogo btc">₿</i><i class="plogo eth">Ξ</i></span><svg class="predchart" viewBox="0 0 64 24" preserveAspectRatio="none"><polyline points="1,19 10,15 18,17 27,10 36,13 45,6 54,9 63,3" fill="none" stroke="#3ee6a8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><polyline points="1,21 10,18 18,20 27,14 36,16 45,11 54,13 63,8" fill="none" stroke="rgba(120,200,255,.55)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="63" cy="3" r="2.4" fill="#3ee6a8"/></svg></span>
+      <b>PREDICTION</b><small>BTC · ETH · live markets</small>
      </div>
     </div>
    </div>
@@ -13962,6 +13963,37 @@ body.fx-low #scr-duel::after{animation-duration:36s;opacity:.6}
  #scr-duel .actionbar .cancelbtn{flex:1.35 1 0}
  #scr-duel .directbtn .db1{font-size:clamp(10px,3.05vw,12px)}
  #scr-duel .directbtn .db2{font-size:clamp(9.5px,2.8vw,10.5px)}
+}
+</style>
+<style id="lf-home-story-pred">
+/* Home kanan rapi (Bos 18 Des 13:03): tombol STORY tidak ketutup/kepotong,
+   panel PREDICTION berlogo BTC/ETH + mini chart biar gampang dikenali.
+   Nol pink/ungu, panel tetap transparan, anti-lag (statis). */
+#scr-home .hright{min-height:0}
+#scr-home .hmissions,#scr-home .hpredict{flex:1 1 0;min-height:0;overflow:hidden;
+ display:flex;flex-direction:column;justify-content:center}
+#scr-home .hmissions{padding:7px 9px}
+#scr-home .hmissions b{margin-top:0}
+#scr-home .missionsegs{margin-top:5px}
+#scr-home .hstory{margin-top:5px;padding:5px 2px;min-height:0;font-size:10px;letter-spacing:.02em;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25;flex:none}
+#scr-home .hpredict{padding:7px 9px;gap:1px}
+#scr-home .predtop{display:flex;align-items:center;gap:7px;min-width:0}
+#scr-home .predlogos{display:inline-flex;flex:none}
+#scr-home .plogo{width:23px;height:23px;border-radius:50%;display:grid;place-items:center;
+ font-style:normal;font-weight:900;font-size:13px;line-height:1;color:#fff;
+ border:1.5px solid rgba(255,255,255,.75);box-shadow:0 3px 9px rgba(0,0,0,.5)}
+#scr-home .plogo.btc{background:radial-gradient(circle at 32% 28%,#ffb84d,#f7931a 62%,#c96a00);z-index:2}
+#scr-home .plogo.eth{background:radial-gradient(circle at 32% 28%,#9db4ff,#627eea 62%,#3c4fb0);
+ margin-left:-7px;font-size:12px}
+#scr-home .predchart{flex:1;min-width:0;height:23px}
+#scr-home .hpredict b{margin-top:3px}
+#scr-home .hpredict small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (min-width:768px){
+ #scr-home .plogo{width:32px;height:32px;font-size:17px}
+ #scr-home .plogo.eth{font-size:16px;margin-left:-9px}
+ #scr-home .predchart{height:32px}
+ #scr-home .hstory{font-size:12px;padding:8px 4px}
 }
 </style>
 </body>
