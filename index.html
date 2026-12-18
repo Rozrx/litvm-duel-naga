@@ -4988,6 +4988,11 @@ h2.screentitle,#scr-pvp h2.screentitle,.deckhead h2{font-size:20px;letter-spacin
 .matcard .matsub{font-size:12px;opacity:.78}
 .matcard .matrow>div{flex:1;min-width:0}
 .matcard .matbtn{margin-left:auto;flex:none;width:auto;padding:12px 18px;white-space:nowrap}
+/* lf-premium-split: box/pack terpisah, teks kemasan tidak tertimpa */
+.shopsec.premsec{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.shopsec.premsec small{font-size:11.5px;letter-spacing:.4px;color:#bcd7ff;font-weight:700}
+.stage .fp-name{bottom:21%}
+.stage .bb-name{bottom:40px}
 </style>
 
 <style id="ui-polish-v11">
@@ -7309,7 +7314,7 @@ function renderShop(){
        <div class="perpack">17 Coin / pack · 3 cards inside</div>
        ${S.coin<17?`<div class="needmore">Need ${17-S.coin} more Coin — win duels or exchange Gems!</div>`:""}
      </div>`;
-  const premProd=([k,pk])=>`
+  const premPackProd=([k,pk])=>`
    <div class="product packprod" style="--acc:#f0b93e">
     <div class="badgerow"><span class="prodbadge">PREMIUM</span><span class="savebadge2">UR 15%</span></div>
     <div class="stage"><div class="foilpack" onclick="buyPack('${k}',1,true)" role="button" aria-label="Open ${pk.name} premium pack">
@@ -7323,7 +7328,8 @@ function renderShop(){
     <button class="pricebtn gold" onclick="buyPack('${k}',1,true)"><span class="coin">C</span>30 Coin</button>
     <div class="perpack">30 Coin / premium pack · 3 cards inside</div>
     ${S.coin<30?`<div class="needmore">Need ${30-S.coin} more Coin — win duels or exchange Gems!</div>`:""}
-   </div>
+   </div>`;
+  const premBoxProd=([k,pk])=>`
    <div class="product boxprod" style="--acc:#f0b93e">
     <div class="badgerow"><span class="prodbadge">PREMIUM BOX</span><span class="savebadge2">1 UR GUARANTEED</span></div>
     <div class="stage"><div class="boosterbox" onclick="buyPack('${k}',10,true)" role="button" aria-label="Open ${pk.name} premium box">
@@ -7365,7 +7371,10 @@ function renderShop(){
   <div class="shopsec2 premsec"><span class="secic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.6" fill="#f5b921" stroke="#ffe9a8" stroke-width="1.4"/><circle cx="12" cy="13.5" r="5.7" fill="none" stroke="#b97a00" stroke-width="1.1"/><path d="m7.6 15.8.9-4.6 2.2 1.9L12 9.6l1.3 3.5 2.2-1.9.9 4.6Z" fill="#7a4a00"/><path d="M7.9 17.6h8.2" stroke="#7a4a00" stroke-width="1.5" stroke-linecap="round"/><path d="M19.6 2.4v3M18.1 3.9h3M4.4 3.4v2.4M3.2 4.6h2.4" stroke="#7dd3fc" stroke-width="1.6" stroke-linecap="round"/></svg></span>
     <div><div class="secname">Premium Gacha — Coin</div><div class="secsub">Coin only · UR 15% · SR 45% · Premium Box guarantees 1 UR · balance <b class="coinnum">${S.coin.toLocaleString()}</b> Coin</div></div>
     <span class="urchance">★ UR 15%<br>PREMIUM!</span></div>
-  <div class="products">${Object.entries(PACKS).map(premProd).join("")}</div>
+  <div class="shopsec premsec"><span>Premium Box — all series</span><small>30 cards · 1 UR guaranteed</small></div>
+  <div class="products">${Object.entries(PACKS).map(premBoxProd).join("")}</div>
+  <div class="shopsec premsec"><span>Premium Pack — all series</span><small>3 cards · UR 15% · SR 45%</small></div>
+  <div class="products">${Object.entries(PACKS).map(premPackProd).join("")}</div>
   <button class="nftlink" onclick="shopTab('nft')"><span>◈ NFT Gacha — Box 100% NFT</span><span>›</span></button>
   <div class="rarfilter" role="tablist" aria-label="Filter by rarity">${[["all","All Cards"],["UR","★ Ultra Rare"],["SR","Super Rare"],["R","Rare"]].map(([r,l])=>`<button class="${S.shopRar===r?"on":""}" onclick="S.shopRar='${r}';sfx('click');renderShop()">${l}</button>`).join("")}</div>
   ${Object.entries(PACKS).map(([k,pk])=>{const got=Object.keys(CARDS).filter(id=>CARDS[id].pack===k&&S.owned[id]>0).length;return `
