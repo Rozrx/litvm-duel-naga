@@ -5548,8 +5548,11 @@ body.fx-low .lfslab .artfx{display:none!important}
 #scr-duel .fieldzone.active{overflow:visible;border-color:transparent;background:transparent;box-shadow:none;cursor:pointer}
 #scr-duel .fieldzone .fzglow{position:absolute;inset:-22% -30%;z-index:0;border-radius:50%;pointer-events:none;background:radial-gradient(ellipse at center,rgba(255,214,110,.42),rgba(255,190,60,.16) 45%,transparent 72%);animation:fzglow 2.6s ease-in-out infinite}
 @keyframes fzglow{0%,100%{opacity:.55}50%{opacity:1}}
-#scr-duel .fieldzone .fzcard{position:absolute;inset:0;z-index:1}
-#scr-duel .fieldzone .fzcard .card{width:100%;height:100%;box-shadow:0 0 10px rgba(255,205,90,.65),0 4px 10px rgba(0,0,0,.55)}
+#scr-duel .fieldzone .fzcard{position:absolute;inset:0;z-index:1;display:grid;place-items:center}
+#scr-duel .fieldzone .fzcard .card{width:auto;height:92%;max-width:92%;aspect-ratio:59/86;box-shadow:0 0 10px rgba(255,205,90,.65),0 4px 10px rgba(0,0,0,.55)}
+#scr-duel .fieldzone .fzcard .card .cart img{object-fit:contain}
+#scr-duel .fieldzone .fzcard .card .cbox,#scr-duel .fieldzone .fzcard .card .cserial{display:none}
+#scr-duel .fieldzone .fzcard .card .cart{flex:1;min-height:0}
 #scr-duel .fieldzone .fzpart{position:absolute;z-index:2;width:3.5px;height:3.5px;border-radius:50%;background:#ffe9a8;box-shadow:0 0 6px rgba(255,215,110,1);pointer-events:none;opacity:0;animation:fzrise 3.2s linear infinite}
 @keyframes fzrise{0%{transform:translateY(6px);opacity:0}18%{opacity:.9}80%{opacity:.55}100%{transform:translateY(-20px);opacity:0}}
 #scr-duel .fieldzone .fzpart:nth-child(3){left:14%;bottom:8%}
