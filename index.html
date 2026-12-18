@@ -9486,8 +9486,7 @@ async function summonFx(id,side){
  const wait=ms=>Promise.race([sleep(rm?Math.min(ms,140):ms),skipP]);
  try{
   requestAnimationFrame(()=>cine.classList.add("zoom"));
-  await wait(680);if(!skipped){cine.classList.add("rise");sfx(th[2]);
-   try{navigator.vibrate&&navigator.vibrate(55)}catch(e){}}
+  await wait(680);if(!skipped){cine.classList.add("rise");sfx(th[2])}
   await wait(880);if(!skipped)cine.classList.add("plate");
   await wait(720);if(!skipped)cine.classList.add("out");
   await wait(430);
@@ -9904,7 +9903,7 @@ async function attackFx(o){
  const direct=o.defIdx===null||o.defIdx===undefined;
  const tgtEl=direct?hudEl(o.defSide):zoneEl(o.defSide,o.defIdx);
  if(!attEl||!tgtEl){await sleep(80);document.body.classList.remove("lf-fx-busy");return}
- const dur=o.fast?1190:1300,tImpact=Math.round(dur*0.52); /* Bos 18 Des 22:36: attack 1,30 dtk (cepat 1,19), fase proporsional, hantaman 52% */
+ const dur=o.fast?1000:1100,tImpact=Math.round(dur*0.52); /* Bos 18 Des 22:40: attack 1,10 dtk (cepat 1,0), fase proporsional, hantaman 52% */
  const ar=attEl.getBoundingClientRect(),tr=tgtEl.getBoundingClientRect();
  const lp=o.lp||{},lpEls={};
  for(const side of["me","ai"]){
@@ -10050,7 +10049,6 @@ async function attackFx(o){
   if(direct){tgtEl.classList.add("lphit");setTimeout(()=>tgtEl.classList.remove("lphit"),Math.round(dur*0.389))}
   else{tgtEl.classList.add("hit");setTimeout(()=>tgtEl.classList.remove("hit"),Math.round(dur*0.378))}
   fxShake(defLoss>=1500||attLoss>=1500||direct);
-  try{navigator.vibrate&&navigator.vibrate(direct||defLoss>=1500?45:25)}catch(e){}
   if(defLoss>0){if(direct){const p=directXY();
     dmgEl("-"+defLoss,p.x,p.y,defLoss>=1000?"crit":"",true)}
    else dmgEl("-"+defLoss,tx,ty-S*0.52,defLoss>=1000?"crit":"")}
@@ -15967,7 +15965,9 @@ body.fx-low #scr-duel .zone.urzone .holo img{
 @keyframes lf-hitflash{0%,100%{filter:none}25%{filter:brightness(1.9) saturate(.55)}55%{filter:brightness(1.35)}}
 #scr-duel .hud.lphit{animation:lf-lpflash .5s var(--lf-ease)!important;transform:none!important}
 @keyframes lf-lpflash{0%,100%{filter:none}30%{filter:brightness(1.7) saturate(1.5)}60%{filter:brightness(1.25)}}
-#scr-duel .zone.charging{transform:none!important}
+#scr-duel .zone.charging{animation:none!important;transform:none!important}
+#scr-duel .zone.justsummoned{animation:none!important;transform:none!important}
+#scr-duel .zone.targetable,#scr-duel .zone.spelltgt{transform:none!important}
 #scr-duel .zone.lunge-up,#scr-duel .zone.lunge-down{animation:none!important;transform:none!important}
 #scr-duel .zone.dying{animation:lf-dyingfade .65s var(--lf-ease) forwards!important;transform:none!important}
 @keyframes lf-dyingfade{0%{opacity:1;filter:brightness(1.6)}100%{opacity:0;filter:brightness(2.2)}}
