@@ -5834,9 +5834,6 @@ function topbar(back){
 }
 
 /* ===== lf-feature-menu: semua fitur ekonomi satu menu terkelompok ===== */
-function goPity(){S.shopTab="shop";go("shop",true);
- setTimeout(()=>{const p=document.querySelector("#scr-shop .pitypanel");
-  if(p)p.scrollIntoView({block:"center",behavior:"smooth"})},120)}
 function closeFeatureMenu(){const m=document.getElementById("featuremenu");if(m)m.remove()}
 function openFeatureMenu(){
  closeFeatureMenu();try{sfx("click")}catch(e){}
@@ -5850,7 +5847,6 @@ function openFeatureMenu(){
    ${item("🔥","Burn","Duplicates → Gems · NFT → AEGIS","S.colTab='burn';go('collection',true)")}
    <div class="fmgroup">Shop &amp; Rewards</div>
    ${item("🛒","Shop","Booster Box · Packs · NFT Gacha","go('shop')")}
-   ${item("★","UR Pity","30 Coin packs → UR guaranteed","goPity()")}
    <div class="fmgroup">Trade &amp; Earn</div>
    ${item("⇄","Marketplace","Buy &amp; sell cards and NFTs","go('market')")}
    ${item("📈","Prediction","BTC · ETH · live markets","go('predict')")}
@@ -6311,7 +6307,6 @@ function buildScreens(){
    </div>
    <nav class="featurestrip" aria-label="Features">
     <button onclick="S.colTab='burn';go('collection',true)"><span class="fsic">🔥</span>Burn</button>
-    <button onclick="goPity()"><span class="fsic">★</span>Pity</button>
     <button onclick="go('market')"><span class="fsic">⇄</span>Marketplace</button>
     <button onclick="go('wallet')"><span class="fsic">▣</span>Wallet</button>
    </nav>
