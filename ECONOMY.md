@@ -34,6 +34,15 @@ ignores every economy field.
 - 10 AEGIS = 50 Coin (better than free exchange, by design).
 - All rates are single server constants, exposed via `GET /api/config`.
 
+## Duplicate burn -> Gems (Bos 18 Des)
+- Dedicated Burn menu (Collection > Burn tab): NFT cards + duplicate
+  normal cards in one place.
+- Normal duplicates: copies ABOVE 3 burn for **Gems only**
+  (R +10 / SR +50 / UR +200 per excess copy, owner-approved), server-authoritative
+  (`POST /api/econ/burn-duplicates`, guarded update can never drop a
+  card below 3, ledger kind `dupe_burn`). NFT burn is separate:
+  still 10,000 AEGIS.
+
 ## Combine -> NFT
 - 10 copies of the same UR card + 75 Coin, **25% success odds**
   (owner locked 2026-12-17; guaranteed-success proposal rejected).

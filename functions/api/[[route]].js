@@ -434,6 +434,7 @@ function publicConfig() {
       currency: "gems", holderBonusCurrency: "gems" },
     packCost: PACK_COST,
     gachaPity: { limit: PITY_LIMIT, coinOnly: true, boxCounts: 10 },
+    dupeBurn: { keep: DUPE_KEEP, rates: DUPE_BURN_RATES },
     exchange: { gemsCost: EXCHANGE_GEMS_COST, gemsCoin: EXCHANGE_GEMS_COIN,
       gemsFeePct: EXCHANGE_GEMS_FEE_PCT, gemsDailyCap: EXCHANGE_GEMS_DAILY_CAP,
       aegisCost: EXCHANGE_AEGIS_COST_TENTHS / 10, aegisCoin: EXCHANGE_AEGIS_COIN,
@@ -1519,6 +1520,12 @@ const PRED_EVENTS_DEF = [
 const PRED_FIGHTER_ODDS = [1.6, 2.3, 1.55, 2.4, 1.7, 2.15];
 const PRED_FIGHTER_NAMES = ["ZeusPrime", "HadesReaper", "AthenaGG", "FenrirFang", "MedusaQueen", "PoseidonX"];
 const SELL_PRICE = { UR: 350, SR: 140, R: 50 }; // matches frontend sellPrice()
+/* Duplicate burn (Bos 18 Des): copies ABOVE DUPE_KEEP burn for GEMS
+   ONLY (owner simplified Coin-or-Gems to Gems only, dedicated Burn
+   menu). Owner-approved rates R10/SR50/UR200 Gems (18 Des).
+   NFT burn is separate and still pays 10,000 AEGIS. */
+const DUPE_KEEP = 3;
+const DUPE_BURN_RATES = { R: 10, SR: 50, UR: 200 }; // Gems per excess copy (Bos approved 18 Des)
 /* Exchange (owner decision 2026-12-17): free Gems->Coin must feel good
    but never beat buying/minting. 100 Gems = 25 Coin, 10% fee burned,
    max 1,000 Gems/day/account. AEGIS->Coin stays better: 10 = 50 Coin. */
@@ -1766,7 +1773,7 @@ async function syncMirror(db, user) {
     const txRows = await db.prepare(
       `SELECT kind, detail, created_at FROM transactions
        WHERE user_id = ? AND kind IN ('pack_open','nft_gacha_fulfilled',
-         'exchange','buy_aegis','playmat_buy')
+         'exchange','buy_aegis','playmat_buy','dupe_burn')
        ORDER BY id DESC LIMIT 60`).bind(user.id).all();
     const hist = [];
     for (const r of txRows.results || []) {
@@ -1787,6 +1794,12 @@ async function syncMirror(db, user) {
         hist.push({ kind: "buy_aegis",
           label: "Buy " + d.aegis + " $AEGIS",
           price: d.coin + " Coin", at: r.created_at });
+      } else if (r.kind === "dupe_burn") {
+        hist.push({ kind: "dupe_burn",
+          label: "Burn " + d.totalBurned + " duplicate card" + (d.totalBurned > 1 ? "s" : "") +
+            " → +" + d.payout + " " + (d.currency === "coin" ? "Coin" : "Gems"),
+          price: "+" + d.payout + " " + (d.currency === "coin" ? "Coin" : "Gems"),
+          at: r.created_at });
       } else if (r.kind === "playmat_buy") {
         hist.push({ kind: "playmat", label: "Arena theme: " + d.mat,
           price: d.price + " Coin", at: r.created_at });
@@ -5521,6 +5534,44 @@ export async function onRequest(context) {
           .bind(JSON.stringify(state), user.id).run();
         user.state = JSON.stringify(state);
         return json({ ok: true, cards, cost, currency: field, pity, state });
+      }
+
+      if (route === "econ/burn-duplicates" && method === "POST") {
+        if (await econRate("dupe-burn", 60))
+          return json({ error: "Too many burns. Try again in a few minutes." }, 429);
+        if (body.currency && body.currency !== "gems")
+          return json({ error: "Duplicate burn pays Gems only." }, 400);
+        const currency = "gems";
+        const onlyCard = body.cardId ? String(body.cardId) : null;
+        if (onlyCard && !CARD_INFO[onlyCard])
+          return json({ error: "Invalid card." }, 400);
+        const ownedMap = await loadOwned(db, user.id);
+        const targets = (onlyCard ? [onlyCard] : Object.keys(ownedMap))
+          .filter((id) => CARD_INFO[id] && (ownedMap[id] || 0) > DUPE_KEEP);
+        const details = [];
+        let totalBurned = 0, payout = 0;
+        for (const cardId of targets) {
+          const excess = ownedMap[cardId] - DUPE_KEEP;
+          // Guarded: qty can never drop below DUPE_KEEP, even racing.
+          const upd = await db.prepare(
+            "UPDATE cards_owned SET qty = qty - ? WHERE user_id = ? AND card_id = ? AND qty - ? >= ?")
+            .bind(excess, user.id, cardId, excess, DUPE_KEEP).run();
+          if (!upd.meta || upd.meta.changes !== 1) continue;
+          const rar = CARD_INFO[cardId].rar;
+          const rate = DUPE_BURN_RATES[rar];
+          details.push({ cardId, rar, qty: excess, rate, payout: excess * rate });
+          totalBurned += excess;
+          payout += excess * rate;
+        }
+        if (!totalBurned)
+          return json({ error: onlyCard
+            ? `No excess copies to burn — you keep your first ${DUPE_KEEP}.`
+            : `No duplicate copies above ${DUPE_KEEP} to burn.` }, 400);
+        await adjustBalance(db, user.id, currency, payout);
+        await ledger(db, user.id, "dupe_burn",
+          { currency, totalBurned, payout, keep: DUPE_KEEP, details });
+        return json({ ok: true, currency, totalBurned, payout, details,
+          state: await syncMirror(db, user) });
       }
 
       if (route === "econ/exchange" && method === "POST") {

@@ -3878,7 +3878,7 @@ button{transition:transform .3s cubic-bezier(.22,1,.36,1),background .3s ease,bo
 .product.nftprod .pricebtn .coin{width:26px;height:26px;font-size:13px;flex:none}
 /* ---- collection: tab coin vs NFT ---- */
 .coltabs{display:flex;gap:8px;padding:2px 12px 10px;max-width:1180px;margin:0 auto;width:100%}
-.coltabs button{flex:1;padding:12px 8px;border-radius:14px;cursor:pointer;font-weight:900;font-size:15.5px;
+.coltabs button{flex:1;padding:12px 4px;border-radius:14px;cursor:pointer;font-weight:900;font-size:14px;white-space:nowrap;
  color:#dbeafe;background:rgba(8,20,48,.88);border:1.5px solid rgba(140,195,255,.45);
  transition:transform .25s,filter .25s}
 .coltabs button.on{background:linear-gradient(180deg,#2ea8ff,#0b5fe0);border-color:#9fd8ff;color:#fff;
@@ -4328,6 +4328,25 @@ button{transition:transform .3s cubic-bezier(.22,1,.36,1),background .3s ease,bo
 .combinebtn{flex:none;padding:11px 13px;border-radius:11px;font-weight:800;font-size:13px;color:#2e1a00;
  background:linear-gradient(180deg,#f0b93e,#d97706)}
 .combinebtn:disabled{opacity:.38}
+/* ---- Burn menu (Bos 18 Des): NFT + duplicate cards, Gems only ---- */
+.coltabs button#coltab-burn{color:#ffd9a8;border-color:rgba(240,185,62,.65)}
+.coltabs button#coltab-burn.on{background:linear-gradient(100deg,#b45309,#d97706 55%,#f0b93e);border-color:#ffd28a;color:#fff;
+ box-shadow:0 8px 24px rgba(217,119,6,.5)}
+.burnpanel{grid-column:1/-1;margin:4px 0 10px;text-align:left;padding:14px;border-radius:18px;
+ background:linear-gradient(160deg,rgba(120,53,15,.42),rgba(8,10,30,.92));border:1px solid rgba(240,185,62,.55)}
+.burnpanel h3{margin:0 0 5px;font-family:Cinzel,serif;color:#fff;font-size:18px}
+.burnpanel>p{margin:0 0 10px;color:#fde8c8;font-weight:600;line-height:1.45;font-size:13.5px}
+.burnrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid rgba(240,185,62,.25)}
+.burnrow img{width:36px;height:36px;border-radius:9px;object-fit:cover;flex:none}
+.burnrow .cbinfo{flex:1;min-width:0}
+.burnrow b{color:#fff;font-size:14px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.burnrow small{color:#f5cf9a;font-weight:700}
+.burndupebtn{flex:none;padding:10px 12px;border-radius:11px;font-weight:900;font-size:12.5px;color:#2e1a00;
+ background:linear-gradient(180deg,#ffd28a,#d97706);cursor:pointer;border:0}
+.burnallbtn{width:100%;padding:12px;border-radius:12px;font-weight:900;font-size:14px;color:#2e1a00;
+ background:linear-gradient(180deg,#ffd28a,#d97706);cursor:pointer;border:0;margin:2px 0 6px}
+.burnallbtn:disabled,.burndupebtn:disabled{opacity:.38;cursor:default}
+.burnempty{color:#fde8c8;font-weight:700;padding:8px 0 2px}
 .pricebtn{white-space:nowrap}
 @media(max-width:700px){
  .topbar{gap:6px;padding-left:10px;padding-right:10px}
@@ -5817,7 +5836,7 @@ function go(name,keepTab){
  if(!["overview","nft","progress","settings"].includes(S.profTab))S.profTab="overview";
  if(!["market","duel","player"].includes(S.predTab))S.predTab="market";
  if(!["shop","nft","item","resource","special","history"].includes(S.shopTab))S.shopTab="shop";
- if(!["coin","nft"].includes(S.colTab))S.colTab="coin";
+ if(!["coin","nft","burn"].includes(S.colTab))S.colTab="coin";
  if(!["buy","sell","mine","nft"].includes(S.marketTab))S.marketTab="buy";
  const render={collection:renderCollection,deck:renderDeck,market:renderMarket,
   profile:renderProfile,wallet:renderWallet,shop:renderShop,missions:renderMissions,rank:renderRank,
@@ -6260,6 +6279,7 @@ function buildScreens(){
    <div class="coltabs" role="tablist" aria-label="Card type">
     <button id="coltab-coin" onclick="S.colTab='coin';sfx('click');renderCollection()"><span class="coinic">C</span> Coin Cards</button>
     <button id="coltab-nft" onclick="S.colTab='nft';sfx('click');renderCollection()">◈ NFT Foil <span id="coltab-nftcount"></span></button>
+    <button id="coltab-burn" onclick="S.colTab='burn';sfx('click');renderCollection()">🔥 Burn</button>
    </div>
    <div class="tabs" id="colfilter">${[["all","All"],["monster","Monsters"],["ritual","Ritual"],["spell","Spells"],["trap","Traps"]].map(([k,l])=>`<button data-f="${k}" class="${S.filter===k?"on":""}" onclick="S.filter='${k}';renderCollection()">${l}</button>`).join("")}</div>
    <div class="scroll"><div class="gridcards" id="colgrid"></div></div></section>
@@ -8043,16 +8063,77 @@ setTimeout(async()=>{
   toast("◈ NFT #"+conf.tokenId+" mint confirmed on LiteForge testnet");
  }catch(e){}
 },3000);
+/* BURN MENU (Bos 18 Des): one dedicated menu with NFT cards and
+   duplicate normal cards. Duplicates above the keep limit burn for
+   GEMS ONLY, server-authoritative (POST /api/econ/burn-duplicates);
+   rates/keep come from GET /api/config. NFT burn keeps its existing
+   10,000 AEGIS payout via burnNft(). */
+function dupeExcess(){
+ const cfg=LF_CFG.dupeBurn;if(!cfg)return null;
+ const keep=cfg.keep,rates=cfg.rates;
+ const rows=Object.keys(CARDS).filter(id=>(S.owned[id]||0)>keep)
+  .map(id=>({id,rar:CARDS[id].rar,have:S.owned[id],excess:S.owned[id]-keep,
+             gems:(S.owned[id]-keep)*(rates[CARDS[id].rar]||0)}))
+  .sort((a,b)=>({UR:0,SR:1,R:2}[a.rar]-{UR:0,SR:1,R:2}[b.rar])||b.excess-a.excess);
+ return {keep,rates,rows,totalCards:rows.reduce((a,r)=>a+r.excess,0),
+         totalGems:rows.reduce((a,r)=>a+r.gems,0)};
+}
+function burnMenuHTML(){
+ const d=dupeExcess();
+ const dupePanel=!d?`<div class="burnpanel"><h3>🔥 Burn Duplicates → Gems</h3><p>Loading burn rules from the server…</p></div>`
+ :`<div class="burnpanel"><h3>🔥 Burn Duplicates → Gems</h3>
+  <p>You keep your first <b>${d.keep} copies</b> of every card. Excess copies burn for <b>Gems only</b>:
+  R <b>+${d.rates.R}</b> · SR <b>+${d.rates.SR}</b> · UR <b>+${d.rates.UR}</b> Gems each.
+  UR copies also feed Combine (${LF_CFG.combineRequired??10} copies → NFT chance) — burn them only if you are sure.</p>
+  ${d.rows.length?`<button class="burnallbtn" onclick="burnDupes(null)">🔥 BURN ALL ${d.totalCards} EXCESS → +${d.totalGems.toLocaleString()} GEMS</button>`
+   +d.rows.map(r=>`<div class="burnrow"><img src="${A}${CARDS[r.id].img}.webp" alt="">
+     <div class="cbinfo"><b>${CARDS[r.id].name}</b>
+     <small>${r.rar} · ×${r.have} owned · ${r.excess} excess</small></div>
+     <button class="burndupebtn" onclick="burnDupes('${r.id}')">BURN ×${r.excess}<br>+${r.gems.toLocaleString()} Gems</button></div>`).join("")
+  :`<p class="burnempty">No duplicate copies above ${d.keep} right now. Open packs and excess copies will appear here.</p>`}
+ </div>`;
+ const nftPanel=`<div class="burnpanel"><h3>◈ Burn NFT Cards</h3>
+  <p>Burning an NFT is permanent and pays <b>10,000 AEGIS</b> (in-game) per NFT.</p>
+  ${S.nfts.length?"":`<p class="burnempty">No NFT cards yet — mint one from Combine or the NFT Gacha in the Shop.</p>`}</div>`;
+ const nftCells=S.nfts.map(n=>`<div class="cell" onclick="sfx('click');showNftDetail(${n.token},'${n.contract||""}')">
+   <span class="ownbadge">#${String(n.token).padStart(4,"0")}</span>${cardHTML(n.id,{nft:true,token:n.token})}${nftMetaHTML(n)}${burnBtnHTML(n)}</div>`).join("");
+ return dupePanel+nftPanel+nftCells;
+}
+let _burnBusy=false;
+async function burnDupes(cardId){
+ if(_burnBusy)return;
+ const d=dupeExcess();if(!d)return;
+ const row=cardId?d.rows.find(r=>r.id===cardId):null;
+ if(cardId&&!row){toast("No excess copies of that card to burn");return}
+ if(!cardId&&!d.totalCards){toast("No duplicate copies above "+d.keep+" to burn");return}
+ const what=cardId?("Burn "+row.excess+" excess "+CARDS[cardId].name+" ("+row.rar+")?\n\nYou keep "+d.keep+" copies. Payout: +"+row.gems.toLocaleString()+" Gems.")
+  :("Burn all "+d.totalCards+" excess duplicate cards?\n\nYou keep "+d.keep+" copies of every card. Payout: +"+d.totalGems.toLocaleString()+" Gems.");
+ if(!(await lfConfirm(what,cardId?"BURN · +"+row.gems.toLocaleString()+" GEMS":"BURN ALL · +"+d.totalGems.toLocaleString()+" GEMS")))return;
+ _burnBusy=true;
+ try{
+  const r=await lfEcon("/api/econ/burn-duplicates",cardId?{cardId,currency:"gems"}:{currency:"gems"});
+  sfx("gacha");renderCollection();updateHomeBadges();
+  toast("🔥 Burned "+r.totalBurned+" duplicate card"+(r.totalBurned>1?"s":"")+" → +"+r.payout.toLocaleString()+" Gems");
+ }catch(e){sfx("error");toast("Burn failed: "+((e&&e.message)||e))}
+ finally{_burnBusy=false}
+}
 function renderCollection(){
  document.querySelectorAll("#colfilter button").forEach(b=>b.classList.toggle("on",b.dataset.f===S.filter));
- const tc=$("#coltab-coin"),tn=$("#coltab-nft"),cnt=$("#coltab-nftcount");
+ const tc=$("#coltab-coin"),tn=$("#coltab-nft"),tb=$("#coltab-burn"),cnt=$("#coltab-nftcount");
  if(tc)tc.classList.toggle("on",S.colTab==="coin");
  if(tn)tn.classList.toggle("on",S.colTab==="nft");
+ if(tb)tb.classList.toggle("on",S.colTab==="burn");
  if(cnt)cnt.textContent=S.nfts.length?"· "+S.nfts.length:"";
  const kindOk=id=>S.filter==="all"||(S.filter==="ritual"?CARDS[id].ritual:CARDS[id].kind===S.filter);
  /* Filter Monsters/Ritual/Spells/Traps hanya untuk Coin Cards.
     Tab NFT Foil selalu menampilkan semua NFT milik pemain. */
- const cf=$("#colfilter");if(cf)cf.style.display=S.colTab==="nft"?"none":"";
+ const cf=$("#colfilter");if(cf)cf.style.display=S.colTab==="coin"?"":"none";
+ if(S.colTab==="burn"){
+  if(!LF_CFG.dupeBurn)loadLfConfig().then(()=>{if(S.colTab==="burn")renderCollection()});
+  $("#colsub").textContent="Burn duplicate cards for Gems · burn NFT cards for AEGIS";
+  $("#colgrid").innerHTML=burnMenuHTML();
+  return;
+ }
  if(S.colTab==="nft"){
   const mine=S.nfts;
   $("#colsub").textContent=S.nfts.length
