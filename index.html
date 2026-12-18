@@ -6349,7 +6349,7 @@ function pickProfileBorder(id){
 }
 function profileBorderPickerHTML(){
  const active=activeProfileBorder();
- return `<div class="panel"><h3>NFT Profile Borders</h3>
+ return `<div class="panel borderpanel"><h3>◈ NFT Profile Borders</h3>
  <p>Each UR and Fusion NFT unlocks its own profile border. Own the NFT in your linked wallet to equip it.</p>
  <div class="borderedit">
  <button class="${active?"":"sel"}" onclick="pickProfileBorder('')" aria-label="No profile border"><span>None</span></button>
@@ -12727,13 +12727,12 @@ function renderProfile(){
   <button class="bigbtn" style="margin:12px 0 0;width:100%" onclick="go('predict')">Open Predictions</button></div>
  <div class="panel"><h3>Duel Pass</h3><p>Season 1 Pass unlocks exclusive card sleeves, a golden arena and bonus Gems. Coming with the LiteForge Testnet launch.</p></div>`;
  }else if(S.profTab==="settings"){
-  body=`<div class="panel"><h3>Edit Profile</h3>
+  body=`${profileBorderPickerHTML()}<div class="panel"><h3>Edit Profile</h3>
   <p>Choose your profile photo, upload your own, or change your duelist name.</p>
   <div class="avaedit">${AVATARS.map(img=>`<button class="${S.avatar===A+img+".webp"?"sel":""}" onclick="pickAvatar('${img}')" aria-label="Use ${img} as profile photo"><img src="${A}${img}.webp" alt=""></button>`).join("")}</div>
   <label class="uploadbtn">⬆ Upload your own photo<input type="file" accept="image/*" style="display:none" onchange="uploadAvatar(this)"></label>
   <div class="namerow"><input id="profname" maxlength="16" value="${esc(S.name)}" placeholder="Duelist name" aria-label="Duelist name"
     onkeydown="if(event.key==='Enter')saveName()"><button class="claimbtn" onclick="saveName()">Save Name</button></div></div>
- ${profileBorderPickerHTML()}
  <div class="panel"><h3>Sound &amp; Music</h3>
   <div class="setrow"><span class="setic">♪</span>
    <div class="settxt"><b>Music</b><small>Epic orchestral theme in menus, full war theme in duels.</small></div>
@@ -17051,6 +17050,8 @@ body.fx-low #scr-home .fusionhomebtn{animation-duration:6s,6s}
 .profava{position:relative;overflow:visible}
 .profava .profborder{position:absolute;inset:-17%;width:134%;height:134%;object-fit:contain;border:0!important;border-radius:0;box-shadow:none!important;pointer-events:none;z-index:2}
 .profava.hasborder img:first-child{border-color:transparent!important}
+#scr-profile .borderpanel{border:2px solid rgba(255,196,86,.85);box-shadow:0 0 24px rgba(255,176,32,.35);background:linear-gradient(160deg,rgba(74,52,10,.72),rgba(16,15,40,.85))}
+#scr-profile .borderpanel h3{color:#ffd94d;font-size:20px}
 .borderedit{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
 .borderedit button{position:relative;aspect-ratio:1;padding:0;border-radius:16px;border:2px solid rgba(255,255,255,.14);background:rgba(3,10,28,.72);overflow:hidden}
 .borderedit button img{width:100%;height:100%;object-fit:contain}
