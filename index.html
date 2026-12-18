@@ -5280,6 +5280,42 @@ html.gyro-on .lfslab .glitter{animation:none;opacity:.7;
 @keyframes lfDetailFade{from{opacity:.35}to{opacity:1}}
 #detail.on .detailwrap{animation:lfDetailIn .24s cubic-bezier(.22,.8,.24,1) both}
 @keyframes lfDetailIn{from{opacity:1;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+/* Slab v4 anti flicker total (video Bos 18 Des 15:39): badge NFT FULL ART
+   hilang-muncul karena preserve-3d + lapisan foil/gloss bertransform di
+   atasnya (Chrome HP meng-cull bidang 3D). Di dalam slab semua diratakan:
+   badge paling atas & diam, foil statis sangat halus tanpa blend/animasi,
+   partikel artfx mati, gloss tipis statis. Gyro hanya memiringkan slab
+   utuh, dihaluskan transisi pendek. */
+.lfslab .card.nft{transform-style:flat!important}
+.lfslab .nftbadge{opacity:1!important;visibility:visible!important;z-index:30;
+ animation:none!important;transform:none!important;will-change:auto;
+ backface-visibility:visible;-webkit-backface-visibility:visible;
+ background:linear-gradient(100deg,#6d28d9,#0891b2);background-size:100% 100%}
+.lfslab .card.nft .foil,.lfslab .card.nft .foilshine,.lfslab .card.nft .glitter{
+ animation:none!important;mix-blend-mode:normal!important;transform:none!important;will-change:auto}
+.lfslab .card.nft .foil{opacity:.26}
+.lfslab .card.nft .foilshine{opacity:.16;
+ background:radial-gradient(58% 42% at 50% 50%,rgba(255,255,255,.14),transparent 68%),
+  linear-gradient(115deg,transparent 30%,rgba(255,190,0,.10) 48%,rgba(0,229,255,.12) 60%,transparent 82%);
+ background-size:170% 170%,240% 240%;background-position:50% 50%,50% 0}
+.lfslab .card.nft .glitter{opacity:.22}
+.lfslab .card.nft::after{animation:none!important;opacity:.5}
+.lfslab .artfx{display:none!important}
+.lfslab .card.nft .cname,.lfslab .card.nft .stars,.lfslab .card.nft .cbox{
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.lfslab-gloss{opacity:.4;transform:none!important;
+ background:linear-gradient(108deg,transparent 38%,rgba(190,225,255,.05) 50%,transparent 62%)}
+.lfslab.lf-gyro-live{transition:transform .14s ease-out}
+/* Detail slab: latar solid (Shop di belakang tidak tembus menimpa teks),
+   slab dibatasi tinggi layar, catatan bawah jadi pil rapi tidak tumpang
+   tindih, tombol Close selalu muat. */
+#detail{background:rgba(1,4,14,.95)!important}
+#detail .detailwrap{gap:10px;max-height:100%}
+#detailcard .lfslab{width:min(90vw,368px,calc((100dvh - 215px)/1.58))}
+#detailacts{max-width:min(92vw,430px);align-items:center}
+#detailacts .nftnote{flex:1 1 100%;text-align:center;font-size:12.5px;line-height:1.4;
+ background:rgba(10,18,44,.88);border:1px solid rgba(125,211,252,.35);
+ border-radius:12px;padding:7px 10px}
 </style>
 </head>
 <body class="lf-boot">
@@ -6334,7 +6370,7 @@ function slabHTML(id,token){
  const c=CARDS[id];if(!c)return cardHTML(id,{nft:true,token});
  const series={myth:"Mythic Series",gods:"Pantheon Series",dragon:"Dragon Series",mecha:"Mecha Series"}[c.pack]||"LiteForge Series";
  const short=c.name.split(",")[0].trim();
- return `<div class="lfslab lfslab-v2" data-slab-id="${id}" data-slab-token="${token||0}"><div class="lfslab-label">
+ return `<div class="lfslab lfslab-v2 lfslab-v4" data-slab-id="${id}" data-slab-token="${token||0}"><div class="lfslab-label">
   <span class="lfslab-logo"><img src="assets/aegis-token.png" alt="LiteForge"></span>
   <span class="lfslab-meta"><span class="lfslab-brand">LITEFORGE<small>TRADING CARD</small></span>
   <span class="lfslab-name${short.length>7?" long":""}">${short}</span>
@@ -6345,7 +6381,7 @@ function slabHTML(id,token){
   <i class="lfslab-gloss"></i></div>`;
 }
 function showSlabDetail(id){sfx("click");showDetail(id,
- `<span class="nftnote">◈ UR foil NFT · slab UR10 · foil gyro — tilt your phone, the whole case moves</span>`,
+ `<span class="nftnote">◈ UR foil NFT · slab UR10 · tilt your phone — the whole case moves</span>`,
  {nft:true,token:0})}
 let lfDetailCache={key:"",node:null},lfSlabSrc=null;
 document.addEventListener("pointerdown",e=>{
