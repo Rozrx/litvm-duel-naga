@@ -2441,6 +2441,18 @@ function pvpNewPlayerState(deckList, uidSeq) {
   return { lp: 4000, deck, hand, grave: 0,
            monsters: [null, null, null], st: [null, null, null], timeouts: 0 };
 }
+async function profileAvatar(db, userId) {
+  if (!userId || userId <= 0) return "assets/hades.webp"; // AEGIS Bot profile
+  try {
+    const row = await db.prepare("SELECT state FROM users WHERE id = ?").bind(userId).first();
+    const st = row && row.state ? JSON.parse(row.state) : null;
+    const a = st && st.avatar;
+    if (typeof a === "string" && a.length <= 220000 &&
+        (/^assets\/[a-z0-9-]+\.webp$/.test(a) ||
+         /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(a))) return a;
+  } catch (e) {}
+  return "assets/hero.webp";
+}
 async function pvpCreateMatch(db, a, b, mode) {
   // a/b: {userId, username, deck:[ids]} — first player is a coin flip.
   const first = rand01() < 0.5 ? a : b;
@@ -2462,6 +2474,8 @@ async function pvpCreateMatch(db, a, b, mode) {
     mode: mode || "ranked",
     mats: { [a.userId]: await playmatEquipped(db, a.userId),
             [b.userId]: await playmatEquipped(db, b.userId) },
+    avatars: { [a.userId]: await profileAvatar(db, a.userId),
+               [b.userId]: await profileAvatar(db, b.userId) },
   };
   const id = "pvp_" + randomHex(10);
   await db.prepare(`INSERT INTO pvp_matches
@@ -2697,6 +2711,7 @@ function pvpView(match, userId) {
     foe: {
       mat: (state.mats || {})[foeId] || null,
       name: state.names[foeId], isBot: foeId === PVP_BOT_ID,
+      avatar: (state.avatars || {})[foeId] || null,
       lp: foe.lp, handCount: foe.hand.length,
       deckCount: foe.deck.length, grave: foe.grave,
       monsters: foe.monsters.map((m) => monsterView(m, false)),
