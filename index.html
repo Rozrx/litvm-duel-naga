@@ -14680,6 +14680,11 @@ body.fx-low #scr-duel::after{animation-duration:36s;opacity:.6}
    sehingga judul MISSIONS ketutup atas dan STORY ellipsis. Layar pendek:
    Missions dapat porsi lebih besar, judul+status satu baris, isi dipadatkan;
    Prediction tetap logo+chart+judul. Layout lain tidak berubah. */
+@media (max-width:380px){
+ #scr-home .featurestrip{gap:6px;margin-left:10px;margin-right:10px}
+ #scr-home .featurestrip button{font-size:10px;gap:3px}
+ #scr-home .featurestrip .fsic{font-size:11px}
+}
 @media (max-height:820px) and (max-width:767px){
  #scr-home .hright{gap:8px}
  #scr-home .hmissions{flex:1.5 1 0;padding:5px 8px;flex-direction:row;flex-wrap:wrap;
@@ -15082,10 +15087,10 @@ body.fx-low #scr-shop .boosterbox .bb-front::after{animation-duration:9s}
    Marketplace/Wallet kini sekali ketuk. Nol pink, statis anti-lag. */
 #scr-home .featurestrip{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;
  margin:10px 14px 0;flex:none}
-#scr-home .featurestrip button{display:flex;align-items:center;justify-content:center;gap:5px;
- padding:9px 2px;border-radius:13px;border:1px solid rgba(96,190,245,.28);
+#scr-home .featurestrip button{display:flex;align-items:center;justify-content:center;gap:4px;
+ padding:9px 1px;border-radius:13px;border:1px solid rgba(96,190,245,.28);
  background:linear-gradient(180deg,rgba(16,28,58,.66),rgba(6,10,26,.66));
- color:#e8f1ff;font-size:11.5px;font-weight:800;letter-spacing:.01em;min-width:0;
+ color:#e8f1ff;font-size:11px;font-weight:800;letter-spacing:.01em;min-width:0;
  white-space:nowrap;overflow:hidden}
 #scr-home .featurestrip button:active{transform:scale(.96)}
 #scr-home .featurestrip .fsic{color:#ffd76a;font-size:13px;line-height:1}
