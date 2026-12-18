@@ -6655,8 +6655,6 @@ function buildScreens(){
  app.innerHTML=`
  <section class="screen on" id="scr-home"><div id="home" style="position:absolute;inset:0;display:flex;flex-direction:column">
    <div class="hometop">
-    <button class="homeprofile" onclick="go('profile')" aria-label="Profile">
-     <img class="pava homeava" src="${S.avatar}" alt=""></button>
     <span class="homecoin" title="Coin — premium gacha & combine"><span class="coinic">C</span><b class="coinnum">${S.coin.toLocaleString()}</b></span>
     <span class="homegem" style="margin-left:0"><span class="dia">◆</span><b class="gemnum">${S.gems.toLocaleString()}</b><button class="gemplus" onclick="getGems()" aria-label="Get Gems">+</button></span>
     <button class="iconbtn soundbtn homesound" onclick="toggleSound(this)" aria-label="Sound">${S.sound?"♪":"—"}</button>
@@ -17021,10 +17019,9 @@ body.fx-low #scr-home .fusionhomebtn{animation-duration:6s,6s}
 /* Ikon AEGIS top bar disamakan visual Gems/Coin (Bos 19 Des) */
 .topbar .aegisic{width:22px!important;height:22px!important;vertical-align:-6px!important}
 
-/* Topbar Home avatar saja (Bos 19 Des): tanpa nama/level/XP/kotak/lingkaran */
-#scr-home .homeprofile{background:none!important;border:none!important;box-shadow:none!important;
- padding:0!important;width:40px;height:40px;align-self:center;flex:none;display:grid;place-items:center}
-#scr-home .homeava{width:38px;height:38px;border-radius:50%;object-fit:cover;display:block}
+/* Topbar Home tanpa avatar/nama/level/XP (Bos 19 Des) */
+#scr-home .hometop{justify-content:flex-end}
+#scr-home .homecoin{margin-left:auto;flex:0 0 auto!important;width:auto!important;max-width:110px!important}
 </style>
 </body>
 </html>
