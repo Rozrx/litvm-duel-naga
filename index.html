@@ -17005,6 +17005,17 @@ body.fx-low #scr-duel .zone.urzone .holo img{
 .screen:not(#scr-duel){background:
  linear-gradient(180deg,rgba(3,6,18,.42),rgba(3,6,18,.62) 55%,rgba(3,6,18,.78)),
  url("assets/menu-bg.webp") center/cover no-repeat!important}
+
+/* Tombol Fusion emas beranimasi ringan (Bos 19 Des): kilau menyapu + glow napas,
+   hanya background-position/box-shadow, tanpa layout/blur. */
+#scr-home .fusionhomebtn{position:relative;overflow:hidden;
+ background:linear-gradient(115deg,#d99a1f 0%,#f5c542 28%,#fff3c4 50%,#f5c542 72%,#d99a1f 100%);
+ background-size:220% 100%;animation:lfFusionShine 3.2s ease-in-out infinite,lfFusionGlow 3.2s ease-in-out infinite}
+@keyframes lfFusionShine{0%,35%{background-position:120% 0}75%,100%{background-position:-120% 0}}
+@keyframes lfFusionGlow{0%,100%{box-shadow:0 8px 22px rgba(245,197,66,.35),inset 0 1px 0 #fffbe8}
+ 50%{box-shadow:0 8px 30px rgba(245,197,66,.65),0 0 22px rgba(255,220,120,.55),inset 0 1px 0 #fffbe8}}
+body.fx-low #scr-home .fusionhomebtn{animation-duration:6s,6s}
+@media(prefers-reduced-motion:reduce){#scr-home .fusionhomebtn{animation:none}}
 </style>
 </body>
 </html>
