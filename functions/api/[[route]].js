@@ -20,9 +20,12 @@ const WELCOME_COIN = 50;
 const STARTER_DECK = ["pegasus","pegasus","harpy","harpy","amaterasu","amaterasu",
   "pyrewing","pyrewing","emberwhelp","emberwhelp","pyrejet","pyrejet","emberbot","griffin","ares",
   "cerberus","fenrir","ritelabyrinth","wratholympus","shattersnare",
-  "ambrosia","mirrormedusa","sealfates","nectargods"];
-// 24 cards: 13x Lv1-4 monsters (anti-brick, Mat ronde 4), 2 tribute,
-// Cerberus, Fenrir ritual pair, 6 spell/trap. Mirrors client STARTER.
+  "ambrosia","mirrormedusa","sealfates","nectargods",
+  "fieldmyth","fieldgods","fielddragon","fieldmecha"];
+// 28 cards: 13x Lv1-4 monsters (anti-brick, Mat ronde 4), 2 tribute,
+// Cerberus, Fenrir ritual pair, 6 spell/trap, 4 Field Spells (one per
+// series, owner order). Mirrors client STARTER.
+const FIELD_SPELL_GRANT = ["fieldmyth", "fieldgods", "fielddragon", "fieldmecha"];
 function starterCounts() {
   const o = {};
   for (const id of STARTER_DECK) o[id] = (o[id] || 0) + 1;
@@ -1814,6 +1817,45 @@ async function syncMirror(db, user) {
       }
     }
   } catch (e) {}
+  // One-time Field Spell grant (owner order): every existing account
+  // that does not own a series Field Spell receives one copy of each.
+  // Claim-key guarded + ledger recorded; never duplicates a Field
+  // Spell the player already owns.
+  try {
+    const fg = await db.prepare(
+      "SELECT 1 AS x FROM claims WHERE user_id = ? AND claim_key = 'field_spell_grant_v1'")
+      .bind(user.id).first();
+    if (!fg) {
+      const ins = await db.prepare(
+        "INSERT OR IGNORE INTO claims (user_id, claim_key, created_at) VALUES (?, 'field_spell_grant_v1', ?)")
+        .bind(user.id, Date.now()).run();
+      if (ins.meta && ins.meta.changes === 1) {
+        const ownedBefore = await loadOwned(db, user.id);
+        const granted = [];
+        for (const cardId of FIELD_SPELL_GRANT) {
+          if ((ownedBefore[cardId] || 0) < 1) {
+            await adjustCards(db, user.id, cardId, 1);
+            granted.push(cardId);
+          }
+        }
+        if (granted.length) {
+          state.owned = await loadOwned(db, user.id);
+          // Masukkan ke deck bila masih ada ruang (maks 30).
+          let deckTotal = Object.values(state.deck || {}).reduce((a, b) => a + b, 0);
+          if (state.deck && deckTotal > 0) {
+            for (const cardId of granted) {
+              if (deckTotal >= 30) break;
+              if (!state.deck[cardId]) { state.deck[cardId] = 1; deckTotal++; }
+            }
+            await db.prepare("UPDATE users SET state = ? WHERE id = ?")
+              .bind(JSON.stringify(state), user.id).run();
+            user.state = JSON.stringify(state);
+          }
+        }
+        await ledger(db, user.id, "field_spell_grant_v1", { cards: granted });
+      }
+    }
+  } catch (e) {}
   // Purchase history from the ledger (authoritative): every pack/box
   // and NFT gacha fulfilment, newest first. The state-blob copy raced
   // with periodic client saves and dropped entries.
@@ -2572,9 +2614,17 @@ async function pvpBuildDeck(db, user) {
     if (extra.length >= 5) break;
     const info = CARD_INFO[cardId], c = pvpCard(cardId);
     if (!info || info.rar !== "UR" || !c || c.kind !== "monster") continue;
-    const spare = Math.max(0, (owned[cardId] || 0) - (deck[cardId] || 0));
-    const q = Math.min(clampInt(qty, 0, 5), spare, 5 - extra.length);
+    const q = Math.min(clampInt(qty, 0, 5), owned[cardId] || 0, 5 - extra.length);
     for (let i = 0; i < q; i++) extra.push(cardId);
+  }
+  if (!extra.length && !state.extraTouched) {
+    // Auto-fill: strongest owned UR monsters, no spare copy required.
+    const urs = Object.keys(owned).filter((id) => owned[id] > 0 && CARD_INFO[id] &&
+      CARD_INFO[id].rar === "UR" && pvpCard(id) && pvpCard(id).kind === "monster")
+      .sort((a, b) => (pvpCard(b).atk || 0) - (pvpCard(a).atk || 0));
+    for (const id of urs) { if (extra.length >= 5) break; extra.push(id); }
+    for (const id of urs) while (extra.length < 5 &&
+      extra.filter((x) => x === id).length < (owned[id] || 0)) extra.push(id);
   }
   return { deck: list.slice(0, 30), extra };
 }
@@ -4065,6 +4115,8 @@ export async function onRequest(context) {
         await adjustCards(db, info.meta.last_row_id, cardId, 1);
       await db.prepare("INSERT OR IGNORE INTO claims (user_id, claim_key, created_at) VALUES (?, 'starter_grant', ?)")
         .bind(info.meta.last_row_id, Date.now()).run();
+      await db.prepare("INSERT OR IGNORE INTO claims (user_id, claim_key, created_at) VALUES (?, 'field_spell_grant_v1', ?)")
+        .bind(info.meta.last_row_id, Date.now()).run();
       await ledger(db, info.meta.last_row_id, "register",
         { gems: WELCOME_GEMS, coin: WELCOME_COIN, starterCards: STARTER_DECK.length });
       const cookie = await startSession(db, info.meta.last_row_id);
@@ -4146,13 +4198,13 @@ export async function onRequest(context) {
         for (const [cardId, qty] of Object.entries(client.extra)) {
           const info = CARD_INFO[cardId], c = pvpCard(cardId);
           if (!info || info.rar !== "UR" || !c || c.kind !== "monster") continue;
-          const spare = Math.max(0, (serverState.owned[cardId] || 0) - ((next.deck || {})[cardId] || 0));
-          const q = clampInt(qty, 0, Math.min(spare, 5 - extraTotal));
+          const q = clampInt(qty, 0, Math.min(serverState.owned[cardId] || 0, 5 - extraTotal));
           if (q > 0) { extra[cardId] = q; extraTotal += q; }
           if (extraTotal >= 5) break;
         }
         next.extra = extra;
       }
+      if (typeof client.extraTouched === "boolean") next.extraTouched = client.extraTouched;
       for (const f of ["history", "predHist"])
         if (Array.isArray(client[f])) next[f] = client[f].slice(0, 60);
       const text = JSON.stringify(next);
