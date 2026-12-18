@@ -4766,11 +4766,7 @@ h2.screentitle,#scr-pvp h2.screentitle,.deckhead h2{font-size:20px;letter-spacin
  #scr-home .homesound{width:31px;height:31px}
 }
 
-/* ================= NFT · EFEK HIDUP DI DALAM GAMBAR =================
-   Bukan cuma foil: elemen di artwork-nya bergerak — petir Zeus/Hydra
-   menyambar berkala, hujan + ombak Poseidon, salju + bulan merah
-   Fenrir, api ungu + bara Cerberus, aurora + salju Odin.
-   Semua transform/opacity, terkurung di kotak gambar (.cart). */
+
 /* gambar dikurung di kotak art: zoom artlive NFT meluber ke atas dan
    menutupi baris bintang level bila tidak dipotong di tepi .cart;
    berlian samping .cart::before/::after tetap utuh karena di luar .cartin */
@@ -4780,17 +4776,8 @@ h2.screentitle,#scr-pvp h2.screentitle,.deckhead h2{font-size:20px;letter-spacin
 .artfx{position:absolute;inset:0;z-index:1;overflow:hidden;border-radius:.4cqw;pointer-events:none}
 .artfx i{position:absolute;display:block;pointer-events:none;will-change:transform,opacity}
 .artfx .glow{border-radius:50%;mix-blend-mode:screen}
-/* petir */
-.artfx svg.bolt{position:absolute;inset:0;width:100%;height:100%;overflow:visible;mix-blend-mode:screen}
-.artfx svg.bolt polyline{fill:none;stroke-linecap:round;stroke-linejoin:round}
-.artfx .bolt .core{stroke:#fff;stroke-width:1.1}
-.artfx .bolt .halo{stroke:#5fd4ff;stroke-width:3.4;opacity:.75}
-.artfx .bolt.b1{animation:boltflash 2.7s linear infinite;filter:drop-shadow(0 0 2.2cqw #7fdcff)}
-.artfx .bolt.b2{animation:boltflash 3.9s linear infinite;animation-delay:1.35s;filter:drop-shadow(0 0 1.8cqw #7fdcff)}
-@keyframes boltflash{0%,55%,63%,71%,100%{opacity:.14}57%,59%{opacity:1}61%{opacity:.35}65%,67%{opacity:.95}69%{opacity:.3}}
-.artfx .flash{inset:-30% -10% auto;height:85%;background:radial-gradient(55% 60% at 32% 18%,rgba(190,235,255,.85),rgba(110,200,255,.28) 45%,transparent 72%);animation:skyflash 2.7s linear infinite}
-.artfx .flash.f2{background:radial-gradient(60% 60% at 72% 12%,rgba(190,235,255,.8),rgba(110,200,255,.25) 45%,transparent 72%);animation-duration:3.9s;animation-delay:1.35s}
-@keyframes skyflash{0%,55%,63%,71%,100%{opacity:.05}57%,59%{opacity:.9}61%{opacity:.2}65%,67%{opacity:.75}69%{opacity:.15}}
+
+
 /* partikel */
 .artfx .p-rain{top:-12cqw;width:.42cqw;height:8.5cqw;border-radius:99px;background:linear-gradient(180deg,transparent,rgba(190,230,255,.95));transform:rotate(13deg);animation:rainfall var(--t,0.85s) linear infinite;animation-delay:var(--d,0s)}
 @keyframes rainfall{from{transform:rotate(13deg) translateY(0);opacity:0}12%{opacity:.9}88%{opacity:.9}to{transform:rotate(13deg) translateY(88cqw);opacity:0}}
@@ -4799,8 +4786,8 @@ h2.screentitle,#scr-pvp h2.screentitle,.deckhead h2{font-size:20px;letter-spacin
 .artfx .p-ember{bottom:-3cqw;width:var(--s,1.2cqw);height:var(--s,1.2cqw);border-radius:50%;background:#ffb35c;box-shadow:0 0 2.2cqw 0.5cqw rgba(255,130,40,.9);animation:emberrise var(--t,3.2s) ease-in infinite;animation-delay:var(--d,0s)}
 .artfx.fx-cerberus .p-ember{background:#f0abfc;box-shadow:0 0 2.4cqw 0.6cqw rgba(217,70,239,.95)}
 @keyframes emberrise{from{transform:translate(0,0) scale(1);opacity:0}14%{opacity:1}55%{transform:translate(2.6cqw,-34cqw) scale(.82)}to{transform:translate(-2cqw,-68cqw) scale(.45);opacity:0}}
-.artfx .p-spark{top:-4cqw;width:.55cqw;height:3.6cqw;border-radius:99px;background:linear-gradient(180deg,transparent,#dff6ff);box-shadow:0 0 1.6cqw rgba(127,220,255,.95);animation:sparkfall var(--t,1.5s) linear infinite;animation-delay:var(--d,0s)}
-@keyframes sparkfall{from{transform:translateY(0);opacity:0}15%{opacity:1}to{transform:translateY(76cqw);opacity:0}}
+
+
 .artfx .p-bubble{bottom:-4cqw;width:var(--s,1.7cqw);height:var(--s,1.7cqw);border-radius:50%;border:.32cqw solid rgba(200,240,255,.9);background:radial-gradient(circle at 32% 30%,rgba(255,255,255,.85),transparent 55%);animation:bubblerise var(--t,3.8s) ease-in infinite;animation-delay:var(--d,0s)}
 @keyframes bubblerise{from{transform:translate(0,0);opacity:0}15%{opacity:.95}55%{transform:translate(-2.2cqw,-36cqw)}to{transform:translate(1.8cqw,-72cqw);opacity:0}}
 .artfx .p-star{width:.8cqw;height:.8cqw;border-radius:50%;background:#fff;box-shadow:0 0 1.8cqw rgba(255,255,255,.95);animation:twinkle var(--t,2.4s) ease-in-out infinite;animation-delay:var(--d,0s)}
@@ -4811,8 +4798,8 @@ h2.screentitle,#scr-pvp h2.screentitle,.deckhead h2{font-size:20px;letter-spacin
 .artfx .wave{left:-30%;right:-30%;bottom:-13cqw;height:30cqw;background:radial-gradient(42% 92% at 22% 100%,rgba(190,240,255,.65),transparent 68%),radial-gradient(46% 100% at 55% 100%,rgba(140,225,255,.55),transparent 70%),radial-gradient(42% 92% at 85% 100%,rgba(220,250,255,.6),transparent 68%);filter:blur(1.1cqw);animation:waveheave 3.4s ease-in-out infinite alternate}
 .artfx .wave.w2{bottom:-16cqw;opacity:.75;animation-duration:4.6s;animation-delay:-1.8s}
 @keyframes waveheave{from{transform:translate(-3.5cqw,2.2cqw)}to{transform:translate(3.5cqw,-2.6cqw)}}
-.artfx .flames{left:-12%;right:-12%;bottom:-14cqw;height:42cqw;transform-origin:50% 100%;background:radial-gradient(34% 90% at 16% 100%,rgba(217,70,239,.75),transparent 68%),radial-gradient(40% 100% at 50% 100%,rgba(192,38,211,.8),transparent 70%),radial-gradient(34% 90% at 84% 100%,rgba(217,70,239,.75),transparent 68%);filter:blur(1.5cqw);mix-blend-mode:screen;animation:flameflick 1.15s ease-in-out infinite alternate}
-@keyframes flameflick{from{opacity:.62;transform:scaleY(.92) translateX(-.8cqw)}to{opacity:1;transform:scaleY(1.08) translateX(.8cqw)}}
+
+
 /* aura khas tiap dewa */
 .artfx .moonglow{left:24%;right:24%;top:-16cqw;height:46cqw;background:radial-gradient(50% 50% at 50% 50%,rgba(255,60,80,.55),rgba(255,40,70,.18) 55%,transparent 75%);animation:moonpulse 3.6s ease-in-out infinite alternate}
 @keyframes moonpulse{from{opacity:.5;transform:scale(.94)}to{opacity:1;transform:scale(1.07)}}
@@ -4895,19 +4882,12 @@ h2.screentitle,#scr-pvp h2.screentitle,.deckhead h2{font-size:20px;letter-spacin
 @keyframes rainfall{from{transform:rotate(13deg) translateY(0);opacity:0}12%{opacity:.9}88%{opacity:.9}to{transform:rotate(13deg) translateY(158cqw);opacity:0}}
 @keyframes snowfall{from{transform:translate(0,0);opacity:0}10%{opacity:.95}50%{transform:translate(3.2cqw,74cqw)}to{transform:translate(-1.6cqw,152cqw);opacity:0}}
 @keyframes emberrise{from{transform:translate(0,0) scale(1);opacity:0}14%{opacity:1}55%{transform:translate(2.6cqw,-70cqw) scale(.82)}to{transform:translate(-2cqw,-138cqw) scale(.45);opacity:0}}
-@keyframes sparkfall{from{transform:translateY(0);opacity:0}15%{opacity:1}to{transform:translateY(152cqw);opacity:0}}
+
 @keyframes bubblerise{from{transform:translate(0,0);opacity:0}15%{opacity:.95}55%{transform:translate(-2.2cqw,-72cqw)}to{transform:translate(1.8cqw,-142cqw);opacity:0}}
 @media(prefers-reduced-motion:reduce){
  .nftaction::before,.nftaction::after{animation:none!important}}
 
-/* ================= NFT GYRO + PARTIKEL SAJA =================
-   Gyro dipakai lagi: kartu NFT di detail miring mengikuti HP
-   (DeviceOrientation), foil prismatik bergeser mengikuti sudut,
-   lapisan partikel bergeser parallax. Gambar karakternya sendiri
-   DIAM — tidak ada zoom/pan/animasi karakter; yang beranimasi
-   hanya partikel (hujan/salju/bara/percik/gelembung/bintang +
-   efek lingkungan petir/api/aurora) dan foil. Garis kecepatan +
-   sabetan aksi di atas karakter dimatikan. */
+
 .nftaction::before,.nftaction::after{display:none}
 .artfx .eyeglow,.artfx .spearglow{animation:none;opacity:.5}
 #detailcard,.nfthero{perspective:900px}
@@ -5442,123 +5422,25 @@ body.fx-low .lfslab .card.nft .glitter,body.fx-low .lfslab-gloss{animation-durat
  .lfslab .card.nft .foil,.lfslab .card.nft .foilshine,.lfslab .card.nft .glitter,
  .lfslab-gloss,.nfthero .card.nft .foil,.nfthero .card.nft .foilshine,
  .nfthero .card.nft .glitter{transform:none!important;animation:none!important}}
-/* Animasi elemen per NFT di slab (Bos 18 Des 17:37): Zeus petir,
-   Hydra/Poseidon air+hujan, Aurelion/Cerberus api+ bara, Fenrir
-   salju, Odin aurora, Voltragon/Stormtitan petir, Vexalith/
-   Voidreaper bintang void, Aegis Prime bara emas. Ringan: partikel
-   transform/opacity saja, blur/blend/drop-shadow dimatikan di slab,
-   animasi hanya jalan di slab terlihat, petir dilembutkan agar
-   tidak kedap-kedip kasar. Badge tetap diam di atas. */
+
 .lfslab .artfx{display:block!important}
 .lfslab .artfx *{mix-blend-mode:normal!important;filter:none!important;
  box-shadow:none!important;animation-play-state:paused}
 .lfslab.lf-gyro-live .artfx *,#detailcard .lfslab .artfx *,
 .lfshow-feat .lfslab .artfx *{animation-play-state:running}
 #herocard .heroslide:not(.on) .artfx *{animation-play-state:paused!important}
-@keyframes lfBoltSoft{0%,52%,100%{opacity:.12}58%{opacity:.85}64%{opacity:.3}70%{opacity:.7}76%{opacity:.15}}
-@keyframes lfSkySoft{0%,52%,100%{opacity:.04}58%{opacity:.42}64%{opacity:.12}70%{opacity:.34}76%{opacity:.06}}
-.lfslab .artfx .bolt.b1{animation-name:lfBoltSoft;animation-duration:3.6s}
-.lfslab .artfx .bolt.b2{animation-name:lfBoltSoft;animation-duration:4.8s}
-.lfslab .artfx .flash{animation-name:lfSkySoft;animation-duration:3.6s}
-.lfslab .artfx .flash.f2{animation-duration:4.8s}
-.lfslab .artfx .flames{animation-duration:1.9s}
-.lfslab .artfx.fx-aurelion .flames{background:radial-gradient(34% 90% at 16% 100%,rgba(255,150,40,.72),transparent 68%),radial-gradient(40% 100% at 50% 100%,rgba(255,190,60,.78),transparent 70%),radial-gradient(34% 90% at 84% 100%,rgba(255,120,30,.72),transparent 68%)}
-.lfslab .artfx.fx-cerberus .flames{background:radial-gradient(34% 90% at 16% 100%,rgba(255,90,30,.72),transparent 68%),radial-gradient(40% 100% at 50% 100%,rgba(230,50,20,.78),transparent 70%),radial-gradient(34% 90% at 84% 100%,rgba(255,90,30,.72),transparent 68%)}
+
+
 .lfslab .artfx.fx-cerberus .p-ember{background:#ffb35c}
 .lfslab .artfx.fx-voidragon .moonglow,.lfslab .artfx.fx-voidreaper .moonglow{
  background:radial-gradient(50% 50% at 50% 50%,rgba(140,90,255,.5),rgba(90,50,220,.16) 55%,transparent 75%)}
 body.fx-low .lfslab .artfx{display:none!important}
 @media(prefers-reduced-motion:reduce){.lfslab .artfx *{animation:none!important}}
 /* lf-foil-luxury-v5 lf-element-fx */
-/* Elemen NFT v6 (Bos 18 Des 17:43): api dragon TIDAK kelihatan +
-   petir Zeus kaku. Sebab api hilang: flames tenggelam di belakang
-   kotak efek (z5) dan blur/blend dimatikan di slab jadi pudar.
-   Perbaikan: lidah api jauh lebih tinggi + jenuh emas/oranye
-   (nol pink), dua lapis flames beda fase, fireglow hangat, bara
-   lebih besar berinti terang. Petir: inti tipis + halo + aura
-   lebar lembut, denyut cahaya mengalir turun (flow), ayunan halus
-   dari pangkal, opacity bernapas ease-in-out (nol lompat/kedip).
-   Semua elemen lain dilembutkan: partikel lebih lambat + opacity
-   lebih rendah, ombak/kabut/aurora lebih pelan. Tetap transform/
-   opacity (flow dash kecil saja), animasi hanya slab terlihat,
-   fx-low mematikan artfx, badge tetap diam paling atas. */
-/* --- petir halus premium --- */
-.artfx svg.bolt{transform-origin:50% 0}
-.artfx .bolt .aura{stroke:#38b6ff;stroke-width:5;opacity:.15}
-.artfx .bolt .halo{stroke:#7fdcff;stroke-width:2.3;opacity:.5}
-.artfx .bolt .core{stroke:#ffffff;stroke-width:.8}
-.artfx .bolt .flow{stroke:#ffffff;stroke-width:1.5;opacity:.85;
- stroke-dasharray:7 93;animation:lfBoltFlow 2.6s ease-in-out infinite}
-@keyframes lfBoltFlow{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
-.artfx.fx-zeus .bolt .aura{stroke:#ff9a1f;opacity:.18}
-.artfx.fx-zeus .bolt .halo{stroke:#ffc84d;opacity:.55}
-.artfx.fx-zeus .bolt .core{stroke:#fffbe9}
-.artfx.fx-zeus .bolt .flow{stroke:#fff3c4}
-@keyframes lfBoltSway{from{transform:rotate(-.7deg) translateX(-.4cqw)}
- to{transform:rotate(.7deg) translateX(.4cqw)}}
-.artfx .bolt.b1{animation:boltflash 4.8s ease-in-out infinite,
- lfBoltSway 5.8s ease-in-out infinite alternate}
-.artfx .bolt.b2{animation:boltflash 6.4s ease-in-out infinite,
- lfBoltSway 7.2s ease-in-out infinite alternate;animation-delay:-2.3s,-1.4s}
-@keyframes boltflash{0%,100%{opacity:.2}38%{opacity:.36}52%{opacity:.9}
- 63%{opacity:.48}74%{opacity:.72}86%{opacity:.3}}
-@keyframes skyflash{0%,100%{opacity:.05}38%{opacity:.1}52%{opacity:.34}
- 63%{opacity:.14}74%{opacity:.26}86%{opacity:.08}}
-.lfslab .artfx .bolt.b1{animation-name:lfBoltSoft,lfBoltSway;
- animation-duration:4.8s,5.8s}
-.lfslab .artfx .bolt.b2{animation-name:lfBoltSoft,lfBoltSway;
- animation-duration:6.4s,7.2s}
-@keyframes lfBoltSoft{0%,100%{opacity:.22}38%{opacity:.38}52%{opacity:.92}
- 63%{opacity:.5}74%{opacity:.74}86%{opacity:.32}}
-@keyframes lfSkySoft{0%,100%{opacity:.05}38%{opacity:.1}52%{opacity:.32}
- 63%{opacity:.14}74%{opacity:.24}86%{opacity:.08}}
-.lfslab .artfx .flash{animation-duration:4.8s}
-.lfslab .artfx .flash.f2{animation-duration:6.4s;animation-delay:-2.3s}
-.lfslab .artfx .bolt .flow{animation-play-state:paused}
-.lfslab.lf-gyro-live .artfx .bolt .flow,#detailcard .lfslab .artfx .bolt .flow,
-.lfshow-feat .lfslab .artfx .bolt .flow{animation-play-state:running}
-/* --- api dragon kelihatan --- */
-.artfx .fireglow{left:2%;right:2%;bottom:-24cqw;height:82cqw;
- background:radial-gradient(52% 60% at 50% 64%,rgba(255,170,60,.62),
-  rgba(255,110,25,.3) 48%,transparent 74%);
- animation:moonpulse 3.8s ease-in-out infinite alternate}
-.artfx.fx-cerberus .fireglow{background:radial-gradient(52% 60% at 50% 64%,
- rgba(255,120,45,.6),rgba(220,55,15,.3) 48%,transparent 74%)}
-@keyframes flameflick{0%{opacity:.84;transform:scaleY(.94) translateX(-1cqw) skewX(-1.2deg)}
- 50%{opacity:.98;transform:scaleY(1.05) translateX(.6cqw) skewX(.8deg)}
- 100%{opacity:.9;transform:scaleY(.98) translateX(1.2cqw) skewX(1.4deg)}}
-.lfslab .artfx .flames{left:-16%;right:-16%;bottom:-20cqw;height:135cqw;
- opacity:.9;animation-duration:3.2s}
-.lfslab .artfx .flames.f2{bottom:-23cqw;height:112cqw;opacity:.72;
- animation-duration:4.3s;animation-delay:-1.9s}
-.lfslab .artfx.fx-aurelion .flames{background:
- radial-gradient(17% 60% at 10% 64%,rgba(255,228,155,.96),rgba(255,106,10,.95) 46%,transparent 72%),
- radial-gradient(19% 60% at 30% 64%,rgba(255,240,185,.98),rgba(255,110,12,.96) 46%,transparent 74%),
- radial-gradient(21% 60% at 50% 64%,rgba(255,246,200,.98),rgba(255,114,14,.96) 46%,transparent 76%),
- radial-gradient(19% 60% at 70% 64%,rgba(255,240,185,.98),rgba(255,110,12,.96) 46%,transparent 74%),
- radial-gradient(17% 60% at 90% 64%,rgba(255,228,155,.96),rgba(255,106,10,.95) 46%,transparent 72%),
- linear-gradient(0deg,rgba(235,80,5,.78),transparent 58%)}
-.lfslab .artfx.fx-aurelion .flames.f2{background:
- radial-gradient(18% 60% at 20% 64%,rgba(255,214,130,.94),rgba(250,108,14,.92) 48%,transparent 74%),
- radial-gradient(20% 60% at 42% 64%,rgba(255,232,165,.96),rgba(252,116,16,.94) 48%,transparent 76%),
- radial-gradient(20% 60% at 62% 64%,rgba(255,232,165,.96),rgba(252,116,16,.94) 48%,transparent 76%),
- radial-gradient(18% 60% at 82% 64%,rgba(255,214,130,.94),rgba(250,108,14,.92) 48%,transparent 74%),
- linear-gradient(0deg,rgba(232,82,6,.68),transparent 56%)}
-.lfslab .artfx.fx-cerberus .flames{background:
- radial-gradient(17% 60% at 10% 64%,rgba(255,205,130,.96),rgba(255,105,30,.8) 44%,transparent 72%),
- radial-gradient(19% 60% at 30% 64%,rgba(255,222,155,.98),rgba(240,80,20,.86) 44%,transparent 74%),
- radial-gradient(21% 60% at 50% 64%,rgba(255,232,170,.98),rgba(235,65,15,.88) 44%,transparent 76%),
- radial-gradient(19% 60% at 70% 64%,rgba(255,222,155,.98),rgba(240,80,20,.86) 44%,transparent 74%),
- radial-gradient(17% 60% at 90% 64%,rgba(255,205,130,.96),rgba(255,105,30,.8) 44%,transparent 72%),
- linear-gradient(0deg,rgba(225,60,12,.6),transparent 56%)}
-.lfslab .artfx.fx-cerberus .flames.f2{background:
- radial-gradient(18% 60% at 20% 64%,rgba(255,190,115,.94),rgba(235,85,22,.82) 46%,transparent 74%),
- radial-gradient(20% 60% at 42% 64%,rgba(255,210,140,.96),rgba(230,70,18,.86) 46%,transparent 76%),
- radial-gradient(20% 60% at 62% 64%,rgba(255,210,140,.96),rgba(230,70,18,.86) 46%,transparent 76%),
- radial-gradient(18% 60% at 82% 64%,rgba(255,190,115,.94),rgba(235,85,22,.82) 46%,transparent 74%),
- linear-gradient(0deg,rgba(215,50,10,.55),transparent 54%)}
-.lfslab .artfx .p-ember{width:calc(var(--s,1.2cqw)*2.6);
- height:calc(var(--s,1.2cqw)*2.6);
+
+
+.lfslab .artfx .p-ember{width:calc(var(--s,1.2cqw)*1.1);
+ height:calc(var(--s,1.2cqw)*1.1);
  background:radial-gradient(circle,#fff6d8 0 18%,#ffb35c 42%,
   rgba(255,110,20,.55) 68%,transparent 78%)}
 @keyframes emberrise{from{transform:translate(0,0) scale(1);opacity:0}
@@ -5572,15 +5454,14 @@ body.fx-low .lfslab .artfx{display:none!important}
 @keyframes snowfall{from{transform:translate(0,0);opacity:0}14%{opacity:.85}
  50%{transform:translate(3.2cqw,74cqw)}
  to{transform:translate(-1.6cqw,152cqw);opacity:0}}
-@keyframes sparkfall{from{transform:translateY(0);opacity:0}18%{opacity:.8}
- to{transform:translateY(152cqw);opacity:0}}
+
 @keyframes bubblerise{from{transform:translate(0,0);opacity:0}16%{opacity:.8}
  55%{transform:translate(-2.2cqw,-72cqw)}
  to{transform:translate(1.8cqw,-142cqw);opacity:0}}
 @keyframes twinkle{0%,100%{opacity:.18;transform:scale(.78)}
  50%{opacity:.92;transform:scale(1.22)}}
 .lfslab .artfx .p-rain{width:.34cqw;animation-duration:calc(var(--t,.85s)*1.7)}
-.lfslab .artfx .p-spark{animation-duration:calc(var(--t,1.5s)*1.6)}
+
 .lfslab .artfx .p-star{width:calc(var(--s,1cqw)*1.1);
  height:calc(var(--s,1cqw)*1.1);
  background:radial-gradient(circle,#fff 0 22%,rgba(255,255,255,.55) 48%,transparent 74%)}
@@ -5594,8 +5475,9 @@ body.fx-low .lfslab .artfx{display:none!important}
 .lfslab .artfx .eyeglow{animation:eyepulse 3.4s ease-in-out infinite alternate}
 .lfslab .artfx .spearglow{animation:spearpulse 3.2s ease-in-out infinite alternate}
 .lfslab .artfx .moonglow,.lfslab .artfx .tridentglow{animation-duration:4.6s}
-@media(prefers-reduced-motion:reduce){.lfslab .artfx *,.artfx .bolt .flow{animation:none!important}}
-/* lf-element-fx-v6 */
+
+@media(prefers-reduced-motion:reduce){.lfslab .artfx *{animation:none!important}}
+/* lf-element-fx-v6 lf-no-bolt-fire: petir+api besar kartu NFT dibuang, partikel kecil tetap */
 </style>
 </head>
 <body class="lf-boot">
@@ -6025,23 +5907,19 @@ function syncSoundBtns(){document.querySelectorAll(".soundbtn").forEach(e=>e.tex
 /* card html */
 function backHTML(cls){return `<div class="cardback ${cls||""}" aria-label="LiteForge Duel Arena card back"><span class="bcrest">LF</span><span class="bname">LITEFORGE</span><span class="barena">DUEL ARENA</span><span class="bdiv"></span><span class="btag">FORGE YOUR LIGHT</span></div>`}
 
-/* efek hidup di dalam gambar NFT: petir/hujan/salju/api/aurora per dewa */
+/* efek hidup di dalam gambar NFT: hujan/salju/aurora/bintang/kabut per dewa.
+   Petir + api DIBUANG total atas perintah Bos 18 Des 18:11 (lf-no-bolt-fire). */
 function fxParts(cls,n,t0,t1){
  let h="";for(let i=0;i<n;i++){
   const x=(4+((i*37+11)%92)),d=(-((i*53)%100)/100*(t0+t1)).toFixed(2),
    t=(t0+((i*29)%100)/100*t1).toFixed(2),sz=(0.85+((i*17)%60)/55).toFixed(2);
   h+=`<i class="${cls}" style="left:${x}%;--d:${d}s;--t:${t}s;--s:${sz}cqw"></i>`;}
  return h;}
-function boltSVG(pts,cls){
- return `<svg class="bolt ${cls}" viewBox="0 0 100 72" preserveAspectRatio="none" aria-hidden="true"><polyline class="aura" points="${pts}"/><polyline class="halo" points="${pts}"/><polyline class="core" points="${pts}"/><polyline class="flow" pathLength="100" points="${pts}"/></svg>`;}
 function artFxHTML(id){
  switch(id){
-  case "zeus":return `<div class="artfx fx-zeus" aria-hidden="true"><i class="glow flash"></i>`
-   +boltSVG("27,-2 31,7 26,12 34,21 29,27 38,37 34,43 44,55","b1")
-   +boltSVG("34,21 25,29 28,38 21,46","b2")+boltSVG("38,37 48,41 45,50 53,56","b2")
-   +fxParts("p-spark",9,1.1,1.1)+`<i class="mist"></i></div>`;
-  case "hydra":return `<div class="artfx fx-hydra" aria-hidden="true"><i class="glow flash"></i><i class="glow flash f2"></i>`
-   +boltSVG("16,-2 12,8 18,11 13,22 19,27","b1")+boltSVG("78,-2 84,7 77,12 85,23 79,30","b2")
+  case "zeus":return `<div class="artfx fx-zeus" aria-hidden="true">`
+   +fxParts("p-star",7,2.2,1.8)+`<i class="mist"></i></div>`;
+  case "hydra":return `<div class="artfx fx-hydra" aria-hidden="true">`
    +fxParts("p-rain",14,.65,.5)+`<i class="wave"></i><i class="wave w2"></i></div>`;
   case "poseidon":return `<div class="artfx fx-poseidon" aria-hidden="true"><i class="glow tridentglow"></i>`
    +fxParts("p-rain",13,.7,.55)+fxParts("p-bubble",7,3,2.2)
@@ -6049,27 +5927,25 @@ function artFxHTML(id){
   case "fenrir":return `<div class="artfx fx-fenrir" aria-hidden="true"><i class="glow moonglow"></i>`
    +`<i class="glow eyeglow" style="left:55%;top:33%"></i><i class="glow eyeglow" style="left:67.5%;top:33%"></i>`
    +fxParts("p-snow",13,3.8,2.6)+`<i class="mist"></i></div>`;
-  case "cerberus":return `<div class="artfx fx-cerberus" aria-hidden="true"><i class="glow fireglow"></i><i class="flames"></i><i class="flames f2"></i>`
+  case "cerberus":return `<div class="artfx fx-cerberus" aria-hidden="true">`
    +`<i class="glow eyeglow" style="left:45%;top:39%"></i><i class="glow eyeglow" style="left:56.5%;top:39%"></i>`
    +`<i class="glow eyeglow" style="left:9.5%;top:43%"></i><i class="glow eyeglow" style="left:83.5%;top:43%"></i>`
    +fxParts("p-ember",16,2.8,2.2)+`</div>`;
   case "odin":return `<div class="artfx fx-odin" aria-hidden="true"><i class="aurora"></i><i class="aurora a2"></i>`
    +fxParts("p-star",8,1.8,1.8)+`<i class="spearglow"></i>`
    +fxParts("p-snow",11,4.2,2.8)+`</div>`;
-  case "aurelion":return `<div class="artfx fx-aurelion" aria-hidden="true"><i class="glow fireglow"></i><i class="flames"></i><i class="flames f2"></i>`
-   +fxParts("p-ember",15,3,2.4)+fxParts("p-star",6,2.4,1.8)+`</div>`;
+  case "aurelion":return `<div class="artfx fx-aurelion" aria-hidden="true">`
+   +fxParts("p-ember",12,3,2.4)+fxParts("p-star",6,2.4,1.8)+`</div>`;
   case "voidragon":return `<div class="artfx fx-voidragon" aria-hidden="true"><i class="glow moonglow"></i>`
    +fxParts("p-star",10,2,1.8)+`<i class="mist"></i></div>`;
-  case "voltragon":return `<div class="artfx fx-voltragon" aria-hidden="true"><i class="glow flash"></i>`
-   +boltSVG("72,-2 66,9 72,14 64,26 70,32","b1")+boltSVG("24,-2 30,8 24,13 32,24","b2")
-   +fxParts("p-spark",9,1.2,1)+`</div>`;
+  case "voltragon":return `<div class="artfx fx-voltragon" aria-hidden="true">`
+   +fxParts("p-star",9,2,1.8)+`<i class="mist"></i></div>`;
   case "aegisprime":return `<div class="artfx fx-aegisprime" aria-hidden="true"><i class="glow tridentglow"></i>`
    +fxParts("p-ember",8,3,2)+fxParts("p-star",6,2.2,1.6)+`<i class="mist"></i></div>`;
   case "voidreaper":return `<div class="artfx fx-voidreaper" aria-hidden="true"><i class="glow moonglow"></i>`
    +fxParts("p-star",9,2.2,1.8)+`<i class="mist"></i></div>`;
-  case "stormtitan":return `<div class="artfx fx-stormtitan" aria-hidden="true"><i class="glow flash"></i>`
-   +boltSVG("50,-2 44,10 50,15 42,28 48,34","b1")
-   +fxParts("p-rain",11,.7,.5)+fxParts("p-spark",6,1.3,1)+`</div>`;
+  case "stormtitan":return `<div class="artfx fx-stormtitan" aria-hidden="true">`
+   +fxParts("p-rain",11,.7,.5)+`<i class="mist"></i></div>`;
   default:return "";}
 }
 function cardHTML(id,opt){
@@ -13336,7 +13212,7 @@ document.addEventListener("visibilitychange",function(){last=0});
 (function(){var t=setInterval(function(){if(document.getElementById("herocard")){clearInterval(t);heroStart();}},300);setTimeout(function(){clearInterval(t)},15000);})();
 </script>
 <style>
-/* Home ref fit 390x844: satu layar, Olympus terlihat, tanpa petir */
+
 #scr-home #home{background:none!important}
 #scr-home #home{background:none!important}
 #scr-home #home::before{background:none!important;opacity:0!important}
