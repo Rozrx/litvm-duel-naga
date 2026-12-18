@@ -5640,7 +5640,7 @@ function go(name,keepTab){
  try{sfx("click");setBgm("menu")}catch(e){}
  if(name==="missions")window._misAnimDone=false;
  toastClear(); /* toast basi tidak menempel antarhalaman (Sam) */
- if(typeof _lfBusyN!=="undefined"&&_lfBusyN>0){_lfBusyN=0;const _b=document.getElementById("lfbusy");if(_b)_b.style.opacity="0"}
+ if(typeof lfBusyReset==="function")lfBusyReset(); /* Processing tidak ikut pindah halaman */
  /* Tiap menu membuka tab utamanya sendiri (Mat): Shop->Shop,
     Collection->Coin Cards, Market->Buy Cards, Profile->Overview,
     Prediction->Live Markets. Deep-link sengaja memakai keepTab. */
@@ -5918,7 +5918,7 @@ function renderStory(){
     <span class="cstate">${done?"CLEARED ✓":locked?"LOCKED":"PLAY ›"}</span>
     <span class="cbody"><span class="cnum">CHAPTER ${i+1}</span>
      <span class="ctitle" style="display:block">${c.title}</span>
-     <span class="cfoe">vs ${c.foe}, ${c.foeTitle} · Foe ${c.lp.toLocaleString()} LP · You 4,000 LP</span>
+     <span class="cfoe">vs ${c.foe}, ${c.foeTitle} · Foe ${c.lp.toLocaleString()} LP · You 4,000 LP · Foe deck 30 cards · Your deck ${deckTotal()}/30</span>
      <span class="creward" style="display:block">${done?"Replay for duel rewards":"First clear: ◆ "+c.reward+" Gems"+(c.card?" + "+CARDS[c.card].name+" card":"")}</span>
     </span></button>`;
   }).join("");
@@ -7621,7 +7621,9 @@ function combineHTML(){
 }
 /* SERVER-AUTHORITATIVE ECONOMY: every balance/card change goes through
    /api/econ/* or /api/market/*; the response state is the truth. */
-let _lfBusyN=0,_lfBusyT=null;
+let _lfBusyN=0,_lfBusyT=null,_lfBusyW=null,_lfBusySince=0;
+function lfBusyReset(){_lfBusyN=0;_lfBusySince=0;clearTimeout(_lfBusyT);clearTimeout(_lfBusyW);
+ const el=document.getElementById("lfbusy");if(el)el.style.opacity="0"}
 function lfBusy(on){
  _lfBusyN=Math.max(0,_lfBusyN+(on?1:-1));
  let el=document.getElementById("lfbusy");
@@ -7629,10 +7631,14 @@ function lfBusy(on){
   el.style.cssText="position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:999;background:rgba(6,14,38,.94);border:1.5px solid #ffd28a;color:#ffe9a8;padding:8px 18px;border-radius:99px;font-weight:800;font-size:14px;pointer-events:none;opacity:0;transition:opacity .18s";
   document.body.appendChild(el)}
  clearTimeout(_lfBusyT);
- if(_lfBusyN>0){_lfBusyT=setTimeout(()=>{if(_lfBusyN>0)el.style.opacity="1"},160);
-  /* watchdog: pill tidak boleh nyangkut selamanya (Mat ronde 4) */
-  setTimeout(()=>{if(_lfBusyN>0){_lfBusyN=0;el.style.opacity="0"}},12000)}
- else el.style.opacity="0";
+ if(_lfBusyN>0){
+  if(!_lfBusySince)_lfBusySince=Date.now();
+  _lfBusyT=setTimeout(()=>{if(_lfBusyN>0)el.style.opacity="1"},160);
+  /* watchdog keras dari awal tampil: maks 8 dtk, panggilan berulang
+     TIDAK memperpanjang (Mat: basi >35 dtk lintas halaman) */
+  clearTimeout(_lfBusyW);
+  _lfBusyW=setTimeout(lfBusyReset,Math.max(0,8000-(Date.now()-_lfBusySince)))}
+ else lfBusyReset();
 }
 async function lfEcon(path,body){
  lfBusy(true);
@@ -8615,8 +8621,8 @@ function duelLogOpen(){
  const box=ov.querySelector(".resultbox");if(box)box.scrollTop=box.scrollHeight}
 function renderDuel(){
  if(!D)return;
- if(D.log&&D._logSeen!==D.log){D._logSeen=D.log;D.logHist=D.logHist||[];
-  if(D.logHist[D.logHist.length-1]!==D.log){D.logHist.push(D.log);if(D.logHist.length>80)D.logHist.shift()}}
+ if(D.log&&(D._logSeen!==D.log||D._logForce)){D._logSeen=D.log;D._logForce=false;D.logHist=D.logHist||[];
+  D.logHist.push(D.log);if(D.logHist.length>80)D.logHist.shift()}
  const phaseLabel=D.phase==="main"?"Main Phase":"Battle Phase";
  const canBattle=D.myTurn&&!D.busy&&D.phase==="main"&&(D.pvpServer?!D.firstTurn:D.turn>1);
  const phaseBtn=D.over?"":!D.myTurn?`<button class="phasebtn" disabled>OPPONENT TURN</button>`
@@ -8646,7 +8652,9 @@ function renderDuel(){
     :D.pending.fx==="destroy"?"Tap a glowing ENEMY monster to destroy it."
     :"Tap a glowing target.")
   :D.phase==="battle"?(foeEmpty?(canDirect?"Enemy field is empty — DIRECT ATTACK!":"Enemy field is empty, but you cannot attack directly: "+_directWhy+".")
-    :(D.attacker!==null?"Tap an enemy monster to attack!":"Tap your monster, then tap a target."))
+    :(D.me.monsters.filter(m=>m&&m.faceup&&m.pos==="atk").length&&D.me.monsters.filter(m=>m&&m.faceup&&m.pos==="atk").every(m=>m.attacked)
+      ?"All your Attack Position monsters have attacked — End Turn when ready."
+      :D.attacker!==null?"Tap an enemy monster to attack!":"Tap your monster, then tap a target."))
   :D.me.monsters.some(m=>m&&m.pos==="def"&&canSwitchPos(m))
     ?"Tap your Defense monster — switch it to Attack Position."
     :"Tap a hand card to summon.";
@@ -8708,7 +8716,7 @@ function renderDuel(){
   requestAnimationFrame(()=>pops.forEach(p=>hudPop(p.side,p.txt,p.heal)))}
 }
 function quitDuel(){
- if(D&&D.pvpServer&&!D.over){if(!confirmQuit())return;pvpAction({type:"surrender"});return}
+ if(D&&D.pvpServer&&!D.over){if(!confirmQuit())return;trapPromptCloseAll();pvpAction({type:"surrender"});return}
  if(D&&!D.over&&!confirmQuit())return;D=null;go("home")}
 let quitArmed=false;
 function confirmQuit(){if(quitArmed){quitArmed=false;return true}quitArmed=true;toast("Tap ✕ again to surrender the duel");setTimeout(()=>quitArmed=false,2600);return false}
@@ -8972,7 +8980,7 @@ function setTrap(i){
  if(z<0||D.me.st[z]){toast("Spell/Trap Zones are full (3/3) — your card stays in hand");sfx("error");return}
  closeDetail();D.me.hand.splice(i,1);D.me.st[z]={id:h.id,setTurn:D.turn};
  D.justSet={side:"me",i:z};
- D.log=isQuickPlay(CARDS[h.id])?"Quick-Play Set — it can activate from your opponent's next turn.":"Trap set behind your monsters.";sfx("draw");renderDuel();
+ D.log=isQuickPlay(CARDS[h.id])?"Quick-Play Set — it can activate from your opponent's next turn.":"Trap set behind your monsters.";D._logForce=true;sfx("draw");renderDuel();
  fxParticles(document.querySelector(`[data-st="me-${z}"]`),"#d9a6ff",12,52);
  setTimeout(()=>{if(D&&D.justSet&&D.justSet.side==="me"){D.justSet=null;if(!D.busy)renderDuel()}},1000);
 }
@@ -8992,16 +9000,19 @@ async function activateSpell(i){
   return}
  if(c.fx==="destroy"&&!D.ai.monsters.some(Boolean)){toast("No enemy monster to destroy");return}
  if(c.fx==="boost"&&!D.me.monsters.some(m=>m&&m.faceup)){toast("You need a face-up monster first");return}
- if(c.fx==="ritualsearch"&&!D.me.deck.some(id=>CARDS[id].ritual)){toast("No Ritual card left in your Deck");return}
+ if(c.fx==="ritualsearch"&&!D.me.deck.some(id=>CARDS[id].ritual||CARDS[id].fx==="ritual")){toast("No Ritual card left in your Deck");return}
  if(c.fx==="stkill"&&!D.ai.st.some(Boolean)){toast("Opponent has no Set Spell/Trap to destroy");return}
  closeDetail();D.busy=true;renderDuel();
  await spellCastFx(h.id);
  if(c.fx==="ritualsearch"){
   D.me.hand.splice(i,1);D.me.grave++;
   const hasRite=D.me.hand.some(x=>CARDS[x.id].fx==="ritual"),hasMon=D.me.hand.some(x=>CARDS[x.id].ritual&&CARDS[x.id].kind==="monster");
-  let idx=hasMon&&!hasRite?D.me.deck.findIndex(id=>CARDS[id].fx==="ritual")
-    :hasRite&&!hasMon?D.me.deck.findIndex(id=>CARDS[id].ritual&&CARDS[id].kind==="monster"):-1;
-  if(idx<0)idx=D.me.deck.findIndex(id=>CARDS[id].ritual);
+  /* teks kartu: Ritual Monster ATAU Ritual Spell — ambil potongan
+     yang belum ada di tangan; bila dua-duanya ada/belum, Ritual
+     Spell dulu (Mat: teks bilang Ritual Spell, efek ambil Odin) */
+  let idx=hasRite&&!hasMon?D.me.deck.findIndex(id=>CARDS[id].ritual&&CARDS[id].kind==="monster")
+    :D.me.deck.findIndex(id=>CARDS[id].fx==="ritual");
+  if(idx<0)idx=D.me.deck.findIndex(id=>CARDS[id].ritual&&CARDS[id].kind==="monster");
   const got=D.me.deck.splice(idx,1)[0];
   D.me.hand.push({uid:uidC++,id:got});
   missionTrack("spell");
@@ -9380,8 +9391,9 @@ function quickPlayPrompt(h){
    +`<div class="tpbar"><i></i></div><div class="tpbtns"><button class="tpact tpgo-btn">ACTIVATE</button><button class="tpskip">PASS</button></div>`;
   document.body.appendChild(el);sfx("trap");
   const bar=el.querySelector(".tpbar i");const t0=Date.now(),LIMIT=30000;let done=false;
-  const finish=v=>{if(done)return;done=true;el.classList.add("leaving");
-   setTimeout(()=>el.remove(),200);resolve(v)};
+  const finish=v=>{if(done)return;done=true;_trapPromptFinishers.delete(finish);
+   el.classList.add("leaving");setTimeout(()=>el.remove(),200);resolve(v)};
+  _trapPromptFinishers.add(finish);
   el.querySelector(".tpact").onclick=e=>{e.stopPropagation();if(Date.now()-t0<500)return;finish(true)};
   el.querySelector(".tpskip").onclick=e=>{e.stopPropagation();if(Date.now()-t0<500)return;finish(false)};
   const tick=()=>{if(done)return;const left=1-(Date.now()-t0)/LIMIT;
@@ -9406,6 +9418,9 @@ async function opponentQuickPlayWindow(){
   if(D)D.busy=true;
  }
 }
+const _trapPromptFinishers=new Set();
+function trapPromptCloseAll(){[..._trapPromptFinishers].forEach(f=>f(null));
+ document.querySelectorAll(".trapprompt").forEach(e=>e.remove())}
 function trapPrompt(cardId,attackerName,counter,options){
  return new Promise(resolve=>{
   const opts=(options&&options.length)?options:[{id:cardId,zone:null}];
@@ -9484,7 +9499,7 @@ async function resolveAttack(attSide,attIdx,defIdx){
    await attackFx({attSide,attIdx,attId:att.id,defSide,defIdx,
     destroyed:[{side:attSide,i:attIdx,id:att.id}],label:"DESTROYED"});
    busyDone();checkEnd();return}
-  else if(CARDS[trap.id].fx==="weaken"){att.atkMod=(att.atkMod||0)-800;D.log=`${CARDS[trap.id].name}: ${CARDS[att.id].name} loses 800 ATK!`;renderDuel();fxParticles(zoneEl(attSide,attIdx),"#d9a6ff",12,54);await sleep(460)}
+  else if(CARDS[trap.id].fx==="weaken"){const _before=atkOf(att);att.atkMod=(att.atkMod||0)-800;D.log=`${CARDS[trap.id].name}: ${CARDS[att.id].name} loses 800 ATK (${_before} → ${atkOf(att)})!`;renderDuel();fxParticles(zoneEl(attSide,attIdx),"#d9a6ff",12,54);await sleep(460)}
   else{att.pos="def";drawCard(B);D.log=`${CARDS[trap.id].name} negates the attack!`;renderDuel();
    await attackFx({attSide,attIdx,attId:att.id,defSide,defIdx,half:true,label:"NEGATED"});
    busyDone();checkEnd();return}
@@ -9568,7 +9583,7 @@ async function aiTurnInner(){
   let ti=D.ai.hand.findIndex(h=>CARDS[h.id].kind==="trap");
   if(ti<0)ti=D.ai.hand.findIndex(h=>isQuickPlay(CARDS[h.id]));
   if(ti<0||!D.ai.st.some(s=>!s))break;
-  const h=D.ai.hand.splice(ti,1)[0];const z=pickStSlot(D.ai);D.ai.st[z]={id:h.id,setTurn:D.turn};D.justSet={side:"ai",i:z};D.log=foeName()+" sets a card behind the monsters.";renderDuel();fxParticles(document.querySelector(`[data-st="ai-${z}"]`),"#d9a6ff",12,52);await sleep(620);D.justSet=null}
+  const h=D.ai.hand.splice(ti,1)[0];const z=pickStSlot(D.ai);D.ai.st[z]={id:h.id,setTurn:D.turn};D.justSet={side:"ai",i:z};D.log=foeName()+" sets a card behind the monsters.";D._logForce=true;renderDuel();fxParticles(document.querySelector(`[data-st="ai-${z}"]`),"#d9a6ff",12,52);await sleep(620);D.justSet=null}
  /* destroy-spell on strong player monster */
  let si=D.ai.hand.findIndex(h=>CARDS[h.id].fx==="destroy");
  const strong=D.me.monsters.map((m,i)=>m&&m.faceup?i:-1).filter(i=>i>=0).sort((a,b)=>atkOf(D.me.monsters[b])-atkOf(D.me.monsters[a]))[0];
@@ -9603,11 +9618,13 @@ async function aiTurnInner(){
   if(checkEnd())return;await sleep(600)}
  /* anti-pasif Story/AI: field kosong + tidak ada monster yang bisa
     di-Summon -> buang 1 kartu non-monster, draw 1 (maks 2x), lalu summon */
- for(let dig=0;dig<2&&!D.ai.monsters.some(Boolean);dig++){
+ for(let dig=0;dig<3&&!D.ai.monsters.some(Boolean);dig++){
   const can=D.ai.hand.some(h=>{const c=CARDS[h.id];return c.kind==="monster"&&!c.ritual&&tributeNeeded(c)===0});
-  if(can||!D.ai.deck.length)break;
-  const wi=D.ai.hand.findIndex(h=>CARDS[h.id].kind!=="monster");
-  if(wi<0)break;
+  if(can||!D.ai.deck.length||!D.ai.hand.length)break;
+  /* tangan penuh monster besar (Fenrir) juga boleh dibuang yang
+     paling lemah — jangan diam ber-giliran-giliran */
+  let wi=D.ai.hand.findIndex(h=>CARDS[h.id].kind!=="monster");
+  if(wi<0)wi=D.ai.hand.map((h,i)=>({i,v:CARDS[h.id].atk||0})).sort((a,b)=>a.v-b.v)[0].i;
   const gone=D.ai.hand.splice(wi,1)[0];D.ai.grave++;drawCard(D.ai);
   D.log=foeName()+" discards "+CARDS[gone.id].name+" and draws — hunting for a monster!";renderDuel();await sleep(520)}
  /* summon best */
@@ -9643,7 +9660,7 @@ async function aiTurnInner(){
  for(const m of D.ai.monsters){
   if(!m||m.pos!=="def")continue;
   const foeBest=Math.max(0,...D.me.monsters.filter(t=>t&&t.faceup).map(atkOf));
-  if(atkOf(m)>=1200&&atkOf(m)>=foeBest-600&&(m.posTurn===undefined||m.posTurn<D.turn)){m.pos="atk";m.faceup=true;m.posTurn=D.turn;
+  if(atkOf(m)>=1200&&(atkOf(m)>=1500||atkOf(m)>=foeBest-600)&&(m.posTurn===undefined||m.posTurn<D.turn)){m.pos="atk";m.faceup=true;m.posTurn=D.turn;
    D.log=`${foeName()} flips ${CARDS[m.id].name} to Attack Position!`;renderDuel();await sleep(480)}}
  await opponentQuickPlayWindow();
  if(D.over)return;
@@ -9680,7 +9697,7 @@ async function aiTurnInner(){
 function checkEnd(){
  if(!D||D.over||D.pvpServer)return false;
  if(D.ai.lp>0&&D.me.lp>0)return false;
- D.over=true;D.attacker=null;D.pending=null;D.endQueued=false;closeDetail();renderDuel();
+ D.over=true;D.attacker=null;D.pending=null;D.endQueued=false;closeDetail();trapPromptCloseAll();renderDuel();
  const win=D.ai.lp<=0,storyIdx=D.story,foe=D.foe,isPvp=!!D.pvp;
  let reward=0,coinReward=0,rpGain=0,storyBonus=0,storyCard=null,firstClear=false,claimErr=null,capNote=null;
  const tierBefore=tierOf(S.rp);let tierAfter=tierBefore;
@@ -9816,7 +9833,7 @@ async function pvpLoadHistory(){
   el.innerHTML=`<h3 class="pvphisttitle">Recent duels (ranked · BOT · casual · story)</h3>`+d.history.slice(0,5).map(h=>
    `<div class="pvphistrow"><span class="${h.win?"win":"lose"}">${h.win?"VICTORY":"DEFEAT"}</span>
     <span>vs ${esc(h.opponent)}${h.mode==="private"?" · PRIVATE":""}</span><span>${h.turns?h.turns+" turns":""}</span>
-    <span>${h.reward?rewardText(h.reward):""}</span></div>`).join("");
+    <span>${h.reward?rewardText(h.mode==="ranked"?h.reward:{...h.reward,rp:0}):""}</span></div>`).join("");
  }catch(e){/* keep the last list on a transient fetch error */}
 }
 async function pvpCheckActive(){
@@ -9838,7 +9855,7 @@ function pvpQueueUi(searching){
  if(cancel)cancel.style.display=searching?"":"none";
  const title=$("#rankedtitle"),sub=$("#rankedsub");
  if(title)title.textContent=searching?"Searching for Opponent":"Ranked Match";
- if(sub&&!searching)sub.textContent="Server queue: you will be paired with a duelist near your RP. Your deck is built from your own collection; every move is validated by the server.";
+ if(sub&&!searching)sub.textContent="Server queue: you will be paired with a duelist near your RP. Decks hold 20–30 cards — yours is "+deckTotal()+"/30, the BOT and Story foes use full 30-card decks. Every move is validated by the server.";
 }
 async function pvpFindMatch(){
  if(PVP.resumeView&&!PVP.matchId){const v=PVP.resumeView;PVP.resumeView=null;pvpEnter(v);return}
@@ -10020,6 +10037,7 @@ function pvpTick(){
  if(left<=0&&!PVP.busy)pvpPoll();
 }
 async function pvpApplyView(view,animate){
+ if(view.status==="finished")trapPromptCloseAll();
  if(PVP.matchId&&view.matchId===PVP.matchId&&view.version<=PVP.version)return;
  PVP.version=view.version;PVP.foeName=view.foe.name;PVP.mode=view.mode||"ranked";
  PVP.clockOffset=(view.serverNow||Date.now())-Date.now();
@@ -10040,7 +10058,7 @@ async function pvpApplyView(view,animate){
     attacker:view.myTurn?prevAttacker:null,pending:view.myTurn?prevPending:null,
     busy:false,over:view.status==="finished",justSet:null,trapFx:null,
     log:view.log,story:null,pvp:true,pvpServer:true,matchId:view.matchId,
-    deadline:view.deadline,pendingTrap:view.pending||null,firstTurn:view.firstTurn,turnCount:view.turnCount,
+    deadline:view.deadline,pendingTrap:view.pending||null,logHist:(view.events||[]).map(e=>e.msg).filter(Boolean),firstTurn:view.firstTurn,turnCount:view.turnCount,
     foe:{mat:view.foe.mat||null,name:view.foe.name,
      title:view.foe.isBot?"BOT · Server Duelist (no RP)":view.mode==="private"?"Private Duel":"Ranked Duelist",
      img:"hades",avatar:null}};
@@ -10363,6 +10381,7 @@ function predTick(){
  PRED_EVENTS.forEach((ev,i)=>{if(Date.now()>=predEnds(ev))settleEvent(i)});
  if(PRED.duel.phase==="fighting")duelStep();
  if(predOnScreen()&&S.predTab==="market")lmFetch(false);
+ else if(PRED.live.markets.some(m=>m.myPosition&&m.myPosition.status==="open"&&Date.now()>=m.closeAt))lmFetch(false); /* posisi kedaluwarsa tetap di-resolve walau pemain pindah halaman */
  if(predOnScreen()&&S.predTab==="player")pdFetch(false);
  if(predOnScreen())predPaint();
 }
@@ -14584,5 +14603,6 @@ body.fx-low #scr-shop .boosterbox .bb-front::after{animation-duration:9s}
  #scr-shop .stage .foilpack{width:min(50%,214px)}
 }
 </style>
+<!-- lf-mat6 -->
 </body>
 </html>

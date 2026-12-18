@@ -1890,16 +1890,29 @@ async function fetchSpot(asset) {
       const price = Number(d && d.data && d.data.amount);
       if (price > 0) return { price, source: "Coinbase" };
     } catch (e) { /* fall through to Kraken */ }
-    const pair = asset === "BTC" ? "XBTUSD" : "ETHUSD";
-    const d = await fetchJson(`https://api.kraken.com/0/public/Ticker?pair=${pair}`);
-    const row = d && d.result && Object.values(d.result)[0];
-    const price = Number(row && row.c && row.c[0]);
+    try {
+      const pair = asset === "BTC" ? "XBTUSD" : "ETHUSD";
+      const d = await fetchJson(`https://api.kraken.com/0/public/Ticker?pair=${pair}`);
+      const row = d && d.result && Object.values(d.result)[0];
+      const price = Number(row && row.c && row.c[0]);
+      if (price > 0) return { price, source: "Kraken" };
+    } catch (e) { /* fall through to CoinGecko */ }
+    const cgId = asset === "BTC" ? "bitcoin" : "ethereum";
+    const d = await fetchJson(
+      `https://api.coingecko.com/api/v3/simple/price?ids=${cgId}&vs_currencies=usd`);
+    const price = Number(d && d[cgId] && d[cgId].usd);
     if (!(price > 0)) throw new Error("no price");
-    return { price, source: "Kraken" };
+    return { price, source: "CoinGecko" };
   }
   const symbol = asset === "SPX" ? "%5EGSPC" : "AAPL";
-  const d = await fetchJson(
-    `https://query1.finance.yahoo.com/v8/finance/chart/${symbol}?range=1d&interval=5m`);
+  let d;
+  try {
+    d = await fetchJson(
+      `https://query1.finance.yahoo.com/v8/finance/chart/${symbol}?range=1d&interval=5m`);
+  } catch (e) {
+    d = await fetchJson(
+      `https://query2.finance.yahoo.com/v8/finance/chart/${symbol}?range=1d&interval=5m`);
+  }
   const meta = d && d.chart && d.chart.result && d.chart.result[0] && d.chart.result[0].meta;
   const price = Number(meta && meta.regularMarketPrice);
   if (!(price > 0)) throw new Error("no price");
@@ -2063,6 +2076,16 @@ async function settleMarketPositions(db, market) {
 }
 async function resolveExpiredMarkets(db) {
   const now = Date.now();
+  /* Sapu market yang sudah resolved tapi posisinya masih open
+     (settle pernah gagal di tengah) — payout tidak boleh nyangkut. */
+  try {
+    const stuck = await db.prepare(`SELECT m.* FROM pred_markets m
+      WHERE m.status = 'resolved' AND EXISTS (
+        SELECT 1 FROM pred_positions p
+        WHERE p.market_id = m.id AND p.status = 'open') LIMIT 10`).all();
+    for (const m of stuck.results || [])
+      await settleMarketPositions(db, m);
+  } catch (e) { /* retry next request */ }
   const rows = await db.prepare(
     "SELECT * FROM pred_markets WHERE status IN ('open','locked') AND close_at <= ?")
     .bind(now).all();
@@ -2676,7 +2699,7 @@ function pvpView(match, userId) {
     summonUsed: state.summonUsed, firstTurn: state.firstTurn,
     deadline: state.deadline, serverNow: Date.now(),
     log: state.log, events: state.events.map((e) => ({ ...e, mine: e.by === userId })),
-    pending: state.pending ? {
+    pending: match.status === "active" && state.pending ? {
       id: state.pending.id, stage: state.pending.stage,
       mine: state.pending.responderId === userId,
       deadline: state.pending.deadline,
@@ -2821,8 +2844,9 @@ function pvpApplyTrapEffect(state, pend) {
     me.monsters[pend.attackerZone] = null; me.grave++;
     pvpEvent(state, "trap", pend.defenderId, pend.trapId, `${trapName} destroys ${attName}!`);
   } else if (fx === "weaken") {
+    const before = pvpAtk(att);
     att.atkMod = (att.atkMod || 0) - 800;
-    pvpEvent(state, "trap", pend.defenderId, pend.trapId, `${trapName}: ${attName} loses 800 ATK!`);
+    pvpEvent(state, "trap", pend.defenderId, pend.trapId, `${trapName}: ${attName} loses 800 ATK (${before} → ${pvpAtk(att)})!`);
     pvpResolveAttackDamage(state, pend.attackerId, pend.attackerZone, pend.target);
   } else { // snare
     att.pos = "def";
@@ -2893,7 +2917,7 @@ function pvpApplyAction(state, userId, action) {
   const myName = state.names[userId];
   const type = String(action.type || "");
   if (type === "surrender") {
-    state.winner = foeId; state.endReason = "surrender";
+    state.winner = foeId; state.endReason = "surrender"; state.pending = null;
     pvpEvent(state, "end", userId, null, `${myName} surrendered — ${state.names[foeId]} wins!`);
     return null;
   }
@@ -3021,7 +3045,7 @@ function pvpApplyAction(state, userId, action) {
       return "Choose an opponent Set Spell/Trap to destroy.";
     if (c.fx === "boost" && !(tz >= 0 && tz < 3 && me.monsters[tz] && me.monsters[tz].faceup))
       return "Choose a face-up monster you control.";
-    if (c.fx === "ritualsearch" && !me.deck.some((id) => pvpCard(id).ritual))
+    if (c.fx === "ritualsearch" && !me.deck.some((id) => pvpCard(id).ritual || pvpCard(id).fx === "ritual"))
       return "No Ritual card left in your Deck.";
     if (fromSet) me.st[action.setZone] = null;
     else me.hand = me.hand.filter((x) => x.uid !== h.uid);
@@ -3043,9 +3067,10 @@ function pvpApplyAction(state, userId, action) {
     } else if (c.fx === "ritualsearch") {
       const hasRite = me.hand.some((x) => pvpCard(x.id).fx === "ritual");
       const hasMon = me.hand.some((x) => pvpCard(x.id).ritual && pvpCard(x.id).kind === "monster");
-      let idx = hasMon && !hasRite ? me.deck.findIndex((id) => pvpCard(id).fx === "ritual")
-        : hasRite && !hasMon ? me.deck.findIndex((id) => pvpCard(id).ritual && pvpCard(id).kind === "monster") : -1;
-      if (idx < 0) idx = me.deck.findIndex((id) => pvpCard(id).ritual);
+      let idx = hasRite && !hasMon
+        ? me.deck.findIndex((id) => pvpCard(id).ritual && pvpCard(id).kind === "monster")
+        : me.deck.findIndex((id) => pvpCard(id).fx === "ritual");
+      if (idx < 0) idx = me.deck.findIndex((id) => pvpCard(id).ritual && pvpCard(id).kind === "monster");
       const got = me.deck.splice(idx, 1)[0];
       me.hand.push({ uid: state.uidSeq++, id: got });
       pvpEvent(state, "spell", userId, h.id, `${c.name} adds a Ritual card to ${myName}'s hand.`);
@@ -3697,7 +3722,7 @@ async function pvpRoute(db, request, route, method) {
           opponent: d.storyIdx != null ? "Story Chapter " + (d.storyIdx + 1) : "Casual AI [BOT]",
           mode: d.storyIdx != null ? "story" : "casual", isBot: true,
           win: !!d.win, endReason: null, turns: null, finishedAt: r.created_at,
-          reward: { gems: (d.gems || 0) + (d.storyBonus || 0), coin: d.coin || 0, rp: d.rp || 0,
+          reward: { gems: (d.gems || 0) + (d.storyBonus || 0), coin: d.coin || 0, rp: 0, /* Casual/Story tidak pernah RP, termasuk catatan lama */
                   ...(d.storyBonus ? { storyBonus: d.storyBonus } : {}) },
         });
       }
