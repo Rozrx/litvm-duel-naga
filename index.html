@@ -14411,6 +14411,7 @@ body.fx-low #scr-shop .boosterbox .bb-front::after{animation-duration:9s}
  #scr-shop .boosterbox .bb-front::after{animation:none!important}}
 </style>
 <style id="lf-boxpack-ref">
+/* lf-shop-packfix: selector kemasan diperbaiki (gaya turunan tidak lagi nempel ke box/pack utuh: skew segitiga + geser kiri hilang), ukuran HP tetap versi bagus, pad proporsional tengah. */
 /* lf-boxpack-ref: pack foil ramping + display box terbuka gaya referensi Bos (18 Des).
    Teks diskalakan pakai cqw (container query) supaya proporsi preview tetap
    di kolom Shop HP maupun tablet, tidak tertimpa. Animasi lfPackFloat /
@@ -14424,123 +14425,123 @@ body.fx-low #scr-shop .boosterbox .bb-front::after{animation-duration:9s}
  aspect-ratio:320/576;clip-path:none;border-radius:5px;overflow:hidden;isolation:isolate;
  border:1.5px solid rgba(255,214,110,.85);
  box-shadow:0 22px 36px rgba(0,0,0,.72),0 0 24px color-mix(in srgb,var(--acc) 34%,transparent),inset 0 0 0 1px rgba(0,0,0,.55)}
-#scr-shop .foilpack,#packstage .foilpack img{top:0;bottom:0;left:0;right:0;width:100%;height:100%;
+#scr-shop .foilpack img,#packstage .foilpack img{top:0;bottom:0;left:0;right:0;width:100%;height:100%;
  object-fit:cover;object-position:center 16%}
-#scr-shop .foilpack,#packstage .foilpack .shine{z-index:2;pointer-events:none;
+#scr-shop .foilpack .shine,#packstage .foilpack .shine{z-index:2;pointer-events:none;
  background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 20%,transparent),transparent 34%,transparent 54%,rgba(2,4,18,.88) 88%),
  linear-gradient(115deg,transparent 26%,rgba(255,255,255,.42) 43%,rgba(170,230,255,.24) 52%,transparent 66%),
  repeating-linear-gradient(104deg,transparent 0 17px,rgba(255,255,255,.055) 17px 19px,transparent 19px 34px)}
-#scr-shop .foilpack,#packstage .foilpack .fp-wrap{z-index:3}
+#scr-shop .foilpack .fp-wrap,#packstage .foilpack .fp-wrap{z-index:3}
 /* segel crimp tipis bergerigi atas/bawah seperti pack asli */
-#scr-shop .foilpack,#packstage .foilpack::before,#scr-shop .foilpack,#packstage .foilpack::after{z-index:6;left:0;right:0;height:3.4%;
+#scr-shop .foilpack::before,#packstage .foilpack::before,#scr-shop .foilpack::after,#packstage .foilpack::after{z-index:6;left:0;right:0;height:3.4%;
  pointer-events:none;border:none;
  background:repeating-linear-gradient(90deg,rgba(255,255,255,.55) 0 2px,rgba(10,16,48,.85) 2px 5px,rgba(120,160,255,.35) 5px 7px),
  linear-gradient(180deg,#2a3f8f,#0a1236)}
-#scr-shop .foilpack,#packstage .foilpack::before{top:0;border-bottom:1.5px solid rgba(255,255,255,.65);box-shadow:none}
-#scr-shop .foilpack,#packstage .foilpack::after{bottom:0;border-top:1.5px solid rgba(255,255,255,.5);box-shadow:none}
-#scr-shop .foilpack,#packstage .foilpack .fp-brand{position:absolute;z-index:7;top:5.4%;left:5.5%;right:auto;
+#scr-shop .foilpack::before,#packstage .foilpack::before{top:0;border-bottom:1.5px solid rgba(255,255,255,.65);box-shadow:none}
+#scr-shop .foilpack::after,#packstage .foilpack::after{bottom:0;border-top:1.5px solid rgba(255,255,255,.5);box-shadow:none}
+#scr-shop .foilpack .fp-brand,#packstage .foilpack .fp-brand{position:absolute;z-index:7;top:5.4%;left:5.5%;right:auto;
  text-align:left;font-family:Cinzel,serif;font-weight:900;font-size:7.1cqw;letter-spacing:.4cqw;
  color:#fff;text-shadow:0 2px 7px #000,0 0 16px rgba(90,140,255,.8);line-height:1}
-#scr-shop .foilpack,#packstage .foilpack .fp-brand small{display:block;margin-top:.8cqw;font-family:'Plus Jakarta Sans',sans-serif;
+#scr-shop .foilpack .fp-brand small,#packstage .foilpack .fp-brand small{display:block;margin-top:.8cqw;font-family:'Plus Jakarta Sans',sans-serif;
  font-size:2.65cqw;font-weight:800;letter-spacing:.82cqw;color:#eaf1ff}
-#scr-shop .foilpack,#packstage .foilpack .fp-badge{position:absolute;z-index:7;top:5.2%;right:4.4%;
+#scr-shop .foilpack .fp-badge,#packstage .foilpack .fp-badge{position:absolute;z-index:7;top:5.2%;right:4.4%;
  background:linear-gradient(180deg,#1a1a1f,#050507);border:2px solid #d9a62e;
  clip-path:polygon(3cqw 0,100% 0,100% calc(100% - 3cqw),calc(100% - 3cqw) 100%,0 100%,0 3cqw);
  padding:2.4cqw 4cqw 2.2cqw;text-align:center;line-height:1;box-shadow:0 8px 18px rgba(0,0,0,.6)}
-#scr-shop .foilpack,#packstage .foilpack .fp-badge b{display:block;font-size:6.5cqw;font-weight:800;color:#ffd968;letter-spacing:.1cqw;white-space:nowrap}
-#scr-shop .foilpack,#packstage .foilpack .fp-badge small{display:block;margin-top:.9cqw;font-size:2.8cqw;font-weight:800;letter-spacing:.62cqw;color:#fff;white-space:nowrap}
-#scr-shop .foilpack,#packstage .foilpack .fp-logo{position:absolute;z-index:7;left:2.5%;right:2.5%;bottom:28.2%;text-align:center;
+#scr-shop .foilpack .fp-badge b,#packstage .foilpack .fp-badge b{display:block;font-size:6.5cqw;font-weight:800;color:#ffd968;letter-spacing:.1cqw;white-space:nowrap}
+#scr-shop .foilpack .fp-badge small,#packstage .foilpack .fp-badge small{display:block;margin-top:.9cqw;font-size:2.8cqw;font-weight:800;letter-spacing:.62cqw;color:#fff;white-space:nowrap}
+#scr-shop .foilpack .fp-logo,#packstage .foilpack .fp-logo{position:absolute;z-index:7;left:2.5%;right:2.5%;bottom:28.2%;text-align:center;
  font-family:'Cinzel Decorative',Cinzel,serif;font-weight:900;line-height:.98;font-size:14.6cqw;
  background:linear-gradient(180deg,#fff8d2 0%,#ffe27a 34%,#d99a16 58%,#fff0a0 80%,#9a6400 100%);
  -webkit-background-clip:text;background-clip:text;color:transparent;
  filter:drop-shadow(0 2px 0 rgba(66,32,0,.95)) drop-shadow(0 5px 10px rgba(0,0,0,.8))}
-#scr-shop .foilpack,#packstage .foilpack .fp-logo.long{font-size:12.4cqw}
-#scr-shop .foilpack,#packstage .foilpack .fp-flourish{position:absolute;z-index:7;left:10.5%;right:10.5%;bottom:26.8%;
+#scr-shop .foilpack .fp-logo.long,#packstage .foilpack .fp-logo.long{font-size:12.4cqw}
+#scr-shop .foilpack .fp-flourish,#packstage .foilpack .fp-flourish{position:absolute;z-index:7;left:10.5%;right:10.5%;bottom:26.8%;
  display:flex;align-items:center;gap:3cqw;color:#ffd968}
-#scr-shop .foilpack,#packstage .foilpack .fp-flourish::before,#scr-shop .foilpack,#packstage .foilpack .fp-flourish::after{content:"";flex:1;height:2px;
+#scr-shop .foilpack .fp-flourish::before,#packstage .foilpack .fp-flourish::before,#scr-shop .foilpack .fp-flourish::after,#packstage .foilpack .fp-flourish::after{content:"";flex:1;height:2px;
  background:linear-gradient(90deg,transparent,#d9a62e,transparent)}
-#scr-shop .foilpack,#packstage .foilpack .fp-flourish i{width:2.8cqw;height:2.8cqw;background:#ffd968;transform:rotate(45deg);box-shadow:0 0 10px #d9a62e}
-#scr-shop .foilpack,#packstage .foilpack .fp-ribbon{position:absolute;z-index:7;left:50%;bottom:20.6%;transform:translateX(-50%);
+#scr-shop .foilpack .fp-flourish i,#packstage .foilpack .fp-flourish i{width:2.8cqw;height:2.8cqw;background:#ffd968;transform:rotate(45deg);box-shadow:0 0 10px #d9a62e}
+#scr-shop .foilpack .fp-ribbon,#packstage .foilpack .fp-ribbon{position:absolute;z-index:7;left:50%;bottom:20.6%;transform:translateX(-50%);
  white-space:nowrap;background:linear-gradient(180deg,#3a0d12,#12040a);
  border-top:2px solid #d9a62e;border-bottom:2px solid #d9a62e;padding:1.9cqw 8cqw;
  font-family:Cinzel,serif;font-weight:900;font-size:5cqw;letter-spacing:1.05cqw;color:#fff;
  clip-path:polygon(4.4cqw 0,calc(100% - 4.4cqw) 0,100% 50%,calc(100% - 4.4cqw) 100%,4.4cqw 100%,0 50%)}
-#scr-shop .foilpack,#packstage .foilpack .fp-tag{position:absolute;z-index:7;left:0;right:0;bottom:15.7%;text-align:center;
+#scr-shop .foilpack .fp-tag,#packstage .foilpack .fp-tag{position:absolute;z-index:7;left:0;right:0;bottom:15.7%;text-align:center;
  font-size:4.5cqw;font-weight:700;color:#fff;text-shadow:0 2px 7px #000;white-space:nowrap}
-#scr-shop .foilpack,#packstage .foilpack .fp-strip{position:absolute;z-index:7;left:5%;right:5%;bottom:5.6%;
+#scr-shop .foilpack .fp-strip,#packstage .foilpack .fp-strip{position:absolute;z-index:7;left:5%;right:5%;bottom:5.6%;
  display:flex;align-items:center;gap:2.2cqw;
  background:linear-gradient(180deg,rgba(16,14,8,.92),rgba(4,4,6,.95));
  border:1.5px solid #b98a24;border-radius:2.2cqw;padding:2.2cqw 3cqw}
-#scr-shop .foilpack,#packstage .foilpack .fp-strip>b{font-family:'Cinzel Decorative',Cinzel,serif;font-weight:900;
+#scr-shop .foilpack .fp-strip>b,#packstage .foilpack .fp-strip>b{font-family:'Cinzel Decorative',Cinzel,serif;font-weight:900;
  font-size:6cqw;color:#ffd968;text-shadow:0 2px 6px #000;line-height:1}
-#scr-shop .foilpack,#packstage .foilpack .fp-strip>span{flex:1;min-width:0;text-align:left;font-size:3.1cqw;font-weight:800;
+#scr-shop .foilpack .fp-strip>span,#packstage .foilpack .fp-strip>span{flex:1;min-width:0;text-align:left;font-size:3.1cqw;font-weight:800;
  line-height:1.3;letter-spacing:0;color:#ffeec0;white-space:nowrap}
-#scr-shop .foilpack,#packstage .foilpack .fp-strip em{display:flex;gap:1cqw;font-style:normal}
-#scr-shop .foilpack,#packstage .foilpack .fp-strip em i{font-style:normal;font-size:2.7cqw;font-weight:800;
+#scr-shop .foilpack .fp-strip em,#packstage .foilpack .fp-strip em{display:flex;gap:1cqw;font-style:normal}
+#scr-shop .foilpack .fp-strip em i,#packstage .foilpack .fp-strip em i{font-style:normal;font-size:2.7cqw;font-weight:800;
  padding:.8cqw 1.3cqw;border-radius:1.2cqw;border:1.5px solid;line-height:1}
-#scr-shop .foilpack,#packstage .foilpack .fp-strip .r{color:#cfe2ff;border-color:#7fa8e8}
-#scr-shop .foilpack,#packstage .foilpack .fp-strip .sr{color:#ffd968;border-color:#d9a62e}
-#scr-shop .foilpack,#packstage .foilpack .fp-strip .u{color:#ffb27a;border-color:#e07b2e}
+#scr-shop .foilpack .fp-strip .r,#packstage .foilpack .fp-strip .r{color:#cfe2ff;border-color:#7fa8e8}
+#scr-shop .foilpack .fp-strip .sr,#packstage .foilpack .fp-strip .sr{color:#ffd968;border-color:#d9a62e}
+#scr-shop .foilpack .fp-strip .u,#packstage .foilpack .fp-strip .u{color:#ffb27a;border-color:#e07b2e}
 
 /* ===== DISPLAY BOX TERBUKA ===== */
 #scr-shop .stage .boosterbox,#packstage .boosterbox{container-type:inline-size;width:min(100%,154px);aspect-ratio:700/600}
-#scr-shop .boosterbox,#packstage .boosterbox .bb-back{position:absolute;left:5%;right:0;top:0;bottom:auto;width:auto;height:72%;
+#scr-shop .boosterbox .bb-back,#packstage .boosterbox .bb-back{position:absolute;left:5%;right:0;top:0;bottom:auto;width:auto;height:72%;
  border-radius:4.5cqw 6cqw 2cqw 2cqw;overflow:hidden;
  border:2px solid color-mix(in srgb,var(--acc,#ffc94d) 78%,#3a2403);
  box-shadow:inset 0 0 0 3px rgba(0,0,0,.4)}
-#scr-shop .boosterbox,#packstage .boosterbox .bb-back img{position:absolute;inset:0;width:100%;height:100%;
+#scr-shop .boosterbox .bb-back img,#packstage .boosterbox .bb-back img{position:absolute;inset:0;width:100%;height:100%;
  object-fit:cover;object-position:center 20%}
-#scr-shop .boosterbox,#packstage .boosterbox .bb-back::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+#scr-shop .boosterbox .bb-back::after,#packstage .boosterbox .bb-back::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
  background:linear-gradient(180deg,rgba(3,6,24,.5),transparent 30%,transparent 55%,rgba(3,6,24,.92)),
  linear-gradient(115deg,transparent 26%,rgba(255,255,255,.36) 43%,rgba(170,230,255,.22) 52%,transparent 66%);
  background-size:100% 100%,260% 260%;background-position:0 0,135% 0}
-#scr-shop .boosterbox,#packstage .boosterbox .bb-brand{position:absolute;z-index:5;top:6%;left:6%;
+#scr-shop .boosterbox .bb-brand,#packstage .boosterbox .bb-brand{position:absolute;z-index:5;top:6%;left:6%;
  font-family:Cinzel,serif;font-weight:900;font-size:6.2cqw;letter-spacing:.5cqw;color:#fff;
  text-shadow:0 2px 8px #000;line-height:1}
-#scr-shop .boosterbox,#packstage .boosterbox .bb-brand small{display:block;margin-top:.7cqw;
+#scr-shop .boosterbox .bb-brand small,#packstage .boosterbox .bb-brand small{display:block;margin-top:.7cqw;
  font-family:'Plus Jakarta Sans',sans-serif;font-size:2.5cqw;font-weight:800;letter-spacing:.75cqw;color:#ffe9a8}
-#scr-shop .boosterbox,#packstage .boosterbox .bb-badge{position:absolute;z-index:5;top:5.5%;right:5%;
+#scr-shop .boosterbox .bb-badge,#packstage .boosterbox .bb-badge{position:absolute;z-index:5;top:5.5%;right:5%;
  background:linear-gradient(180deg,#5c0d16,#8f1420);border:2px solid #ffb3ab;border-radius:3cqw;
  padding:2.2cqw 3.6cqw;text-align:center;line-height:1.05;box-shadow:0 8px 18px rgba(0,0,0,.55)}
-#scr-shop .boosterbox,#packstage .boosterbox .bb-badge b{display:block;font-size:5.4cqw;font-weight:800;color:#fff;white-space:nowrap}
-#scr-shop .boosterbox,#packstage .boosterbox .bb-badge small{display:block;margin-top:.6cqw;font-size:2.6cqw;
+#scr-shop .boosterbox .bb-badge b,#packstage .boosterbox .bb-badge b{display:block;font-size:5.4cqw;font-weight:800;color:#fff;white-space:nowrap}
+#scr-shop .boosterbox .bb-badge small,#packstage .boosterbox .bb-badge small{display:block;margin-top:.6cqw;font-size:2.6cqw;
  font-weight:800;letter-spacing:.5cqw;color:#ffd9d4;white-space:nowrap}
-#scr-shop .boosterbox,#packstage .boosterbox .bb-minipacks{position:absolute;z-index:4;left:2%;right:7%;bottom:19.5%;height:29.5%;
+#scr-shop .boosterbox .bb-minipacks,#packstage .boosterbox .bb-minipacks{position:absolute;z-index:4;left:2%;right:7%;bottom:19.5%;height:29.5%;
  display:flex;align-items:flex-end;justify-content:space-between}
-#scr-shop .boosterbox,#packstage .boosterbox .bb-minipacks i{position:relative;flex:none;width:23.5%;height:100%;
+#scr-shop .boosterbox .bb-minipacks i,#packstage .boosterbox .bb-minipacks i{position:relative;flex:none;width:23.5%;height:100%;
  border-radius:1.8cqw;overflow:hidden;
  border:1.5px solid color-mix(in srgb,var(--acc,#ffc94d) 75%,#3a2403);
  background-size:cover;background-position:center 18%;box-shadow:0 10px 20px rgba(0,0,0,.55)}
-#scr-shop .boosterbox,#packstage .boosterbox .bb-minipacks i::before{content:"";position:absolute;left:0;right:0;top:0;height:9%;
+#scr-shop .boosterbox .bb-minipacks i::before,#packstage .boosterbox .bb-minipacks i::before{content:"";position:absolute;left:0;right:0;top:0;height:9%;
  background:repeating-linear-gradient(90deg,rgba(255,255,255,.55) 0 2px,rgba(10,16,48,.85) 2px 5px,rgba(120,160,255,.35) 5px 7px),
  linear-gradient(180deg,#2a3f8f,#0a1236);border-bottom:1.5px solid rgba(255,255,255,.6)}
-#scr-shop .boosterbox,#packstage .boosterbox .bb-minipacks i::after{content:"LITEFORGE";position:absolute;left:0;right:0;bottom:4%;
+#scr-shop .boosterbox .bb-minipacks i::after,#packstage .boosterbox .bb-minipacks i::after{content:"LITEFORGE";position:absolute;left:0;right:0;bottom:4%;
  text-align:center;font-family:Cinzel,serif;font-weight:900;font-size:3.4cqw;letter-spacing:.4cqw;
  color:#ffe9a8;text-shadow:0 2px 6px #000}
-#scr-shop .boosterbox,#packstage .boosterbox .bb-logo{position:absolute;z-index:6;left:3%;right:3%;bottom:32%;text-align:center;
+#scr-shop .boosterbox .bb-logo,#packstage .boosterbox .bb-logo{position:absolute;z-index:6;left:3%;right:3%;bottom:32%;text-align:center;
  font-family:'Cinzel Decorative',Cinzel,serif;font-weight:900;line-height:1;font-size:9.6cqw;
  background:linear-gradient(180deg,#fff8d2 0%,#ffe27a 34%,#d99a16 58%,#fff0a0 80%,#9a6400 100%);
  -webkit-background-clip:text;background-clip:text;color:transparent;
  filter:drop-shadow(0 2px 0 rgba(66,32,0,.95)) drop-shadow(0 5px 10px rgba(0,0,0,.8));pointer-events:none}
-#scr-shop .boosterbox,#packstage .boosterbox .bb-logo.long{font-size:8.2cqw}
-#scr-shop .boosterbox,#packstage .boosterbox .bb-ribbon{position:absolute;z-index:6;left:0;right:0;bottom:23%;text-align:center;
+#scr-shop .boosterbox .bb-logo.long,#packstage .boosterbox .bb-logo.long{font-size:8.2cqw}
+#scr-shop .boosterbox .bb-ribbon,#packstage .boosterbox .bb-ribbon{position:absolute;z-index:6;left:0;right:0;bottom:23%;text-align:center;
  font-weight:800;letter-spacing:1.4cqw;font-size:3.6cqw;color:#fff;text-shadow:0 2px 8px #000;
  white-space:nowrap;pointer-events:none}
-#scr-shop .boosterbox,#packstage .boosterbox .bb-tray{position:absolute;z-index:5;left:0;right:5%;bottom:0;height:28%;
+#scr-shop .boosterbox .bb-tray,#packstage .boosterbox .bb-tray{position:absolute;z-index:5;left:0;right:5%;bottom:0;height:28%;
  overflow:hidden;border:2px solid color-mix(in srgb,var(--acc,#ffc94d) 78%,#3a2403);
  border-radius:1.8cqw 1.8cqw 4cqw 4cqw;box-shadow:inset 0 14px 24px rgba(0,0,0,.55)}
-#scr-shop .boosterbox,#packstage .boosterbox .bb-tray img{position:absolute;inset:0;width:100%;height:100%;
+#scr-shop .boosterbox .bb-tray img,#packstage .boosterbox .bb-tray img{position:absolute;inset:0;width:100%;height:100%;
  object-fit:cover;object-position:center 62%;filter:brightness(.82)}
-#scr-shop .boosterbox,#packstage .boosterbox .bb-tray::after{content:"";position:absolute;inset:0;
+#scr-shop .boosterbox .bb-tray::after,#packstage .boosterbox .bb-tray::after{content:"";position:absolute;inset:0;
  background:linear-gradient(180deg,rgba(3,6,24,.25),rgba(3,6,24,.88))}
-#scr-shop .boosterbox,#packstage .boosterbox .bb-tlogo{position:absolute;z-index:2;left:2%;right:2%;top:9%;text-align:center;
+#scr-shop .boosterbox .bb-tlogo,#packstage .boosterbox .bb-tlogo{position:absolute;z-index:2;left:2%;right:2%;top:9%;text-align:center;
  font-family:'Cinzel Decorative',Cinzel,serif;font-weight:900;font-size:6.4cqw;line-height:1;white-space:nowrap;
  background:linear-gradient(180deg,#fff8d2 0%,#ffe27a 34%,#d99a16 58%,#fff0a0 80%,#9a6400 100%);
  -webkit-background-clip:text;background-clip:text;color:transparent;
  filter:drop-shadow(0 2px 0 rgba(66,32,0,.95)) drop-shadow(0 4px 8px rgba(0,0,0,.8))}
-#scr-shop .boosterbox,#packstage .boosterbox .bb-tline{position:absolute;z-index:2;left:0;right:0;bottom:11%;text-align:center;
+#scr-shop .boosterbox .bb-tline,#packstage .boosterbox .bb-tline{position:absolute;z-index:2;left:0;right:0;bottom:11%;text-align:center;
  font-weight:800;letter-spacing:.55cqw;font-size:2.9cqw;color:#ffe9a8;text-shadow:0 2px 8px #000;white-space:nowrap}
-#scr-shop .boosterbox,#packstage .boosterbox .bb-side2{position:absolute;z-index:4;right:0;bottom:0;width:5.5%;height:33%;
+#scr-shop .boosterbox .bb-side2,#packstage .boosterbox .bb-side2{position:absolute;z-index:4;right:0;bottom:0;width:5.5%;height:33%;
  transform:skewY(-38deg);transform-origin:bottom left;
  background:linear-gradient(180deg,color-mix(in srgb,var(--acc,#ffc94d) 45%,#0a1430),#05081c);
  border:2px solid color-mix(in srgb,var(--acc,#ffc94d) 65%,#3a2403);
