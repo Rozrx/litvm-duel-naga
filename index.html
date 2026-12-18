@@ -5156,6 +5156,21 @@ body.lf-boot #app{visibility:hidden!important}
  .duelwrap{width:min(100%,calc((100dvh - 215px)*1.08))}
  .showcase .card{transform:scale(.88)}
 }
+</style><style>/* lf-duel-match-vs: VS premium, sisi Bos monster, challenger siluet */
+.matchvs{border-radius:18px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.65),0 0 0 1px rgba(255,210,122,.45)}
+.matchvs::before{content:"";position:absolute;z-index:2;top:-6%;bottom:-6%;left:50%;width:3px;transform:translateX(-50%) rotate(7.5deg);
+ background:linear-gradient(180deg,transparent,#ffe9a8 18%,#ffb340 50%,#ffe9a8 82%,transparent);
+ box-shadow:0 0 18px rgba(255,170,40,.9),0 0 42px rgba(255,120,0,.55);pointer-events:none}
+.mside.me img{object-position:center 12%;filter:saturate(1.12) contrast(1.05)}
+.mside.me::after{background:linear-gradient(100deg,rgba(20,90,220,.30),transparent 55%),linear-gradient(0deg,rgba(2,8,32,.95) 4%,transparent 45%)}
+.mside.foe img{filter:grayscale(.92) brightness(.52) contrast(1.3)}
+.mside.foe::after{background:radial-gradient(70% 46% at 62% 34%,rgba(255,60,40,.20),transparent 70%),linear-gradient(260deg,rgba(160,10,40,.34),transparent 55%),linear-gradient(0deg,rgba(20,2,10,.96) 4%,transparent 45%)}
+.matchvs.found .mside.foe img{filter:grayscale(.15) brightness(.92) contrast(1.08)}
+.vsemblem{animation:vsslam .8s cubic-bezier(.22,1.45,.36,1) .18s both,vsglow 1.6s ease-in-out 1s infinite}
+@keyframes vsglow{0%,100%{box-shadow:0 16px 44px rgba(0,0,0,.7),0 0 34px rgba(255,170,40,.65)}50%{box-shadow:0 16px 44px rgba(0,0,0,.7),0 0 64px rgba(255,170,40,1)}}
+.mplate small{color:#ffd28a}.mside.foe .mplate small{color:#ffb3a0}
+.mplate span{font-size:clamp(20px,5.4vw,34px)}
+@media(prefers-reduced-motion:reduce){.vsemblem{animation:none!important}}
 </style></head>
 <body class="lf-boot">
 <div id="app"></div>
@@ -8449,6 +8464,8 @@ function startDuel(){
  closeDetail();$("#result").classList.remove("on");
  const fx=$("#matchfx"),st=$("#matchstatus"),fill=$("#matchfill"),vs=$("#matchvs"),foe=$("#matchfoe"),cancel=$("#matchcancel"),foeImg=$("#matchfoeimg"),title=$("#matchtitle");
  vs.classList.remove("found");foe.textContent="???";cancel.style.display="";
+ const meImg=$("#matchmeimg");if(meImg){const nft=(S.nfts||[])[0];const cid=nft&&(nft.cardId||nft.card||nft.id);
+  meImg.src=cid?A+cid+".webp":(S.avatar&&!/hero\.webp/.test(S.avatar)?S.avatar:A+"zeus.webp")}
  title.textContent="DUEL MATCH";
  fx.classList.add("on");sfx("spell");primeBgmDuel();
  const silhouettes=["zeus","medusa","fenrir","poseidon","cerberus"];
