@@ -9009,7 +9009,9 @@ function beginDuel(cfg){toastClear();
  $("#scr-duel").classList.add("on");
  renderDuel();banner("YOUR TURN");sfx("bong");setBgm("duel");
 }
-function drawCard(p){if(p.deck.length)p.hand.push({uid:uidC++,id:p.deck.pop()})}
+function drawCard(p){if(!p.deck.length)return;const id=p.deck.pop();
+ p.hand.push({uid:uidC++,id});
+ const c=CARDS[id];if(c&&c.kind==="monster")lfPreloadHolo(c.img,true)}
 function banner(txt,enemy){document.querySelectorAll(".banner").forEach(x=>x.remove());
  const b=document.createElement("div");b.className="banner"+(enemy?" enemy":"");b.innerHTML=`<div>${txt}</div>`;
  document.body.appendChild(b);setTimeout(()=>b.remove(),1520)}
@@ -9032,10 +9034,11 @@ function lfAnimateLp(side,from,to){
   requestAnimationFrame(()=>{if(b._lfLp!==tok)return;
    bar.style.transition="width .62s cubic-bezier(.22,1,.36,1)";
    bar.style.width=Math.max(0,Math.min(100,to/max*100))+"%"})}
- const t0=performance.now(),dur=620;
+ const t0=performance.now(),dur=620;let lastTxt=0;
  const step=t=>{if(b._lfLp!==tok||!b.isConnected)return;
   const k=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-k,3);
-  b.textContent=Math.max(0,Math.round(from+(to-from)*e));
+  if(k>=1||t-lastTxt>=80){lastTxt=t;
+   b.textContent=Math.max(0,Math.round(from+(to-from)*e))}
   if(k<1)requestAnimationFrame(step)};
  requestAnimationFrame(step)}
 /* ---- battle FX helpers (transform/opacity only, WAAPI) ---- */
@@ -9049,11 +9052,13 @@ const LF_HOLO_CACHE=new Map();
 function lfPreloadHolo(img,decodeNow){
  if(!img)return null;
  let im=LF_HOLO_CACHE.get(img);
- if(im){LF_HOLO_CACHE.delete(img);LF_HOLO_CACHE.set(img,im);return im}
+ if(im){LF_HOLO_CACHE.delete(img);LF_HOLO_CACHE.set(img,im);
+  if(decodeNow&&!im._lfDecoded&&im.decode){im._lfDecoded=true;im.decode().catch(()=>{})}
+  return im}
  im=new Image();im.decoding="async";im.alt="";
  im.onerror=()=>{im.onerror=null;im.src="assets/"+img+".webp"};
  im.src=A+"holo/"+img+".webp";
- if(decodeNow&&im.decode)im.decode().catch(()=>{});
+ if(decodeNow&&im.decode){im._lfDecoded=true;im.decode().catch(()=>{})}
  LF_HOLO_CACHE.set(img,im);
  if(LF_HOLO_CACHE.size>40)LF_HOLO_CACHE.delete(LF_HOLO_CACHE.keys().next().value);
  return im;
@@ -9065,8 +9070,8 @@ function lfPreloadDeckHolos(ids,decodeNow){
   .filter(img=>!LF_HOLO_CACHE.has(img));
  let i=0;
  const step=()=>{
-  const end=Math.min(imgs.length,i+(decodeNow?imgs.length:4));
-  for(;i<end;i++)lfPreloadHolo(imgs[i],decodeNow);
+  const end=Math.min(imgs.length,i+(decodeNow?imgs.length:2));
+  for(;i<end;i++)lfPreloadHolo(imgs[i],true); /* decode di idle, bukan pas summon */
   if(i<imgs.length){
    if(window.requestIdleCallback)requestIdleCallback(step,{timeout:1200});
    else setTimeout(step,180);
@@ -9160,10 +9165,15 @@ function hudPop(side,txt,heal){
 }
 function queuePop(side,txt,heal){if(D){D.pendingPops=D.pendingPops||[];D.pendingPops.push({side,txt,heal})}}
 function summonLanded(side,i,color){
- const el=zoneEl(side,i);if(el){fxParticles(el,color||"#8fe3ff",15,54);fxRise(el,[color||"#8fe3ff","#ffffff","#ffe27a"],11,false);
+ const el=zoneEl(side,i);
+ document.body.classList.add("lf-fx-busy");
+ if(el){fxParticles(el,color||"#8fe3ff",LF_PHONE()?8:15,54);
+  if(!LF_PHONE())fxRise(el,[color||"#8fe3ff","#ffffff","#ffe27a"],11,false);
   const ring=document.createElement("span");ring.className="fx-ring";ring.style.borderColor=color||"#8fe3ff";el.appendChild(ring);
   ring.animate([{opacity:.8,transform:"translate(-50%,-50%) scale(.75)"},{opacity:0,transform:"translate(-50%,-50%) scale(2.4)"}],{duration:780,easing:"cubic-bezier(.22,1,.36,1)"}).onfinish=()=>ring.remove();}
- setTimeout(async()=>{await claim;if(D)D.justSummoned=null;const e=zoneEl(side,i);if(e)e.classList.remove("justsummoned")},820);
+ setTimeout(()=>{if(D)D.justSummoned=null;const e=zoneEl(side,i);
+  if(e)e.classList.remove("justsummoned");
+  document.body.classList.remove("lf-fx-busy")},820);
 }
 function atkOf(m){return CARDS[m.id].atk+(m.atkMod||0)}
 /* Normalisasi gambar hologram: [skala, geserX%, geserY%] per monster,
@@ -9210,7 +9220,7 @@ function hudHTML(side){
  const mid=me?`<span style="flex:1"></span><div class="phases" aria-label="Turn ${D.turn}, ${D.phase} phase"><span>DP</span><span class="${D.phase==="main"?"on":""}">MP</span><span class="${D.phase==="battle"?"on":""}">BP</span><span>EP</span></div>`
   :`<span class="opp-hand" aria-label="Opponent hand: ${D.ai.hand.length} cards">${D.ai.hand.map(()=>backHTML()).join("")}</span>`;
  return `<div class="hud ${me?"me":""}" ${!me?'onclick="directTap()"':""}>
-  <img class="hava" src="${esc(me?S.avatar:(pvpCleanAvatar(D.foe.avatar)||A+(D.foe.img||"hades")+".webp"))}" alt="">
+  <img class="hava" data-lf-av="${me?"me":"ai"}" alt="">
   <div class="hid"><div class="hname">${me?esc(S.name.toUpperCase()):esc(D.foe.name.toUpperCase())}</div><div class="hsub">${me?`TURN ${D.turn} · DUELIST`:esc(D.foe.title.toUpperCase())}</div></div>
   ${mid}
   <div class="lp"><small>LIFE POINTS</small><b>${Math.max(0,p.lp)}</b>
@@ -9277,10 +9287,15 @@ function renderDuel(){
   const img=hc.querySelector("img");if(!img)return;
   const src=img.getAttribute("src");_handSeen[src]=(_handSeen[src]||0)+1;
   _oldHand[src+"|"+_handSeen[src]]=hc});
- const _oldHolo={};
+ const _oldHolo={},_oldMini={},_oldMat={};
  document.querySelectorAll("#scr-duel .zone[data-zone] .holo").forEach(h=>{
   const z=h.closest(".zone"),img=h.querySelector("img");
   if(z&&img)_oldHolo[z.dataset.zone+"|"+img.getAttribute("src")]={h};});
+ document.querySelectorAll("#scr-duel .zone[data-zone] .mini").forEach(mn=>{
+  const z=mn.closest(".zone"),img=mn.querySelector("img");
+  if(z&&img)_oldMini[z.dataset.zone+"|"+img.getAttribute("src")]=mn});
+ document.querySelectorAll("#scr-duel .mat-half").forEach(mh=>{
+  _oldMat[mh.className+"|"+mh.style.backgroundImage]=mh});
  const _duelHtml=`<div class="duelwrap">
   ${hudHTML("ai")}
   <div class="board">
@@ -9296,9 +9311,12 @@ function renderDuel(){
   <div class="actionbar"><button class="quitbtn" onclick="quitDuel()" aria-label="Quit duel">✕</button>
    <div class="hint"><span class="logline">${esc(D.log)}</span><span class="hintline">${D.over?"Duel finished.":D.myTurn?hint:esc(foeName())+" is making a move…"}${D.pvpServer?' <span id="pvptimer" class="pvptimer"></span>':""}</span></div>${cancelBtn}${directBtn}${directBtn2}${phaseBtn}</div>
  </div>`;
- if(_duelHtml===renderDuel._last&&$("#scr-duel").firstChild)return; /* papan sama: jangan gambar ulang */
+ const _lfSetAvatars=()=>{document.querySelectorAll("#scr-duel img[data-lf-av]").forEach(im=>{
+   const src=im.dataset.lfAv==="me"?S.avatar:(pvpCleanAvatar(D.foe.avatar)||A+(D.foe.img||"hades")+".webp");
+   if(src&&im.getAttribute("src")!==src)im.src=src})};
+ if(_duelHtml===renderDuel._last&&$("#scr-duel").firstChild){_lfSetAvatars();return} /* papan sama: jangan gambar ulang */
  renderDuel._last=_duelHtml;
- $("#scr-duel").innerHTML=_duelHtml;
+ $("#scr-duel").innerHTML=_duelHtml;_lfSetAvatars();
  document.querySelectorAll("#scr-duel .zone[data-zone] .holo").forEach(h=>{
   const z=h.closest(".zone"),img=h.querySelector("img");
   const rec=z&&img&&_oldHolo[z.dataset.zone+"|"+img.getAttribute("src")];
@@ -9309,6 +9327,13 @@ function renderDuel(){
       negatif dari jam monotonic, tanpa baca layout sama sekali. */
    rec.h.style.animationDelay=(-((performance.now()/1000)%5.6)).toFixed(3)+"s";
    h.replaceWith(rec.h)}});
+ document.querySelectorAll("#scr-duel .zone[data-zone] .mini").forEach(mn=>{
+  const z=mn.closest(".zone"),img=mn.querySelector("img");
+  const old=z&&img&&_oldMini[z.dataset.zone+"|"+img.getAttribute("src")];
+  if(old&&old!==mn)mn.replaceWith(old)});
+ document.querySelectorAll("#scr-duel .mat-half").forEach(mh=>{
+  const old=_oldMat[mh.className+"|"+mh.style.backgroundImage];
+  if(old&&old!==mh)mh.replaceWith(old)});
  /* pakai lagi node kartu tangan lama: gambar tidak decode ulang /
     berkedip tiap renderDuel (penyebab patah-patah di HP) */
  const _handSeen2={};
@@ -9334,6 +9359,7 @@ function handTap(i){
  if(D.pending){toast("Choose a spell target or cancel the spell first");return}
  if(!D.myTurn)return;
  const h=D.me.hand[i],c=CARDS[h.id];sfx("click");
+ if(c&&c.kind==="monster")lfPreloadHolo(c.img,true);
  let acts="";
  if(D.phase==="main"){
   if(c.kind==="monster"&&c.ritual){
@@ -9388,8 +9414,11 @@ async function summonFx(id,side){
  const big=c&&c.kind==="monster"&&(c.rar==="UR"||c.ritual||nft);
  const fx=$("#summonfx"),host=$("#summoncard");
  host._lfTok=(host._lfTok||0)+1;
+ if(c&&c.kind==="monster")lfPreloadHolo(c.img,true);
+ document.body.classList.add("lf-fx-busy");
  if(!big){host.innerHTML=cardHTML(id);fx.classList.add("on");sfx("summon");
-  await sleep(reducedMotion()?220:880);lfFadeClear(fx,host);return}
+  await sleep(reducedMotion()?220:880);lfFadeClear(fx,host);
+  document.body.classList.remove("lf-fx-busy");return}
  const th=cineTheme(c);
  const parts=Array.from({length:Math.round(16*FXQ*(LF_PHONE()?.4:1))},(_,i)=>
   `<i class="cine-p" style="--x:${8+Math.random()*84}%;--d:${(Math.random()*.7).toFixed(2)}s;--drift:${Math.round(Math.random()*90-45)}px"></i>`).join("");
@@ -9816,6 +9845,8 @@ async function chargeFx(side,i){
 }
 async function attackFx(o){
  const att=CARDS[o.attId];if(!att)return;
+ lfPreloadHolo(att.img,true);
+ (o.destroyed||[]).forEach(d=>{if(CARDS[d.id])lfPreloadHolo(CARDS[d.id].img,true)});
  const th=cineTheme(att),col=th[0],glow=th[1];
  const attEl=zoneEl(o.attSide,o.attIdx);
  const direct=o.defIdx===null||o.defIdx===undefined;
@@ -9931,12 +9962,12 @@ async function attackFx(o){
     {transform:`rotate(${deg}deg) scaleX(1.06)`,opacity:0}
    ],{duration:420,delay,easing:"cubic-bezier(.22,1,.36,1)",fill:"both"});
   }
-  const ring=document.createElement("div");ring.className="atkfx-ring";
+  if(!LF_PHONE()){const ring=document.createElement("div");ring.className="atkfx-ring";
   const RS=tr.width*0.72;
   ring.style.cssText=`left:${tx-RS/2}px;top:${ty-RS/2}px;width:${RS}px;height:${RS}px`;
   ov.appendChild(ring);
   ring.animate([{transform:"scale(.55)",opacity:.9},{transform:"scale(1.9)",opacity:0}],
-   {duration:520,easing:"cubic-bezier(.22,1,.36,1)",fill:"both"});
+   {duration:520,easing:"cubic-bezier(.22,1,.36,1)",fill:"both"})}
   if(direct){tgtEl.classList.add("lphit");setTimeout(()=>tgtEl.classList.remove("lphit"),620)}
   else{tgtEl.classList.add("hit");setTimeout(()=>tgtEl.classList.remove("hit"),560)}
   fxShake(defLoss>=1500||attLoss>=1500||direct);
@@ -9960,7 +9991,7 @@ async function attackFx(o){
     {transform:"translate(0,8px) scale(1.14)",opacity:.75,offset:.35},
     {transform:"translate(0,34px) scale(1.32)",opacity:0}
    ],{duration:560,easing:"cubic-bezier(.22,1,.36,1)",fill:"both"});
-   const n=(fxLow||LF_PHONE())?4:8;
+   const n=(fxLow||LF_PHONE())?3:8;
    for(let k=0;k<n;k++){
     const sh=document.createElement("div");sh.className="atkfx-shard";
     sh.style.left=zx+"px";sh.style.top=zy+"px";ov.appendChild(sh);
@@ -9977,10 +10008,12 @@ async function attackFx(o){
    if(e.bar&&e.from>0)e.bar.animate(
     [{transform:"scaleX(1)"},{transform:`scaleX(${Math.max(0,e.to)/e.from})`}],
     {duration:620,easing:"cubic-bezier(.22,1,.36,1)",fill:"forwards"});
+   let lastTxt=0;
    const step=t=>{
     if(!ov.isConnected)return;
     const k=Math.min(1,(t-t0)/620),ez=1-Math.pow(1-k,3);
-    if(e.b)e.b.textContent=Math.max(0,Math.round(e.from+(e.to-e.from)*ez));
+    if(e.b&&(k>=1||t-lastTxt>=80)){lastTxt=t;
+     e.b.textContent=Math.max(0,Math.round(e.from+(e.to-e.from)*ez))}
     if(k<1)requestAnimationFrame(step);
    };
    requestAnimationFrame(step);
@@ -10680,7 +10713,7 @@ async function pvpApplyView(view,animate){
      img:"hades",avatar:null}};
  lfPreloadDeckHolos([...view.me.hand.map(h=>h.id),
   ...view.me.monsters.filter(Boolean).map(m=>m.id),
-  ...view.foe.monsters.filter(m=>m&&m.id).map(m=>m.id)]);
+  ...view.foe.monsters.filter(m=>m&&m.id).map(m=>m.id)],true);
  renderDuel();pvpTick();
  const fresh=(view.events||[]).filter(e=>e.seq>PVP.lastEventSeq);
  if(fresh.length)PVP.lastEventSeq=fresh[fresh.length-1].seq;
@@ -15430,6 +15463,47 @@ body.lf-fx-busy #scr-duel .holo .beam{animation-play-state:paused}
  #scr-shop .shopback{width:30px;height:30px;min-width:30px;min-height:30px}
  #scr-shop .currencypill{font-size:11.5px;padding:3px 4px 3px 7px}
  #scr-shop .plusbtn{width:22px;height:22px;min-width:22px;min-height:22px}
+}
+</style>
+<style id="lf-duel-lag-v4">
+/* ===== DUEL LAG V4 (Bos 18 Des 18:38: summon hologram muncul +
+   menyerang kurang smooth) — meja/zona/hologram TIDAK diubah
+   ukuran/posisinya. Dipangkas: latar conic raksasa berputar saat
+   summon, layer foil/artfx kartu kecil di arena, filter summonland,
+   dan animasi papan dijeda selama FX (kecuali hologram yang baru
+   mendarat). Semua gerak tersisa transform/opacity. */
+body.lf-fx-busy #scr-duel .zone:not(.justsummoned) .holo,
+body.lf-fx-busy #scr-duel .handcard .card .foil,
+body.lf-fx-busy #scr-duel .handcard .card .foilshine,
+body.lf-fx-busy #scr-duel .handcard .card .glitter,
+body.lf-fx-busy #scr-duel .posbadge{animation-play-state:paused}
+@media(max-width:767px){
+ /* latar summon/spell: conic 115vmax berputar = repaint layar penuh */
+ #summonfx::before,#spellfx::before{display:none}
+ /* kartu kecil arena: foil/artfx tak terlihat di ukuran mini/tangan,
+    tapi layer gradient-nya ikut paint tiap render */
+ #scr-duel .mini .foil,#scr-duel .mini .foilshine,
+ #scr-duel .mini .glitter,#scr-duel .mini .artfx,
+ #scr-duel .handcard .foil,#scr-duel .handcard .foilshine,
+ #scr-duel .handcard .glitter,#scr-duel .handcard .artfx,
+ #summoncard .card .foil,#summoncard .card .foilshine,
+ #summoncard .card .glitter,#summoncard .card .artfx{display:none}
+ /* cine lebih ramping: hologram/kartu tidak selayar penuh */
+ .cine .cine-holo{width:min(82vw,340px)}
+ .cine .cine-card{width:min(52vw,210px);
+  transform:translate(-50%,-50%) scale(.6);box-shadow:none}
+ .cine.zoom .cine-card{transform:translate(-50%,-52%) scale(1)}
+ .cine .cine-rays{width:58vmin;height:58vmin}
+ .cine.rise .cine-rays{opacity:.22}
+ .cine .cine-flash{display:none}
+ .cine .cine-plate{box-shadow:none}
+ /* mendarat: transform saja, tanpa filter brightness zona */
+ .zone.justsummoned{animation:lf-summonland .55s var(--lf-ease)}
+ @keyframes lf-summonland{0%{transform:translateY(-6px) scale(1.02)}
+  100%{transform:none}}
+ /* ghost serangan: satu layer, tanpa shadow/filter */
+ .atkfx-ghost{filter:none;box-shadow:none;backface-visibility:hidden}
+ .atkfx-dmg{text-shadow:0 2px 0 #1a0b33}
 }
 </style>
 </body>
