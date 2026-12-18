@@ -17106,6 +17106,15 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
  text-shadow:0 2px 6px rgba(0,0,0,.8)}
 .topbar .backbtn:active,#scr-shop .shopback:active{transform:scale(.93);filter:brightness(1.35)}
 @media(max-width:370px){.topbar .backbtn,#scr-shop .shopback{width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;font-size:32px!important}}
+/* Presisi bulatan kembali + angka topbar rata (Bos 19 Des) */
+.topbar{padding-left:10px!important;padding-right:8px!important;overflow:visible}
+.topbar .backbtn,#scr-shop .shopback{flex:0 0 auto!important;aspect-ratio:1/1!important;margin-left:2px!important;
+ padding:0!important;line-height:0!important;text-align:center!important}
+.topbar .pill b,.topbar .gemnum,.topbar .coinnum,.topbar .tokennum{font-size:15px!important;line-height:1!important;
+ font-weight:800!important;font-variant-numeric:tabular-nums;letter-spacing:0!important}
+@media(max-width:430px){.topbar{gap:4px!important}.topbar .pill{gap:4px!important;padding:4px 8px 4px 5px!important}
+ .topbar .iconbtn:not(.backbtn){width:31px!important;height:31px!important;min-width:31px!important;min-height:31px!important}}
+@media(max-width:370px){.topbar .pill b,.topbar .gemnum,.topbar .coinnum,.topbar .tokennum{font-size:13.5px!important}}
 </style>
 </body>
 </html>
