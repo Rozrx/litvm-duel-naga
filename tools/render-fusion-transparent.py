@@ -69,16 +69,22 @@ def erase(img, box, sample_top_y, sample_bot_y):
             px[x, y] = tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
 
 def gold_text(img, xy, s, f, anchor="mm"):
+    # xy is the exact centre of the glyph box. Measure with anchor="la" and
+    # compensate for the bbox offset, otherwise glyphs land ~20px too low
+    # and two-line names overlap each other and the FUSION banner.
     d = ImageDraw.Draw(img)
-    box = d.textbbox(xy, s, font=f, anchor=anchor, stroke_width=3)
-    pad = 10
+    box = d.textbbox((0, 0), s, font=f, anchor="la", stroke_width=4)
+    pad = 12
     tw, th = box[2] - box[0] + pad * 2, box[3] - box[1] + pad * 2
     layer = Image.new("RGBA", (tw, th), (0, 0, 0, 0))
     ld = ImageDraw.Draw(layer)
-    ld.text((pad, pad), s, font=f, anchor="la", fill=(30, 18, 0, 255),
-            stroke_width=3, stroke_fill=(30, 18, 0, 255))
+    tx, ty = pad - box[0], pad - box[1]
+    ld.text((tx + 3, ty + 4), s, font=f, anchor="la", fill=(0, 0, 0, 200),
+            stroke_width=4, stroke_fill=(0, 0, 0, 200))
+    ld.text((tx, ty), s, font=f, anchor="la", fill=(30, 18, 0, 255),
+            stroke_width=4, stroke_fill=(30, 18, 0, 255))
     mask = Image.new("L", (tw, th), 0)
-    ImageDraw.Draw(mask).text((pad, pad), s, font=f, anchor="la", fill=255,
+    ImageDraw.Draw(mask).text((tx, ty), s, font=f, anchor="la", fill=255,
                               stroke_width=1)
     grad = Image.new("RGBA", (tw, th))
     stops = [(0, (255, 250, 210)), (0.35, (253, 224, 71)),
@@ -96,7 +102,7 @@ def gold_text(img, xy, s, f, anchor="mm"):
                     gp[x, y] = c + (255,)
                 break
     layer.paste(grad, (0, 0), mask)
-    img.paste(layer, (box[0] - pad, box[1] - pad), layer)
+    img.paste(layer, (round(xy[0] - tw / 2), round(xy[1] - th / 2)), layer)
 
 def render(cid, lines, atk, dfn, mats, effect, focal):
     img = artwork(cid, focal)  # full-bleed, shows through top & bottom
@@ -134,14 +140,16 @@ def render(cid, lines, atk, dfn, mats, effect, focal):
     d = ImageDraw.Draw(img, "RGBA")
 
     # ---- name + ATK over artwork (transparent top) ----
+    # Name zone: x 290-790 (clear of FUSION pill and ATK label),
+    # y 12-124 (clear of top rail and FUSION banner at y132).
     if len(lines) == 2:
-        f1 = fit(d, lines[0], SERIF, 74, 470)
-        f2 = fit(d, lines[1], SERIF, 64, 500)
-        gold_text(img, (525, 56), lines[0], f1)
-        gold_text(img, (525, 120), lines[1], f2)
+        f1 = fit(d, lines[0], SERIF, 66, 500)
+        f2 = fit(d, lines[1], SERIF, 56, 500)
+        gold_text(img, (540, 44), lines[0], f1)
+        gold_text(img, (540, 99), lines[1], f2)
     else:
-        f1 = fit(d, lines[0], SERIF, 80, 520)
-        gold_text(img, (525, 84), lines[0], f1)
+        f1 = fit(d, lines[0], SERIF, 72, 520)
+        gold_text(img, (540, 68), lines[0], f1)
     d = ImageDraw.Draw(img, "RGBA")
     d.text((892, 96), "ATK", font=font(SANS_XB, 40), fill=(255, 255, 255),
            anchor="rm", stroke_width=3, stroke_fill=(0, 0, 0))
