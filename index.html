@@ -7347,23 +7347,21 @@ function revealBoxHTML(p,badgeB,badgeS,ribbon,acc,nft){return `<div class="boxte
 function nftBoxProd([k,pk]){
  /* Paid zkLTC gacha LIVE: order -> pay treasury -> server verifies
     on-chain -> RNG -> voucher mint (dragon series mints LFDRAGON). */
- return `<div class="product nftprod boxprod" style="--acc:#d88cff">
-   <div class="badgerow"><span class="prodbadge">◈ NFT BOX</span><span class="savebadge2">UR ONLY</span></div>
+ return `<div class="product nftprod boxprod" style="--acc:#f0b93e">
    <div class="stage"><div class="boosterbox nftbox" aria-label="${pk.name} NFT booster box">${boxFace(pk,"100% NFT","GUARANTEED","NFT GACHA")}</div></div>
    <div class="nameplate2">${pk.name}<small>NFT Booster Box</small></div>
-   <div class="metachips"><span>15 Bonus Coin Cards</span><span class="hot">◈ NFT 100% GUARANTEED</span><span>Only 3 UR NFT</span></div>
+   <div class="metachips oneline"><span>◈ NFT 100% · 15 Bonus Cards</span></div>
    <button class="pricebtn violet" onclick="gachaNftBox('${k}')">BUY BOX · ${NFT_BOX_PRICE} zkLTC</button>
-   <div class="perpack">${NFT_BOX_PRICE} zkLTC / box · 100% NFT + 15 bonus cards · testnet payment verified on-chain</div>
+   <div class="perpack">Testnet · verified on-chain</div>
  </div>`;
 }
 function nftPackProd([k,pk]){
- return `<div class="product nftprod packprod" style="--acc:#d88cff">
-   <div class="badgerow"><span class="prodbadge">◈ NFT SINGLE</span><span class="savebadge2">RATE ${NFT_PACK_ODDS}%</span></div>
+ return `<div class="product nftprod packprod" style="--acc:#f0b93e">
    <div class="stage"><div class="foilpack nftpack" aria-label="${pk.name} NFT single pack">${packFace(pk,"NFT PACK")}</div></div>
    <div class="nameplate2">${pk.name}<small>NFT Single Pack</small></div>
-   <div class="metachips"><span>3 Coin Cards</span><span class="hot">◈ Low NFT Rate ${NFT_PACK_ODDS}%</span><span>Only 3 UR NFT</span></div>
+   <div class="metachips oneline"><span>◈ NFT ${NFT_PACK_ODDS}% · 3 Cards</span></div>
    <button class="pricebtn violet" onclick="gachaNftPack('${k}')">BUY SINGLE · ${NFT_PACK_PRICE} zkLTC</button>
-   <div class="perpack">${NFT_PACK_PRICE} zkLTC / pack · ${NFT_PACK_ODDS}% NFT rate · miss = no refund · testnet</div>
+   <div class="perpack">Miss = no refund · testnet</div>
  </div>`;
 }
 function nftDirectHTML(){
@@ -7782,41 +7780,33 @@ function renderShop(){
  }else{
   const bp=PACKS[S.banner];
   const boxProd=([k,pk])=>`<div class="product boxprod" style="--acc:${pk.acc}">
-       <div class="badgerow"><span class="prodbadge">15 CARDS</span><span class="savebadge2">SR+ GUARANTEED</span></div>
        <div class="stage"><div class="boosterbox" onclick="buyPack('${k}',10)" role="button" aria-label="Open ${pk.name} booster box">${boxFace(pk,"15 CARDS","IN EVERY BOX","TRADING CARD GAME")}</div></div>
        <div class="nameplate2">${pk.name}<small>Booster Box</small></div>
-       <div class="metachips"><span>15 Cards</span><span class="hot">SR+ Guaranteed</span><span>Coin Only</span></div>
+       <div class="metachips oneline"><span>15 Cards · SR+ Guaranteed</span></div>
        <button class="pricebtn gold" onclick="buyPack('${k}',10)"><span class="coinic">C</span>150 Coin</button>
-       <div class="perpack">10 Coin / card · SR+ guaranteed in every box</div>
        ${S.coin<150?`<div class="needmore">Need ${150-S.coin} more Coin — win duels or exchange Gems!</div>`:""}
      </div>`;
   const packProd=([k,pk])=>`<div class="product packprod" style="--acc:${pk.acc}">
-       <div class="badgerow"><span class="prodbadge">1 PACK</span><span class="savebadge2 ghost">UR 5%</span></div>
        <div class="stage"><div class="foilpack" onclick="buyPack('${k}',1)" role="button" aria-label="Open ${pk.name} single pack">${packFace(pk,"TRADING CARD GAME")}</div></div>
        <div class="nameplate2">${pk.name}<small>Single Pack</small></div>
-       <div class="metachips"><span>3 Cards</span><span class="hot">UR 5% Chance</span><span>Coin · No NFT</span></div>
+       <div class="metachips oneline"><span>3 Cards · UR 5%</span></div>
        <button class="pricebtn gold" onclick="buyPack('${k}',1)"><span class="coinic">C</span>17 Coin</button>
-       <div class="perpack">17 Coin / pack · 3 cards inside</div>
        ${S.coin<17?`<div class="needmore">Need ${17-S.coin} more Coin — win duels or exchange Gems!</div>`:""}
      </div>`;
   const premPackProd=([k,pk])=>`
    <div class="product packprod" style="--acc:#f0b93e">
-    <div class="badgerow"><span class="prodbadge">PREMIUM</span><span class="savebadge2">UR 15%</span></div>
     <div class="stage"><div class="foilpack" onclick="buyPack('${k}',1,true)" role="button" aria-label="Open ${pk.name} premium pack">${packFace(pk,"PREMIUM PACK")}</div></div>
     <div class="nameplate2">${pk.name}<small>Premium Pack · Coin Gacha</small></div>
-    <div class="metachips"><span>3 Cards</span><span class="hot">UR 15% · SR 45%</span><span>Coin Only</span></div>
+    <div class="metachips oneline"><span>3 Cards · UR 15% · SR 45%</span></div>
     <button class="pricebtn gold" onclick="buyPack('${k}',1,true)"><span class="coinic">C</span>30 Coin</button>
-    <div class="perpack">30 Coin / premium pack · 3 cards inside</div>
     ${S.coin<30?`<div class="needmore">Need ${30-S.coin} more Coin — win duels or exchange Gems!</div>`:""}
    </div>`;
   const premBoxProd=([k,pk])=>`
    <div class="product boxprod" style="--acc:#f0b93e">
-    <div class="badgerow"><span class="prodbadge">PREMIUM BOX</span><span class="savebadge2">1 UR GUARANTEED</span></div>
     <div class="stage"><div class="boosterbox" onclick="buyPack('${k}',10,true)" role="button" aria-label="Open ${pk.name} premium box">${boxFace(pk,"30 CARDS","PREMIUM BOX","1 UR GUARANTEED")}</div></div>
     <div class="nameplate2">${pk.name}<small>Premium Box · Coin Gacha</small></div>
-    <div class="metachips"><span>30 Cards</span><span class="hot">UR 15% · 1 UR Guaranteed</span><span>Coin Only</span></div>
+    <div class="metachips oneline"><span>30 Cards · 1 UR Guaranteed</span></div>
     <button class="pricebtn gold" onclick="buyPack('${k}',10,true)"><span class="coinic">C</span>250 Coin</button>
-    <div class="perpack">250 Coin / premium box · save 50 Coin vs singles</div>
     ${S.coin<250?`<div class="needmore">Need ${250-S.coin} more Coin — win duels or exchange Gems!</div>`:""}
    </div>`;
   body=`
@@ -7840,15 +7830,15 @@ function renderShop(){
      <div class="pitysub">${pt.due?"<b>Next Coin pack/box: UR GUARANTEED!</b>":`${lim-c} more Coin packs without a UR, then the next one guarantees a UR.`} Box counts as 10 · any UR resets · NFT Gacha not included.</div>
     </div>`})()}
   <div class="shopsec2" id="boxsec"><span class="secic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 20 7v10l-8 4-8-4V7Z"/><path d="M4 7l8 4 8-4M12 11v10"/><path d="m12 6.2.7 1.5 1.6.2-1.2 1.1.3 1.6-1.4-.8-1.4.8.3-1.6-1.2-1.1 1.6-.2Z" fill="currentColor" stroke="none"/></svg></span>
-    <div><div class="secname">Booster Box</div><div class="secsub">15 cards at once — SR or better guaranteed!</div></div>
+    <div><div class="secname">Booster Box</div><div class="secsub">15 cards · SR+ guaranteed</div></div>
     <span class="ribbon">BEST VALUE!</span></div>
   <div class="products">${Object.entries(PACKS).map(boxProd).join("")}</div>
   <div class="shopsec2"><span class="secic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M6 7.5h12M9.5 17.5h5"/><path d="m12 9.2.9 1.9 2.1.3-1.5 1.5.35 2.1L12 14l-1.85 1 .35-2.1L9 11.4l2.1-.3Z" fill="currentColor" stroke="none"/></svg></span>
-    <div><div class="secname">Single Pack</div><div class="secsub">Buy just one pack!</div></div>
+    <div><div class="secname">Single Pack</div><div class="secsub">3 cards · UR 5%</div></div>
     <span class="urchance">★ UR CARD<br>CHANCE!</span></div>
   <div class="products">${Object.entries(PACKS).map(packProd).join("")}</div>
   <div class="shopsec2 premsec"><span class="secic"><img class="cursecic" src="assets/coin-logo.webp" alt="Coin"></span>
-    <div><div class="secname">Premium Gacha — Coin</div><div class="secsub">Coin only · UR 15% · SR 45% · Premium Box guarantees 1 UR · balance <span class="coinic">C</span> <b class="coinnum">${S.coin.toLocaleString()}</b> Coin</div></div>
+    <div><div class="secname">Premium Gacha — Coin</div><div class="secsub">UR 15% · SR 45% · Box: 1 UR guaranteed</div></div>
     <span class="urchance">★ UR 15%<br>PREMIUM!</span></div>
   <div class="shopsec premsec"><span>Premium Box — all series</span><small>30 cards · 1 UR guaranteed</small></div>
   <div class="products">${Object.entries(PACKS).map(premBoxProd).join("")}</div>
@@ -15656,6 +15646,68 @@ body.fx-low #scr-duel .zone.urzone .holo img{
 #scr-home .gemplus{width:24px;height:24px;min-width:24px;min-height:24px;font-size:19px}
 @media (max-width:370px){
  #scr-shop .plusbtn{width:25px;height:25px;min-width:25px;min-height:25px;font-size:19px}
+}
+</style>
+<style id="lf-shop-rapi2">
+/* lf-shop-rapi2 (Bos 18 Des 21:35): Shop rapi — teks tidak berulang,
+   badge emas/cyan nol pink, tombol harga ramping, gambar dominan,
+   tab lebih kecil sejajar, top bar tidak berdesakan. */
+#scr-shop .shopbar{gap:6px!important;padding:8px 10px!important}
+#scr-shop .shopback{width:36px!important;height:36px!important;font-size:22px!important;border-radius:11px!important}
+#scr-shop .shopback.home{font-size:17px!important}
+#scr-shop .shoptitle{font-size:21px!important;letter-spacing:0!important}
+#scr-shop .currencypill{font-size:14.5px!important;padding:4px 8px 4px 6px!important;gap:5px!important;min-width:0}
+#scr-shop .currencypill.coinpill{margin-left:auto}
+#scr-shop .shopnav{padding:8px 10px!important;gap:6px!important}
+#scr-shop .shopnav .navtab{font-size:9px!important;letter-spacing:-.2px!important;padding:6px 1px 5px!important;border-radius:13px!important;gap:3px!important;min-width:0}
+#scr-shop .shopnav .navtab .nic{width:28px!important;height:28px!important;border-radius:9px!important}
+#scr-shop .shopnav .navtab .nic svg{width:17px!important;height:17px!important}
+#scr-shop .shopnav .navtab .nlab{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#scr-shop .hb-title{font-size:30px!important;line-height:1.05!important}
+#scr-shop .hb-sub{font-size:13.5px!important}
+#scr-shop .hb-pack{font-size:11px!important;letter-spacing:1.6px!important}
+#scr-shop .pitysub{font-size:12px!important;line-height:1.45!important}
+#scr-shop .secname{font-size:19px!important;white-space:normal!important;line-height:1.1!important}
+#scr-shop .secsub{font-size:12px!important;line-height:1.35!important}
+#scr-shop .ribbon,#scr-shop .urchance{background:linear-gradient(180deg,#ffe9a8,#f5a612)!important;color:#4a2600!important;
+ border:1px solid rgba(255,240,200,.8)!important;box-shadow:0 6px 16px rgba(255,180,40,.35)!important;
+ font-size:10.5px!important;padding:5px 10px!important;white-space:nowrap}
+#scr-shop .product{padding:12px 10px 12px!important}
+#scr-shop .stage{height:174px!important;padding-bottom:2px!important;align-items:center!important}
+#scr-shop .stage .boosterbox{width:min(112%,218px)!important}
+#scr-shop .nameplate2{font-size:15.5px!important;line-height:1.15!important;min-height:54px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;padding:6px 4px!important}
+#scr-shop .nameplate2 small{font-size:10px!important;letter-spacing:2px!important}
+#scr-shop .metachips{margin:8px 0 9px!important;min-height:0!important}
+#scr-shop .metachips.oneline{flex-wrap:nowrap}
+#scr-shop .metachips.oneline span{font-size:10px!important;padding:4px 7px!important;letter-spacing:0!important;max-width:100%!important;box-sizing:border-box!important;white-space:nowrap;
+ color:#ffe27a!important;border:1px solid rgba(240,185,62,.65)!important;background:rgba(52,36,8,.75)!important}
+#scr-shop .pricebtn{height:44px!important;font-size:19px!important;border-radius:12px!important;gap:7px!important}
+#scr-shop .pricebtn.violet{background:linear-gradient(180deg,#aee9ff,#38b6e8 55%,#1479b8)!important;color:#04263d!important;text-shadow:none!important}
+#scr-shop .perpack{font-size:11px!important;margin-top:6px!important;text-align:center}
+#scr-shop .needmore{font-size:11px!important;color:#ffd28a!important;line-height:1.35!important}
+@media (max-width:370px){
+ #scr-shop .shoptitle{font-size:19px!important}
+ #scr-shop .currencypill{font-size:13px!important}
+ #scr-shop .metachips.oneline span{font-size:10px!important;padding:4px 7px!important}
+ #scr-shop .pricebtn{font-size:17px!important;height:42px!important}
+}
+</style>
+<style id="lf-menu-rapi">
+/* lf-menu-rapi (Bos 18 Des 21:36): teks kebesaran, baris tidak sejajar,
+   tumpang tindih/kepotong di menu utama lebar HP. */
+@media (max-width:430px){
+ .topbar{gap:4px!important;padding:8px 8px 4px!important}
+ .topbar .pill{font-size:12.5px!important;padding:3px 7px 3px 4px!important;gap:4px!important;min-width:0}
+ .topbar .iconbtn{width:34px!important;height:34px!important;flex:none;font-size:15px!important}
+ h2.screentitle{max-width:calc(100% - 24px)!important;box-sizing:border-box!important;margin-left:auto!important;margin-right:auto!important}
+ #scr-predict h2.screentitle,#scr-profile h2.screentitle{font-size:24px!important;letter-spacing:1.5px!important}
+ #scr-home .eamodes{gap:6px!important;width:100%!important;max-width:344px!important;margin:0 auto!important}
+ #scr-home .eamodes button{font-size:10.5px!important;letter-spacing:0!important;padding:8px 2px!important;white-space:nowrap;min-width:0;overflow:visible!important;text-overflow:clip!important}
+ #scr-home .bottomnav button{font-size:8px!important;letter-spacing:-.3px!important;white-space:nowrap;overflow:hidden}
+ #scr-home .bottomnav{padding-left:4px!important;padding-right:4px!important;gap:2px!important}
+ #scr-pvp .bigbtn{font-size:15px!important;line-height:1.2!important;min-height:52px}
+ #scr-collection .tabs{overflow-x:auto;scrollbar-width:none}
+ #scr-collection .tabs button{flex:1 0 auto;font-size:12.5px!important;padding:8px 10px!important}
 }
 </style>
 </body>
