@@ -8293,7 +8293,7 @@ function combineHTML(){
   <p>Burn <b>${req} copies of the same UR card</b> + <b><span class="coinic">C</span> ${cost} Coin</b> for a <b>${odds}%</b> chance to forge its NFT on the LitVM LiteForge testnet. Fail and the ${req} cards and Coin are gone. Balance: <b><span class="coinic">C</span> ${S.coin.toLocaleString()} Coin</b>. Premium Gacha (Coin, UR 15%) is the fastest way to farm copies.</p>
   <p>${w&&w.linked?`Wallet linked: <b>${esc(w.addr)}</b> · mint is free, you only pay testnet gas (zkLTC).`
       :`A linked LitVM wallet is required to combine and mint. <button class="walletbtn" onclick="connectWallet().then(()=>renderCollection())">Connect Wallet</button>`}</p>
-  ${rows}</div>`;
+  <div class="cbgrid">${rows}</div></div>`;
 }
 /* SERVER-AUTHORITATIVE ECONOMY: every balance/card change goes through
    /api/econ/* or /api/market/*; the response state is the truth. */
@@ -8466,10 +8466,10 @@ function burnMenuHTML(){
   R <b><span class="dia">◆</span> +${d.rates.R}</b> · SR <b><span class="dia">◆</span> +${d.rates.SR}</b> · UR <b><span class="dia">◆</span> +${d.rates.UR}</b> Gems each.
   UR copies also feed Combine (${LF_CFG.combineRequired??10} copies → NFT chance) — burn them only if you are sure.</p>
   ${d.rows.length?`<button class="burnallbtn" onclick="burnDupes(null)">🔥 BURN ALL ${d.totalCards} EXCESS → +<span class="dia">◆</span> ${d.totalGems.toLocaleString()} GEMS</button>`
-   +d.rows.map(r=>`<div class="burnrow"><img src="${A}${CARDS[r.id].img}.webp" alt="">
+   +'<div class="cbgrid">'+d.rows.map(r=>`<div class="burnrow"><img src="${A}${CARDS[r.id].img}.webp" alt="">
      <div class="cbinfo"><b>${CARDS[r.id].name}</b>
      <small>${r.rar} · ×${r.have} owned · ${r.excess} excess</small></div>
-     <button class="burndupebtn" onclick="burnDupes('${r.id}')">BURN ×${r.excess}<br>+<span class="dia">◆</span> ${r.gems.toLocaleString()} Gems</button></div>`).join("")
+     <button class="burndupebtn" onclick="burnDupes('${r.id}')">BURN ×${r.excess}<br>+<span class="dia">◆</span> ${r.gems.toLocaleString()} Gems</button></div>`).join("")+'</div>' 
   :`<p class="burnempty">No duplicate copies above ${d.keep} right now. Open packs and excess copies will appear here.</p>`}
  </div>`;
  const nftPanel=`<div class="burnpanel"><h3>◈ Burn NFT Cards</h3>
@@ -16783,6 +16783,17 @@ body.fx-low #scr-duel .zone.urzone .holo img{
 @media(min-width:760px){.fusiongrid{grid-template-columns:repeat(4,1fr)}}
 .fusionrow{display:flex;flex-direction:column;gap:8px;align-items:stretch}
 .fusionrow .ffthumb{width:100%!important}
+
+
+/* Combine + Burn daftar sejajar grid (Bos 19 Des): bukan list atas-bawah */
+.cbgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:12px}
+@media(min-width:760px){.cbgrid{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:1100px){.cbgrid{grid-template-columns:repeat(4,1fr)}}
+.cbgrid .combinerow,.cbgrid .burnrow{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:10px;border:1px solid rgba(240,185,62,.35);border-radius:14px;background:rgba(16,10,36,.55);text-align:left}
+.cbgrid .combinerow img,.cbgrid .burnrow img{width:100%;height:auto;aspect-ratio:59/86;object-fit:cover;border-radius:9px}
+.cbgrid .cbinfo{flex:1;min-width:0}
+.cbgrid .combinerow b,.cbgrid .burnrow b{white-space:normal;line-height:1.25}
+.cbgrid .combinebtn,.cbgrid .burndupebtn{width:100%;margin-top:auto}
 
 .colseries{grid-column:1/-1;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;
  margin:14px 0 2px;padding:10px 12px;border-radius:12px;text-align:left;
