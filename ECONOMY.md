@@ -41,7 +41,12 @@ ignores every economy field.
   server constants; owner may change combine count to 50 later.
 
 ## Earn paths (all server-decided)
-- Packs: server RNG, normal 50/450 Gems, premium 30/250 Coin.
+- Packs: server RNG, Coin only (Single 17, Booster Box 150, Premium
+  Pack 30, Premium Box 250).
+- **UR pity (owner 2026-12-18):** per-account server counter of Coin
+  packs opened without a UR (Single = 1, Box = 10). At 30, the next
+  Coin pack/box guarantees a UR; any UR resets the counter to 0.
+  NFT (zkLTC) gacha does not count and is unchanged.
 - Duel: win +300 Gems/+15 Coin/+40 RP, lose +100/+5/+10, 30s cooldown,
   30 rewarded duels/day cap (duel gameplay is client-side until PvP
   server exists — bounded, not fully provable).

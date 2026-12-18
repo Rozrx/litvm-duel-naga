@@ -123,6 +123,7 @@ function emptyState(username) {
     pack: "myth", sound: true, music: true, bgmStyle: "epic",
     filter: "all", shopTab: "shop", shopRar: "all", banner: "myth",
     history: [], rp: 0, story: 0, missions: null,
+    gachaPity: { counter: 0, limit: PITY_LIMIT, remaining: PITY_LIMIT, due: false },
     playmats: { owned: [], equipped: null },
     name: username, avatar: "assets/hero.webp",
   };
@@ -432,6 +433,7 @@ function publicConfig() {
       holderMin: PRED_STAKE_MIN, aegisMax: PRED_AEGIS_STAKE_MAX,
       currency: "gems", holderBonusCurrency: "gems" },
     packCost: PACK_COST,
+    gachaPity: { limit: PITY_LIMIT, coinOnly: true, boxCounts: 10 },
     exchange: { gemsCost: EXCHANGE_GEMS_COST, gemsCoin: EXCHANGE_GEMS_COIN,
       gemsFeePct: EXCHANGE_GEMS_FEE_PCT, gemsDailyCap: EXCHANGE_GEMS_DAILY_CAP,
       aegisCost: EXCHANGE_AEGIS_COST_TENTHS / 10, aegisCoin: EXCHANGE_AEGIS_COIN,
@@ -1052,6 +1054,16 @@ const MIGRATIONS = [
       equipped INTEGER NOT NULL DEFAULT 0, bought_at INTEGER NOT NULL,
       PRIMARY KEY (user_id, mat_id))`,
   ]},
+  { version: 13, statements: [
+    // COIN GACHA PITY (owner order 2026-12-18): per-account counter of
+    // Coin packs opened without a UR. At 30, the next Coin pack/box is
+    // guaranteed a UR and the counter resets; any UR resets it too.
+    // NFT (zkLTC) gacha is untouched. Additive only.
+    `CREATE TABLE IF NOT EXISTS gacha_pity (
+      user_id INTEGER PRIMARY KEY,
+      counter INTEGER NOT NULL DEFAULT 0,
+      updated_at INTEGER NOT NULL)`,
+  ]},
 ];
 
 let schemaReady = null;
@@ -1484,6 +1496,7 @@ const CARD_POOL = [
 ];
 const CARD_INFO = Object.fromEntries(CARD_POOL.map(([id, rar, pack]) => [id, { rar, pack }]));
 const PACK_COST = { normal: { 1: 17, 10: 150 }, premium: { 1: 30, 10: 250 } }; // coin (Bos 18 Des: box 150, single 17)
+const PITY_LIMIT = 30; // Coin packs without UR -> next Coin pack/box guarantees UR (Bos 18 Des)
 const MISSIONS_DEF = [
   { id: "win", goal: 1, reward: 100 }, { id: "duel", goal: 3, reward: 150 },
   { id: "summon", goal: 8, reward: 100 }, { id: "attack", goal: 10, reward: 100 },
@@ -1685,6 +1698,13 @@ async function syncMirror(db, user) {
   state.gems = econ.gems; state.coin = econ.coin; state.token = econ.token_tenths / 10;
   state.owned = owned; state.wins = econ.wins; state.losses = econ.losses;
   state.rp = econ.rp; state.story = econ.story;
+  try {
+    const pityRow = await db.prepare(
+      "SELECT counter FROM gacha_pity WHERE user_id = ?").bind(user.id).first();
+    const pityCounter = Math.min(PITY_LIMIT, Math.max(0, pityRow ? pityRow.counter : 0));
+    state.gachaPity = { counter: pityCounter, limit: PITY_LIMIT,
+      remaining: Math.max(0, PITY_LIMIT - pityCounter), due: pityCounter >= PITY_LIMIT };
+  } catch (e) { state.gachaPity = { counter: 0, limit: PITY_LIMIT, remaining: PITY_LIMIT, due: false }; }
   state.missions = await missionsMirror(db, user.id);
   // Net $AEGIS P/L from Predictions only (Sam: Profile source was wrong).
   try {
@@ -5450,22 +5470,57 @@ export async function onRequest(context) {
         const field = "coin";
         if (!(await adjustBalance(db, user.id, field, -cost)))
           return json({ error: "Not enough Coin." }, 400);
+        // PITY (Coin gacha only): a box counts as 10 packs. Claim a due
+        // pity atomically so two simultaneous opens cannot both take it.
+        await db.prepare(`INSERT OR IGNORE INTO gacha_pity
+          (user_id, counter, updated_at) VALUES (?, 0, ?)`)
+          .bind(user.id, Date.now()).run();
+        const pityBeforeRow = await db.prepare(
+          "SELECT counter FROM gacha_pity WHERE user_id = ?").bind(user.id).first();
+        const pityBefore = Math.min(PITY_LIMIT,
+          Math.max(0, pityBeforeRow ? pityBeforeRow.counter : 0));
+        let pityTriggered = false;
+        if (pityBefore >= PITY_LIMIT) {
+          const claim = await db.prepare(`UPDATE gacha_pity
+            SET counter = 0, updated_at = ?
+            WHERE user_id = ? AND counter >= ?`)
+            .bind(Date.now(), user.id, PITY_LIMIT).run();
+          pityTriggered = !!(claim.meta && claim.meta.changes === 1);
+        }
         const cards = [];
         const totalCards = n === 10 ? (premium ? 30 : 15) : 3; // Bos 18 Des: normal box 15 kartu
         for (let i = 0; i < totalCards; i++)
           cards.push(rollCardServer(pack,
-            n === 10 && i === totalCards - 1 ? (premium ? "UR" : true) : false, cards, premium));
+            i === totalCards - 1 && (pityTriggered || (n === 10 && premium)) ? "UR"
+              : n === 10 && i === totalCards - 1 ? true : false, cards, premium));
+        const gotUR = cards.some((id) => CARD_INFO[id] && CARD_INFO[id].rar === "UR");
+        if (gotUR) {
+          await db.prepare(`UPDATE gacha_pity SET counter = 0, updated_at = ?
+            WHERE user_id = ?`).bind(Date.now(), user.id).run();
+        } else {
+          await db.prepare(`UPDATE gacha_pity
+            SET counter = MIN(?, counter + ?), updated_at = ?
+            WHERE user_id = ?`).bind(PITY_LIMIT, n, Date.now(), user.id).run();
+        }
+        const pityAfterRow = await db.prepare(
+          "SELECT counter FROM gacha_pity WHERE user_id = ?").bind(user.id).first();
+        const pityAfter = Math.min(PITY_LIMIT,
+          Math.max(0, pityAfterRow ? pityAfterRow.counter : 0));
+        const pity = { counter: pityAfter, limit: PITY_LIMIT,
+          remaining: Math.max(0, PITY_LIMIT - pityAfter),
+          due: pityAfter >= PITY_LIMIT, triggered: pityTriggered, before: pityBefore };
         for (const cardId of cards) await adjustCards(db, user.id, cardId, 1);
         await missionProgress(db, user.id, "pack", n);
         await ledger(db, user.id, "pack_open",
-          { pack, n, premium, cost, currency: field, cards });
+          { pack, n, premium, cost, currency: field, cards,
+            pityBefore, pityAfter, pityTriggered });
         // history comes from the ledger via syncMirror — no manual
         // prepend (that duplicated the newest entry).
         const state = await syncMirror(db, user);
         await db.prepare("UPDATE users SET state = ? WHERE id = ?")
           .bind(JSON.stringify(state), user.id).run();
         user.state = JSON.stringify(state);
-        return json({ ok: true, cards, cost, currency: field, state });
+        return json({ ok: true, cards, cost, currency: field, pity, state });
       }
 
       if (route === "econ/exchange" && method === "POST") {

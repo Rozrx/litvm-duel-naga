@@ -7594,6 +7594,13 @@ function renderShop(){
     <div class="hb-cards" onclick="sfx('click');showDetail('${bp.chase}')">${cardHTML(bp.chase)}</div>
     <div class="hb-dots">${Object.keys(PACKS).map(k=>`<button class="${S.banner===k?"on":""}" onclick="S.banner='${k}';sfx('click');renderShop()" aria-label="${PACKS[k].name}"></button>`).join("")}</div>
   </div>
+  ${(()=>{const pt=S.gachaPity||{counter:0,limit:30,remaining:30,due:false};
+    const c=Math.min(pt.limit||30,Math.max(0,pt.counter||0)),lim=pt.limit||30;
+    return `<div class="pitypanel${pt.due?" due":""}" role="status" aria-label="UR pity ${c} of ${lim}">
+     <div class="pitytop"><b>★ UR Pity</b><span>${c} / ${lim} Coin packs</span></div>
+     <div class="pitybar"><i style="width:${Math.round(c/lim*100)}%"></i></div>
+     <div class="pitysub">${pt.due?"<b>Next Coin pack/box: UR GUARANTEED!</b>":`${lim-c} more Coin packs without a UR, then the next one guarantees a UR.`} Box counts as 10 · any UR resets · NFT Gacha not included.</div>
+    </div>`})()}
   <div class="shopsec2" id="boxsec"><span class="secic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 20 7v10l-8 4-8-4V7Z"/><path d="M4 7l8 4 8-4M12 11v10"/><path d="m12 6.2.7 1.5 1.6.2-1.2 1.1.3 1.6-1.4-.8-1.4.8.3-1.6-1.2-1.1 1.6-.2Z" fill="currentColor" stroke="none"/></svg></span>
     <div><div class="secname">Booster Box</div><div class="secsub">15 cards at once — SR or better guaranteed!</div></div>
     <span class="ribbon">BEST VALUE!</span></div>
@@ -7652,11 +7659,13 @@ async function buyPack(pack,n,premium){
  if(S.coin<cost){
   toast("Not enough Coin: need "+cost+", you have "+S.coin+". Win Casual/Ranked duels (+15 Coin; BOT +8), claim missions, or exchange Gems in Shop > Resource.",6000);
   sfx("error");return}
- if(!(await lfConfirm("Buy "+(premium?"Premium ":"")+(n===10?"Booster Box ("+(premium?"30":"15")+" cards)":"Single Pack (3 cards)")+" — "+PACKS[pack].name+" — for "+cost+" Coin?\nBalance after: "+(S.coin-cost)+" Coin.","BUY · "+cost+" COIN")))return;
+ const pityDue=S.gachaPity&&S.gachaPity.due;
+ if(!(await lfConfirm("Buy "+(premium?"Premium ":"")+(n===10?"Booster Box ("+(premium?"30":"15")+" cards)":"Single Pack (3 cards)")+" — "+PACKS[pack].name+" — for "+cost+" Coin?\nBalance after: "+(S.coin-cost)+" Coin."+(pityDue?"\n★ UR PITY: this opening guarantees a UR!":""),"BUY · "+cost+" COIN")))return;
  buyPackBusy=true;
  let d;try{d=await lfEcon("/api/econ/pack",{pack,n,premium:!!premium})}
  catch(e){buyPackBusy=false;toast("Purchase failed: "+e.message,6000);sfx("error");renderShop();return}
  buyPackBusy=false;
+ if(d.pity&&d.pity.triggered)setTimeout(()=>toast("★ UR PITY TRIGGERED — guaranteed Ultra Rare inside!",6000),600);
  packHoldCards(d.cards||[]);
  S.pack=pack;syncGems();sfx("pack");
  packCtx=null;clearTimeout(packAutoTear);clearTimeout(packTearTimer);clearTimeout(packFinalTimer);
@@ -14893,6 +14902,21 @@ body.fx-low #scr-shop .boosterbox .bb-front::after{animation-duration:9s}
  #scr-shop .walletpanel .walletbtn{padding:6px 8px;font-size:11px!important}
  #scr-shop .walletpanel .wchips span{font-size:10px;padding:3px 7px}
 }
+</style>
+<style id="lf-pity">
+/* lf-pity: counter pity gacha Coin di Shop (Bos 18 Des) */
+#scr-shop .pitypanel{margin:10px 0 2px;padding:9px 12px;border-radius:13px;
+ background:linear-gradient(135deg,rgba(20,28,58,.72),rgba(8,12,28,.72));
+ border:1px solid rgba(240,185,62,.45);color:#e8ecff}
+#scr-shop .pitypanel.due{border-color:#f0b93e;box-shadow:0 0 14px rgba(240,185,62,.35)}
+#scr-shop .pitytop{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}
+#scr-shop .pitytop b{color:#ffd76a;letter-spacing:.4px}
+#scr-shop .pitytop span{font-size:12px;opacity:.9;white-space:nowrap}
+#scr-shop .pitybar{height:7px;margin:7px 0 6px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
+#scr-shop .pitybar i{display:block;height:100%;border-radius:99px;
+ background:linear-gradient(90deg,#f0b93e,#ffe9a8);transition:width .4s ease}
+#scr-shop .pitysub{font-size:11.5px;line-height:1.4;opacity:.88}
+#scr-shop .pitysub b{color:#ffd76a}
 </style>
 </body>
 </html>
