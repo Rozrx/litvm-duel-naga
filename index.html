@@ -1244,7 +1244,7 @@ button:active{transform:scale(.985)}
  .matchvs .vs{font-size:21px}
  .matchstatus{font-size:15px;min-height:20px}
  .matchcancel{padding:8px 24px}
- .resultbox .rt{font-size:34px}
+ .resultbox .rt{font-size:34px!important}
  .resultbox p{font-size:15px;margin:4px 0}
  .resultbox .card{width:88px;margin:5px auto}
  .reveal{width:min(260px,58dvh)}
@@ -5509,6 +5509,31 @@ body.fx-low .lfslab .artfx{display:none!important}
  .atkfx-dmg,.atkfx-dmg.directdmg{text-shadow:0 2px 0 rgba(96,12,0,.66)}
  .atkfx-flash{opacity:.6}
  .atkfx-ghost{will-change:transform,opacity;backface-visibility:hidden}
+}
+
+/* lf-result-fit: modal reward muat HP, tombol selalu terlihat */
+#result{padding:10px}
+.resultbox{max-height:calc(100dvh - 20px);overflow-y:auto;overscroll-behavior:contain;
+ padding:18px 16px 14px;scrollbar-width:none}
+.resultbox::-webkit-scrollbar{display:none}
+.resultbox .rt{font-size:34px!important;letter-spacing:1.5px;line-height:1.05}
+.resultbox p{font-size:14.5px;line-height:1.35}
+.resultbox .ressub{font-size:14px}
+.resultbox .card{width:118px!important;margin:8px auto 2px}
+.resultbox .resnote{font-size:13px!important;margin-top:6px}
+.reschips{gap:7px;margin-top:10px}
+.reschip{max-width:100%;padding:7px 11px}
+.reschip b{font-size:14.5px;overflow-wrap:anywhere}
+.resultbox .resrank{font-size:12.5px!important;margin-top:8px}
+.resultbox .actrow{position:sticky;bottom:-14px;display:flex;flex-wrap:wrap;gap:8px;
+ justify-content:center;padding:12px 2px 4px;margin-top:12px;
+ background:linear-gradient(180deg,transparent,rgba(4,10,28,.96) 34%)}
+.resultbox .actbtn{flex:1 1 30%;min-width:96px;padding:12px 8px;font-size:13.5px}
+@media(min-width:700px){
+ .resultbox{width:min(92vw,460px);padding:24px 22px 18px}
+ .resultbox .rt{font-size:42px!important}
+ .resultbox .card{width:140px!important}
+ .resultbox .actrow{bottom:-18px}
 }
 </style>
 </head>
@@ -10449,7 +10474,7 @@ function checkEnd(){
     {icon:'<span class="dia">◆</span>',val:"+"+reward,label:"Gems",cls:"gem"},
     {icon:'<span class="coinic">C</span>',val:"+"+coinReward,label:"Coin",cls:"coin"},
     storyBonus?{icon:'<span class="dia">◆</span>',val:"+"+storyBonus,label:"Chapter bonus",cls:"gem"}:null,
-    storyCard?{icon:"★",val:CARDS[storyCard].name,label:"New card",cls:"card"}:null],
+    ],
    rankUp:tierAfter!==tierBefore?tierAfter:null,
    rankLine:claimErr?"Reward not credited: "+esc(claimErr)
     :(chap?"Story duel — no RP. Ranked duels earn RP.":"Casual duel — no RP. Ranked duels earn RP.")
