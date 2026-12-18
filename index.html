@@ -2224,17 +2224,18 @@ img{image-rendering:auto}
  text-shadow:0 0 14px #ff5a00,0 3px 0 #7a1e00;white-space:nowrap}
 .atkfx-dmg.crit{font-size:44px;color:#fff}
 .atkfx-dmg.small{font-size:21px;color:#fff;text-shadow:0 0 12px var(--atk),0 2px 0 #1a0b33}
-/* lf-direct-dmg-transparan (Bos 18 Des 19:15): TANPA kurung/pill —
-   angka damage direct besar keren agak transparan (isi .82, puncak
-   animasi .88), glow emas-oranye lembut + outline gelap tipis biar
-   tetap jelas terbaca di atas arena, tahan 1,65 dtk. Nol pink. */
+/* lf-direct-dmg-real (Bos 18 Des 19:19): TANPA kurung/pill — angka
+   damage direct ukuran realistis 38px (sedikit di atas damage biasa
+   34px, tidak kebesaran), agak transparan (isi .82, puncak animasi
+   .88), glow emas-oranye lembut + outline gelap tipis biar tetap
+   jelas terbaca di atas arena, tahan 1,65 dtk. Nol pink. */
 .atkfx-dmg.directdmg,.atkfx-dmg.crit.directdmg{position:fixed;z-index:90;pointer-events:none;
- font-size:64px;line-height:1;font-style:italic;letter-spacing:1px;color:rgba(255,226,122,.82);
+ font-size:38px;line-height:1;font-style:italic;letter-spacing:.5px;color:rgba(255,226,122,.82);
  padding:0;background:none;border:none;border-radius:0;box-shadow:none;
- -webkit-text-stroke:2px rgba(122,30,0,.78);
- text-shadow:0 0 6px rgba(255,243,176,.85),0 0 16px rgba(255,179,0,.72),0 0 34px rgba(255,90,0,.62),
-  0 4px 0 rgba(122,30,0,.72),3px 3px 0 rgba(60,10,0,.62),-3px 3px 0 rgba(60,10,0,.62),
-  0 10px 26px rgba(0,0,0,.58);will-change:transform,opacity}
+ -webkit-text-stroke:1.2px rgba(122,30,0,.78);
+ text-shadow:0 0 5px rgba(255,243,176,.85),0 0 12px rgba(255,179,0,.7),0 0 22px rgba(255,90,0,.55),
+  0 2px 0 rgba(122,30,0,.72),2px 2px 0 rgba(60,10,0,.6),-2px 2px 0 rgba(60,10,0,.6),
+  0 6px 16px rgba(0,0,0,.55);will-change:transform,opacity}
 .atkfx-shard{width:9px;height:9px;background:var(--atk)}
 .zone.atkfx-dim .holo{opacity:0!important;transition:none!important}
 .zone.atkfx-show .holo{transition:none!important}
@@ -9892,8 +9893,8 @@ async function attackFx(o){
     di bawah plat LP lawan / di atas plat LP sendiri — tidak keluar layar */
  const directXY=()=>{
   const b=tgtEl.querySelector(".lp b"),br=b?b.getBoundingClientRect():tr;
-  return{x:Math.max(108,Math.min(innerWidth-108,br.left+br.width/2)),
-   y:o.defSide==="ai"?tr.bottom+38:tr.top-38}};
+  return{x:Math.max(72,Math.min(innerWidth-72,br.left+br.width/2)),
+   y:o.defSide==="ai"?tr.bottom+28:tr.top-28}};
  const dmgEl=(txt,x,y,cls,big)=>{
   const d=document.createElement("div");
   d.className="atkfx-dmg"+(cls?" "+cls:"")+(big?" directdmg":"");
