@@ -15284,5 +15284,30 @@ body.lf-fx-busy #scr-duel .holo .beam{animation-play-state:paused}
  .atkfx-flash{opacity:.85}
 }
 </style>
+<style id="lf-shop-exchange-fix">
+/* lf-shop-exchange-fix (Bos 18 Des 17:14): judul Shop kepotong +
+   ikon Exchange Gems turun baris.
+   Penyebab ikon turun: .dia/.coinic inline-block berisi teks font-size:0,
+   baseline-nya = baseline baris terakhir (di atas kotak), jadi kotak ikon
+   jatuh satu baris di bawah teks. overflow:hidden membuat baseline =
+   tepi bawah kotak, ikon sejajar teks lagi. AEGIS img juga inline-block
+   agar tidak jadi baris sendiri di heading. */
+.dia,.coinic{overflow:hidden!important;vertical-align:-4px!important}
+.aegisic{display:inline-block!important;vertical-align:-4px!important}
+.aegisic.lg{vertical-align:-7px!important}
+/* Judul Shop tidak boleh menyempit: flex:none + pill/tombol diringkas */
+#scr-shop .shopbar{gap:5px;padding-left:8px;padding-right:8px}
+#scr-shop .shoptitle{flex:none!important;overflow:visible!important;font-size:16.5px}
+#scr-shop .shopback{width:32px;height:32px;min-width:32px;min-height:32px}
+#scr-shop .currencypill{padding:3px 5px 3px 8px;gap:4px}
+#scr-shop .currencypill.coinpill{padding-right:8px}
+@media (max-width:370px){
+ #scr-shop .shopbar{gap:4px;padding-left:6px;padding-right:6px}
+ #scr-shop .shoptitle{font-size:15px}
+ #scr-shop .shopback{width:30px;height:30px;min-width:30px;min-height:30px}
+ #scr-shop .currencypill{font-size:11.5px;padding:3px 4px 3px 7px}
+ #scr-shop .plusbtn{width:22px;height:22px;min-width:22px;min-height:22px}
+}
+</style>
 </body>
 </html>
