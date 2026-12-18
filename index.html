@@ -6766,16 +6766,16 @@ async function addAegisToWallet(){
 function walletPanelHTML(){
  const w=S.wallet;
  return `<div class="walletpanel">
-  <h3>${AEGIS_IC_LG} LitVM Wallet <span class="wtag">TESTNET</span></h3>
+  <div class="whead"><h3>${AEGIS_IC_LG} LitVM Wallet <span class="wtag">TESTNET</span></h3>
   <div class="walletrow">${w&&w.linked
    ?`<span class="walletaddr addr">${shortAddr(w.addr)}</span>
      <button class="walletbtn ghost" onclick="disconnectWallet()">Disconnect</button>
      <button class="walletbtn ghost" onclick="addAegisToWallet()">Add $AEGIS</button>`
    :`<button class="walletbtn" onclick="connectWallet()">CONNECT WALLET</button>`}
-  </div>
+  </div></div>
   <div class="wchips">
    <span>Combine ${LF_CFG.combineRequired??"…"} UR · ${LF_CFG.combineOdds??"…"}%</span>
-   <span>Box ${NFT_BOX_PRICE} zkLTC · 100% NFT + 15 cards</span>
+   <span>Box ${NFT_BOX_PRICE} zkLTC · 100%</span>
    <span>Single ${NFT_PACK_PRICE} · ${NFT_PACK_ODDS}%</span>
    <span>Direct ${NFT_DIRECT_PRICE} · ${NFT_DIRECT_ODDS}%</span>
   </div>
@@ -14862,5 +14862,37 @@ body.fx-low #scr-shop .boosterbox .bb-front::after{animation-duration:9s}
 }
 </style>
 <!-- lf-mat6 -->
+<style id="lf-nft-top-compact">
+/* lf-nft-top-compact: panel atas Shop NFT Gacha + LitVM Wallet diperkecil
+   (Bos 18 Des 15:51 "panel panel atas ini terlalu besar dan teks nya").
+   Panel ringkas, teks kecil rapi; fungsi connect wallet tidak berubah. */
+#scr-shop .shopsec2.nftsec{margin-top:10px;padding:8px 11px;gap:9px;border-radius:13px}
+#scr-shop .shopsec2.nftsec .secic{width:36px;height:36px;border-radius:10px}
+#scr-shop .shopsec2.nftsec .secic img{width:20px!important;height:20px!important}
+#scr-shop .shopsec2.nftsec .secname{font-size:15px!important;line-height:1.15}
+#scr-shop .shopsec2.nftsec .secsub{font-size:11px!important;line-height:1.3;margin-top:1px}
+#scr-shop .shopsec2.nftsec .urchance{font-size:10px;line-height:1.25;padding:5px 9px}
+#scr-shop .walletpanel{margin-top:8px;padding:10px 12px 9px;border-radius:14px}
+#scr-shop .walletpanel .whead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#scr-shop .walletpanel h3{margin:0;font-size:13px!important;line-height:1.2;white-space:nowrap;flex:none}
+#scr-shop .walletpanel h3 .aegisic.lg{display:inline-block;width:18px;height:18px;vertical-align:-4px}
+#scr-shop .walletpanel .wtag{font-size:8.5px;letter-spacing:.8px;padding:2px 5px;vertical-align:2px}
+#scr-shop .walletpanel .walletrow{margin-top:0;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex:none}
+#scr-shop .walletpanel .walletbtn{padding:7px 10px;font-size:11.5px!important;letter-spacing:.3px;white-space:nowrap}
+#scr-shop .walletpanel .walletbtn.ghost{padding:7px 10px;font-size:11.5px!important}
+#scr-shop .walletpanel .walletaddr{padding:5px 9px;font-size:12px}
+#scr-shop .walletpanel .wchips{margin-top:8px;gap:5px}
+#scr-shop .walletpanel .wchips span{font-size:10.5px;padding:4px 8px}
+#scr-shop .walletpanel .wnote{font-size:11px!important;line-height:1.4;margin:7px 0 0}
+#scr-shop .walletpanel .wcontracts{margin-top:6px}
+#scr-shop .walletpanel .wcontracts summary{font-size:11px}
+#scr-shop .walletpanel .wcontracts p{font-size:11px!important;margin-top:4px}
+@media(max-width:380px){
+ #scr-shop .shopsec2.nftsec .secname{font-size:14px!important}
+ #scr-shop .walletpanel h3{font-size:12.5px!important}
+ #scr-shop .walletpanel .walletbtn{padding:6px 8px;font-size:11px!important}
+ #scr-shop .walletpanel .wchips span{font-size:10px;padding:3px 7px}
+}
+</style>
 </body>
 </html>
