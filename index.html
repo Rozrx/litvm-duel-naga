@@ -533,10 +533,10 @@ button:focus-visible{outline:2px solid #38e1ff;outline-offset:2px}
 .magiccircle b{position:absolute;left:50%;top:-4px;transform:translateX(-50%);color:#a8ffe9;font-size:21px;text-shadow:0 0 14px #2effc8}
 @keyframes circlespin{to{transform:rotate(360deg)}}
 @keyframes circlespinr{to{transform:rotate(-360deg)}}
-.fieldwave{position:absolute;left:50%;top:46%;width:60px;height:60px;border-radius:50%;border:3px solid var(--fc,#2effc8);transform:translate(-50%,-50%) scale(.4);opacity:.9;pointer-events:none;animation:fieldwave 1s ease-out forwards}
-@keyframes fieldwave{to{transform:translate(-50%,-50%) scale(9);opacity:0}}
+.fieldwave{position:absolute;left:50%;top:46%;width:60px;height:60px;border-radius:50%;border:3px solid var(--fc,#2effc8);transform:translate(-50%,-50%) scale(.4);opacity:.9;pointer-events:none;animation:fieldwave .8s ease-out forwards}
+@keyframes fieldwave{to{transform:translate(-50%,-50%) scale(4.5);opacity:0}}
 .fieldcardfx{position:relative;width:min(62vw,250px);animation:fieldin .45s var(--spring)}
-.fieldcardfx .card{width:100%;filter:drop-shadow(0 0 42px var(--fc,#2effc8))}
+.fieldcardfx .card{width:100%;box-shadow:0 0 0 2px var(--fc,#2effc8)}
 @keyframes fieldin{from{transform:scale(.55);opacity:0}to{transform:scale(1);opacity:1}}
 .fieldzone.fxpulse{animation:fieldpulse .8s ease-out}
 @keyframes fieldpulse{0%{box-shadow:0 0 0 0 var(--fc,#2effc8)}100%{box-shadow:0 0 34px 8px transparent}}
@@ -9633,14 +9633,14 @@ async function fieldActivateFx(id,side){
  const zone=document.querySelector(`[data-field="${side}"]`);
  if(zone){zone.style.setProperty("--fc",FIELD_GLOW[c.pack]);zone.classList.remove("fxpulse");void zone.offsetWidth;zone.classList.add("fxpulse")}
  await new Promise(res=>{let done=false;const fin=()=>{if(done)return;done=true;fx.onclick=null;res()};
-  fx.onclick=fin;setTimeout(fin,reducedMotion()?250:760)});
+  fx.onclick=fin;setTimeout(fin,reducedMotion()?200:600)});
  const cardEl=stage.querySelector(".fieldcardfx");
  if(cardEl&&zone&&!reducedMotion()){
   const a=cardEl.getBoundingClientRect(),b=zone.getBoundingClientRect();
   const dx=(b.left+b.width/2)-(a.left+a.width/2),dy=(b.top+b.height/2)-(a.top+a.height/2);
   try{await cardEl.animate([{transform:"translate(0,0) scale(1)",opacity:1},
    {transform:`translate(${dx}px,${dy}px) scale(${Math.max(.18,b.width/a.width)})`,opacity:.25}],
-   {duration:420,easing:"cubic-bezier(.5,0,.8,.4)",fill:"forwards"}).finished}catch(e){}}
+   {duration:320,easing:"cubic-bezier(.5,0,.8,.4)",fill:"forwards"}).finished}catch(e){}}
  lfFadeClear(fx,stage);
 }
 async function spellCastFx(id,ms){
