@@ -9016,7 +9016,47 @@ let D=null,uidC=1;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function expandDeck(obj){const a=[];Object.entries(obj).forEach(([id,n])=>{for(let i=0;i<n;i++)a.push(id)});return shuffle(a)}
-const AI_DECK={harpy:2,pegasus:3,amaterasu:2,pyrewing:2,emberwhelp:2,pyrejet:1,griffin:2,minotaur:1,medusa:1,cerberus:1,hydra:1,athena:2,ares:2,poseidon:1,odin:1,ritepantheon:1,divinethunderbolt:1,mirroraegis:1,ambrosia:1,nectargods:1,shattersnare:1}; /* 30 kartu, sama dengan maks deck pemain (Mat ronde 5) */
+const AI_DECK={harpy:2,pegasus:3,amaterasu:2,pyrewing:2,emberwhelp:2,pyrejet:1,griffin:2,minotaur:1,medusa:1,cerberus:1,hydra:1,athena:2,ares:2,poseidon:1,odin:1,ritepantheon:1,divinethunderbolt:1,mirroraegis:1,ambrosia:1,nectargods:1,shattersnare:1}; /* deck cadangan 30 kartu */
+/* lf-casual-ai-roster: Casual tidak lagi selalu Veyra/deck yang sama.
+   8 lawan AI [BOT], 2 per series, deck 30 kartu seimbang, gaya berbeda
+   dari komposisi deck. Pemilihan memakai kantong acak persisten:
+   semua lawan muncul dulu sebelum kantong diisi ulang, dan lawan yang
+   sama tidak pernah muncul dua duel berturut-turut. */
+const CASUAL_AI=[
+ {name:"Veyra",title:"Mythic AI · BOT",style:"Labyrinth Control",img:"hades",mat:"cosmic",
+  deck:{harpy:4,pegasus:4,griffin:3,sphinx:1,minotaur:1,medusa:1,cerberus:1,hydra:1,fenrir:1,ritelabyrinth:1,wratholympus:1,ambrosia:1,mirrormedusa:1,webarachne:1,curselabyrinth:1,shattersnare:1,amaterasu:2,pyrewing:2,emberwhelp:2}},
+ {name:"Bram",title:"Mythic AI · BOT",style:"Marble Defense",img:"griffin",mat:"forge",
+  deck:{harpy:3,pegasus:3,griffin:3,sphinx:2,minotaur:2,medusa:1,cerberus:1,hydra:1,ambrosia:2,oracledelphi:1,mirrormedusa:1,sealfates:1,webarachne:2,curselabyrinth:1,shattersnare:1,amaterasu:2,emberwhelp:2,pyrewing:1}},
+ {name:"Seraphine",title:"Pantheon AI · BOT",style:"Olympus Ritual",img:"athena",mat:"marble",
+  deck:{amaterasu:3,artemis:3,anubis:1,athena:2,ares:2,hades:1,poseidon:1,zeus:1,odin:1,ritepantheon:1,divinethunderbolt:1,blessingathena:1,nectargods:1,mirroraegis:1,chainshades:1,banishomen:1,harpy:2,pegasus:2,pyrewing:2,emberwhelp:2}},
+ {name:"Theron",title:"Pantheon AI · BOT",style:"War Rush",img:"zeus",mat:"forge",
+  deck:{amaterasu:3,artemis:3,ares:3,athena:1,anubis:1,hades:1,poseidon:1,zeus:1,divinethunderbolt:2,blessingathena:2,nectargods:1,mirroraegis:1,cursetartarus:1,banishomen:1,harpy:2,griffin:2,pyrewing:2,emberwhelp:2}},
+ {name:"Kaida",title:"Dragonforge AI · BOT",style:"Dawn Ritual",img:"aurelion",mat:"forge",
+  deck:{emberwhelp:3,pyrewing:3,dunefang:3,thornwyrm:1,nerion:2,aurorawing:1,voltragon:1,voidragon:1,aurelion:1,riteofdawn:1,dragonfirejudgment:1,scaleancients:1,calldragonwood:1,mirrordragonglass:1,lotussnare:1,fallingstarcurse:1,shatterthechain:1,harpy:2,pegasus:2,amaterasu:2}},
+ {name:"Nerys",title:"Dragonforge AI · BOT",style:"Void Control",img:"voidragon",mat:"cosmic",
+  deck:{emberwhelp:3,pyrewing:3,dunefang:2,thornwyrm:2,nerion:2,aurorawing:2,voltragon:1,voidragon:1,dragonfirejudgment:2,scaleancients:1,mirrordragonglass:1,voidscaledecree:1,lotussnare:2,fallingstarcurse:1,shatterthechain:1,harpy:2,amaterasu:2,pegasus:1}},
+ {name:"Rook",title:"Mecha AI · BOT",style:"Forgeheart Ritual",img:"aegisprime",mat:"marble",
+  deck:{emberbot:4,pyrejet:3,dunestriker:3,thornmech:1,hydrojuggernaut:2,prismara:1,stormtitan:1,voidreaper:1,aegisprime:1,riteofforge:1,orbitaljudgment:1,titanplating:1,callforge:1,mirrormech:1,magnetsnare:1,orbitalcurse:1,shattercircuit:1,harpy:2,amaterasu:2,pegasus:1}},
+ {name:"Vex",title:"Mecha AI · BOT",style:"Eclipse Control",img:"voidreaper",mat:"cosmic",
+  deck:{emberbot:3,pyrejet:3,dunestriker:2,thornmech:2,hydrojuggernaut:2,prismara:2,stormtitan:1,voidreaper:1,orbitaljudgment:2,titanplating:1,mirrormech:1,voidcircuitdecree:1,magnetsnare:2,orbitalcurse:1,shattercircuit:1,harpy:2,amaterasu:2,pegasus:1}}];
+let lfCasualLast=null;
+function pickCasualAI(){
+ let bag=[],last=lfCasualLast;
+ try{const raw=JSON.parse(localStorage.getItem("lfCasualAiBag")||"null");
+  if(raw&&Array.isArray(raw.bag))bag=raw.bag.filter(i=>CASUAL_AI[i]);
+  if(raw&&CASUAL_AI[raw.last])last=raw.last;}catch(e){}
+ if(!bag.length){
+  bag=shuffle(CASUAL_AI.map((_,i)=>i));
+  /* lawan terakhir jangan jadi yang pertama di kantong baru */
+  if(bag.length>1&&bag[bag.length-1]===last){
+   const j=bag.findIndex(i=>i!==last);
+   [bag[j],bag[bag.length-1]]=[bag[bag.length-1],bag[j]];}}
+ let idx=bag.pop();
+ if(idx===last&&bag.length){const alt=bag.pop();bag.push(idx);idx=alt}
+ lfCasualLast=idx;
+ try{localStorage.setItem("lfCasualAiBag",JSON.stringify({bag,last:idx}))}catch(e){}
+ return CASUAL_AI[idx];
+}
 const START_LP=5000; /* lf-lp-5000: LP awal semua mode */
 function newPlayer(deckObj,lp){lp=lp||START_LP;return{lp,maxLp:lp,deck:expandDeck(deckObj),hand:[],grave:0,monsters:[null,null,null],st:[null,null,null]}}
 let matchTimers=[];
@@ -9026,17 +9066,19 @@ function startDuel(){
  vs.classList.remove("found");foe.textContent="???";cancel.style.display="";
  title.textContent="DUEL MATCH";
  fx.classList.add("on");sfx("spell");primeBgmDuel();
- const silhouettes=["zeus","medusa","fenrir","poseidon","cerberus"];
+ const opp=pickCasualAI();
+ const silhouettes=shuffle(CASUAL_AI.map(o=>o.img));
  const dots='<span class="mdots"><i>.</i><i>.</i><i>.</i></span>';
  D=null;toastClear();const _sd2=document.getElementById("scr-duel");if(_sd2)_sd2.innerHTML="";
- const steps=[[0,"Searching for an AI opponent [BOT]",16],[520,"An AI duelist approaches the arena",44],[1040,"The AI steps into the light",72],[1560,"AI opponent found — Veyra [BOT]!",100]];
+ const steps=[[0,"Searching for an AI opponent [BOT]",16],[520,"An AI duelist approaches the arena",44],[1040,"The AI steps into the light",72],[1560,"AI opponent found — "+opp.name+" [BOT] · "+opp.style+"!",100]];
  matchTimers=steps.map(([t,msg,w],k)=>setTimeout(()=>{
   st.innerHTML=w===100?msg:msg+dots;fill.style.width=w+"%";
   if(foeImg&&w<100){foeImg.src=A+silhouettes[k%silhouettes.length]+".webp";
    foeImg.classList.remove("cycle");void foeImg.offsetWidth;foeImg.classList.add("cycle")}
-  if(w===100){vs.classList.add("found");foe.textContent="VEYRA [BOT]";cancel.style.display="none";
-   title.textContent="AI OPPONENT [BOT]";if(foeImg)foeImg.src=A+"hades.webp";sfx("summon")}},t));
- matchTimers.push(setTimeout(()=>{fx.classList.remove("on");beginDuel()},2420));
+  if(w===100){vs.classList.add("found");foe.textContent=opp.name.toUpperCase()+" [BOT]";cancel.style.display="none";
+   title.textContent="AI OPPONENT [BOT]";if(foeImg)foeImg.src=A+opp.img+".webp";sfx("summon")}},t));
+ matchTimers.push(setTimeout(()=>{fx.classList.remove("on");
+  beginDuel({deck:opp.deck,foe:{name:opp.name,title:opp.title,img:opp.img,mat:opp.mat}})},2420));
 }
 function cancelMatch(){matchTimers.forEach(clearTimeout);matchTimers=[];$("#matchfx").classList.remove("on");sfx("click");toast("Matchmaking cancelled")}
 function beginDuel(cfg){toastClear();
