@@ -6249,6 +6249,7 @@ function openFeatureMenu(){
    <div class="fmhead"><b>FEATURES</b><button onclick="closeFeatureMenu()" aria-label="Close">✕</button></div>
    <div class="fmgroup">Cards</div>
    ${item("▦","Collection","Coin Cards · NFT Foil","go('collection')")}
+   ${item("▤","Deck Builder","Build your 30-card deck","go('deck')")}
    ${item("🔥","Burn","Duplicates → Gems · NFT → AEGIS","S.colTab='burn';go('collection',true)")}
    <div class="fmgroup">Shop &amp; Rewards</div>
    ${item("🛒","Shop","Booster Box · Packs · NFT Gacha","go('shop')")}
@@ -6742,13 +6743,12 @@ function buildScreens(){
     <button id="coltab-combine" onclick="S.colTab='combine';sfx('click');renderCollection()">◈ Combine</button>
     <button id="coltab-fusion" onclick="S.colTab='fusion';sfx('click');renderCollection()">◈ Fusion NFT</button>
     <button id="coltab-burn" onclick="S.colTab='burn';sfx('click');renderCollection()">🔥 Burn</button>
-    <button id="coltab-deck" onclick="sfx('click');go('deck')">Deck Builder</button>
    </div>
    <div class="tabs" id="colfilter">${[["all","All"],["monster","Monsters"],["ritual","Ritual"],["spell","Spells"],["trap","Traps"]].map(([k,l])=>`<button data-f="${k}" class="${S.filter===k?"on":""}" onclick="S.filter='${k}';renderCollection()">${l}</button>`).join("")}</div>
    <div class="scroll"><div class="gridcards" id="colgrid"></div></div></section>
  <section class="screen" id="scr-deck">
    ${topbar(true)}
-   <div class="deckhead"><h2>OLYMPUS DECK</h2><span class="deckcount" id="deckcount"></span></div>
+   <div class="deckhead"><h2>DECK BUILDER</h2><span class="deckcount" id="deckcount"></span></div>
    <p class="sub">New here? Press <b>AUTO BUILD</b> — done in one tap. Or add cards yourself with + and −.</p>
    <div class="scroll"><div class="deckwrap">
     <button class="autobtn" onclick="autoBuildDeck()">✦ AUTO BUILD DECK</button>
@@ -16904,6 +16904,89 @@ body.fx-low #scr-duel .zone.urzone .holo img{
 .colseries span{font-size:11px;font-weight:900;letter-spacing:1.6px;color:var(--acc,#9fd8ff)}
 .colseries b{font-family:Cinzel,serif;font-size:19px;color:#fff}
 .colseries em{margin-left:auto;font-style:normal;font-weight:800;font-size:12.5px;color:#cdbcf5}
+</style>
+
+<style id="lf-home-detail">
+/* lf-home-detail (Bos 19 Des 04:52): UI Home gaya detail premium pilihan Bos.
+   Fungsi/layout tetap; hanya gaya: bingkai emas ganda, panel kaca gelap,
+   tombol premium. Wajib rapi sejajar, nol overlap (min-width:0 + ellipsis). */
+#scr-home{--hd-gold:#e8c268;--hd-gold2:#ffe9a8;--hd-line:rgba(232,194,104,.55);
+ --hd-panel:linear-gradient(165deg,rgba(16,28,64,.82),rgba(5,10,28,.88));
+ --hd-shadow:0 10px 28px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,233,168,.22),inset 0 0 0 1px rgba(0,0,0,.45)}
+#scr-home .hometop{align-items:stretch}
+#scr-home .homeprofile,#scr-home .homecoin,#scr-home .homegem{
+ background:var(--hd-panel);border:1px solid var(--hd-line);border-radius:14px;
+ box-shadow:var(--hd-shadow);min-width:0}
+#scr-home .homeprofile .roundava{border:1.5px solid var(--hd-gold);
+ box-shadow:0 0 0 2px rgba(0,0,0,.5),0 0 14px rgba(232,194,104,.45)}
+#scr-home .pname{color:#fff;letter-spacing:.01em}
+#scr-home .xptrack{background:rgba(255,255,255,.14);border-radius:99px;overflow:hidden}
+#scr-home .xptrack i{background:linear-gradient(90deg,#2fb9ff,#8fe6ff)}
+#scr-home .homecoin b,#scr-home .homegem b{color:#fff;font-variant-numeric:tabular-nums}
+#scr-home .hometitle h1{font-family:Cinzel,serif;color:#fff7e0;letter-spacing:.01em;
+ text-shadow:0 2px 0 rgba(90,55,0,.65),0 0 26px rgba(255,205,90,.45)}
+#scr-home .homemeta{color:#ffd98a}
+#scr-home .litvmlabel{border:1px solid rgba(126,224,255,.65);border-radius:99px;
+ background:rgba(10,40,80,.65);color:#bdefff;padding:1px 9px}
+#scr-home .homehero{align-items:stretch}
+#scr-home .herocard{filter:drop-shadow(0 16px 30px rgba(0,0,0,.65)) drop-shadow(0 0 22px rgba(255,205,90,.28))}
+#scr-home .deckpanel.fusionpanel{background:var(--hd-panel);border:1px solid var(--hd-line);
+ border-radius:18px;box-shadow:var(--hd-shadow);min-width:0;overflow:hidden;position:relative}
+#scr-home .deckpanel.fusionpanel::before{content:"";position:absolute;inset:5px;border-radius:14px;
+ border:1px solid rgba(255,233,168,.28);pointer-events:none}
+#scr-home .fusionpanel>b{font-family:Cinzel,serif;letter-spacing:.14em;color:#fff3cf}
+#scr-home .fusionpanel-sub{color:var(--hd-gold2);font-weight:800}
+#scr-home .fusionhomebtn{background:linear-gradient(180deg,#ffe9a8,#f5c542 55%,#d99a1f);
+ color:#2a1a00;border:1px solid #fff0bd;border-radius:14px;font-weight:900;letter-spacing:.12em;
+ box-shadow:0 8px 22px rgba(245,197,66,.35),inset 0 1px 0 #fffbe8}
+#scr-home .deckbuilder{background:linear-gradient(180deg,rgba(28,64,140,.9),rgba(10,26,66,.92));
+ border:1px solid rgba(126,224,255,.55);color:#dff4ff;border-radius:12px}
+#scr-home .herodots i{background:rgba(160,190,255,.4)}
+#scr-home .herodots i.on{background:var(--hd-gold2);box-shadow:0 0 10px rgba(255,220,120,.9)}
+#scr-home .enterarena{background:var(--hd-panel);border:1px solid var(--hd-line);
+ border-radius:20px;box-shadow:var(--hd-shadow);min-width:0}
+#scr-home .eatitle{font-family:Cinzel,serif;letter-spacing:.3em;color:var(--hd-gold2)}
+#scr-home .eamodes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+#scr-home .eamodes button{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+ border-radius:99px;border:1px solid rgba(232,194,104,.5);
+ background:linear-gradient(180deg,rgba(30,42,84,.9),rgba(10,16,40,.92));color:#ffe9b0}
+#scr-home .eamodes button.on{background:linear-gradient(180deg,#3d9bff,#1663d9);
+ border-color:#bfe6ff;color:#fff;box-shadow:0 6px 18px rgba(40,140,255,.45),inset 0 1px 0 rgba(255,255,255,.5)}
+#scr-home .eamodes .tourney-locked{border-style:dashed;color:#cbb26a}
+#scr-home .eabattle{position:relative;overflow:hidden;border-radius:16px;
+ background:radial-gradient(120% 180% at 50% 0%,#2b6fe0 0%,#123a8f 45%,#071a4d 100%);
+ border:1.5px solid var(--hd-gold);color:#fff;
+ box-shadow:0 12px 30px rgba(20,90,220,.45),inset 0 1px 0 rgba(255,255,255,.45),inset 0 0 0 4px rgba(3,10,36,.55)}
+#scr-home .eaduel b{font-family:Cinzel,serif;letter-spacing:.18em;color:#fff;
+ text-shadow:0 2px 0 rgba(0,20,70,.8),0 0 22px rgba(140,210,255,.8)}
+#scr-home .eaduel small{color:#bfe6ff}
+#scr-home .homepanels{align-items:stretch}
+#scr-home .hpanel{background:var(--hd-panel);border:1px solid var(--hd-line);
+ border-radius:18px;box-shadow:var(--hd-shadow);min-width:0;overflow:hidden;position:relative}
+#scr-home .hpanel::before{content:"";position:absolute;inset:4px;border-radius:14px;
+ border:1px solid rgba(255,233,168,.20);pointer-events:none}
+#scr-home .hpanel>b{font-family:Cinzel,serif;letter-spacing:.06em;color:#fff3cf;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#scr-home .hpanel small{color:#9fd8ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#scr-home .colbar{background:rgba(255,255,255,.14);border-radius:99px;overflow:hidden}
+#scr-home .colbar i{background:linear-gradient(90deg,#2fb9ff,#8fe6ff)}
+#scr-home .hmarket,#scr-home .hstory{border:1px solid rgba(232,194,104,.6);border-radius:99px;
+ background:linear-gradient(180deg,rgba(90,64,10,.85),rgba(48,32,4,.9));color:#ffe9b0;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#scr-home .hpredict{border-color:rgba(62,230,168,.5)}
+#scr-home .bottomnav{background:linear-gradient(180deg,rgba(14,26,62,.94),rgba(5,10,28,.97));
+ border:1px solid var(--hd-line);border-radius:20px;box-shadow:var(--hd-shadow)}
+#scr-home .bottomnav button{min-width:0;color:#d8c690}
+#scr-home .bottomnav button.on{background:linear-gradient(180deg,#3d9bff,#1663d9);color:#fff;
+ border-radius:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 6px 18px rgba(40,140,255,.4)}
+#scr-home .bottomnav .bnic{border:1px solid rgba(232,194,104,.55);border-radius:12px;
+ background:rgba(8,16,40,.7)}
+#scr-home .bottomnav button.on .bnic{border-color:#ffe9a8;background:rgba(10,40,110,.65)}
+@media(max-width:767px){
+ #scr-home .eamodes button{font-size:11px;padding-left:4px;padding-right:4px}
+ #scr-home .hpanel{padding-left:6px;padding-right:6px}
+ #scr-home .hpanel>b{font-family:var(--sans);font-size:10.5px;font-weight:900;letter-spacing:0}
+}
 </style>
 </body>
 </html>
