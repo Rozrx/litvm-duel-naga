@@ -13678,9 +13678,9 @@ document.addEventListener("visibilitychange",function(){last=0});
 .mktgrid .cell{padding-top:10px}
 .mktgrid .ownbadge{top:0!important}
 .nftmkt-row img{background:#12244d}
-/* tab Market 4 tab muat satu baris HP; badge tier Ranking tidak kepotong */
-#scr-market .mkttabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
-#scr-market .mkttabs button{flex:1 0 auto;padding-left:8px;padding-right:8px;font-size:12px;white-space:nowrap}
+/* tab Market 4 tab sejajar satu baris muat 390/360 tanpa kepotong (Bos 18 Des) */
+#scr-market .mkttabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;overflow:visible}
+#scr-market .mkttabs button{min-width:0;height:44px;padding:0 2px;font-size:min(11.5px,2.8vw)!important;letter-spacing:-.2px;white-space:nowrap;overflow:hidden}
 .rankhero{overflow:visible}
 .rankhero .rhtier{padding-left:3px}
 /* Gig audit: herocard tidak menonjol menutup subtitle season */
