@@ -15817,7 +15817,7 @@ body.fx-low #scr-duel .zone.urzone .holo img{
  /* Stage mengikuti tinggi kemasan: tidak ada crop atas/samping. */
  #scr-shop .product .stage{height:auto!important;min-height:0!important;
   display:flex!important;align-items:flex-start!important;justify-content:center!important;
-  padding:2px 0 0!important;overflow:visible!important}
+  padding:16px 0 0!important;overflow:visible!important}
  #scr-shop .product.boxprod .stage{height:auto!important}
  #scr-shop .product.packprod .stage{height:auto!important}
  #scr-shop .stage .boosterbox{width:min(100%,150px)!important;flex:none!important;margin:0 auto!important}
@@ -15829,7 +15829,7 @@ body.fx-low #scr-duel .zone.urzone .holo img{
   background-position:center!important;background-color:#0a1434!important}
  /* Panel nama selalu di bawah gambar, tidak menimpa. */
  #scr-shop .product .nameplate2{position:relative!important;z-index:2!important;
-  margin-top:8px!important;min-height:58px!important}
+  margin-top:6px!important;min-height:58px!important}
  #scr-shop .product{overflow:hidden!important}
  /* Tombol NFT kecil, tinggi sama, sejajar antar kartu. */
  #scr-shop .product.nftprod .pricebtn{height:44px!important;min-height:44px!important;
@@ -15846,7 +15846,7 @@ body.fx-low #scr-duel .zone.urzone .holo img{
   overflow:visible!important;text-overflow:clip!important;font-size:12px!important;letter-spacing:.4px!important}
  #scr-shop .products{max-width:1060px!important;margin-left:auto!important;margin-right:auto!important}
  #scr-shop .product .stage{height:auto!important;display:flex!important;align-items:flex-start!important;
-  justify-content:center!important;padding-top:4px!important;overflow:visible!important}
+  justify-content:center!important;padding-top:20px!important;overflow:visible!important}
  #scr-shop .stage .boosterbox{width:min(64%,228px)!important;flex:none!important;margin:0 auto!important}
  #scr-shop .stage .foilpack{width:min(44%,168px)!important;flex:none!important;margin:0 auto!important;
   background:linear-gradient(180deg,#10204d,#050a22 55%,#0a1434)!important}
@@ -15854,7 +15854,7 @@ body.fx-low #scr-duel .zone.urzone .holo img{
   object-fit:contain!important;object-position:center!important}
  #scr-shop .boosterbox .bb-minipacks i{background-size:contain!important;background-repeat:no-repeat!important;
   background-position:center!important;background-color:#0a1434!important}
- #scr-shop .product .nameplate2{max-width:440px!important;margin:10px auto 0!important;min-height:58px!important;
+ #scr-shop .product .nameplate2{max-width:440px!important;margin:8px auto 0!important;min-height:58px!important;
   display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important}
  #scr-shop .product .pricebtn{max-width:440px!important;margin-left:auto!important;margin-right:auto!important;width:100%!important}
  #scr-shop .product.nftprod .pricebtn{height:46px!important;font-size:15px!important;
@@ -15862,10 +15862,35 @@ body.fx-low #scr-duel .zone.urzone .holo img{
 }
 @media (min-width:1024px){
  #scr-shop .products{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:12px!important}
+ #scr-shop .product .stage{padding-top:16px!important}
  #scr-shop .stage .boosterbox{width:min(88%,196px)!important}
  #scr-shop .stage .foilpack{width:min(62%,150px)!important}
  #scr-shop .product .nameplate2{font-size:15px!important}
  #scr-shop .product.nftprod .pricebtn{font-size:13px!important;white-space:normal!important;line-height:1.15!important}
+}
+</style>
+<style id="lf-banner-kartu-besar">
+/* Bos 18 Des 22:13: kartu unggulan banner series Shop diperbesar. */
+@media (max-width:699px){
+ #scr-shop .herobanner{min-height:198px!important}
+ #scr-shop .hb-cards{width:96px!important;margin:10px 12px 30px 0!important}
+ #scr-shop .hb-info{max-width:calc(100% - 128px)!important;padding-left:14px!important}
+ #scr-shop .hb-title{font-size:27px!important}
+ #scr-shop .hb-sub{font-size:12.5px!important}
+ #scr-shop .hb-chips span{font-size:11px!important;padding:4px 8px!important}
+}
+@media (max-width:380px){
+ #scr-shop .hb-cards{width:92px!important;margin-right:10px!important}
+ #scr-shop .hb-info{max-width:calc(100% - 122px)!important}
+ #scr-shop .hb-title{font-size:25px!important}
+}
+@media (min-width:700px){
+ #scr-shop .herobanner{min-height:274px!important}
+ #scr-shop .hb-cards{width:148px!important;margin:12px 30px 32px 0!important}
+}
+@media (min-width:1024px){
+ #scr-shop .herobanner{min-height:286px!important}
+ #scr-shop .hb-cards{width:156px!important;margin-right:36px!important}
 }
 </style>
 </body>
