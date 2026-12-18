@@ -25,7 +25,7 @@ CARDS = [
     ("allfather", "Allfather Storm King", 3500, 3200, "Zeus + Odin",
      "Once per turn, negate an opponent Spell or Trap."),
     ("eclipsedragon", "Eclipse Dragon", 3600, 3000, "Aurelion + Vexalith",
-     "On Fusion Summon, opponent takes 500 damage."),
+     "On Fusion Summon opponent takes 500 damage."),
     ("omegaforge", "Omega Forge Titan", 3400, 3400, "Aegis Prime + Voidreaper",
      "Once per turn, this card cannot be destroyed by card effects."),
 ]
@@ -142,94 +142,94 @@ def render(cid, name, atk, dfn, mats, effect):
     d = ImageDraw.Draw(img, "RGBA")
 
     # ---------- top bar (purple-magenta, like Eclipse example) ----------
-    img.paste(vgrad(W, 158, PURPLE), (0, 0))
+    img.paste(vgrad(W, 150, PURPLE), (0, 0))
     d = ImageDraw.Draw(img, "RGBA")
     rnd = random.Random(7)
     for _ in range(260):
-        x, y = rnd.randrange(W), rnd.randrange(158)
+        x, y = rnd.randrange(W), rnd.randrange(150)
         r = rnd.choice([1, 1, 2])
         d.ellipse([x, y, x + r, y + r], fill=(255, 220, 255, rnd.randrange(60, 200)))
     # FUSION pill (silver, angular)
-    poly_grad(img, [(18, 42), (216, 42), (240, 78), (216, 116), (18, 116), (34, 78)],
+    poly_grad(img, [(14, 38), (222, 38), (248, 76), (222, 114), (14, 114), (32, 76)],
               SILVER, width=3)
     d = ImageDraw.Draw(img, "RGBA")
-    text(d, (128, 80), "FUSION", font(SANS_BI, 44), (30, 27, 75), "mm")
+    text(d, (130, 78), "FUSION", font(SANS_BI, 46), (30, 27, 75), "mm")
     # name, gold serif
-    nf = fit(d, name, SERIF, 92, 500)
-    gold_text(img, (262, 82), name, nf)
+    nf = fit(d, name.upper(), SERIF, 94, 468)
+    gold_text(img, (266, 80), name.upper(), nf)
     d = ImageDraw.Draw(img, "RGBA")
     # ATK + logo
-    text(d, (838, 92), "ATK", font(SANS_XB, 44), (255, 255, 255), "rm", 2)
-    text(d, (1060, 82), str(atk), font(SANS_BLACK, 96), (255, 255, 255), "rm", 3)
-    paste_badge(img, 1122, 80, 106)
+    text(d, (812, 94), "ATK", font(SANS_XB, 42), (255, 255, 255), "rm", 2)
+    text(d, (1058, 80), str(atk), font(SANS_BLACK, 98), (255, 255, 255), "rm", 3)
+    paste_badge(img, 1124, 78, 104)
     d = ImageDraw.Draw(img, "RGBA")
 
     # ---------- yellow FUSION banner ----------
-    poly_grad(img, [(0, 158), (520, 158), (452, 240), (0, 240)], YELLOW, width=4)
+    poly_grad(img, [(0, 150), (512, 150), (440, 228), (0, 228)], YELLOW, width=4)
     d = ImageDraw.Draw(img, "RGBA")
-    d.line([(6, 166), (500, 166)], fill=(255, 252, 220), width=3)
-    text(d, (46, 200), "FUSION", font(SANS_BI, 68), (248, 250, 252), "lm", 3, (60, 50, 0))
+    d.line([(6, 158), (492, 158)], fill=(255, 252, 220), width=3)
+    text(d, (44, 192), "FUSION", font(SANS_BI, 70), (12, 24, 18), "lm")
 
     # ---------- Ability + effect ----------
-    ey = 1296
-    poly_grad(img, [(48, ey), (330, ey), (352, ey + 34), (330, ey + 68),
-                    (48, ey + 68), (70, ey + 34)], REDPILL, width=3)
+    ey = 1206
+    poly_grad(img, [(52, ey), (342, ey), (366, ey + 36), (342, ey + 72),
+                    (52, ey + 72), (76, ey + 36)], REDPILL, width=3)
     d = ImageDraw.Draw(img, "RGBA")
-    text(d, (200, ey + 36), "Ability", font(SANS_BI, 46), (255, 255, 255), "mm", 1, (90, 0, 0))
-    text(d, (382, ey + 36), "Fusion Effect", font(SANS_XB, 62),
+    text(d, (208, ey + 38), "Ability", font(SANS_BI, 48), (255, 255, 255), "mm", 1, (90, 0, 0))
+    text(d, (398, ey + 38), "Fusion Effect", font(SANS_XB, 66),
          (239, 68, 68), "lm", 3, (255, 255, 255))
-    ef = fit(d, effect, SANS_XB, 54, W - 96)
-    text(d, (48, ey + 112), effect, ef, (255, 255, 255), "lm", 3)
+    ef = fit(d, effect, SANS_XB, 58, W - 84)
+    text(d, (42, ey + 118), effect, ef, (255, 255, 255), "lm", 3)
 
     # ---------- material bar (blue, angular) ----------
-    my = 1428
-    poly_grad(img, [(34, my), (W - 20, my), (W - 84, my + 96), (66, my + 96), (34, my + 64)],
+    my = 1348
+    poly_grad(img, [(30, my), (W - 14, my), (W - 78, my + 104), (62, my + 104), (30, my + 68)],
               BLUEBAR, width=4)
     d = ImageDraw.Draw(img, "RGBA")
     d.line([(44, my + 8), (W - 40, my + 8)], fill=(191, 219, 254), width=3)
-    paste_badge(img, 104, my + 48, 88)
+    paste_badge(img, 102, my + 52, 92)
     d = ImageDraw.Draw(img, "RGBA")
-    text(d, (186, my + 50), "+", font(SANS_BLACK, 66), (255, 255, 255), "mm", 2)
-    mf = fit(d, mats, SANS_BI2, 64, 600)
-    text(d, (592, my + 50), mats, mf, (255, 255, 255), "mm", 2)
-    text(d, (W - 104, my + 50), str(atk), font(SANS_BLACK, 72), (255, 255, 255), "rm", 2)
+    text(d, (188, my + 54), "+", font(SANS_BLACK, 68), (255, 255, 255), "mm", 2)
+    mf = fit(d, mats, SANS_BI2, 66, 560)
+    text(d, (584, my + 54), mats, mf, (255, 255, 255), "mm", 2)
+    text(d, (W - 100, my + 54), str(atk), font(SANS_BLACK, 76), (255, 255, 255), "rm", 2)
 
     # ---------- silver DEF strip (segmented) ----------
-    sy = 1536
-    img.paste(vgrad(W, 68, SILVER), (0, sy))
+    sy = 1472
+    img.paste(vgrad(W, 72, SILVER), (0, sy))
     d = ImageDraw.Draw(img, "RGBA")
     d.line([(0, sy + 2), (W, sy + 2)], fill=(255, 255, 255), width=3)
-    text(d, (52, sy + 36), "DEF", font(SANS_BI2, 44), (30, 41, 59), "lm")
-    text(d, (168, sy + 36), str(dfn), font(SANS_XB, 54), (15, 23, 42), "lm")
-    d.line([(420, sy + 10), (420, sy + 58)], fill=(100, 116, 139), width=3)
-    text(d, (612, sy + 36), "EXTRA DECK", font(SANS_BI2, 46), (30, 41, 59), "mm")
-    poly_grad(img, [(836, sy), (W, sy), (W, sy + 68), (796, sy + 68)], SILVER,
+    text(d, (54, sy + 38), "DEF", font(SANS_BI2, 46), (30, 41, 59), "lm")
+    text(d, (172, sy + 38), str(dfn), font(SANS_XB, 56), (15, 23, 42), "lm")
+    d.line([(428, sy + 10), (428, sy + 62)], fill=(100, 116, 139), width=3)
+    text(d, (618, sy + 38), "EXTRA DECK", font(SANS_BI2, 48), (30, 41, 59), "mm")
+    poly_grad(img, [(844, sy), (W, sy), (W, sy + 72), (804, sy + 72)], SILVER,
               outline=(100, 116, 139), width=3)
     d = ImageDraw.Draw(img, "RGBA")
-    text(d, (958, sy + 36), "FUSION", font(SANS_BI2, 48), (30, 27, 75), "mm")
-    paste_badge(img, 1108, sy + 34, 58)
+    text(d, (964, sy + 38), "FUSION", font(SANS_BI2, 50), (30, 27, 75), "mm")
+    paste_badge(img, 1110, sy + 36, 60)
     d = ImageDraw.Draw(img, "RGBA")
 
     # ---------- purple footer, flat gold LVL 10 (no column) ----------
-    fy = 1604
+    fy = 1544
     img.paste(vgrad(W, H - fy, PURPLE), (0, fy))
     d = ImageDraw.Draw(img, "RGBA")
     for _ in range(120):
         x, y = rnd.randrange(W), fy + rnd.randrange(H - fy)
         d.ellipse([x, y, x + 2, y + 2], fill=(255, 220, 255, rnd.randrange(50, 160)))
-    text(d, (56, fy + 52), "LVL", font(SERIF_B, 52), (253, 224, 71), "lm", 2, (69, 26, 3))
-    text(d, (188, fy + 52), "10", font(SERIF, 88), (250, 204, 21), "lm", 3, (69, 26, 3))
+    text(d, (72, fy + 104), "LVL", font(SERIF_B, 58), (253, 224, 71), "lm", 2, (69, 26, 3))
+    text(d, (222, fy + 100), "10", font(SERIF, 104), (250, 204, 21), "lm", 3, (69, 26, 3))
     # rule: yellow tab + silver box (two lines, like example)
-    poly_grad(img, [(392, fy + 6), (W - 24, fy + 6), (W - 24, fy + 40), (440, fy + 40)],
+    poly_grad(img, [(430, fy + 34), (W - 20, fy + 34), (W - 20, fy + 72), (478, fy + 72)],
               YELLOW, width=3)
     d = ImageDraw.Draw(img, "RGBA")
-    text(d, (700, fy + 24), "FUSION rule", font(SANS_BI2, 34), (10, 10, 10), "mm")
-    poly_grad(img, [(352, fy + 40), (W - 24, fy + 40), (W - 24, H - 14), (392, H - 14)],
+    text(d, (700, fy + 54), "FUSION rule", font(SANS_BI2, 36), (10, 10, 10), "mm")
+    poly_grad(img, [(368, fy + 72), (W - 20, fy + 72), (W - 20, H - 16), (410, H - 16)],
               SILVER, width=3)
     d = ImageDraw.Draw(img, "RGBA")
-    text(d, (W - 52, fy + 58), "Cannot attack on the turn it is",
-         font(SANS_B, 34), (15, 23, 42), "rm")
-    text(d, (W - 52, fy + 88), "Fusion Summoned.", font(SANS_B, 34), (15, 23, 42), "rm")
+    text(d, (W - 48, fy + 98), "Cannot attack on the turn it is",
+         font(SANS_B, 36), (15, 23, 42), "rm")
+    text(d, (452, fy + 134), "Fusion Summoned.", font(SANS_B, 36), (15, 23, 42), "lm")
 
     # ---------- angular yellow/silver frame (same on all 4) ----------
     d = ImageDraw.Draw(img, "RGBA")
@@ -242,6 +242,10 @@ def render(cid, name, atk, dfn, mats, effect):
         [(0, 0), (330, 0), (252, 34), (64, 34), (34, 64), (34, 210), (0, 268)],
         [(W, 0), (W - 330, 0), (W - 252, 34), (W - 64, 34), (W - 34, 64), (W - 34, 210), (W, 268)],
     ]
+    plates += [
+        [(0, H), (0, H - 190), (34, H - 150), (34, H - 64), (64, H - 34), (330, H - 34), (252, H)],
+        [(W, H), (W, H - 190), (W - 34, H - 150), (W - 34, H - 64), (W - 64, H - 34), (W - 330, H - 34), (W - 252, H)],
+    ]
     for pts in plates:
         poly_grad(img, pts, YELLOW, width=4)
     d = ImageDraw.Draw(img, "RGBA")
@@ -251,10 +255,11 @@ def render(cid, name, atk, dfn, mats, effect):
         d.line(pts, fill=(255, 252, 220), width=3)
     d.rectangle([0, 0, W - 1, H - 1], outline=(8, 8, 14), width=8)
     # logo badge + LVL back on top of corner plates
-    paste_badge(img, 1122, 80, 106)
+    paste_badge(img, 1124, 78, 104)
     d = ImageDraw.Draw(img, "RGBA")
-    text(d, (88, fy + 58), "LVL", font(SERIF_B, 50), (253, 224, 71), "lm", 2, (69, 26, 3))
-    text(d, (224, fy + 58), "10", font(SERIF, 80), (250, 204, 21), "lm", 3, (69, 26, 3))
+    text(d, (72, fy + 104), "LVL", font(SERIF_B, 58), (253, 224, 71), "lm", 2, (69, 26, 3))
+    text(d, (222, fy + 100), "10", font(SERIF, 104), (250, 204, 21), "lm", 3, (69, 26, 3))
+    d = ImageDraw.Draw(img, "RGBA")
 
     out = img.resize((800, round(H * 800 / W)), Image.LANCZOS)
     dest = os.path.join(ROOT, f"assets/fusion-frame-{cid}.webp")
