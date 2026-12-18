@@ -15506,5 +15506,18 @@ body.lf-fx-busy #scr-duel .posbadge{animation-play-state:paused}
  .atkfx-dmg{text-shadow:0 2px 0 #1a0b33}
 }
 </style>
+<style id="lf-duel-lag-v5">
+/* DUEL LAG V5: summon HP tanpa repaint mahal — drop-shadow kartu
+   summon, rays conic berputar, shadow ring/partikel cine dimatikan
+   di HP; gerak tersisa transform/opacity, meja tidak disentuh. */
+@media(max-width:767px){
+ #summoncard .card{filter:none}
+ .cine .cine-rays{animation:none}
+ .cine .cine-ring{box-shadow:none}
+ .cine .cine-p{box-shadow:none}
+ .cine .cine-stars{text-shadow:none}
+ #summonfx{transition:opacity .18s ease}
+}
+</style>
 </body>
 </html>
