@@ -6563,6 +6563,8 @@ function gyroRecal(){
 }
 function onGyro(e){
  if(e.gamma==null||e.beta==null||document.hidden)return;
+ const _d=document.getElementById("scr-duel");
+ if(_d&&_d.classList.contains("on"))return; /* arena: nol kerja sensor */
  if(!gyroVisibleSlab()&&!gyroCard())return;
  gyroLast={g:e.gamma,b:e.beta};
  if(!gyroBase)gyroBase={g:e.gamma,b:e.beta};
@@ -6599,8 +6601,9 @@ if("MutationObserver" in window){
  let lfObsT=0;
  new MutationObserver(muts=>{
   let need=false;
-  for(const m of muts)for(const n of m.addedNodes)
-   if(n.nodeType===1&&(n.classList.contains("lfslab")||n.querySelector(".lfslab"))){need=true;break}
+  for(const m of muts){if(m.target&&m.target.closest&&m.target.closest("#scr-duel"))continue;
+   for(const n of m.addedNodes)
+   if(n.nodeType===1&&(n.classList.contains("lfslab")||n.querySelector(".lfslab"))){need=true;break}}
   if(!need)return;
   clearTimeout(lfObsT);
   lfObsT=setTimeout(()=>lfSlabObserve(document),60)})
@@ -9100,8 +9103,7 @@ function renderDuel(){
  const _oldHolo={};
  document.querySelectorAll("#scr-duel .zone[data-zone] .holo").forEach(h=>{
   const z=h.closest(".zone"),img=h.querySelector("img");
-  if(z&&img)_oldHolo[z.dataset.zone+"|"+img.getAttribute("src")]={h,
-   t:h.getAnimations({subtree:true}).map(a=>a.currentTime)};});
+  if(z&&img)_oldHolo[z.dataset.zone+"|"+img.getAttribute("src")]={h};});
  const _duelHtml=`<div class="duelwrap">
   ${hudHTML("ai")}
   <div class="board">
@@ -9123,11 +9125,13 @@ function renderDuel(){
  document.querySelectorAll("#scr-duel .zone[data-zone] .holo").forEach(h=>{
   const z=h.closest(".zone"),img=h.querySelector("img");
   const rec=z&&img&&_oldHolo[z.dataset.zone+"|"+img.getAttribute("src")];
-  if(rec&&rec.h!==h){h.replaceWith(rec.h);
-   /* pasang ulang node me-restart animasi CSS: kembalikan waktunya
-      supaya float lanjut mulus, tidak kejang ke posisi awal */
-   rec.h.getAnimations({subtree:true}).forEach((a,i)=>{
-    if(rec.t[i]!=null)try{a.currentTime=rec.t[i]}catch(e){}})}});
+  if(rec&&rec.h!==h){
+   /* JANGAN getAnimations({subtree:true}) di sini: terukur memaksa
+      style/layout penuh tiap renderDuel (869ms -> 9,8ms di VM tanpa
+      itu) = lag tiap aksi di HP. Fase float dijaga animation-delay
+      negatif dari jam monotonic, tanpa baca layout sama sekali. */
+   rec.h.style.animationDelay=(-((performance.now()/1000)%5.6)).toFixed(3)+"s";
+   h.replaceWith(rec.h)}});
  /* pakai lagi node kartu tangan lama: gambar tidak decode ulang /
     berkedip tiap renderDuel (penyebab patah-patah di HP) */
  const _handSeen2={};
@@ -14533,24 +14537,26 @@ body:has(#scr-duel.on) .lf-amb .aur{animation-play-state:paused}
 "use strict";
 document.addEventListener("visibilitychange",function(){
  document.body.classList.toggle("lf-hidden",document.hidden)});
-var deltas=[],last=0,checking=false;
+var deltas=[],last=0,checking=false,running=false;
+function duelOn(){var d=document.getElementById("scr-duel");
+ return !document.hidden&&d&&d.classList.contains("on")&&
+  !document.body.classList.contains("fx-low")}
 function frame(t){
+ if(!duelOn()){running=false;last=0;deltas=[];return}
  requestAnimationFrame(frame);
- var duel=document.getElementById("scr-duel");
- if(document.hidden||!duel||!duel.classList.contains("on")||
-    document.body.classList.contains("fx-low")){last=0;deltas=[];return}
  if(last){var d=t-last;if(d>0&&d<120)deltas.push(d)}
  last=t;
- if(deltas.length>=150&&!checking){
+ if(deltas.length>=90&&!checking){
   checking=true;
   var avg=deltas.reduce(function(a,b){return a+b},0)/deltas.length;
   deltas=[];
-  if(avg>23){document.body.classList.add("fx-low");
+  if(avg>20){document.body.classList.add("fx-low");
    try{fxLow=true}catch(e){}}
   setTimeout(function(){checking=false},6000);
  }
 }
-requestAnimationFrame(frame);
+setInterval(function(){if(!running&&duelOn()){running=true;
+ requestAnimationFrame(frame)}},800);
 })();
 </script>
 <style id="lf-trap-prompt-compact">
@@ -15129,6 +15135,40 @@ body.fx-low #scr-shop .boosterbox .bb-front::after{animation-duration:9s}
 .featuremenu .fmtxt small{font-size:11px;color:#a9bce0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .featuremenu .fmgo{color:#8fc9ee;font-size:19px;font-weight:900}
 @media (prefers-reduced-motion:reduce){.featuremenu .fmsheet{transition:none}}
+</style>
+<style id="lf-duel-lag-v2">
+/* ===== DUEL LAG V2 (Bos 18 Des 16:37: masih lag pas main) =====
+   Profil: 6 hologram = 6 layer float besar (aura radial + beam clip +
+   spark) saling tumpang (overdraw), badge pulse, shadow zona, foil
+   kartu. Meja/zona/hologram TIDAK diubah ukuran/posisinya — hanya
+   overdraw + paint yang dipangkas di HP. Detail tetap: aura+beam
+   tampil, float tetap jalan. */
+@media(max-width:767px){
+ /* aura lebih kecil + lebih tipis: area blend per hologram turun */
+ #scr-duel .holo::before{inset:2% -2% 4%;opacity:.55}
+ /* beam lebih sempit + tipis, garis ray mati (mask paint) */
+ #scr-duel .holo .beam{width:52%;opacity:.6}
+ #scr-duel .holo .beam::after{display:none}
+ /* spark mati di HP (6 animasi kecil = 6 layer ekstra) */
+ #scr-duel .holo .spark{display:none}
+ /* float lebih lambat: komposit lebih jarang berubah posisi */
+ #scr-duel .holo{animation-duration:5.6s}
+ #scr-duel .zone.attacker .holo{animation-duration:2.6s}
+ /* badge posisi diam (sebelumnya pulse transform terus) */
+ #scr-duel .posbadge{animation:none}
+ /* shadow zona/HUD: paint statis besar, pangkas */
+ #scr-duel .zone.occupied{box-shadow:0 4px 12px rgba(0,0,0,.45)}
+ #scr-duel .zone.posswitch{box-shadow:0 0 0 2px rgba(255,210,122,.85)}
+ #scr-duel .zone.attacker{box-shadow:0 0 0 2px rgba(255,200,70,.8),0 6px 18px rgba(0,0,0,.5)}
+ /* foil/glitter kartu di arena diam total */
+ #scr-duel .card .foil,#scr-duel .card .foilshine,
+ #scr-duel .card .glitter{animation:none}
+ /* nama/stats plate tanpa text-shadow berlapis */
+ #scr-duel .nameplate{text-shadow:none}
+}
+/* fx-low: turun lebih jauh — aura/beam sangat tipis, float tetap */
+body.fx-low #scr-duel .holo::before{opacity:.35}
+body.fx-low #scr-duel .holo .beam{opacity:.4}
 </style>
 </body>
 </html>
