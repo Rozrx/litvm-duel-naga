@@ -5545,9 +5545,19 @@ body.fx-low .lfslab .artfx{display:none!important}
 <style id="lf-field-extra">
 /* Field Spell + Extra Deck zones (kolom kiri, meja presisi tetap) */
 #scr-duel .fieldzone{overflow:hidden;padding:0}
-#scr-duel .fieldzone .fzimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.92}
-#scr-duel .fieldzone .fzlab{position:relative;z-index:2;font-size:7.5px;font-weight:900;letter-spacing:.08em;color:#ffe9a8;text-align:center;line-height:1.25;text-shadow:0 1px 6px #000,0 0 8px rgba(0,0,0,.9);padding:2px}
-#scr-duel .fieldzone.active{border-color:rgba(255,217,77,.95);box-shadow:0 0 14px rgba(255,201,77,.55),inset 0 0 12px rgba(255,201,77,.25)}
+#scr-duel .fieldzone.active{overflow:visible;border-color:transparent;background:transparent;box-shadow:none;cursor:pointer}
+#scr-duel .fieldzone .fzglow{position:absolute;inset:-22% -30%;z-index:0;border-radius:50%;pointer-events:none;background:radial-gradient(ellipse at center,rgba(255,214,110,.42),rgba(255,190,60,.16) 45%,transparent 72%);animation:fzglow 2.6s ease-in-out infinite}
+@keyframes fzglow{0%,100%{opacity:.55}50%{opacity:1}}
+#scr-duel .fieldzone .fzcard{position:absolute;inset:0;z-index:1}
+#scr-duel .fieldzone .fzcard .card{width:100%;height:100%;box-shadow:0 0 10px rgba(255,205,90,.65),0 4px 10px rgba(0,0,0,.55)}
+#scr-duel .fieldzone .fzpart{position:absolute;z-index:2;width:3.5px;height:3.5px;border-radius:50%;background:#ffe9a8;box-shadow:0 0 6px rgba(255,215,110,1);pointer-events:none;opacity:0;animation:fzrise 3.2s linear infinite}
+@keyframes fzrise{0%{transform:translateY(6px);opacity:0}18%{opacity:.9}80%{opacity:.55}100%{transform:translateY(-20px);opacity:0}}
+#scr-duel .fieldzone .fzpart:nth-child(3){left:14%;bottom:8%}
+#scr-duel .fieldzone .fzpart:nth-child(4){left:32%;bottom:2%;animation-delay:.7s;width:2px;height:2px}
+#scr-duel .fieldzone .fzpart:nth-child(5){left:52%;bottom:12%;animation-delay:1.3s}
+#scr-duel .fieldzone .fzpart:nth-child(6){left:70%;bottom:4%;animation-delay:1.9s;width:2px;height:2px}
+#scr-duel .fieldzone .fzpart:nth-child(7){left:86%;bottom:16%;animation-delay:2.5s}
+#scr-duel .fieldzone .fzpart:nth-child(8){left:44%;bottom:22%;animation-delay:.35s;width:2px;height:2px}
 #scr-duel .extrazone{position:relative;justify-self:center;align-self:center;width:min(100%,68.6cqh);aspect-ratio:59/86;border-radius:7px;border:1.5px solid rgba(150,200,255,.45);background:linear-gradient(165deg,rgba(40,80,180,.35),rgba(4,10,36,.55));display:grid;place-items:center;color:#dceeff}
 #scr-duel .extrazone .cardback{position:absolute;inset:0;width:auto;height:auto;opacity:.95;border-radius:6px}
 #scr-duel .extrazone .exlab{position:absolute;z-index:4;left:50%;transform:translateX(-50%);top:-7px;background:rgba(3,12,36,.92);border:1px solid rgba(140,200,255,.65);border-radius:6px;padding:0 5px;font-size:8px;font-weight:900;letter-spacing:.06em;text-align:center;line-height:1.35;white-space:nowrap;text-shadow:0 1px 6px #000}
@@ -9377,7 +9387,7 @@ function fieldHTML(side){
  const tgt=f&&side==="ai"&&D.pending&&D.pending.fx==="stkill";
  if(!f)return `<div class="fieldzone" data-field="${side}"><span>FIELD<br>SPELL</span></div>`;
  const c=CARDS[f.id];
- return `<div class="fieldzone active${tgt?" spelltgt":""}" data-field="${side}" onclick="${tgt?"stTap(3)":`showDetail('${f.id}')`}" aria-label="Field Spell ${c.name}"><img class="fzimg" src="${A}${c.img}.webp" alt=""><span class="fzlab">${c.name.toUpperCase()}<br>${FIELD_LABEL[f.id]||""}</span></div>`}
+ return `<div class="fieldzone active${tgt?" spelltgt":""}" data-field="${side}" onclick="${tgt?"stTap(3)":`showDetail('${f.id}')`}" aria-label="Field Spell ${c.name}"><i class="fzglow" aria-hidden="true"></i><div class="fzcard">${cardHTML(f.id)}</div><i class="fzpart"></i><i class="fzpart"></i><i class="fzpart"></i><i class="fzpart"></i><i class="fzpart"></i><i class="fzpart"></i></div>`}
 function extraHTML(side){
  const p=D[side],n=(p.extra||[]).length;
  const ready=side==="me"&&D.myTurn&&D.phase==="main"&&!D.busy&&!D.over&&!p.extraUsed&&n>0;
