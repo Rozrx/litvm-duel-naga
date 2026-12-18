@@ -5274,7 +5274,7 @@ function toast(m,ms){const t=$("#toast");if(!t)return;const dur=Math.min(ms||260
  t.classList.add("on","t-"+kind);
  clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("on"),dur)}
 function getGems(){
- toast("◆ Duel rewards: win ◆+300 Gems · Coin +15 · ★+40 RP — lose ◆+100 · Coin +5 · ★+10 RP. Opening Missions…",6000);
+ toast("◆ Duel rewards: win ◆+300 Gems · Coin +15 — lose ◆+100 · Coin +5. RP is Ranked-only (win +40 · lose +10). Opening Missions…",6000);
  setTimeout(()=>go("missions"),650);
 }
 function toastClear(){const t=$("#toast");if(t){clearTimeout(t._h);t.classList.remove("on")}}
@@ -5846,7 +5846,7 @@ function renderRank(){
   <div class="tierpath">${TIERS.map(x=>`<div class="tp ${x===t?"on":""}">${tierLogo(x,42)}<b style="color:${x.color}">${x.name}</b><small>${x.rp.toLocaleString()} RP</small></div>`).join("")}</div>`
  +`<div class="panel" style="margin:10px 0"><h3>★ Season 1 Rewards</h3>
    <p>Climb the Arena Ladder: every tier you reach earns its <b>season tier badge</b> on your profile.
-   Victory <b>+40 RP</b> · Defeat <b>+10 RP</b> · Ranked PvP and duels both count.
+   Ranked Victory <b>+40 RP</b> · Ranked Defeat <b>+10 RP</b> · Casual, Story and BOT duels earn no RP.
    Season prize pool (Gems/Coin/$AEGIS from the ecosystem pool) is announced before the season ends —
    testnet season, no real-money prize is promised.</p>
    <p>${TIERS.map(x=>`<span class="tierchip" style="--tc:${x.color}">${tierLogo(x,15)}${x.name.toUpperCase()} ${x.rp.toLocaleString()} RP</span>`).join(" ")}</p></div>`
@@ -6131,11 +6131,11 @@ function buildScreens(){
    ${topbar(true)}<h2 class="screentitle">DAILY MISSIONS</h2><p class="sub" id="missionsub"></p>
    <div class="scroll"><div class="mwrap" id="missionwrap"></div></div></section>
  <section class="screen" id="scr-rank">
-   ${topbar(true)}<h2 class="screentitle">RANKING</h2><p class="sub">Season 1 · Arena Ladder — Ranked/Casual: Victory +40 RP · Defeat +10 RP · BOT duel: no RP.</p>
+   ${topbar(true)}<h2 class="screentitle">RANKING</h2><p class="sub">Season 1 · Arena Ladder — Ranked only: Victory +40 RP · Defeat +10 RP · Casual/Story/BOT: no RP.</p>
    <div class="scroll"><div class="rwrap" id="rankwrap"></div></div></section>
  <section class="screen" id="scr-pvp">
    ${topbar(true)}<h2 class="screentitle">PVP RANKED</h2>
-   <p class="sub">Face a real duelist near your rank. Ranked/Casual: Victory +40 RP · Defeat +10 RP · BOT duel: no RP.</p>
+   <p class="sub">Face a real duelist near your rank. Ranked only: Victory +40 RP · Defeat +10 RP · Casual/Story/BOT: no RP.</p>
    <div class="scroll"><div class="pvpwrap">
     <div class="rankhero" id="pvprank"></div>
     <div class="pvpstatus" id="pvpstatus"><span class="pvpdot"></span><span id="pvpstatustext">Ready when you are, Duelist.</span></div>
@@ -7244,7 +7244,7 @@ function renderShop(){
  }else if(S.shopTab==="resource"){
   body=`<div class="shopsec2"><span class="secic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="9" cy="6.5" rx="5.5" ry="2.8"/><path d="M3.5 6.5v4c0 1.6 2.5 2.8 5.5 2.8s5.5-1.2 5.5-2.8v-4"/><path d="M3.5 10.5v4c0 1.6 2.5 2.8 5.5 2.8 1.2 0 2.3-.2 3.2-.5"/><path d="m17.8 13.2 2.7 2.8-2.7 5-2.7-5Z"/><path d="M15.1 16h5.4"/></svg></span><div><div class="secname">Resource</div><div class="secsub">◆ Gems free · C Coin premium · $AEGIS token · zkLTC testnet gas/NFT Gacha</div></div></div>
    <div class="panel premium"><h3>◆ Gems — <span class="gemnum">${S.gems.toLocaleString()}</span></h3>
-   <p>Free currency. Duel win <b>◆+300 Gems · Coin +15 · ★+40 RP</b> · lose <b>◆+100 · Coin +5 · ★+10 RP</b> · missions. Stake Gems in Predictions, or exchange to Coin below.</p>
+   <p>Free currency. Duel win <b>◆+300 Gems · Coin +15</b> · lose <b>◆+100 · Coin +5</b> · missions. RP is Ranked-only. Stake Gems in Predictions, or exchange to Coin below.</p>
    <button class="bigbtn" style="margin:12px 0 0;width:100%" onclick="startDuel()">DUEL NOW · EARN GEMS + COIN</button></div>
    <div class="panel premium"><h3><span class="coinic">C</span> Coin — <span class="coinnum">${S.coin.toLocaleString()}</span></h3>
    <p>Premium currency. Duel <b>+15</b> win · <b>+5</b> lose · missions <b>+10</b>. Buys booster packs/boxes (17 / 150 Coin), Premium Gacha, Combine fee, playmat themes.</p>
@@ -9651,7 +9651,7 @@ function checkEnd(){
  const tierBefore=tierOf(S.rp);let tierAfter=tierBefore;
  const claim=(async()=>{
   if(typeof lfAuthed==="undefined"||!lfAuthed){
-   reward=win?300:100;coinReward=win?15:5;rpGain=win?40:10;
+   reward=win?300:100;coinReward=win?15:5;rpGain=0; /* Casual/Story: no RP, Ranked only (Bos 18 Des) */
    S.gems+=reward;S.coin+=coinReward;S.rp+=rpGain;win?S.wins++:S.losses++;
    if(win&&storyIdx!==null&&S.story===storyIdx){firstClear=true;
     storyBonus=CHAPTERS[storyIdx].reward;storyCard=CHAPTERS[storyIdx].card;
@@ -9660,7 +9660,7 @@ function checkEnd(){
    try{const d=await lfEcon("/api/econ/duel-result",{win,storyIdx});
     reward=d.reward.gems;coinReward=d.reward.coin;rpGain=d.reward.rp;
     storyBonus=d.storyBonus||0;storyCard=d.storyCard||null;firstClear=!!d.firstClear;
-    if(d.capped)capNote=d.capNote||"Daily duel reward cap reached — Gems/Coin resume tomorrow (00:00 WIB). RP still counts.";
+    if(d.capped)capNote=d.capNote||"Daily duel reward cap reached — Gems/Coin resume tomorrow (00:00 WIB).";
     if(d.cooldown)capNote=d.capNote||"Reward cooldown — duels finished too fast back-to-back. Wait a few seconds between duels for Gems/Coin.";
    }catch(e){claimErr=e.message}
   }
@@ -9683,15 +9683,22 @@ function checkEnd(){
    :`<button class="actbtn" onclick="startDuel()">DUEL AGAIN</button>
      <button class="actbtn blue" onclick="$('#result').classList.remove('on');go('shop')">OPEN PACKS</button>
      <button class="actbtn ghost" onclick="$('#result').classList.remove('on');go('home')">HOME</button>`;
-  $("#result").innerHTML=`<div class="resultbox ${win?"":"lose"}">
-   <div class="rt">${win?(chap?"CHAPTER CLEAR!":"VICTORY!"):"DEFEAT"}</div>
-   <p>${win?(chap?`“${esc(chap.win)}” — ${esc(foe.name)}`:"The arena roars your name, "+esc(S.name)+".")
-           :esc(foe.name)+" takes this duel. Shuffle up and strike back."}</p>
-   ${storyCard?`<p style="color:#ffd28a">★ New card reward — added to your Collection</p>`+cardHTML(storyCard):""}
-   ${capNote?`<p style="color:#ffd28a;font-weight:700">${esc(capNote)}</p>`:""}
-   <p>${claimErr?"Reward not credited: "+esc(claimErr):"◆ +"+reward+" Gems · Coin +"+coinReward}${storyBonus?` · Chapter bonus ◆ +${storyBonus}`:""}${storyCard?` · New card: ${CARDS[storyCard].name}`:""}<br>
-   ★ +${rpGain} RP · ${tierLogo(tierAfter,18)} ${tierAfter.name} · Rank #${myRankPos()}${tierAfter!==tierBefore?`<br><span style="color:#ffe27a">${tierLogo(tierAfter,30)} RANK UP! You reached ${tierAfter.name}!</span>`:""}</p>
-   <div class="actrow">${acts}</div></div>`;
+  $("#result").innerHTML=resultHTML({
+   win,title:win?(chap?"CHAPTER CLEAR!":"VICTORY!"):"DEFEAT",
+   sub:win?(chap?"“"+esc(chap.win)+"” — "+esc(foe.name):"The arena roars your name, "+esc(S.name)+".")
+        :esc(foe.name)+" takes this duel. Shuffle up and strike back.",
+   extra:storyCard?`<p class="resnote">★ New card reward — added to your Collection</p>`+cardHTML(storyCard):"",
+   chips:claimErr?[]:[
+    {icon:"◆",val:"+"+reward,label:"Gems",cls:"gem"},
+    {icon:"C",val:"+"+coinReward,label:"Coin",cls:"coin"},
+    storyBonus?{icon:"◆",val:"+"+storyBonus,label:"Chapter bonus",cls:"gem"}:null,
+    storyCard?{icon:"★",val:CARDS[storyCard].name,label:"New card",cls:"card"}:null],
+   rankUp:tierAfter!==tierBefore?tierAfter:null,
+   rankLine:claimErr?"Reward not credited: "+esc(claimErr)
+    :(chap?"Story duel — no RP. Ranked duels earn RP.":"Casual duel — no RP. Ranked duels earn RP.")
+     +" "+tierLogo(tierAfter,16)+" "+tierAfter.name+" · Rank #"+myRankPos(),
+   note:capNote?esc(capNote):"",
+   acts});
   setBgm("menu");$("#result").classList.add("on");sfx(win?"win":"lose");
  });
  return true;
@@ -9731,7 +9738,41 @@ function renderPvp(){
   /* invite codes removed by owner order — link parameter ignored */
  }
 }
-function rewardText(r){return "◆ +"+(r.gems||0)+" Gems · Coin +"+(r.coin||0)+" · ★ +"+(r.rp||0)+" RP"}
+
+/* ---- layar hasil premium (lf-victory-premium, Bos 18 Des) ----
+   Cahaya emas berputar pelan, confetti ringan transform/opacity,
+   reward chip rapi, RANK UP menonjol. fx-low/reduced-motion: diam. */
+function resultConfetti(win){
+ if(!win||reducedMotion())return "";
+ const n=(typeof fxLow!=="undefined"&&fxLow)?14:36;
+ const cols=["#ffe27a","#ffb84d","#7ee0ff","#fff3c4","#c9a2ff"];
+ let s='<div class="resconfetti" aria-hidden="true">';
+ for(let i=0;i<n;i++){
+  const x=(i*37+13)%100,d=((i*53)%100)/100*1.4,t=2.2+((i*29)%100)/100*1.6,
+        r=(i*67)%360,sz=5+(i*17)%6,c=cols[i%cols.length];
+  s+=`<i style="left:${x}%;width:${sz}px;height:${sz*1.7}px;background:${c};--d:${d.toFixed(2)}s;--t:${t.toFixed(2)}s;--r:${r}deg"></i>`;
+ }
+ return s+"</div>";
+}
+function resultChips(list){
+ const items=list.filter(Boolean);
+ if(!items.length)return "";
+ return '<div class="reschips">'+items.map(c=>
+  `<span class="reschip ${c.cls||""}">${c.icon||""}<b>${c.val}</b><small>${c.label}</small></span>`).join("")+"</div>";
+}
+function resultHTML(o){
+ return `<div class="resultbox ${o.win?"win":"lose"}">${resultConfetti(o.win)}
+  <div class="resrays" aria-hidden="true"></div>
+  <div class="rt">${o.title}</div>
+  <p class="ressub">${o.sub}</p>
+  ${o.extra||""}
+  ${resultChips(o.chips||[])}
+  ${o.rankUp?`<div class="resrankup">${tierLogo(o.rankUp,34)}<span>RANK UP!<small>You reached ${o.rankUp.name}</small></span></div>`:""}
+  ${o.rankLine?`<p class="resrank">${o.rankLine}</p>`:""}
+  ${o.note?`<p class="resnote">${o.note}</p>`:""}
+  <div class="actrow">${o.acts}</div></div>`;
+}
+function rewardText(r){return "◆ +"+(r.gems||0)+" Gems · Coin +"+(r.coin||0)+((r.rp||0)>0?" · ★ +"+r.rp+" RP":"")}
 async function pvpLoadHistory(){
  const el=$("#pvphistory");if(!el||!lfAuthed)return;
  try{
@@ -10129,16 +10170,20 @@ async function pvpShowResult(view){
  const reason=view.endReason==="surrender"?(win?esc(view.foe.name)+" surrendered.":"You surrendered.")
   :view.endReason==="timeout"?(win?esc(view.foe.name)+" ran out of time.":"You ran out of time.")
   :(win?"The arena roars your name, "+esc(S.name)+".":esc(view.foe.name)+" takes this duel. Shuffle up and strike back.");
- $("#result").innerHTML=`<div class="resultbox ${win?"":"lose"}">
-   <div class="rt">${win?"VICTORY!":"DEFEAT"}</div>
-   <p>${reason}</p>
-   <p><b>Rewards:</b> ${rewardText(r)}${view.mode==="bot"?"<br><span style=\"color:#ffd28a\">BOT duel — no ranked RP, max 5 rewarded BOT duels/day.</span>":view.rewardCapped?"<br><span style=\"color:#ffd28a\">Daily PvP reward cap reached — RP only.</span>":""}<br>
-   ${tierLogo(tierOf(S.rp),18)} ${tierOf(S.rp).name} · ${S.rp.toLocaleString()} RP · Rank #${myRankPos()}</p>
-   <div class="actrow">
-    <button class="actbtn" onclick="$('#result').classList.remove('on');pvpLeave();go('pvp');${view.mode==="bot"?"pvpPlayBot()":"pvpFindMatch()"}">${view.mode==="bot"?"REMATCH BOT":"PVP REMATCH"}</button>
+ const tierNow=tierOf(S.rp),tierWas=tierOf(Math.max(0,S.rp-(r.rp||0)));
+ $("#result").innerHTML=resultHTML({
+  win,title:win?"VICTORY!":"DEFEAT",sub:reason,
+  chips:[
+   {icon:"◆",val:"+"+(r.gems||0),label:"Gems",cls:"gem"},
+   {icon:"C",val:"+"+(r.coin||0),label:"Coin",cls:"coin"},
+   (r.rp||0)>0?{icon:"★",val:"+"+r.rp,label:"Ranked RP",cls:"rp"}:null],
+  rankUp:tierNow!==tierWas?tierNow:null,
+  rankLine:tierLogo(tierNow,16)+" "+tierNow.name+" · "+S.rp.toLocaleString()+" RP · Rank #"+myRankPos(),
+  note:view.mode==="bot"?"BOT duel — no ranked RP, max 5 rewarded BOT duels/day."
+      :view.rewardCapped?"Daily PvP reward cap reached — RP only.":"",
+  acts:`<button class="actbtn" onclick="$('#result').classList.remove('on');pvpLeave();go('pvp');${view.mode==="bot"?"pvpPlayBot()":"pvpFindMatch()"}">${view.mode==="bot"?"REMATCH BOT":"PVP REMATCH"}</button>
     <button class="actbtn blue" onclick="$('#result').classList.remove('on');pvpLeave();go('pvp')">RANKED LOBBY</button>
-    <button class="actbtn ghost" onclick="$('#result').classList.remove('on');pvpLeave();go('home')">HOME</button>
-   </div></div>`;
+    <button class="actbtn ghost" onclick="$('#result').classList.remove('on');pvpLeave();go('home')">HOME</button>`});
  setBgm("menu");$("#result").classList.add("on");sfx(win?"win":"lose");
 }
 /* ================= PREDICTION · Market & Duel =================
@@ -10999,7 +11044,7 @@ function renderProfile(){
   :`<button class="bigbtn blue" style="margin:12px 0 0;width:100%" onclick="connectWallet().then(()=>renderProfile())">Connect Wallet</button>`}</div>`;
  }else if(S.profTab==="progress"){
   body=stats+`<div class="panel"><h3>Ranking — ${t.name} · ${S.rp.toLocaleString()} RP</h3>
-  <p>Rank #${myRankPos()} on the Season 1 Arena Ladder. Victory +40 RP, defeat +10 RP.</p>
+  <p>Rank #${myRankPos()} on the Season 1 Arena Ladder. Ranked victory +40 RP, ranked defeat +10 RP. Casual, Story and BOT duels earn no RP.</p>
   <button class="bigbtn blue" style="margin:12px 0 0;width:100%" onclick="go('rank')">View Ranking</button></div>
  <div class="panel"><h3>Daily Missions — ${claimed}/${MISSIONS.length} claimed</h3>
   <p>Finish today's missions and claim Gems, plus a ◆ ${MISSION_BONUS} bonus chest for claiming them all.</p>
@@ -11008,7 +11053,7 @@ function renderProfile(){
   <p>${S.story>=CHAPTERS.length?"The Shattered Pantheon is whole again.":"Next: Chapter "+(S.story+1)+" · "+CHAPTERS[S.story].title+" vs "+CHAPTERS[S.story].foe+"."}</p>
   <button class="bigbtn blue" style="margin:12px 0 0;width:100%" onclick="go('story')">Play Story</button></div>
  <div class="panel"><h3>◆ Gems — ${S.gems.toLocaleString()} · Coin — ${S.coin.toLocaleString()} · ${AEGIS_IC} $AEGIS — <span class="tokennum">${S.token.toLocaleString()}</span></h3>
-  <p>Duel rewards: win ◆+300 Gems · Coin +15 · ★+40 RP — lose ◆+100 · Coin +5 · ★+10 RP. NFT holders stake $AEGIS in Market &amp; Duel Predictions — win token + Gems 2x. Free players stake Gems.</p>
+  <p>Duel rewards: win ◆+300 Gems · Coin +15 — lose ◆+100 · Coin +5. RP is Ranked-only (win +40 · lose +10). NFT holders stake $AEGIS in Market &amp; Duel Predictions — win token + Gems 2x. Free players stake Gems.</p>
   <button class="bigbtn" style="margin:12px 0 0;width:100%" onclick="go('predict')">Open Predictions</button></div>
  <div class="panel"><h3>Duel Pass</h3><p>Season 1 Pass unlocks exclusive card sleeves, a golden arena and bonus Gems. Coming with the LiteForge Testnet launch.</p></div>`;
  }else if(S.profTab==="settings"){
@@ -14150,6 +14195,54 @@ body.fx-low #scr-duel::after{animation-duration:36s;opacity:.6}
  #scr-home .predchart{height:32px}
  #scr-home .hstory{font-size:12px;padding:8px 4px}
 }
+
+/* lf-victory-premium */
+.resultbox{position:relative;overflow:hidden}
+.resultbox .resrays{position:absolute;left:50%;top:-46%;width:560px;height:560px;margin-left:-280px;
+ border-radius:50%;pointer-events:none;opacity:0;
+ background:conic-gradient(from 0deg,transparent 0 10deg,rgba(255,205,90,.16) 10deg 18deg,transparent 18deg 34deg,rgba(255,205,90,.12) 34deg 42deg,transparent 42deg 58deg,rgba(255,205,90,.16) 58deg 66deg,transparent 66deg 360deg);
+ -webkit-mask-image:radial-gradient(circle,#000 0 34%,transparent 68%);mask-image:radial-gradient(circle,#000 0 34%,transparent 68%)}
+.resultbox.win .resrays{opacity:1;animation:resrayspin 26s linear infinite}
+@keyframes resrayspin{to{transform:rotate(360deg)}}
+.resultbox.win{border-color:rgba(255,205,90,.75)!important;
+ box-shadow:0 0 0 1px rgba(255,225,150,.35),0 18px 60px rgba(0,0,0,.6),0 0 64px rgba(255,180,60,.38)}
+.resultbox .rt{position:relative;font-family:Cinzel,serif!important;font-style:italic;letter-spacing:2px}
+.resultbox.win .rt{background:linear-gradient(180deg,#fff7d6,#ffe27a 42%,#ffb84d 72%,#e07f1a);
+ -webkit-background-clip:text;background-clip:text;color:transparent!important;
+ filter:drop-shadow(0 3px 0 rgba(120,60,0,.85)) drop-shadow(0 0 26px rgba(255,180,60,.65))}
+.resultbox .ressub{position:relative;margin:6px 0 2px}
+.resconfetti{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.resconfetti i{position:absolute;top:-24px;border-radius:2px;opacity:0;
+ animation:resfall var(--t) cubic-bezier(.25,.6,.45,1) var(--d) both}
+@keyframes resfall{0%{transform:translateY(0) rotate(0);opacity:0}
+ 12%{opacity:.95}100%{transform:translateY(560px) rotate(calc(var(--r) + 540deg));opacity:0}}
+.reschips{position:relative;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0 4px}
+.reschip{display:flex;align-items:center;gap:6px;padding:8px 13px;border-radius:999px;
+ background:linear-gradient(180deg,rgba(255,225,150,.16),rgba(255,180,60,.07));
+ border:1px solid rgba(255,205,90,.55);color:#ffe9b0;font-weight:800;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 4px 14px rgba(0,0,0,.35);
+ animation:reschipin .5s cubic-bezier(.2,1.4,.35,1) both}
+.reschip:nth-child(2){animation-delay:.09s}.reschip:nth-child(3){animation-delay:.18s}
+.reschip:nth-child(4){animation-delay:.27s}
+@keyframes reschipin{from{transform:translateY(14px) scale(.85);opacity:0}to{transform:none;opacity:1}}
+.reschip b{font-size:16px;color:#fff3c4}.reschip small{font-size:11px;opacity:.85;letter-spacing:.4px}
+.reschip.gem{border-color:rgba(126,224,255,.6);color:#bdefff}
+.reschip.rp{border-color:rgba(255,226,122,.9);background:linear-gradient(180deg,rgba(255,226,122,.30),rgba(255,160,40,.14))}
+.resrankup{position:relative;display:flex;align-items:center;justify-content:center;gap:12px;
+ margin:14px auto 2px;padding:12px 18px;width:fit-content;max-width:100%;border-radius:16px;
+ background:linear-gradient(100deg,rgba(255,180,60,.14),rgba(255,226,122,.34),rgba(255,180,60,.14));
+ background-size:220% 100%;border:1.5px solid #ffe27a;color:#ffe27a;
+ font-family:Cinzel,serif;font-weight:900;font-size:24px;letter-spacing:2px;
+ box-shadow:0 0 34px rgba(255,190,70,.55);animation:resrankup .7s cubic-bezier(.2,1.4,.35,1) both,resrankshine 2.2s ease-in-out .7s infinite}
+.resrankup small{display:block;font-family:var(--sans);font-size:12.5px;letter-spacing:.3px;color:#fff3c4}
+@keyframes resrankup{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes resrankshine{0%,100%{background-position:0% 0}50%{background-position:100% 0}}
+.resultbox .resrank{position:relative;font-size:14.5px!important;opacity:.92;margin:10px 0 0}
+.resultbox .resnote{position:relative;font-size:13.5px!important;color:#ffd28a;margin:8px 0 0}
+.resultbox .actrow{position:relative}
+@media (prefers-reduced-motion:reduce){
+ .resultbox.win .resrays,.resconfetti i,.reschip,.resrankup{animation:none!important}
+ .resconfetti{display:none}}
 </style>
 </body>
 </html>

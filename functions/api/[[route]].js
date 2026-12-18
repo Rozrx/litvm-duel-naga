@@ -1492,7 +1492,7 @@ const MISSIONS_DEF = [
 const MISSION_BONUS_GEMS = 300;
 const CHAPTER_REWARDS = [200, 250, 300, 400, 500, 800];
 const CHAPTER_CARDS = { 0: "griffin", 1: "medusa", 2: "cerberus", 3: "zeus", 4: "hades", 5: "fenrir" };
-const DUEL_REWARD = { win: { gems: 300, coin: 15, rp: 40 }, lose: { gems: 100, coin: 5, rp: 10 } };
+const DUEL_REWARD = { win: { gems: 300, coin: 15, rp: 0 }, lose: { gems: 100, coin: 5, rp: 0 } }; // Casual/Story: no RP — Ranked PvP only (Bos 18 Des)
 const DUEL_REWARD_MIN_INTERVAL_MS = 30000;
 const DUEL_REWARD_DAILY_CAP = 30;
 const PRED_EVENTS_DEF = [
@@ -5526,7 +5526,7 @@ export async function onRequest(context) {
             storyIdx, storyBonus, storyCard });
         return json({ ok: true, reward, storyBonus, storyCard, firstClear,
                       capped, cap: DUEL_REWARD_DAILY_CAP, usedToday: todayCount,
-                      capNote: capped ? `Daily duel reward cap reached (${todayCount}/${DUEL_REWARD_DAILY_CAP}) — no Gems/Coin for this duel. RP still counts. Rewards resume tomorrow 00:00 WIB.` : null,
+                      capNote: capped ? `Daily duel reward cap reached (${todayCount}/${DUEL_REWARD_DAILY_CAP}) — no Gems/Coin for this duel. Rewards resume tomorrow 00:00 WIB.` : null,
                       state: await syncMirror(db, user) });
       }
 
