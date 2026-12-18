@@ -16987,6 +16987,24 @@ body.fx-low #scr-duel .zone.urzone .holo img{
  #scr-home .hpanel{padding-left:6px;padding-right:6px}
  #scr-home .hpanel>b{font-family:var(--sans);font-size:10.5px;font-weight:900;letter-spacing:0}
 }
+
+/* Prediction tidak kepotong/ketutup di layar pendek (Bos 19 Des) */
+#scr-home .hpredict{justify-content:center}
+#scr-home .hpredict b{display:block;margin:3px 0 0;flex:none}
+@media(max-height:820px) and (max-width:767px){
+ #scr-home .hpredict{flex-direction:row;align-items:center;gap:5px;padding:4px 6px}
+ #scr-home .hpredict .predtop{flex:0 0 36px;min-width:0;gap:3px}
+ #scr-home .hpredict .predchart{height:17px}
+ #scr-home .hpredict .plogo{width:17px;height:17px;font-size:10px}
+ #scr-home .hpredict .plogo.eth{font-size:9px;margin-left:-6px}
+ #scr-home .hpredict b{margin:0;font-size:9.5px;line-height:1.1;white-space:nowrap}
+ #scr-home .hpredict small{display:none}
+}
+
+/* Background menu pilihan Bos 19 Des: semua menu kecuali duel */
+.screen:not(#scr-duel){background:
+ linear-gradient(180deg,rgba(3,6,18,.42),rgba(3,6,18,.62) 55%,rgba(3,6,18,.78)),
+ url("assets/menu-bg.webp") center/cover no-repeat!important}
 </style>
 </body>
 </html>
