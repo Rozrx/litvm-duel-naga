@@ -48,10 +48,10 @@ def artwork(cid, focal):
         # Bos: Eclipse was too zoomed. Use his full square composite,
         # zoomed out whole (4 wings, 2 tails, solar system) between the
         # FUSION banner and Ability pill, over a blurred full-bleed fill.
+        # Bos 2026-12-19: ganti ke naga hitam tajam (gambar beliau).
         src = Image.open(os.path.join(
-            ROOT, "assets/eclipsedragon-full.webp")).convert("RGB")
-        neb = Image.open(os.path.join(
-            ROOT, "assets/eclipsedragon.webp")).convert("RGB")
+            ROOT, "assets/eclipsedragon-black.webp")).convert("RGB")
+        neb = src
         scale = max(W / neb.width, H / neb.height)
         bg = neb.resize((round(neb.width * scale),
                          round(neb.height * scale)), Image.LANCZOS)
@@ -218,21 +218,6 @@ def render(cid, lines, atk, dfn, mats, effect, focal):
 
 outs = {}
 for cid, lines, atk, dfn, mats, effect, focal in CARDS:
-    if cid == "eclipsedragon":
-        # Bos: Eclipse persis gambar beliau, utuh tidak kepotong.
-        # Passthrough resize only (rasio asli dipertahankan, CSS contain).
-        src = Image.open(os.path.join(
-            ROOT, "assets/eclipsedragon-frame-bos.webp")).convert("RGB")
-        out = src.resize((800, round(800 * src.height / src.width)),
-                         Image.LANCZOS)
-        # pad to sheet cell height for contact sheet only
-        cell = Image.new("RGB", (800, 1166), (11, 6, 32))
-        cell.paste(out, (0, (1166 - out.height) // 2))
-        outs[cid] = cell
-        path = os.path.join(ROOT, f"assets/fusion-frame-{cid}.webp")
-        out.save(path, "WEBP", quality=92)
-        print("saved", path, out.size)
-        continue
     out = render(cid, lines, atk, dfn, mats, effect, focal).resize(
         (800, 1166), Image.LANCZOS)
     path = os.path.join(ROOT, f"assets/fusion-frame-{cid}.webp")
