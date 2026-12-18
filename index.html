@@ -14563,7 +14563,25 @@ body.fx-low #scr-shop .boosterbox .bb-front::after{animation-duration:9s}
  #scr-shop .stage .foilpack,#packstage .foilpack{width:150px}
  #scr-shop .stage .boosterbox,#packstage .boosterbox{width:212px}
 }
-
+</style>
+<style id="lf-shop-tablet-pack">
+/* lf-shop-tablet-pack: di pad kemasan kekecilan, miring di pojok, kartu kosong
+   (foto Bos 18 Des). Khusus tablet >=700px: kemasan dibesarkan proporsional
+   terhadap kartu dan dikunci tepat di tengah stage. HP <700px tidak disentuh. */
+@media(min-width:700px){
+ #scr-shop .product .stage{display:flex;align-items:center;justify-content:center;
+  padding-bottom:0;margin-left:auto;margin-right:auto}
+ #scr-shop .product.boxprod .stage{height:292px}
+ #scr-shop .product.packprod .stage{height:368px}
+ #scr-shop .stage .boosterbox{flex:none;margin:0 auto;width:min(82%,308px)}
+ #scr-shop .stage .foilpack{flex:none;margin:0 auto;width:min(56%,196px)}
+}
+@media(min-width:1000px){
+ #scr-shop .product.boxprod .stage{height:322px}
+ #scr-shop .product.packprod .stage{height:402px}
+ #scr-shop .stage .boosterbox{width:min(76%,342px)}
+ #scr-shop .stage .foilpack{width:min(50%,214px)}
+}
 </style>
 </body>
 </html>
