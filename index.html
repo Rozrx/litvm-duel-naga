@@ -5191,6 +5191,7 @@ body.lf-boot #app{visibility:hidden!important}
 .lfslab-meta{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}
 .lfslab-brand{font-weight:900;font-size:3.9cqw;letter-spacing:2.2px;white-space:nowrap;line-height:1;color:#fff}
 .lfslab-brand small{display:block;margin-top:.7cqw;font-size:2.4cqw;font-weight:800;letter-spacing:2.4px;white-space:nowrap;color:#38bdf8}
+.lfslab-name.long{font-size:6.8cqw}
 .lfslab-name{font-family:Arial,Helvetica,sans-serif;font-style:italic;font-weight:900;
  font-size:9.2cqw;line-height:1.04;letter-spacing:.5px;color:#fff;text-transform:uppercase;
  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 0 rgba(0,0,0,.6)}
@@ -5219,6 +5220,13 @@ body.lf-boot #app{visibility:hidden!important}
 #detailcard .lfslab{width:min(90vw,368px)}
 @media(min-width:768px) and (orientation:landscape){#detailcard .lfslab{width:min(320px,64dvh)}}
 .lfshow-tilt .lfslab{filter:none}
+/* Slab ikut gyro tilt (Bos): case+label+kartu miring sebagai satu benda,
+   foil di dalam tetap bergeser mengikuti sudut. Berlaku semua NFT. */
+#detailcard .lfslab{transform:rotateX(var(--gy,0deg)) rotateY(var(--gx,0deg));transform-style:preserve-3d;will-change:transform}
+#detailcard .lfslab .card.nft{transform:none}
+.lfslab-gloss{background-size:220% 100%,100% 100%;
+ background-position:calc(50% + var(--gxn,0)*38%) 0,0 0}
+@media(prefers-reduced-motion:reduce){#detailcard .lfslab{transform:none}}
 /* Showcase: slab jadi fokus besar di tengah seperti preview, info di bawahnya */
 .lfshow .lfshow-main{flex-direction:column;align-items:center;gap:10px}
 .lfshow .lfshow-feat{width:min(80vw,330px)}
@@ -6269,7 +6277,7 @@ function slabHTML(id,token){
  return `<div class="lfslab lfslab-v2"><div class="lfslab-label">
   <span class="lfslab-logo"><img src="assets/aegis-token.png" alt="LiteForge"></span>
   <span class="lfslab-meta"><span class="lfslab-brand">LITEFORGE<small>TRADING CARD</small></span>
-  <span class="lfslab-name">${short}</span>
+  <span class="lfslab-name${short.length>7?" long":""}">${short}</span>
   <span class="lfslab-series">${series} \u00b7 <b>#${String(token).padStart(4,"0")}</b></span>
   <span class="lfslab-auth">ORIGINAL \u00b7 ENCASED</span></span>
   <span class="lfslab-grade"><span class="g"><em>UR</em>10</span><small>ULTRA RARE</small><span class="gr">LITEFORGE GRADING</span></span></div>
@@ -6293,6 +6301,11 @@ function gyroApply(){
  gyroRAF=0;
  gyroCX+=(gyroTX-gyroCX)*.12;gyroCY+=(gyroTY-gyroCY)*.12;
  const c=gyroCard();
+ const slab=document.querySelector("#detailcard .lfslab");
+ if(slab){slab.style.setProperty("--gx",gyroCX.toFixed(2)+"deg");
+  slab.style.setProperty("--gy",gyroCY.toFixed(2)+"deg");
+  slab.style.setProperty("--gxn",(gyroCX/14).toFixed(3));
+  slab.style.setProperty("--gyn",(gyroCY/12).toFixed(3))}
  if(c){c.style.setProperty("--gx",gyroCX.toFixed(2)+"deg");
   c.style.setProperty("--gy",gyroCY.toFixed(2)+"deg");
   c.style.setProperty("--gxn",(gyroCX/14).toFixed(3));
@@ -11103,7 +11116,11 @@ function lfTiltMove(e){if(!lfTiltOn)return;const el=e.currentTarget;
  const r=el.getBoundingClientRect();
  const x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
  const card=el.querySelector(".lfshow-tilt");
- if(card)card.style.transform="perspective(700px) rotateY("+(x*16).toFixed(1)+"deg) rotateX("+(-y*12).toFixed(1)+"deg)"}
+ if(card){card.style.transform="perspective(700px) rotateY("+(x*16).toFixed(1)+"deg) rotateX("+(-y*12).toFixed(1)+"deg)";
+  const nc=card.querySelector(".card.nft");
+  if(nc){nc.classList.add("gyro-on");
+   nc.style.setProperty("--gxn",(x*2).toFixed(3));
+   nc.style.setProperty("--gyn",(y*2).toFixed(3))}}}
 function lfTiltEnd(e){const card=e.currentTarget.querySelector(".lfshow-tilt");
  if(card)card.style.transform=""}
 function renderProfile(){
