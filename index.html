@@ -9473,7 +9473,7 @@ function renderDuel(){
   ${hudHTML("me")}
   <div class="handrow" style="--n:${Math.max(1,D.me.hand.length)}">${D.me.hand.map((h,i)=>`<div class="handcard" style="--r:${((i-(D.me.hand.length-1)/2)*2.4).toFixed(1)}deg" onclick="handTap(${i})">${cardHTML(h.id)}</div>`).join("")}</div>
   <div class="actionbar"><button class="quitbtn" onclick="quitDuel()" aria-label="Quit duel">✕</button>
-   <div class="hint"><span class="logline">${esc(D.log)}</span><span class="hintline">${D.over?"Duel finished.":D.myTurn?hint:esc(foeName())+" is making a move…"}${D.pvpServer?' <span id="pvptimer" class="pvptimer"></span>':""}</span></div>${cancelBtn}${directBtn}${directBtn2}${phaseBtn}</div>
+   <div class="hint"><span class="hintline">${D.over?"Duel finished.":D.myTurn?hint:esc(foeName())+" is making a move…"}${D.pvpServer?' <span id="pvptimer" class="pvptimer"></span>':""}</span></div>${cancelBtn}${directBtn}${directBtn2}${phaseBtn}</div>
  </div>`;
  const _lfSetAvatars=()=>{document.querySelectorAll("#scr-duel img[data-lf-av]").forEach(im=>{
    const src=im.dataset.lfAv==="me"?S.avatar:(pvpCleanAvatar(D.foe.avatar)||A+(D.foe.img||"hades")+".webp");
@@ -15284,7 +15284,7 @@ body.fx-low #scr-duel::after{animation-duration:36s;opacity:.6}
  #scr-duel .actionbar .phasebtn{flex:1 1 0;padding:9px 2px;
   font-size:clamp(11px,3.4vw,13.5px);letter-spacing:0}
  #scr-duel .actionbar .directbtn{flex:1.5 1 0;padding:5px 2px}
- #scr-duel .actionbar .logbtn{flex:.7 1 0}
+ #scr-duel .actionbar .logbtn{flex:.45 1 0;font-size:11px;opacity:.92}
  #scr-duel .actionbar .cancelbtn{flex:1.35 1 0}
  #scr-duel .directbtn .db1{font-size:clamp(10px,3.05vw,12px)}
  #scr-duel .directbtn .db2{font-size:clamp(9.5px,2.8vw,10.5px)}
