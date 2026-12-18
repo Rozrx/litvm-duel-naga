@@ -17298,6 +17298,18 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
 #scr-shop .shopfusion-row em{font-style:normal;font-size:10.5px;font-weight:800;color:#9fd8ff}
 #scr-shop .shopfusion-btn{margin:12px 0 0;width:100%}
 @media(max-width:340px){#scr-shop .shopfusion-recipes{grid-template-columns:1fr}}
+
+/* Kartu lawan berhadapan berlawanan seperti meja asli (Bos 19 Des):
+   semua kartu sisi lawan diputar 180deg menghadap pemiliknya;
+   label zona/plate tetap terbaca dari sisi pemain. */
+#scr-duel .zone.opp .mini,
+#scr-duel .zone.opp .setcard,
+#scr-duel .zrow.opp .fieldzone .fzcard,
+#scr-duel .zrow.opp .pile .cardback,
+#scr-duel .zrow.opp .extrazone .cardback,
+#scr-duel .opp-hand .cardback{transform:rotate(180deg)}
+#scr-duel .zone.opp.defpos .mini,
+#scr-duel .zone.opp.defpos .setcard{transform:rotate(-90deg) scale(.68)}
 </style>
 </body>
 </html>
