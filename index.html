@@ -6229,7 +6229,6 @@ const AEGIS_IC='<img class="aegisic" src="assets/aegis-token.svg" alt="AEGIS">';
 const AEGIS_IC_LG='<img class="aegisic lg" src="assets/aegis-token.svg" alt="AEGIS">';
 function topbar(back){
  return `<div class="topbar">${back?`<button class="iconbtn" onclick="go('home')" aria-label="Back">‹</button>`:""}
- <button class="pill" onclick="go('profile')"><img class="ava pava" src="${S.avatar}" alt=""><span class="pname">${esc(S.name)}</span> <small class="lvlnum">Lv. ${playerLevel()}</small></button>
  <span class="pill gem"><span class="dia">◆</span><b class="gemnum">${S.gems.toLocaleString()}</b></span>
  <span class="pill" title="Coin — premium gacha & combine"><span class="coinic">C</span><b class="coinnum">${S.coin.toLocaleString()}</b></span>
  <span class="pill" title="$AEGIS — our token on LitVM testnet">${AEGIS_IC}<b class="tokennum">${S.token.toLocaleString()}</b></span>
