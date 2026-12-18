@@ -2225,7 +2225,8 @@ img{image-rendering:auto}
 .atkfx-dmg.crit{font-size:44px;color:#fff}
 .atkfx-dmg.small{font-size:21px;color:#fff;text-shadow:0 0 12px var(--atk),0 2px 0 #1a0b33}
 .atkfx-shard{width:9px;height:9px;background:var(--atk)}
-.zone.atkfx-dim .holo{opacity:.12}
+.zone.atkfx-dim .holo{opacity:0!important;transition:none!important}
+.zone.atkfx-show .holo{transition:none!important}
 #spellfx:not(.on) .magiccircle i,#summonfx:not(.on)::before,
 #spellfx:not(.on)::before,.overlay:not(.on) .foil{animation:none!important}
 body.fx-low .cine .cine-rays{animation:none;opacity:.28}
@@ -9826,6 +9827,7 @@ async function attackFx(o){
   if((o.destroyed||[]).length)sfx("destroy");
   for(const d of dead){
    const zel=zoneEl(d.side,d.i);if(!zel||!CARDS[d.id])continue;
+   zel.classList.add("atkfx-dim");
    const zr=zel.getBoundingClientRect(),zx=zr.left+zr.width/2,zy=zr.top+zr.height*0.30;
    const dg=lfHoloNode(CARDS[d.id].img,"atkfx-ghost");
    dg.style.cssText=`left:${zx-S/2}px;top:${zy-S/2}px;width:${S}px;height:${S}px`;
@@ -9863,7 +9865,10 @@ async function attackFx(o){
  }
  await wait(dur-tImpact);
  monitoring=false;fxNoteFrames(deltas.slice(2));
- finishLp();ov.remove();attEl.classList.remove("atkfx-dim");
+ finishLp();ov.remove();
+ if(!attDestroyed){attEl.classList.add("atkfx-show");
+  attEl.classList.remove("atkfx-dim");
+  requestAnimationFrame(()=>attEl.classList.remove("atkfx-show"))}
  document.body.classList.remove("lf-fx-busy");
 }
 function isQuickPlay(c){return c&&c.kind==="spell"&&["destroy","stkill","boost"].includes(c.fx)}
