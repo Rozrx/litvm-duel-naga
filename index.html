@@ -9170,19 +9170,10 @@ function fxShards(el,color){
  }
 }
 function fxShake(big){
- if(reducedMotion())return;
- /* HP: shake seluruh papan = repaint layer raksasa tiap frame.
-    Guncangan cukup dari zona kena hit + vibrate. */
- if(LF_PHONE())return; /* Bos: shake papan penuh = patah di HP */
- const w=document.querySelector(".duelwrap");if(!w||!w.animate)return;
- if(w._lfShake)w._lfShake.cancel();
- const a=LF_PHONE()?2.5:(big?5:3);
- w._lfShake=w.animate([
-  {transform:"translate(0,0)"},
-  {transform:`translate(${-a}px,${a*.4}px)`,offset:.3},
-  {transform:`translate(${a}px,${-a*.4}px)`,offset:.62},
-  {transform:"translate(0,0)"}
- ],{duration:LF_PHONE()?300:420,easing:"cubic-bezier(.22,1,.36,1)"});
+ /* Bos 18 Des 22:34: meja TIDAK boleh ikut gerak saat attack.
+    Shake papan dimatikan total di semua perangkat; yang bergerak
+    hanya monster penyerang (ghost), flash/slash target, damage text. */
+ return;
 }
 function hudPop(side,txt,heal){
  const h=hudEl(side);if(!h)return;
@@ -15941,6 +15932,20 @@ body.fx-low #scr-duel .zone.urzone .holo img{
  #scr-shop .herobanner{min-height:286px!important}
  #scr-shop .hb-cards{width:156px!important;margin-right:36px!important}
 }
+</style>
+<style id="lf-meja-diam-attack">
+/* Bos 18 Des 22:34: saat attack/damage/destroy meja, zona, HUD, tangan
+   harus diam presisi di semua perangkat. Tidak ada transform pada
+   papan/zona/HUD; target cukup flash terang, monster yang bergerak. */
+.duelwrap.shake,.duelwrap.shake-big{animation:none!important;transform:none!important}
+#scr-duel .zone.hit{animation:lf-hitflash .5s var(--lf-ease)!important;transform:none!important}
+@keyframes lf-hitflash{0%,100%{filter:none}25%{filter:brightness(1.9) saturate(.55)}55%{filter:brightness(1.35)}}
+#scr-duel .hud.lphit{animation:lf-lpflash .5s var(--lf-ease)!important;transform:none!important}
+@keyframes lf-lpflash{0%,100%{filter:none}30%{filter:brightness(1.7) saturate(1.5)}60%{filter:brightness(1.25)}}
+#scr-duel .zone.charging{transform:none!important}
+#scr-duel .zone.lunge-up,#scr-duel .zone.lunge-down{animation:none!important;transform:none!important}
+#scr-duel .zone.dying{animation:lf-dyingfade .65s var(--lf-ease) forwards!important;transform:none!important}
+@keyframes lf-dyingfade{0%{opacity:1;filter:brightness(1.6)}100%{opacity:0;filter:brightness(2.2)}}
 </style>
 </body>
 </html>
