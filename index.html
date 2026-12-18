@@ -6338,7 +6338,10 @@ const AVATARS=["hero","zeus","athena","fenrir","medusa","hades","pegasus","cerbe
 const NFT_BORDER_IDS=["hydra","fenrir","cerberus","zeus","odin","poseidon","aurelion","voidragon","voltragon","aegisprime","voidreaper","stormtitan","typhon","allfather","eclipsedragon","omegaforge"];
 function nftBorderOwned(id){return Array.isArray(S.nfts)&&S.nfts.some(n=>n&&n.id===id&&n.onchain&&!n.listed)}
 function activeProfileBorder(){return NFT_BORDER_IDS.includes(S.profileBorder)&&nftBorderOwned(S.profileBorder)?S.profileBorder:""}
-function profileBorderHTML(){const id=activeProfileBorder();return id?`<img class="profborder" src="${A}border-${id}.webp" alt="">`:""}
+const BORDER_FX={hydra:"#5ee86e",fenrir:"#9fdcff",cerberus:"#ff8a3d",zeus:"#ffd94d",odin:"#bfe3ff",poseidon:"#38e1ff",aurelion:"#ffe9a8",voidragon:"#c084fc",voltragon:"#ffe94d",aegisprime:"#ffc456",voidreaper:"#67e8f9",stormtitan:"#7dd3fc",typhon:"#8be86e",allfather:"#ffd94d",eclipsedragon:"#d8b4fe",omegaforge:"#ffb340"};
+function profileBorderHTML(){const id=activeProfileBorder();if(!id)return"";
+ const c=BORDER_FX[id]||"#ffc456";
+ return `<span class="profborderwrap" style="--bfx:${c}" aria-hidden="true"><i class="bfxglow"></i><img class="profborder" src="${A}border-${id}.webp" alt=""><span class="bfxparts">${"<i></i>".repeat(6)}</span></span>`}
 function pickProfileBorder(id){
  if(id&&!nftBorderOwned(id)){toast("Own this NFT to unlock its profile border");return}
  S.profileBorder=id||"";sfx("confirm");renderProfile();saveGame&&saveGame(true);
@@ -17065,6 +17068,28 @@ body.fx-low #scr-home .fusionhomebtn{animation-duration:6s,6s}
 #scr-home .homeava>img:first-child{width:100%;height:100%;display:block;border-radius:50%;object-fit:cover;object-position:70% 18%;border:2px solid rgba(255,196,86,.9);box-shadow:0 5px 16px rgba(0,0,0,.5)}
 #scr-home .homeava.hasborder>img:first-child{border-color:transparent}
 #scr-home .homeava .profborder{position:absolute;inset:-17%;width:134%;height:134%;object-fit:contain;pointer-events:none;z-index:2}
+
+/* Border profil NFT: animasi ringan + partikel elemen monster (Bos 19 Des) */
+.profborderwrap{position:absolute;inset:-17%;width:134%;height:134%;pointer-events:none;z-index:2}
+.profborderwrap .profborder{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:contain;animation:bfxBreathe 3.6s ease-in-out infinite;will-change:transform}
+.profborderwrap .bfxglow{position:absolute;inset:6%;border-radius:50%;background:radial-gradient(circle,transparent 58%,var(--bfx) 78%,transparent 96%);opacity:.28;animation:bfxGlow 3.6s ease-in-out infinite}
+.profborderwrap .bfxparts{position:absolute;inset:0;animation:bfxOrbit 14s linear infinite;will-change:transform}
+.profborderwrap .bfxparts i{position:absolute;width:5%;height:5%;min-width:3px;min-height:3px;border-radius:50%;background:var(--bfx);box-shadow:0 0 6px var(--bfx);opacity:.9;animation:bfxTwinkle 2.4s ease-in-out infinite}
+.profborderwrap .bfxparts i:nth-child(1){top:2%;left:47%}
+.profborderwrap .bfxparts i:nth-child(2){top:22%;right:4%;animation-delay:.4s}
+.profborderwrap .bfxparts i:nth-child(3){bottom:20%;right:6%;animation-delay:.8s;border-radius:2px;transform:rotate(45deg)}
+.profborderwrap .bfxparts i:nth-child(4){bottom:2%;left:47%;animation-delay:1.2s}
+.profborderwrap .bfxparts i:nth-child(5){bottom:20%;left:6%;animation-delay:1.6s}
+.profborderwrap .bfxparts i:nth-child(6){top:22%;left:4%;animation-delay:2s;border-radius:2px;transform:rotate(45deg)}
+@keyframes bfxBreathe{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
+@keyframes bfxGlow{0%,100%{opacity:.18;transform:scale(.97)}50%{opacity:.4;transform:scale(1.03)}}
+@keyframes bfxOrbit{to{transform:rotate(360deg)}}
+@keyframes bfxTwinkle{0%,100%{opacity:.35}50%{opacity:1}}
+.screen:not(.on) .profborderwrap *{animation-play-state:paused!important}
+body.fx-low .profborderwrap .bfxparts{animation-duration:28s}
+body.fx-low .profborderwrap .bfxparts i:nth-child(n+4){display:none}
+body.fx-low .profborderwrap .profborder{animation-duration:7s}
+@media(prefers-reduced-motion:reduce){.profborderwrap *{animation:none!important}}
 </style>
 </body>
 </html>
