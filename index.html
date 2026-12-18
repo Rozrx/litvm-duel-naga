@@ -6207,6 +6207,7 @@ function buildScreens(){
     <div class="eamodes" role="tablist" aria-label="Duel mode">
      <button class="on" onclick="homeMode(this,'duel')">CASUAL · AI</button>
      <button onclick="homeMode(this,'pvp')"><span class="rankic">III</span> RANKED</button>
+     <button class="tourney-locked" onclick="toast('Tournament coming soon — opens when enough duelists join.')" aria-label="Tournament, locked, coming soon">🔒 TOURNAMENT</button>
     </div>
     <button class="eabattle" onclick="playHome()"><span class="easwords" aria-hidden="true"><span class="lfic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 4.5L16 16M19.5 4.5L8 16"/><path d="M4.5 19.5l-1-4 4 1M19.5 19.5l1-4-4 1M14.5 14.5l3 3M9.5 14.5l-3 3"/></svg></span></span><span class="eaduel"><b>DUEL</b><small id="ea-sub1">Casual · find opponent</small></span></button>
    </div>
@@ -6324,6 +6325,13 @@ function buildScreens(){
      </div>
      <p class="rankednote" id="botnote">No opponent? Duel the&nbsp;<b>BOT</b> — win ◆ +150 Gems · Coin +8, lose ◆ +50 · Coin +3, <b>no RP</b>, max 5 rewarded/day.</p>
      <p class="rankednote">90s turns · disconnect? Resume the same duel.</p>
+    </div>
+    <div class="pvpcard tourneycard" id="lf-tournament-locked">
+     <span class="tourneybadge">COMING SOON</span>
+     <h3>🏆 Tournament</h3>
+     <p>Weekly bracket · Coin ticket entry · Gem prizes for the winners.</p>
+     <button class="claimbtn tourneybtn" onclick="toast('Tournament coming soon — opens when enough duelists join.')" aria-label="Tournament locked, coming soon">🔒 LOCKED · COMING SOON</button>
+     <p class="rankednote">Locked for now — the arena needs more duelists before the first bracket opens.</p>
     </div>
     <div class="pvpsteps"><span><b>1</b>Find match</span><span><b>2</b>Paired by rank</span><span><b>3</b>Duel &amp; climb!</span></div>
     <div id="pvphistory"></div>
@@ -14917,6 +14925,13 @@ body.fx-low #scr-shop .boosterbox .bb-front::after{animation-duration:9s}
  background:linear-gradient(90deg,#f0b93e,#ffe9a8);transition:width .4s ease}
 #scr-shop .pitysub{font-size:11.5px;line-height:1.4;opacity:.88}
 #scr-shop .pitysub b{color:#ffd76a}
+</style>
+<style id="lf-tournament-locked">
+/* Tournament terkunci Coming Soon (Bos 18 Des): tombol Home + kartu PvP, belum bisa masuk */
+#scr-home .eamodes button.tourney-locked{opacity:.78;border:1px dashed rgba(216,190,140,.6);color:#d8be8c;background:rgba(40,30,8,.35)}
+#scr-pvp .tourneycard{position:relative;border:1px dashed rgba(216,190,140,.55)}
+#scr-pvp .tourneybadge{position:absolute;top:14px;right:14px;font-size:9.5px;font-weight:800;letter-spacing:1.2px;color:#0b1020;background:linear-gradient(180deg,#f3d27a,#d8a93c);border-radius:999px;padding:4px 9px}
+#scr-pvp .tourneybtn{opacity:.75;filter:saturate(.55);cursor:not-allowed;width:100%}
 </style>
 </body>
 </html>
