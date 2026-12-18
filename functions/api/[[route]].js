@@ -2380,6 +2380,13 @@ function pvpCard(id) {
   const c = PVP_CARDS[id];
   return c ? { kind: c[0], lv: c[1], atk: c[2], def: c[3], fx: c[4], ritual: !!c[5], name: c[6] } : null;
 }
+function pvpIsQuick(c){return c&&c.kind==="spell"&&["destroy","stkill","boost"].includes(c.fx)}
+function pvpResponseOk(state,defender,x,target){
+ if(!x)return false;const c=pvpCard(x.id);
+ if(c.kind==="trap")return c.fx!=="counter";
+ return pvpIsQuick(c)&&(x.setTurn===undefined||x.setTurn<state.turnCount)&&
+  (c.fx==="destroy"||(c.fx==="boost"&&target!==null&&target!==undefined&&defender.monsters[target]&&defender.monsters[target].faceup));
+}
 function pvpShuffle(a) {
   for (let i = a.length - 1; i > 0; i--) {
     const j = Math.floor(rand01() * (i + 1));
@@ -2670,7 +2677,8 @@ function pvpView(match, userId) {
       trapId: state.pending.responderId === userId ? state.pending.trapId : null,
       options: state.pending.responderId === userId
         ? (state.players[userId].st.map((x, i) => x && (state.pending.stage === "counter"
-            ? pvpCard(x.id).fx === "counter" : pvpCard(x.id).fx !== "counter")
+            ? pvpCard(x.id).fx === "counter"
+            : pvpResponseOk(state,state.players[userId],x,state.pending.target))
             ? { id: x.id, zone: i } : null).filter(Boolean))
         : [],
       attackerZone: state.pending.attackerZone, target: state.pending.target,
@@ -2683,7 +2691,7 @@ function pvpView(match, userId) {
       mat: (state.mats || {})[userId] || null,
       lp: me.lp, hand: me.hand, deckCount: me.deck.length, grave: me.grave,
       monsters: me.monsters.map((m) => monsterView(m, true)),
-      st: me.st.map((s) => (s ? { id: s.id } : null)),
+      st: me.st.map((s) => (s ? { id: s.id, setTurn: s.setTurn ?? null } : null)),
       timeouts: me.timeouts || 0,
     },
     foe: {
@@ -2796,7 +2804,14 @@ function pvpApplyTrapEffect(state, pend) {
   const fx = pvpCard(pend.trapId).fx;
   if (!att) { pvpEvent(state, "trap", pend.defenderId, pend.trapId, `${trapName} springs, but the attacker is already gone.`); return; }
   const attName = pvpCard(att.id).name;
-  if (fx === "mirror") {
+  if (fx === "destroy") {
+    me.monsters[pend.attackerZone] = null; me.grave++;
+    pvpEvent(state, "spell", pend.defenderId, pend.trapId, `${trapName} destroys ${attName}!`);
+  } else if (fx === "boost" && pend.target !== null && foe.monsters[pend.target]) {
+    foe.monsters[pend.target].atkMod = (foe.monsters[pend.target].atkMod || 0) + 700;
+    pvpEvent(state, "spell", pend.defenderId, pend.trapId, `${trapName}: ${pvpCard(foe.monsters[pend.target].id).name} gains 700 ATK!`);
+    pvpResolveAttackDamage(state, pend.attackerId, pend.attackerZone, pend.target);
+  } else if (fx === "mirror") {
     me.monsters[pend.attackerZone] = null; me.grave++;
     pvpEvent(state, "trap", pend.defenderId, pend.trapId, `${trapName} destroys ${attName}!`);
   } else if (fx === "weaken") {
@@ -2831,7 +2846,8 @@ function pvpResolvePending(state, activate) {
       return;
     }
     foe.st[pend.trapZone] = null; foe.grave++;
-    const ctrIdx = me.st.findIndex((x) => x && pvpCard(x.id).fx === "counter");
+    const ctrIdx = pvpCard(pend.trapId).kind === "trap"
+      ? me.st.findIndex((x) => x && pvpCard(x.id).fx === "counter") : -1;
     if (ctrIdx >= 0 && pend.attackerId !== PVP_BOT_ID) {
       state.pending = { ...pend, stage: "counter", responderId: pend.attackerId,
         counterZone: ctrIdx, deadline: Date.now() + PVP_RESPONSE_MS,
@@ -2882,7 +2898,8 @@ function pvpApplyAction(state, userId, action) {
     if (action.activate && Number.isInteger(action.zone)) {
       const mine = state.players[userId].st[action.zone];
       const wantCounter = pend.stage === "counter";
-      if (!mine || (pvpCard(mine.id).fx === "counter") !== wantCounter)
+      if (!mine || (wantCounter ? pvpCard(mine.id).fx !== "counter"
+          : !pvpResponseOk(state,state.players[userId],mine,pend.target)))
         return "That response card is not available.";
       if (wantCounter) pend.counterZone = action.zone;
       else { pend.trapZone = action.zone; pend.trapId = mine.id; }
@@ -2965,25 +2982,32 @@ function pvpApplyAction(state, userId, action) {
     return null;
   }
   if (type === "setTrap") {
-    if (state.phase !== "main") return "You can only Set a Trap in the Main Phase.";
+    if (state.phase !== "main") return "You can only Set a card in the Main Phase.";
     const h = handCard(action.handUid);
     if (!h) return "That card is not in your hand.";
-    if (pvpCard(h.id).kind !== "trap") return "Only Trap Cards can be Set.";
+    if (!(pvpCard(h.id).kind === "trap" || pvpIsQuick(pvpCard(h.id))))
+      return "Only Trap Cards and Quick-Play Spells can be Set.";
     const z = [1, 0, 2].find((i) => !me.st[i] && me.monsters[i]) ??
               [1, 0, 2].find((i) => !me.st[i]) ?? -1;
     if (z < 0) return "Spell/Trap Zones are full.";
     me.hand = me.hand.filter((x) => x.uid !== h.uid);
-    me.st[z] = { id: h.id };
+    me.st[z] = { id: h.id, setTurn: state.turnCount };
     pvpEvent(state, "set", userId, null, `${myName} set a card behind the monsters.`);
     return null;
   }
   if (type === "spell") {
-    if (state.phase !== "main") return "You can only activate Spells in the Main Phase.";
-    const h = handCard(action.handUid);
-    if (!h) return "That card is not in your hand.";
+    const fromSet = Number.isInteger(action.setZone);
+    const setCard = fromSet && action.setZone >= 0 && action.setZone < 3 ? me.st[action.setZone] : null;
+    const h = fromSet ? (setCard ? { uid: null, id: setCard.id } : null) : handCard(action.handUid);
+    if (!h) return fromSet ? "That Set card is not there." : "That card is not in your hand.";
     if (action.cardId && action.cardId !== h.id) return "Card mismatch.";
     const c = pvpCard(h.id);
     if (c.kind !== "spell" || c.fx === "ritual") return "That Spell cannot be activated like this.";
+    if (fromSet && !pvpIsQuick(c)) return "Only a Set Quick-Play Spell can activate from the field.";
+    if (fromSet && setCard.setTurn !== undefined && setCard.setTurn >= state.turnCount)
+      return "A Set Quick-Play cannot activate the turn it was Set.";
+    if (state.phase !== "main" && !pvpIsQuick(c))
+      return "You can only activate Normal Spells in the Main Phase.";
     const tz = Number.isInteger(action.targetZone) ? action.targetZone : -1;
     if (c.fx === "destroy" && !(tz >= 0 && tz < 3 && foe.monsters[tz]))
       return "Choose an opponent monster to destroy.";
@@ -2993,7 +3017,8 @@ function pvpApplyAction(state, userId, action) {
       return "Choose a face-up monster you control.";
     if (c.fx === "ritualsearch" && !me.deck.some((id) => pvpCard(id).ritual))
       return "No Ritual card left in your Deck.";
-    me.hand = me.hand.filter((x) => x.uid !== h.uid);
+    if (fromSet) me.st[action.setZone] = null;
+    else me.hand = me.hand.filter((x) => x.uid !== h.uid);
     me.grave++;
     if (c.fx === "destroy") {
       const dead = foe.monsters[tz];
@@ -3045,7 +3070,10 @@ function pvpApplyAction(state, userId, action) {
     // the attack used to resolve instantly with no prompt). The bot
     // defender springs its Trap automatically; a human attacker then
     // gets the Counter window. Timeout = pass, handled on poll.
-    const trapIdx = foe.st.findIndex((x) => x && pvpCard(x.id).fx !== "counter");
+    const respRank = (id) => ["destroy","mirror"].includes(pvpCard(id).fx) ? 0
+      : pvpCard(id).fx === "snare" ? 1 : 2;
+    const trapIdx = foe.st.map((x,i)=>pvpResponseOk(state,foe,x,direct?null:di)?i:-1)
+      .filter(i=>i>=0).sort((a,b)=>respRank(foe.st[a].id)-respRank(foe.st[b].id))[0] ?? -1;
     if (trapIdx >= 0) {
       const pend = {
         id: (state.eventSeq || 0) + 1, stage: "trap",
@@ -3058,7 +3086,7 @@ function pvpApplyAction(state, userId, action) {
       state.pending = pend;
       state.deadline = pend.deadline;
       pvpEvent(state, "attackDeclare", userId, att.id,
-        `${attName} attacks! ${state.names[foeId]} may respond with a Trap…`);
+        `${attName} attacks! ${state.names[foeId]} may respond…`);
       if (foeId === PVP_BOT_ID) pvpResolvePending(state, true);
       return null;
     }
@@ -3157,8 +3185,9 @@ function pvpBotAction(state) {
       }
     }
     // 4) Set every Trap we hold (zones permitting).
-    const trap = hand.find((h) => h.c.kind === "trap");
-    if (trap && me.st.some((x) => !x))
+    const trap = hand.find((h) => h.c.kind === "trap") ||
+      hand.find((h) => pvpIsQuick(h.c) && h.c.fx !== "boost");
+    if (trap && me.st.some((x) => !x) && me.st.filter(Boolean).length < 2)
       return { type: "setTrap", handUid: trap.uid };
     // 5) Clear a Set card before attacking into it.
     const stkill = hand.find((h) => h.c.fx === "stkill");
@@ -3662,7 +3691,8 @@ async function pvpRoute(db, request, route, method) {
           opponent: d.storyIdx != null ? "Story Chapter " + (d.storyIdx + 1) : "Casual AI [BOT]",
           mode: d.storyIdx != null ? "story" : "casual", isBot: true,
           win: !!d.win, endReason: null, turns: null, finishedAt: r.created_at,
-          reward: { gems: d.gems || 0, coin: d.coin || 0, rp: d.rp || 0 },
+          reward: { gems: (d.gems || 0) + (d.storyBonus || 0), coin: d.coin || 0, rp: d.rp || 0,
+                  ...(d.storyBonus ? { storyBonus: d.storyBonus } : {}) },
         });
       }
       history.sort((a, b) => (b.finishedAt || 0) - (a.finishedAt || 0));
