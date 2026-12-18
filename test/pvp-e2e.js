@@ -94,9 +94,9 @@ async function main() {
     (await call("pvp/state?matchId=" + matchId, "GET")).data.view;
   let va = await viewOf(A), vb = await viewOf(B);
   ck("exactly one player to move", va.myTurn !== vb.myTurn);
-  ck("opening hands 4/4, LP 4000/4000",
+  ck("opening hands 4/4, LP 5000/5000",
     va.me.hand.length === 4 && vb.me.hand.length === 4 &&
-    va.me.lp === 4000 && va.foe.lp === 4000);
+    va.me.lp === 5000 && va.foe.lp === 5000);
   ck("foe hand hidden (count only)", va.foe.handCount === 4 && !("hand" in va.foe));
   const foeHandIds = vb.me.hand.map((h) => h.id);
   const vaJson = JSON.stringify(va);
@@ -369,11 +369,11 @@ async function main() {
     ];
     st.players[aliceId].monsters = [null, null, null];
     st.players[aliceId].st = [{ id: "decreefate" }, null, null];
-    st.players[aliceId].lp = 4000;
+    st.players[aliceId].lp = 5000;
     st.players[bobId].monsters = [
       { id: "zeus", pos: "atk", faceup: true, atkMod: 0, attacked: false }, null, null];
     st.players[bobId].st = [{ id: "mirroraegis" }, null, null];
-    st.players[bobId].lp = 4000;
+    st.players[bobId].lp = 5000;
     st.uidSeq = 9100;
     sql.prepare("UPDATE pvp_matches SET state=? WHERE id=?")
       .run(JSON.stringify(st), m4);
@@ -398,7 +398,7 @@ async function main() {
   r = await A("pvp/action", "POST", { matchId: m4, version: v4.version,
     action: { type: "attack", attacker: odinZone, target: null } });
   ck("Mirror trap springs, Counter Trap negates, direct hit lands",
-    r.status === 200 && r.data.view.foe.lp === 4000 - 2850 &&
+    r.status === 200 && r.data.view.foe.lp === 5000 - 2850 &&
     r.data.view.events.some((e) => e.type === "trap" && /Counter Trap/.test(e.msg)));
   r = await A("pvp/action", "POST", { matchId: m4, version: r.data.view.version,
     action: { type: "endTurn" } });

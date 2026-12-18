@@ -2309,7 +2309,7 @@ async function fulfillGachaOrder(db, user, order) {
    - Decks are built server-side from cards_owned (the player's saved
      deck layout, capped by ownership and 3 copies, filled from the
      collection to 20). The client cannot bring cards it does not own.
-   - Rules mirror the client AI duel exactly: 4000 LP, 4-card opening
+   - Rules mirror the client AI duel exactly: 5000 LP, 4-card opening
      hand, draw each turn after the first, no Battle Phase on the very
      first turn, 1 Normal Summon/turn, Tributes Lv5-6:1 / Lv7+:2,
      Ritual Summon by total Level, summon effects (burn/heal/draw),
@@ -2494,7 +2494,7 @@ function pvpNewPlayerState(deckList, uidSeq) {
   const deck = pvpShuffle([...deckList]);
   const hand = [];
   for (let i = 0; i < 4 && deck.length; i++) hand.push({ uid: uidSeq.v++, id: deck.pop() });
-  return { lp: 4000, deck, hand, grave: 0,
+  return { lp: 5000, deck, hand, grave: 0,
            monsters: [null, null, null], st: [null, null, null], timeouts: 0 };
 }
 async function pvpCreateMatch(db, a, b, mode) {
@@ -3274,7 +3274,7 @@ function pvpBotAction(state) {
     }
     // 7) Heal when low; search ritual pieces when holding one half.
     const heal = hand.find((h) => h.c.fx === "healspell");
-    if (heal && (me.lp <= 3000 || me.hand.length > 6))
+    if (heal && (me.lp <= 3750 || me.hand.length > 6))
       return { type: "spell", handUid: heal.uid, cardId: heal.id };
     const search = hand.find((h) => h.c.fx === "ritualsearch");
     if (search && me.deck.some((id) => pvpCard(id).ritual))
@@ -3370,7 +3370,7 @@ const pvpSleep = (ms) => new Promise((r) => setTimeout(r, ms));
      NEVER appear here and can never be bet on as "real players".
    - Participants cannot bet on their own duel (403).
    - Betting is open only at the very start: first two turns, within
-     5 minutes of match start, both LP above 2000. After that the
+     5 minutes of match start, both LP above 2500. After that the
      market locks — nobody bets with the outcome already visible.
    - Pari-mutuel pools per currency: free players stake Gems
      (50-500), NFT holders stake $AEGIS (10-500) + Gems bonus 2x,
@@ -3383,7 +3383,7 @@ const pvpSleep = (ms) => new Promise((r) => setTimeout(r, ms));
    p1 wins, 'no' = p2 wins. No schema migration needed. */
 const PRED_PVP_BET_WINDOW_MS = 5 * 60 * 1000;
 const PRED_PVP_MAX_TURNCOUNT = 2;
-const PRED_PVP_MIN_LP = 2000;
+const PRED_PVP_MIN_LP = 2500;
 const PRED_PVP_VOID_TURNCOUNT = 4;
 function pvpDuelMarketId(matchId) { return "pvpduel-" + matchId; }
 function pvpDuelBettingState(match, state) {
