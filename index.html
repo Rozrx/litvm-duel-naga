@@ -9439,7 +9439,8 @@ function renderDuel(){
  const phaseBtn=D.over?"":!D.myTurn?`<button class="phasebtn" disabled>OPPONENT TURN</button>`
   :D.phase==="main"?((D.pvpServer?D.firstTurn:D.turn===1)?`<button class="phasebtn endturn" onclick="endMyTurn()">END TURN ›</button>`:`<button class="phasebtn battle" onclick="toBattle()">BATTLE ›</button><button class="phasebtn endturn" onclick="endMyTurn()">END TURN</button>`)
   :`<button class="phasebtn endturn" onclick="endMyTurn()">END TURN ›</button>`;
- const cancelBtn=(D.pending&&!D.over?`<button class="phasebtn cancelbtn" onclick="cancelSpell()">CANCEL SPELL</button>`:"")+`<button class="phasebtn logbtn" onclick="duelLogOpen()" aria-label="Duel log" title="Duel log"><svg class="logicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.5h10.5A1.5 1.5 0 0 1 19 5v14a1.5 1.5 0 0 1-1.5 1.5H7z"/><path d="M7 3.5A1.5 1.5 0 0 0 5.5 5v14A1.5 1.5 0 0 0 7 20.5"/><path d="M9.5 8h6M9.5 12h6M9.5 16h4"/></svg></button>`;
+ const cancelBtn=(D.pending&&!D.over?`<button class="phasebtn cancelbtn" onclick="cancelSpell()">CANCEL SPELL</button>`:"");
+ const logBtn=`<button class="phasebtn logbtn" onclick="duelLogOpen()" aria-label="Duel log" title="Duel log"><svg class="logicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.5h10.5A1.5 1.5 0 0 1 19 5v14a1.5 1.5 0 0 1-1.5 1.5H7z"/><path d="M7 3.5A1.5 1.5 0 0 0 5.5 5v14A1.5 1.5 0 0 0 7 20.5"/><path d="M9.5 8h6M9.5 12h6M9.5 16h4"/></svg></button>`;
  const _shortMon=n=>{const b=n.split(",")[0].split(" of ")[0].trim();return b.length>16?b.split(" ")[0]:b};
  const _directBtnHTML=(fn,full)=>`<button class="phasebtn battle directbtn" onclick="${fn}" aria-label="Direct attack with ${esc(full)}"><span class="db1">DIRECT ATTACK</span><span class="db2">⚔ ${esc(_shortMon(full))}</span></button>`;
  const directBtn=!D.over&&D.myTurn&&D.phase==="battle"&&D.attacker!==null&&!D.ai.monsters.some(Boolean)&&D.me.monsters[D.attacker]
@@ -9503,7 +9504,7 @@ function renderDuel(){
   ${hudHTML("me")}
   <div class="handrow" style="--n:${Math.max(1,D.me.hand.length)}">${D.me.hand.map((h,i)=>`<div class="handcard" style="--r:${((i-(D.me.hand.length-1)/2)*2.4).toFixed(1)}deg" onclick="handTap(${i})">${cardHTML(h.id)}</div>`).join("")}</div>
   <div class="actionbar"><button class="quitbtn" onclick="quitDuel()" aria-label="Quit duel">✕</button>
-   <div class="hint"><span class="hintline">${D.over?"Duel finished.":D.myTurn?hint:esc(foeName())+" is making a move…"}${D.pvpServer?' <span id="pvptimer" class="pvptimer"></span>':""}</span></div>${cancelBtn}${directBtn}${directBtn2}${phaseBtn}</div>
+   <div class="hint"><span class="hintline">${D.over?"Duel finished.":D.myTurn?hint:esc(foeName())+" is making a move…"}${D.pvpServer?' <span id="pvptimer" class="pvptimer"></span>':""}</span></div>${logBtn}${cancelBtn}${directBtn}${directBtn2}${phaseBtn}</div>
  </div>`;
  const _lfSetAvatars=()=>{document.querySelectorAll("#scr-duel img[data-lf-av]").forEach(im=>{
    const src=im.dataset.lfAv==="me"?S.avatar:(pvpCleanAvatar(D.foe.avatar)||A+(D.foe.img||"hades")+".webp");
@@ -15309,7 +15310,7 @@ body.fx-low #scr-duel::after{animation-duration:36s;opacity:.6}
    (DIRECT ATTACK / nama pendek), tombol lain font ikut lebar layar,
    tinggi baris & ukuran meja tidak berubah. */
 #scr-duel .actionbar .phasebtn{min-width:0}
-#scr-duel .actionbar .logbtn{display:grid;place-items:center;min-height:44px;padding:6px 2px;line-height:0;color:#ffe9a8}
+#scr-duel .actionbar .logbtn{display:grid;place-items:center;flex:0 0 80px;width:80px;height:44px;min-height:44px;padding:6px 2px;line-height:0;color:#ffe9a8}
 #scr-duel .actionbar .logbtn .logicon{width:25px;height:25px;display:block;filter:drop-shadow(0 1px 3px rgba(0,0,0,.65))}
 #scr-duel .actionbar .directbtn{display:flex;flex-direction:column;align-items:center;
  justify-content:center;gap:0;padding:3px 2px;line-height:1.12}
@@ -15320,7 +15321,7 @@ body.fx-low #scr-duel::after{animation-duration:36s;opacity:.6}
  #scr-duel .actionbar .phasebtn{flex:1 1 0;padding:9px 2px;
   font-size:clamp(11px,3.4vw,13.5px);letter-spacing:0}
  #scr-duel .actionbar .directbtn{flex:1.5 1 0;padding:5px 2px}
- #scr-duel .actionbar .logbtn{flex:.45 1 0;opacity:.96}
+ #scr-duel .actionbar .logbtn{flex:0 0 80px;width:80px;opacity:.96}
  #scr-duel .actionbar .cancelbtn{flex:1.35 1 0}
  #scr-duel .directbtn .db1{font-size:clamp(10px,3.05vw,12px)}
  #scr-duel .directbtn .db2{font-size:clamp(9.5px,2.8vw,10.5px)}
