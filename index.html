@@ -8153,6 +8153,10 @@ function renderShop(){
   <div class="shopsec premsec"><span>Premium Pack — all series</span><small>3 cards · UR 15% · SR 45%</small></div>
   <div class="products">${Object.entries(PACKS).map(premPackProd).join("")}</div>
   <button class="nftlink" onclick="shopTab('nft')"><span>◈ NFT Gacha — Box 100% NFT</span><span>›</span></button>
+  <div class="panel premium shopfusion"><h3>◈ NFT Fusion — 4x Prediction Gems</h3>
+   <p>Burn 2 material UR NFTs + <b>${AEGIS_IC} 1,000 AEGIS</b> → 1 Fusion NFT, <b>100% success</b>. Fusion holders win Prediction Gems <b>4x</b> (UR NFT 2x).</p>
+   <div class="shopfusion-recipes">${FUSION_IDS.map(id=>`<div class="shopfusion-row"><b>${CARDS[id].name.split(",")[0]}</b><span>${fusionMatNames(id)}</span><em>ATK ${CARDS[id].atk.toLocaleString()}</em></div>`).join("")}</div>
+   <button class="bigbtn shopfusion-btn" onclick="S.colTab='fusion';go('collection',true)">GO TO FUSION · 1,000 AEGIS · 100%</button></div>
   <div class="rarfilter" role="tablist" aria-label="Filter by rarity">${[["all","All Cards"],["UR","★ Ultra Rare"],["SR","Super Rare"],["R","Rare"]].map(([r,l])=>`<button class="${S.shopRar===r?"on":""}" onclick="S.shopRar='${r}';sfx('click');renderShop()">${l}</button>`).join("")}</div>
   ${Object.entries(PACKS).map(([k,pk])=>{const got=BASE_CARD_IDS.filter(id=>CARDS[id].pack===k&&S.owned[id]>0).length;return `
    <div class="shopsec">INSIDE · ${pk.name.toUpperCase()} · 20 CARDS · ${got}/20 COLLECTED</div>
@@ -17232,6 +17236,18 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
  #scr-home .missionsegs{margin-top:4px}
  #scr-home .hstory{margin-top:4px;padding:4px 1px}
 }
+
+/* Panel NFT Fusion di Shop (Bos 19 Des) */
+#scr-shop .shopfusion{margin-top:12px}
+#scr-shop .shopfusion-recipes{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}
+#scr-shop .shopfusion-row{display:flex;flex-direction:column;gap:1px;min-width:0;
+ padding:8px 10px;border-radius:11px;border:1px solid rgba(240,185,62,.45);
+ background:rgba(40,26,4,.45)}
+#scr-shop .shopfusion-row b{font-size:12.5px;color:#ffe9a8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#scr-shop .shopfusion-row span{font-size:11.5px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#scr-shop .shopfusion-row em{font-style:normal;font-size:10.5px;font-weight:800;color:#9fd8ff}
+#scr-shop .shopfusion-btn{margin:12px 0 0;width:100%}
+@media(max-width:340px){#scr-shop .shopfusion-recipes{grid-template-columns:1fr}}
 </style>
 </body>
 </html>
