@@ -5543,6 +5543,40 @@ body.fx-low .lfslab .artfx{display:none!important}
 .lfslab .artfx .moonglow,.lfslab .artfx .tridentglow{animation-duration:4.6s}
 
 @media(prefers-reduced-motion:reduce){.lfslab .artfx *{animation:none!important}}
+/* lf-fusion-slab: wadah NFT Fusion dibedakan dari NFT biasa (Bos 19 Des):
+   frame emas angular potong sudut, banner FUSION kuning, badge 4x.
+   Slab NFT biasa tidak berubah. Nol pink, statis anti lag. */
+.lfslab-fusion{border-radius:1.2cqw;border:2px solid #ffe9a8;
+ clip-path:polygon(5% 0,95% 0,100% 2.6%,100% 97.4%,95% 100%,5% 100%,0 97.4%,0 2.6%);
+ background:linear-gradient(160deg,#8a6414 0%,#d9a83f 18%,#6e4d0c 42%,#f3cd72 62%,#7a560f 84%,#c9962e 100%);
+ box-shadow:0 20px 42px rgba(0,0,0,.78),0 0 30px rgba(255,201,77,.38),
+  inset 0 0 0 1px rgba(60,40,4,.65),inset 0 2px 0 rgba(255,244,200,.75)}
+.lfslab-fusion::before{inset:1.5cqw;border-radius:.8cqw;
+ border:1px solid rgba(255,233,168,.85);
+ clip-path:polygon(4.6% 0,95.4% 0,100% 2.8%,100% 97.2%,95.4% 100%,4.6% 100%,0 97.2%,0 2.8%)}
+.lfslab-fusion .lfslab-label{border-radius:.8cqw;border-color:#ffe9a8;
+ border-bottom:3px solid #ffe9a8;
+ clip-path:polygon(3.5% 0,100% 0,100% 78%,96.5% 100%,0 100%,0 22%)}
+.lfslab-fusion .lfslab-grade .g{text-shadow:0 0 16px rgba(255,201,77,.85),0 2px 0 rgba(0,0,0,.6)}
+.lfslab-fusion .lfslab-grade .g em{background:linear-gradient(180deg,#fff3c4,#d9a83f);
+ -webkit-background-clip:text;background-clip:text;color:transparent}
+.lfslab-fusion .lfslab-window{border-radius:.8cqw;border:2px solid rgba(255,233,168,.9);
+ clip-path:polygon(3% 0,97% 0,100% 2%,100% 98%,97% 100%,3% 100%,0 98%,0 2%)}
+.lfslab-fusion-banner{position:relative;z-index:3;display:flex;align-items:center;
+ justify-content:space-between;gap:3cqw;margin:0 0 2.4cqw;padding:1.5cqw 4.5cqw 1.5cqw 5.5cqw;
+ background:linear-gradient(100deg,#b8860b,#ffd94d 34%,#fff0a8 50%,#f5c542 66%,#a87408);
+ clip-path:polygon(4% 0,100% 0,96% 100%,0 100%);
+ box-shadow:0 3px 10px rgba(0,0,0,.55)}
+.lfslab-fusion-banner b{font-family:Arial,Helvetica,sans-serif;font-style:italic;
+ font-weight:900;font-size:5.6cqw;letter-spacing:3px;line-height:1;color:#1a1204}
+.lfslab-fusion-4x{flex:none;display:inline-flex;align-items:center;gap:1cqw;
+ padding:1cqw 2.6cqw;border-radius:999px;background:#140e02;color:#ffd94d;
+ border:1.5px solid #ffe9a8;font-weight:900;font-size:3.6cqw;letter-spacing:1px;line-height:1;
+ box-shadow:0 0 12px rgba(255,201,77,.55)}
+@container (max-width:210px){
+ .lfslab-fusion-banner{padding:1.2cqw 4cqw 1.2cqw 5cqw}
+ .lfslab-fusion-banner b{font-size:6.4cqw}
+ .lfslab-fusion-4x{font-size:4.2cqw}}
 /* lf-element-fx-v6 lf-no-bolt-fire: petir+api besar kartu NFT dibuang, partikel kecil tetap */
 </style>
 <style id="lf-attack-perf-v5">
@@ -6773,14 +6807,15 @@ function lfSetHTML(el,html){if(!el)return false;
 function slabHTML(id,token){
  const c=CARDS[id];if(!c)return cardHTML(id,{nft:true,token});
  const series=c.fusion?"Fusion Series":{myth:"Mythic Series",gods:"Pantheon Series",dragon:"Dragon Series",mecha:"Mecha Series"}[c.pack]||"LiteForge Series";
- const short=(c.fusion?c.name.split(" ")[0]:c.name.split(",")[0]).trim();
- return `<div class="lfslab lfslab-v2 lfslab-v4" data-slab-id="${id}" data-slab-token="${token||0}"><div class="lfslab-label">
+ const short=c.name.split(",")[0].trim();
+ return `<div class="lfslab lfslab-v2 lfslab-v4${c.fusion?" lfslab-fusion":""}" data-slab-id="${id}" data-slab-token="${token||0}"><div class="lfslab-label">
   <span class="lfslab-logo"><img src="assets/aegis-token.png" alt="LiteForge"></span>
   <span class="lfslab-meta"><span class="lfslab-brand">LITEFORGE<small>TRADING CARD</small></span>
   <span class="lfslab-name${short.length>=7?" long":""}">${short}</span>
   <span class="lfslab-series">${series} \u00b7 <b>#${String(token).padStart(4,"0")}</b></span>
   <span class="lfslab-auth">ORIGINAL \u00b7 ENCASED</span></span>
   <span class="lfslab-grade"><span class="g"><em>${c.fusion?"F":"UR"}</em>10</span><small>${c.fusion?"4x GEMS":"ULTRA RARE"}</small><span class="gr">LITEFORGE GRADING</span></span></div>
+  ${c.fusion?`<div class="lfslab-fusion-banner"><b>FUSION</b><span class="lfslab-fusion-4x">4x GEMS</span></div>`:""}
   <div class="lfslab-window">${cardHTML(id,{nft:true,token})}</div>
   <i class="lfslab-gloss"></i></div>`;
 }
