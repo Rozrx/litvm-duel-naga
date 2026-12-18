@@ -6336,15 +6336,20 @@ function syncProfile(){
 }
 const AVATARS=["hero","zeus","athena","fenrir","medusa","hades","pegasus","cerberus","artemis","poseidon"];
 const NFT_BORDER_IDS=["hydra","fenrir","cerberus","zeus","odin","poseidon","aurelion","voidragon","voltragon","aegisprime","voidreaper","stormtitan","typhon","allfather","eclipsedragon","omegaforge"];
-function nftBorderOwned(id){return Array.isArray(S.nfts)&&S.nfts.some(n=>n&&n.id===id&&n.onchain&&!n.listed)}
+function nftBorderOwned(id){return Array.isArray(S.nfts)&&S.nfts.some(n=>n&&n.id===id)}
 function activeProfileBorder(){return NFT_BORDER_IDS.includes(S.profileBorder)&&nftBorderOwned(S.profileBorder)?S.profileBorder:""}
 const BORDER_FX={hydra:"#5ee86e",fenrir:"#9fdcff",cerberus:"#ff8a3d",zeus:"#ffd94d",odin:"#bfe3ff",poseidon:"#38e1ff",aurelion:"#ffe9a8",voidragon:"#c084fc",voltragon:"#ffe94d",aegisprime:"#ffc456",voidreaper:"#67e8f9",stormtitan:"#7dd3fc",typhon:"#8be86e",allfather:"#ffd94d",eclipsedragon:"#d8b4fe",omegaforge:"#ffb340"};
 function profileBorderHTML(){const id=activeProfileBorder();if(!id)return"";
  const c=BORDER_FX[id]||"#ffc456";
  return `<span class="profborderwrap" style="--bfx:${c}" aria-hidden="true"><i class="bfxglow"></i><img class="profborder" src="${A}border-${id}.webp" alt=""><span class="bfxparts">${"<i></i>".repeat(6)}</span></span>`}
+function syncHomeBorder(){const b=document.querySelector("#scr-home .homeava");if(!b)return;
+ b.classList.toggle("hasborder",!!activeProfileBorder());
+ const old=b.querySelector(".profborderwrap");if(old)old.remove();
+ const html=profileBorderHTML();if(html)b.insertAdjacentHTML("beforeend",html);
+ const img=b.querySelector("img.pava");if(img&&S.avatar)img.src=S.avatar}
 function pickProfileBorder(id){
  if(id&&!nftBorderOwned(id)){toast("Own this NFT to unlock its profile border");return}
- S.profileBorder=id||"";sfx("confirm");renderProfile();saveGame&&saveGame(true);
+ S.profileBorder=id||"";sfx("confirm");renderProfile();syncHomeBorder();saveGame&&saveGame(true);
  toast(id?CARDS[id].name.split(",")[0]+" border equipped":"Profile border removed");
 }
 function profileBorderPickerHTML(){
@@ -6612,7 +6617,7 @@ function startStoryDuel(){
  beginDuel({deck:c.deck,lp:c.lp,story:i,foe:{name:c.foe,title:c.foeTitle,img:c.img}});
 }
 function foeName(){return D&&D.foe?D.foe.name:"Veyra"}
-function updateHomeBadges(){try{heroStart()}catch(e){}try{heroStart()}catch(e){}
+function updateHomeBadges(){try{syncHomeBorder()}catch(e){}try{heroStart()}catch(e){}
  const set=(id,txt)=>{const e=document.getElementById(id);if(e)e.textContent=txt};
  const owned=BASE_CARD_IDS.filter(id=>S.owned[id]>0).length;
  set("sub-collection",owned+" / "+BASE_CARD_IDS.length+" OWNED");const cb=document.getElementById("colbarfill");if(cb)cb.style.width=Math.round(owned/BASE_CARD_IDS.length*100)+"%";
