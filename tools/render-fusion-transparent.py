@@ -44,6 +44,29 @@ def fit(d, text, path, size, max_w):
     return font(path, size)
 
 def artwork(cid, focal):
+    if cid == "eclipsedragon":
+        # Bos: Eclipse was too zoomed. Use his full square composite,
+        # zoomed out whole (4 wings, 2 tails, solar system) between the
+        # FUSION banner and Ability pill, over a blurred full-bleed fill.
+        src = Image.open(os.path.join(
+            ROOT, "assets/eclipsedragon-full.webp")).convert("RGB")
+        neb = Image.open(os.path.join(
+            ROOT, "assets/eclipsedragon.webp")).convert("RGB")
+        scale = max(W / neb.width, H / neb.height)
+        bg = neb.resize((round(neb.width * scale),
+                         round(neb.height * scale)), Image.LANCZOS)
+        x = (bg.width - W) // 2
+        y = int((bg.height - H) * 0.30)
+        bg = bg.crop((x, y, x + W, y + H)).filter(
+            ImageFilter.GaussianBlur(16))
+        bg = Image.blend(bg, Image.new("RGB", (W, H), (2, 1, 8)), 0.72)
+        fg = src.resize((960, 960), Image.LANCZOS).filter(
+            ImageFilter.UnsharpMask(2, 60, 2))
+        mask = Image.new("L", fg.size, 0)
+        ImageDraw.Draw(mask).rectangle((36, 36, 924, 924), fill=255)
+        mask = mask.filter(ImageFilter.GaussianBlur(30))
+        bg.paste(fg, ((W - 960) // 2, 215), mask)
+        return bg
     im = Image.open(os.path.join(ROOT, f"assets/{cid}.webp")).convert("RGB")
     scale = max(W / im.width, H / im.height)
     im = im.resize((round(im.width * scale), round(im.height * scale)),
@@ -188,7 +211,9 @@ def render(cid, lines, atk, dfn, mats, effect, focal):
            fill=(15, 23, 42), anchor="lm")
 
     # ---- LVL 10 gold over artwork (transparent bottom) ----
-    gold_text(img, (152, 1606), "LVL 10", font(SERIF, 68))
+    # Fully inside footer zone x 36-340, y 1560-1650: clear of left rail,
+    # DEF strip above, rule box right, and bottom plate below.
+    gold_text(img, (188, 1604), "LVL 10", font(SERIF, 64))
     return img
 
 outs = {}
