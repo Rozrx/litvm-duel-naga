@@ -6228,7 +6228,7 @@ function cardHTML(id,opt){
 const AEGIS_IC='<img class="aegisic" src="assets/aegis-token.svg" alt="AEGIS">';
 const AEGIS_IC_LG='<img class="aegisic lg" src="assets/aegis-token.svg" alt="AEGIS">';
 function topbar(back){
- return `<div class="topbar">${back?`<button class="iconbtn" onclick="go('home')" aria-label="Back">‹</button>`:""}
+ return `<div class="topbar">${back?`<button class="iconbtn backbtn" onclick="go('home')" aria-label="Back">‹</button>`:""}
  <span class="pill gem"><span class="dia">◆</span><b class="gemnum">${S.gems.toLocaleString()}</b></span>
  <span class="pill" title="Coin — premium gacha & combine"><span class="coinic">C</span><b class="coinnum">${S.coin.toLocaleString()}</b></span>
  <span class="pill" title="$AEGIS — our token on LitVM testnet">${AEGIS_IC}<b class="tokennum">${S.token.toLocaleString()}</b></span>
@@ -17095,6 +17095,17 @@ body.fx-low .profborderwrap .bfxparts{animation-duration:28s}
 body.fx-low .profborderwrap .bfxparts i:nth-child(n+4){display:none}
 body.fx-low .profborderwrap .profborder{animation-duration:7s}
 @media(prefers-reduced-motion:reduce){.profborderwrap *{animation:none!important}}
+</style>
+<style>
+/* Tombol kembali semua menu besar + kontras (Bos 19 Des) */
+.topbar .backbtn,#scr-shop .shopback{width:46px!important;height:46px!important;min-width:46px!important;min-height:46px!important;
+ border-radius:50%!important;background:linear-gradient(160deg,#1b2c5e,#050d28)!important;color:#fff!important;
+ border:2.5px solid #ffd28a!important;font-size:36px!important;font-weight:900!important;line-height:1!important;
+ display:grid!important;place-items:center!important;padding:0 0 4px!important;cursor:pointer;
+ box-shadow:0 0 0 2px rgba(3,8,24,.9),0 6px 18px rgba(0,0,0,.65),0 0 16px rgba(255,190,70,.55),inset 0 1px 0 rgba(255,255,255,.45)!important;
+ text-shadow:0 2px 6px rgba(0,0,0,.8)}
+.topbar .backbtn:active,#scr-shop .shopback:active{transform:scale(.93);filter:brightness(1.35)}
+@media(max-width:370px){.topbar .backbtn,#scr-shop .shopback{width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;font-size:32px!important}}
 </style>
 </body>
 </html>
