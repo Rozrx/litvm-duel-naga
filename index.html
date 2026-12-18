@@ -5563,8 +5563,7 @@ body.fx-low .lfslab .artfx{display:none!important}
 @keyframes fzglow{0%,100%{opacity:.55}50%{opacity:1}}
 #scr-duel .fieldzone .fzcard{position:absolute;inset:0;z-index:1;display:grid;place-items:center}
 #scr-duel .fieldzone .fzcard .card{width:92%;height:auto;max-height:92%;aspect-ratio:59/86;transform:none;box-shadow:0 0 10px rgba(255,205,90,.65),0 4px 10px rgba(0,0,0,.55)}
-#scr-duel .board .zrow.opp .fieldzone .fzcard .card{transform:rotate(180deg)}
-#scr-duel .board .zrow:not(.opp) .fieldzone .fzcard .card{transform:none}
+#scr-duel .board .zrow.opp .fieldzone .fzcard .card,#scr-duel .board .zrow:not(.opp) .fieldzone .fzcard .card{transform:none}
 #scr-duel .fieldzone .fzcard .card .cart img{object-fit:cover}
 #scr-duel .fieldzone .fzpart{position:absolute;z-index:2;width:3.5px;height:3.5px;border-radius:50%;background:#ffe9a8;box-shadow:0 0 6px rgba(255,215,110,1);pointer-events:none;opacity:0;animation:fzrise 3.2s linear infinite}
 @keyframes fzrise{0%{transform:translateY(6px);opacity:0}18%{opacity:.9}80%{opacity:.55}100%{transform:translateY(-20px);opacity:0}}
@@ -16341,6 +16340,36 @@ body.fx-low #scr-duel .zone.urzone .holo img{
 #scr-duel .board .zrow.opp:not(.st)>.zone.dying,
 #scr-duel .board .zrow.opp:not(.st)>.zone.justsummoned,
 #scr-duel .board .zrow.opp:not(.st)>.zone.charging{transform:translateY(-6px)!important}
+</style>
+<style id="lf-pack-gambar-utuh">
+/* Bos 19 Des 00:04: gambar pack Shop kepotong. Wadah foilpack tadinya
+   320/576 sedangkan artwork 512x768 (2/3) + object-fit cover, jadi sisi
+   kiri/kanan artwork terpotong. Sekarang rasio wadah = rasio artwork dan
+   contain di semua lebar: gambar utuh, latar panel rapi, produk sejajar. */
+#scr-shop .stage .foilpack,#packstage .foilpack{aspect-ratio:2/3!important;
+ background:linear-gradient(180deg,#10204d,#050a22 55%,#0a1434)!important}
+#scr-shop .foilpack img,#packstage .foilpack img,
+#scr-shop .boosterbox .bb-back img,#packstage .boosterbox .bb-back img,
+#scr-shop .boosterbox .bb-tray img,#packstage .boosterbox .bb-tray img,
+#scr-shop .boosterbox .bb-front img,#packstage .boosterbox .bb-front img{
+ object-fit:contain!important;object-position:center!important;
+ background:linear-gradient(180deg,#10204d,#050a22 55%,#0a1434)}
+#scr-shop .boosterbox .bb-minipacks i,#packstage .boosterbox .bb-minipacks i{
+ background-size:contain!important;background-repeat:no-repeat!important;
+ background-position:center!important;background-color:#0a1434!important}
+@media (max-width:430px){
+ /* lebar naik supaya tinggi kemasan sama seperti sebelumnya, sejajar box */
+ #scr-shop .stage .foilpack{width:min(88%,128px)!important}
+}
+@media (min-width:431px) and (max-width:699px){
+ #scr-shop .stage .foilpack{width:min(62%,150px)!important}
+}
+@media (min-width:700px){
+ #scr-shop .stage .foilpack{width:min(54%,196px)!important}
+}
+@media (min-width:1024px){
+ #scr-shop .stage .foilpack{width:min(72%,176px)!important}
+}
 </style>
 </body>
 </html>
