@@ -5312,7 +5312,7 @@ html.gyro-on .lfslab .glitter{animation:none;opacity:.7;
  backface-visibility:visible;-webkit-backface-visibility:visible;
  background:linear-gradient(100deg,#6d28d9,#0891b2);background-size:100% 100%}
 .lfslab .card.nft .foil,.lfslab .card.nft .foilshine,.lfslab .card.nft .glitter{
- animation:none!important;mix-blend-mode:normal!important;transform:none!important;will-change:auto}
+ animation:none!important;mix-blend-mode:normal!important;will-change:auto}
 .lfslab .card.nft .foil{opacity:.26}
 .lfslab .card.nft .foilshine{opacity:.16;
  background:radial-gradient(58% 42% at 50% 50%,rgba(255,255,255,.14),transparent 68%),
@@ -5323,7 +5323,7 @@ html.gyro-on .lfslab .glitter{animation:none;opacity:.7;
 .lfslab .artfx{display:none!important}
 .lfslab .card.nft .cname,.lfslab .card.nft .stars,.lfslab .card.nft .cbox{
  backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-.lfslab-gloss{opacity:.4;transform:none!important;
+.lfslab-gloss{opacity:.4;
  background:linear-gradient(108deg,transparent 38%,rgba(190,225,255,.05) 50%,transparent 62%)}
 .lfslab.lf-gyro-live{transition:transform .14s ease-out}
 /* Detail slab: latar solid (Shop di belakang tidak tembus menimpa teks),
@@ -5363,6 +5363,113 @@ html.gyro-on .lfslab .glitter{animation:none;opacity:.7;
  #detail .detailwrap{gap:8px}
 }
 /* lf-detail-close-x */
+/* Foil NFT mewah v5 (Bos 18 Des 17:35): animasi foil DIKEMBALIKAN
+   halus mewah TANPA kedip/lag — keyframes hanya transform+opacity
+   (compositor, nol repaint), tidak ada background-position, filter,
+   atau mix-blend yang berjalan. Lapisan foil lebih besar dari kartu,
+   drift pelan sendiri + bergeser mengikuti gyro (--gxn/--gyn di dalam
+   keyframes), parallax beda arah/kedalaman per lapisan, kilau
+   prismatik emas-cyan seperti foil asli. Animasi hanya jalan di slab
+   yang terlihat (lf-gyro-live / detail / Showcase), slab di luar
+   layar diam hemat baterai. Badge tetap diam paling atas (anti kedip
+   video Bos), slab utuh miring sebagai satu benda. Berlaku semua NFT
+   di slab: detail, Showcase Profil, Home carousel, Shop NFT. Nol pink. */
+.lfslab{overflow:hidden}
+.lfslab .card.nft .foil,.lfslab .card.nft .foilshine,.lfslab .card.nft .glitter{
+ animation:none!important;mix-blend-mode:normal!important;
+ will-change:transform;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.lfslab .card.nft .foil{inset:-16%;opacity:.62;
+ background:linear-gradient(112deg,transparent 26%,rgba(255,214,120,.34) 38%,
+  rgba(255,255,255,.62) 46%,rgba(125,225,255,.52) 54%,
+  rgba(96,140,255,.34) 62%,transparent 76%);
+ transform:translate3d(calc(var(--gxn,0)*10%),calc(var(--gyn,0)*-6%),0)}
+.lfslab .card.nft .foilshine{inset:-18%;opacity:.52;
+ background:radial-gradient(52% 38% at 50% 42%,rgba(255,255,255,.34),rgba(190,230,255,.10) 46%,transparent 70%),
+  linear-gradient(112deg,transparent 34%,rgba(255,190,0,.20) 48%,rgba(0,229,255,.24) 58%,transparent 74%);
+ transform:translate3d(calc(var(--gxn,0)*-8%),calc(var(--gyn,0)*5%),0)}
+.lfslab .card.nft .glitter{inset:-8%;opacity:.5;
+ transform:translate3d(calc(var(--gxn,0)*3.5%),calc(var(--gyn,0)*-2.5%),0)}
+.lfslab .nftbadge{z-index:30;animation:none!important;transform:none!important}
+.lfslab-gloss{opacity:.8;
+ background:linear-gradient(108deg,transparent 34%,rgba(190,225,255,.14) 47%,rgba(255,255,255,.20) 52%,transparent 66%);
+ transform:translate3d(calc(var(--gxn,0)*12px),0,0);
+ will-change:transform;backface-visibility:hidden}
+@keyframes lfFoilDrift{
+ 0%,100%{transform:translate3d(calc(var(--gxn,0)*10% - 3%),calc(var(--gyn,0)*-6% + 1.5%),0);opacity:.56}
+ 50%{transform:translate3d(calc(var(--gxn,0)*10% + 3%),calc(var(--gyn,0)*-6% - 1.5%),0);opacity:.68}}
+@keyframes lfFoilShineDrift{
+ 0%,100%{transform:translate3d(calc(var(--gxn,0)*-8% + 2.5%),calc(var(--gyn,0)*5% - 1%),0);opacity:.46}
+ 50%{transform:translate3d(calc(var(--gxn,0)*-8% - 2.5%),calc(var(--gyn,0)*5% + 1%),0);opacity:.58}}
+@keyframes lfGlitterDrift{
+ 0%,100%{transform:translate3d(calc(var(--gxn,0)*3.5% - 1.2%),calc(var(--gyn,0)*-2.5% + .8%),0);opacity:.42}
+ 50%{transform:translate3d(calc(var(--gxn,0)*3.5% + 1.2%),calc(var(--gyn,0)*-2.5% - .8%),0);opacity:.58}}
+@keyframes lfGlossDrift{
+ 0%,100%{transform:translate3d(calc(var(--gxn,0)*12px - 8px),0,0);opacity:.65}
+ 50%{transform:translate3d(calc(var(--gxn,0)*12px + 8px),0,0);opacity:.85}}
+.lfslab.lf-gyro-live .card.nft .foil,#detailcard .lfslab .card.nft .foil,
+.lfshow-feat .lfslab .card.nft .foil{animation:lfFoilDrift 7s ease-in-out infinite!important}
+.lfslab.lf-gyro-live .card.nft .foilshine,#detailcard .lfslab .card.nft .foilshine,
+.lfshow-feat .lfslab .card.nft .foilshine{animation:lfFoilShineDrift 9s ease-in-out infinite!important}
+.lfslab.lf-gyro-live .card.nft .glitter,#detailcard .lfslab .card.nft .glitter,
+.lfshow-feat .lfslab .card.nft .glitter{animation:lfGlitterDrift 6.5s ease-in-out infinite!important}
+.lfslab.lf-gyro-live .lfslab-gloss,#detailcard .lfslab .lfslab-gloss,
+.lfshow-feat .lfslab .lfslab-gloss{animation:lfGlossDrift 8s ease-in-out infinite!important}
+#herocard .heroslide:not(.on) .card.nft .foil,
+#herocard .heroslide:not(.on) .card.nft .foilshine,
+#herocard .heroslide:not(.on) .card.nft .glitter,
+#herocard .heroslide:not(.on) .lfslab-gloss{animation:none!important}
+body.fx-low .lfslab .card.nft .foil,body.fx-low .lfslab .card.nft .foilshine,
+body.fx-low .lfslab .card.nft .glitter,body.fx-low .lfslab-gloss{animation-duration:14s!important}
+/* Hero reveal NFT (bukan slab): foil sama, animasi drift transform
+   saja, animasi hue/filter repaint dimatikan */
+.nfthero .card.nft .foil,.nfthero .card.nft .foilshine,.nfthero .card.nft .glitter{
+ animation:none!important;mix-blend-mode:normal!important;will-change:transform}
+.nfthero .card.nft .foil{inset:-16%;opacity:.62;
+ background:linear-gradient(112deg,transparent 26%,rgba(255,214,120,.34) 38%,
+  rgba(255,255,255,.62) 46%,rgba(125,225,255,.52) 54%,rgba(96,140,255,.34) 62%,transparent 76%);
+ transform:translate3d(calc(var(--gxn,0)*10%),calc(var(--gyn,0)*-6%),0)}
+.nfthero .card.nft .foilshine{inset:-18%;opacity:.52;
+ transform:translate3d(calc(var(--gxn,0)*-8%),calc(var(--gyn,0)*5%),0)}
+.nfthero .card.nft .glitter{inset:-8%;opacity:.5;
+ transform:translate3d(calc(var(--gxn,0)*3.5%),calc(var(--gyn,0)*-2.5%),0)}
+.nfthero .card.nft .foil{animation:lfFoilDrift 7s ease-in-out infinite!important}
+.nfthero .card.nft .foilshine{animation:lfFoilShineDrift 9s ease-in-out infinite!important}
+.nfthero .card.nft .glitter{animation:lfGlitterDrift 6.5s ease-in-out infinite!important}
+/* Kartu NFT kecil (grid/thumbnail): sheen statis mewah, nol animasi
+   repaint ramai-ramai penyebab lag */
+.card.nft .foil,.card.nft .foilshine,.card.nft .glitter{animation:none!important}
+@media(prefers-reduced-motion:reduce){
+ .lfslab .card.nft .foil,.lfslab .card.nft .foilshine,.lfslab .card.nft .glitter,
+ .lfslab-gloss,.nfthero .card.nft .foil,.nfthero .card.nft .foilshine,
+ .nfthero .card.nft .glitter{transform:none!important;animation:none!important}}
+/* Animasi elemen per NFT di slab (Bos 18 Des 17:37): Zeus petir,
+   Hydra/Poseidon air+hujan, Aurelion/Cerberus api+ bara, Fenrir
+   salju, Odin aurora, Voltragon/Stormtitan petir, Vexalith/
+   Voidreaper bintang void, Aegis Prime bara emas. Ringan: partikel
+   transform/opacity saja, blur/blend/drop-shadow dimatikan di slab,
+   animasi hanya jalan di slab terlihat, petir dilembutkan agar
+   tidak kedap-kedip kasar. Badge tetap diam di atas. */
+.lfslab .artfx{display:block!important}
+.lfslab .artfx *{mix-blend-mode:normal!important;filter:none!important;
+ box-shadow:none!important;animation-play-state:paused}
+.lfslab.lf-gyro-live .artfx *,#detailcard .lfslab .artfx *,
+.lfshow-feat .lfslab .artfx *{animation-play-state:running}
+#herocard .heroslide:not(.on) .artfx *{animation-play-state:paused!important}
+@keyframes lfBoltSoft{0%,52%,100%{opacity:.12}58%{opacity:.85}64%{opacity:.3}70%{opacity:.7}76%{opacity:.15}}
+@keyframes lfSkySoft{0%,52%,100%{opacity:.04}58%{opacity:.42}64%{opacity:.12}70%{opacity:.34}76%{opacity:.06}}
+.lfslab .artfx .bolt.b1{animation-name:lfBoltSoft;animation-duration:3.6s}
+.lfslab .artfx .bolt.b2{animation-name:lfBoltSoft;animation-duration:4.8s}
+.lfslab .artfx .flash{animation-name:lfSkySoft;animation-duration:3.6s}
+.lfslab .artfx .flash.f2{animation-duration:4.8s}
+.lfslab .artfx .flames{animation-duration:1.9s}
+.lfslab .artfx.fx-aurelion .flames{background:radial-gradient(34% 90% at 16% 100%,rgba(255,150,40,.72),transparent 68%),radial-gradient(40% 100% at 50% 100%,rgba(255,190,60,.78),transparent 70%),radial-gradient(34% 90% at 84% 100%,rgba(255,120,30,.72),transparent 68%)}
+.lfslab .artfx.fx-cerberus .flames{background:radial-gradient(34% 90% at 16% 100%,rgba(255,90,30,.72),transparent 68%),radial-gradient(40% 100% at 50% 100%,rgba(230,50,20,.78),transparent 70%),radial-gradient(34% 90% at 84% 100%,rgba(255,90,30,.72),transparent 68%)}
+.lfslab .artfx.fx-cerberus .p-ember{background:#ffb35c}
+.lfslab .artfx.fx-voidragon .moonglow,.lfslab .artfx.fx-voidreaper .moonglow{
+ background:radial-gradient(50% 50% at 50% 50%,rgba(140,90,255,.5),rgba(90,50,220,.16) 55%,transparent 75%)}
+body.fx-low .lfslab .artfx{display:none!important}
+@media(prefers-reduced-motion:reduce){.lfslab .artfx *{animation:none!important}}
+/* lf-foil-luxury-v5 lf-element-fx */
 </style>
 </head>
 <body class="lf-boot">
@@ -5823,6 +5930,20 @@ function artFxHTML(id){
   case "odin":return `<div class="artfx fx-odin" aria-hidden="true"><i class="aurora"></i><i class="aurora a2"></i>`
    +fxParts("p-star",8,1.8,1.8)+`<i class="spearglow"></i>`
    +fxParts("p-snow",11,4.2,2.8)+`</div>`;
+  case "aurelion":return `<div class="artfx fx-aurelion" aria-hidden="true"><i class="flames"></i>`
+   +fxParts("p-ember",10,2.8,2)+fxParts("p-star",6,2,1.6)+`</div>`;
+  case "voidragon":return `<div class="artfx fx-voidragon" aria-hidden="true"><i class="glow moonglow"></i>`
+   +fxParts("p-star",10,2,1.8)+`<i class="mist"></i></div>`;
+  case "voltragon":return `<div class="artfx fx-voltragon" aria-hidden="true"><i class="glow flash"></i>`
+   +boltSVG("72,-2 66,9 72,14 64,26 70,32","b1")+boltSVG("24,-2 30,8 24,13 32,24","b2")
+   +fxParts("p-spark",9,1.2,1)+`</div>`;
+  case "aegisprime":return `<div class="artfx fx-aegisprime" aria-hidden="true"><i class="glow tridentglow"></i>`
+   +fxParts("p-ember",8,3,2)+fxParts("p-star",6,2.2,1.6)+`<i class="mist"></i></div>`;
+  case "voidreaper":return `<div class="artfx fx-voidreaper" aria-hidden="true"><i class="glow moonglow"></i>`
+   +fxParts("p-star",9,2.2,1.8)+`<i class="mist"></i></div>`;
+  case "stormtitan":return `<div class="artfx fx-stormtitan" aria-hidden="true"><i class="glow flash"></i>`
+   +boltSVG("50,-2 44,10 50,15 42,28 48,34","b1")
+   +fxParts("p-rain",11,.7,.5)+fxParts("p-spark",6,1.3,1)+`</div>`;
   default:return "";}
 }
 function cardHTML(id,opt){
