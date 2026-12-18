@@ -6748,7 +6748,7 @@ function buildScreens(){
  </div></section>
  <section class="screen" id="scr-shop">
    <div class="shopbar">
-     <button class="shopback" onclick="go('home')" aria-label="Back">‹</button>
+     <button class="shopback backbtn" onclick="go('home')" aria-label="Back">‹</button>
      <div class="shoptitle">Shop</div>
      <span class="currencypill coinpill" title="Coin — premium gacha & combine"><span class="coinic">C</span><b class="coinnum">${S.coin.toLocaleString()}</b></span>
      <span class="currencypill"><span class="dia">◆</span><b class="gemnum">${S.gems.toLocaleString()}</b><button class="plusbtn" onclick="getGems()" aria-label="Get Gems">+</button></span>
@@ -17120,6 +17120,11 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
 #scr-home .homecoin{margin-left:2px!important}
 #scr-home .homegem{margin-left:0!important}
 #scr-home .homesound{margin-left:auto!important}
+/* Ikon kembali netral no.2 pilihan Bos (19 Des): abu terang, panah gelap, semua menu */
+.topbar .backbtn,#scr-shop .shopback.backbtn{background:url(assets/back-icon.webp) center/100% 100% no-repeat!important;
+ border:none!important;border-radius:50%!important;color:transparent!important;font-size:0!important;
+ box-shadow:0 4px 14px rgba(0,0,0,.55)!important;text-shadow:none!important;padding:0!important}
+.topbar .backbtn:active,#scr-shop .shopback.backbtn:active{transform:scale(.93);filter:brightness(1.08)}
 </style>
 </body>
 </html>
