@@ -5723,10 +5723,16 @@ export async function onRequest(context) {
         const last = await db.prepare(
           "SELECT created_at FROM claims WHERE user_id = ? AND claim_key = ?")
           .bind(user.id, lastKey).first();
-        const storyEcon = (win && storyIdx !== null)
-          ? await db.prepare("SELECT story FROM economy WHERE user_id = ?").bind(user.id).first()
-          : null;
-        const isFirstClear = !!(storyEcon && storyEcon.story === storyIdx);
+        // First-clear claim is atomic: exactly one request may advance
+        // story past this chapter, so replay/double/concurrent claims
+        // can never grant the chapter bonus + reward card twice.
+        let isFirstClear = false;
+        if (win && storyIdx !== null && storyIdx >= 0 && storyIdx < CHAPTER_REWARDS.length) {
+          const adv = await db.prepare(
+            "UPDATE economy SET story = story + 1, updated_at = ? WHERE user_id = ? AND story = ?")
+            .bind(Date.now(), user.id, storyIdx).run();
+          isFirstClear = !!(adv.meta && adv.meta.changes === 1);
+        }
         if (!isFirstClear && last && Date.now() - last.created_at < DUEL_REWARD_MIN_INTERVAL_MS)
           return json({ ok: true, cooldown: true,
             capNote: "Reward cooldown — this duel finished too soon after the last one, so no Gems/Coin this time. Wait a few seconds between duels.",
@@ -5753,20 +5759,14 @@ export async function onRequest(context) {
           .bind(win ? 1 : 0, win ? 0 : 1, reward.rp, Date.now(), user.id).run();
         await missionProgress(db, user.id, "duel", 1);
         if (win) await missionProgress(db, user.id, "win", 1);
-        let storyBonus = 0, storyCard = null, firstClear = false;
-        if (win && storyIdx !== null && storyIdx >= 0 && storyIdx < CHAPTER_REWARDS.length) {
-          const econ = await db.prepare("SELECT story FROM economy WHERE user_id = ?")
-            .bind(user.id).first();
-          if (econ && econ.story === storyIdx) {
-            firstClear = true;
-            storyBonus = CHAPTER_REWARDS[storyIdx];
-            await adjustBalance(db, user.id, "gems", storyBonus);
-            await db.prepare("UPDATE economy SET story = story + 1 WHERE user_id = ?")
-              .bind(user.id).run();
-            if (CHAPTER_CARDS[storyIdx]) {
-              storyCard = CHAPTER_CARDS[storyIdx];
-              await adjustCards(db, user.id, storyCard, 1);
-            }
+        let storyBonus = 0, storyCard = null;
+        const firstClear = isFirstClear;
+        if (isFirstClear) {
+          storyBonus = CHAPTER_REWARDS[storyIdx];
+          await adjustBalance(db, user.id, "gems", storyBonus);
+          if (CHAPTER_CARDS[storyIdx]) {
+            storyCard = CHAPTER_CARDS[storyIdx];
+            await adjustCards(db, user.id, storyCard, 1);
           }
         }
         await ledger(db, user.id, "duel_reward",
