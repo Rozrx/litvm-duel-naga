@@ -1065,6 +1065,54 @@ const MIGRATIONS = [
       counter INTEGER NOT NULL DEFAULT 0,
       updated_at INTEGER NOT NULL)`,
   ]},
+  { version: 14, statements: [
+    // D1 ROWS-READ OPTIMIZATION (2026-12-18: 77% of the 5M/day free
+    // rows_read budget burned by polling full scans). Indexes only —
+    // no table or player data is touched, gameplay unchanged.
+    // syncMirror/history read transactions by (user_id, kind) on
+    // nearly every economy response; without this it scanned the
+    // whole ledger every time.
+    `CREATE INDEX IF NOT EXISTS idx_transactions_user_kind
+     ON transactions (user_id, kind, id)`,
+    // Prediction polling (markets every few seconds per viewer):
+    // pools per market, my positions, stuck-settle sweep.
+    `CREATE INDEX IF NOT EXISTS idx_pred_positions_market
+     ON pred_positions (market_id, status)`,
+    `CREATE INDEX IF NOT EXISTS idx_pred_positions_user
+     ON pred_positions (user_id, created_at)`,
+    `CREATE INDEX IF NOT EXISTS idx_pred_positions_status
+     ON pred_positions (status, market_id)`,
+    `CREATE INDEX IF NOT EXISTS idx_pred_markets_status_close
+     ON pred_markets (status, close_at)`,
+    `CREATE INDEX IF NOT EXISTS idx_pred_markets_status_resolved
+     ON pred_markets (status, resolved_at)`,
+    // PvP long-poll queue/state checks + player-duel listing.
+    `CREATE INDEX IF NOT EXISTS idx_pvp_matches_p1
+     ON pvp_matches (p1, status, created_at)`,
+    `CREATE INDEX IF NOT EXISTS idx_pvp_matches_p2
+     ON pvp_matches (p2, status, created_at)`,
+    `CREATE INDEX IF NOT EXISTS idx_pvp_matches_status_created
+     ON pvp_matches (status, created_at)`,
+    `CREATE INDEX IF NOT EXISTS idx_pvp_matches_status_finished
+     ON pvp_matches (status, finished_at)`,
+    `CREATE INDEX IF NOT EXISTS idx_pvp_queue_fresh
+     ON pvp_queue (last_seen, joined_at)`,
+    // Marketplace / gacha / holder checks by owner.
+    `CREATE INDEX IF NOT EXISTS idx_market_listings_status
+     ON market_listings (status, created_at)`,
+    `CREATE INDEX IF NOT EXISTS idx_market_listings_seller
+     ON market_listings (seller_id, created_at)`,
+    `CREATE INDEX IF NOT EXISTS idx_mint_vouchers_user
+     ON mint_vouchers (user_id, status)`,
+    `CREATE INDEX IF NOT EXISTS idx_nft_gacha_orders_user
+     ON nft_gacha_orders (user_id, created_at)`,
+    `CREATE INDEX IF NOT EXISTS idx_nft_market_seller
+     ON nft_market_listings (seller_id, status)`,
+    `CREATE INDEX IF NOT EXISTS idx_pred_bets_user
+     ON pred_bets (user_id, status)`,
+    `CREATE INDEX IF NOT EXISTS idx_sessions_user
+     ON sessions (user_id)`,
+  ]},
 ];
 
 let schemaReady = null;
@@ -2112,10 +2160,10 @@ async function resolveExpiredMarkets(db) {
   /* Sapu market yang sudah resolved tapi posisinya masih open
      (settle pernah gagal di tengah) — payout tidak boleh nyangkut. */
   try {
-    const stuck = await db.prepare(`SELECT m.* FROM pred_markets m
-      WHERE m.status = 'resolved' AND EXISTS (
-        SELECT 1 FROM pred_positions p
-        WHERE p.market_id = m.id AND p.status = 'open') LIMIT 10`).all();
+    const stuck = await db.prepare(`SELECT m.* FROM pred_positions p
+      JOIN pred_markets m ON m.id = p.market_id
+      WHERE p.status = 'open' AND m.status = 'resolved'
+      GROUP BY m.id LIMIT 10`).all();
     for (const m of stuck.results || [])
       await settleMarketPositions(db, m);
   } catch (e) { /* retry next request */ }
@@ -2153,6 +2201,29 @@ async function resolveExpiredMarkets(db) {
       }
     } catch (e) { /* feed down: stays locked, retries next request */ }
   }
+}
+/* Pools for many markets in ONE indexed query (pred/markets poll).
+   Same numbers as marketPools() per market, ~13x fewer rows read. */
+async function marketPoolsBatch(db, marketIds) {
+  const pools = {};
+  for (const id of marketIds)
+    pools[id] = { gemsYes: 0, gemsNo: 0, coinYes: 0, coinNo: 0,
+                  aegisYes: 0, aegisNo: 0, bettors: 0 };
+  if (!marketIds.length) return pools;
+  const marks = marketIds.map(() => "?").join(",");
+  const rows = await db.prepare(`SELECT market_id, pick, currency,
+      SUM(stake) AS total, COUNT(*) AS n FROM pred_positions
+    WHERE market_id IN (${marks}) GROUP BY market_id, pick, currency`)
+    .bind(...marketIds).all();
+  for (const r of rows.results || []) {
+    const pool = pools[r.market_id];
+    if (!pool) continue;
+    pool.bettors += r.n;
+    if (r.currency === "gems") pool[r.pick === "yes" ? "gemsYes" : "gemsNo"] = r.total;
+    else if (r.currency === "coin") pool[r.pick === "yes" ? "coinYes" : "coinNo"] = r.total;
+    else pool[r.pick === "yes" ? "aegisYes" : "aegisNo"] = r.total;
+  }
+  return pools;
 }
 async function marketPools(db, marketId) {
   const rows = await db.prepare(`SELECT pick, currency, SUM(stake) AS total, COUNT(*) AS n
@@ -2534,9 +2605,19 @@ async function pvpCreateMatch(db, a, b, mode) {
            version: 1, status: "active", winner: null };
 }
 async function pvpActiveMatch(db, userId) {
-  return db.prepare(
-    "SELECT * FROM pvp_matches WHERE status = 'active' AND (p1 = ? OR p2 = ?) ORDER BY created_at DESC LIMIT 1")
-    .bind(userId, userId).first();
+  // Two indexed lookups (p1 / p2) instead of an OR full scan of
+  // pvp_matches — this runs inside the queue long-poll loop.
+  const [a, b] = await Promise.all([
+    db.prepare(`SELECT * FROM pvp_matches
+      WHERE p1 = ? AND status = 'active' ORDER BY created_at DESC LIMIT 1`)
+      .bind(userId).first(),
+    db.prepare(`SELECT * FROM pvp_matches
+      WHERE p2 = ? AND status = 'active' ORDER BY created_at DESC LIMIT 1`)
+      .bind(userId).first(),
+  ]);
+  if (!a) return b || null;
+  if (!b) return a;
+  return a.created_at >= b.created_at ? a : b;
 }
 function pvpEvent(state, type, by, cardId, msg) {
   state.events.push({ seq: ++state.eventSeq, type, by, cardId: cardId || null, msg });
@@ -3548,7 +3629,7 @@ async function pvpRoute(db, request, route, method) {
     // Long-poll (wait up to 5s): the instant a second duelist queues,
     // one of the two sides pairs them — target <1s to a match, not
     // the old poll-interval wait. D1 checks are single indexed reads
-    // every 300ms inside the held request.
+    // every 500ms inside the held request.
     const waitMs = Math.min(5000, Math.max(0,
       parseInt(new URL(request.url).searchParams.get("wait") || "0", 10) || 0));
     const deadline = Date.now() + waitMs;
@@ -3570,7 +3651,7 @@ async function pvpRoute(db, request, route, method) {
       match = await pvpTryMatch(db, user, myRp);
       if (match) return json({ ok: true, status: "matched", view: pvpView(match, user.id) });
       if (Date.now() >= deadline) break;
-      await pvpSleep(300);
+      await pvpSleep(500);
     }
     const row = await db.prepare("SELECT joined_at FROM pvp_queue WHERE user_id = ?")
       .bind(user.id).first();
@@ -3593,7 +3674,7 @@ async function pvpRoute(db, request, route, method) {
   }
   if (route === "pvp/state" && method === "GET") {
     // Long-poll with ?since=<version>&wait=<ms>: returns the moment
-    // the opponent moves (checked every 250ms), so actions are seen
+    // the opponent moves (checked every 500ms), so actions are seen
     // in well under a second instead of at the next poll tick.
     const params = new URL(request.url).searchParams;
     const matchId = params.get("matchId") || "";
@@ -3609,7 +3690,7 @@ async function pvpRoute(db, request, route, method) {
       if (match.version !== since || match.status !== "active" ||
           Date.now() >= deadline)
         return json({ ok: true, view: pvpView(match, user.id) });
-      await pvpSleep(250);
+      await pvpSleep(500);
     }
   }
   if (route === "pvp/action" && method === "POST") {
@@ -3893,8 +3974,7 @@ export async function onRequest(context) {
       const attempted = ["gems", "coin", "token", "owned", "wins", "losses", "rp", "story"]
         .some((f) => client[f] !== undefined &&
           JSON.stringify(client[f]) !== JSON.stringify(serverState[f]));
-      return json({ ok: true, state: await syncMirror(db, user),
-                    economyIgnored: attempted });
+      return json({ ok: true, state: next, economyIgnored: attempted });
     }
 
     if (route === "claim-legacy" && method === "POST") {
@@ -4699,9 +4779,10 @@ export async function onRequest(context) {
           .bind(user.id).all();
         for (const r of rows.results || []) if (!myPos[r.market_id]) myPos[r.market_id] = r;
       }
+      const poolsByMarket = await marketPoolsBatch(db, all.map((m) => m.id));
       const out = [];
       for (const m of all) {
-        const pool = await marketPools(db, m.id);
+        const pool = poolsByMarket[m.id];
         let live = null;
         if (m.kind === "price" && m.status === "open") {
           try { live = await livePrice(db, m.asset); } catch (e) { live = null; }

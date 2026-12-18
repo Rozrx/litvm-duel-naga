@@ -11064,9 +11064,9 @@ function predTick(){
  PRED.hist.push(PRED.poolUp);if(PRED.hist.length>42)PRED.hist.shift();
  PRED_EVENTS.forEach((ev,i)=>{if(Date.now()>=predEnds(ev))settleEvent(i)});
  if(PRED.duel.phase==="fighting")duelStep();
- if(predOnScreen()&&S.predTab==="market")lmFetch(false);
- else if(PRED.live.markets.some(m=>m.myPosition&&m.myPosition.status==="open"&&Date.now()>=m.closeAt))lmFetch(false); /* posisi kedaluwarsa tetap di-resolve walau pemain pindah halaman */
- if(predOnScreen()&&S.predTab==="player")pdFetch(false);
+ if(!document.hidden&&predOnScreen()&&S.predTab==="market")lmFetch(false);
+ else if(!document.hidden&&PRED.live.markets.some(m=>m.myPosition&&m.myPosition.status==="open"&&Date.now()>=m.closeAt))lmFetch(false); /* posisi kedaluwarsa tetap di-resolve walau pemain pindah halaman */
+ if(!document.hidden&&predOnScreen()&&S.predTab==="player")pdFetch(false);
  if(predOnScreen())predPaint();
 }
 function predChartPoints(){
@@ -11306,7 +11306,7 @@ function lmLogo(m){
 function lmUsd(n){return n==null?"—":"$"+Number(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}
 async function lmFetch(force){
  if(PRED.live.loading){if(force)PRED.live.needForce=true;return}
- if(!force&&Date.now()-PRED.live.at<3000)return;
+ if(!force&&Date.now()-PRED.live.at<5000)return; /* lf-d1-hemat: cache polling 5 dtk */
  PRED.live.loading=true;
  try{
   const r=await fetch("/api/pred/markets",{headers:{"accept":"application/json"},signal:AbortSignal.timeout(8000)});
@@ -11458,7 +11458,7 @@ function lmMainHTML(){
 PRED.player={duels:[],recent:[],queueCount:0,at:0,loading:false,err:"",sel:{},stake:50,holder:false};
 async function pdFetch(force){
  if(PRED.player.loading){if(force)PRED.player.needForce=true;return}
- if(!force&&Date.now()-PRED.player.at<4000)return;
+ if(!force&&Date.now()-PRED.player.at<6000)return; /* lf-d1-hemat: cache polling 6 dtk */
  PRED.player.loading=true;
  try{
   const r=await fetch("/api/pred/player-duels",{headers:{"accept":"application/json"},signal:AbortSignal.timeout(8000)});
@@ -12801,7 +12801,7 @@ async function lfSaveInner(force,retry){
   else if(!retry){await sleep(900);return lfSaveInner(true,true)}
   else markSaveError();
  }catch(e){if(!retry){await sleep(900);return lfSaveInner(true,true)}markSaveError()}}
-setInterval(()=>{const d=document.getElementById("scr-duel");if(d&&d.classList.contains("on"))return;lfSave(false)},4000);
+setInterval(()=>{const d=document.getElementById("scr-duel");if(d&&d.classList.contains("on"))return;lfSave(false)},8000); /* lf-d1-hemat */
 document.addEventListener("visibilitychange",()=>{if(document.hidden)lfSave(true)});
 window.addEventListener("pagehide",()=>lfSave(true));
 document.getElementById("lf-pass").addEventListener("keydown",e=>{if(e.key==="Enter")lfSubmit()});
