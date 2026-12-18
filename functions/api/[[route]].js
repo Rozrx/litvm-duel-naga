@@ -2549,6 +2549,10 @@ function pvpEndTurn(state) {
 }
 async function pvpPersist(db, match, state) {
   const finished = !!state.winner;
+  // Reward dihitung SEBELUM write finished pertama dan ikut tersimpan
+  // di state yang sama: poll lawan tidak pernah melihat finished
+  // dengan myReward null (modal VICTORY +0 padahal reward masuk).
+  if (finished && !state.rewards) await pvpComputeRewards(db, match, state);
   const upd = await db.prepare(`UPDATE pvp_matches SET state = ?, version = version + 1,
       status = ?, turn_user = ?, turn_deadline = ?, winner = ?, updated_at = ?,
       finished_at = ?, rewarded = ?
@@ -2570,7 +2574,7 @@ async function pvpPersist(db, match, state) {
   }
   return true;
 }
-async function pvpPayRewards(db, match, state) {
+async function pvpComputeRewards(db, match, state) {
   const winner = state.winner;
   const loser = state.order.find((id) => id !== winner);
   const dayStart = Date.parse(serverDay() + "T00:00:00+07:00");
@@ -2614,10 +2618,12 @@ async function pvpPayRewards(db, match, state) {
   } else if (instantSurrender) { winReward = { gems: 100, coin: 5, rp: 10 }; loseReward = { gems: 0, coin: 0, rp: 0 }; }
   else if (capped) { winReward = { gems: 0, coin: 0, rp: 10 }; loseReward = { gems: 0, coin: 0, rp: 0 }; }
   state.rewards = { [winner]: winReward, [loser]: loseReward, capped, instantSurrender, mode };
-  // Store rewards back into the match state (second write, same row).
-  await db.prepare("UPDATE pvp_matches SET state = ? WHERE id = ?")
-    .bind(JSON.stringify(state), match.id).run();
-  match.state = JSON.stringify(state);
+}
+async function pvpPayRewards(db, match, state) {
+  const winner = state.winner;
+  const loser = state.order.find((id) => id !== winner);
+  const { capped, instantSurrender, mode } = state.rewards;
+  const winReward = state.rewards[winner], loseReward = state.rewards[loser];
   for (const [uid, reward, isWin] of [[winner, winReward, true], [loser, loseReward, false]]) {
     if (uid <= 0) continue; // the BOT has no account, balance or ledger
     if (reward.gems) await adjustBalance(db, uid, "gems", reward.gems);

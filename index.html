@@ -8686,7 +8686,7 @@ function renderDuel(){
    if(!ms.length)return "you control no monster — Summon one in your next Main Phase";
    if(ms.every(m=>!m.faceup))return "your monster is face-down — Flip Summon it in your next Main Phase";
    if(ms.every(m=>m.pos==="def"))return "your monsters are in Defense Position — switch one to Attack in your next Main Phase";
-   if(ms.filter(m=>m.faceup&&m.pos==="atk").every(m=>m.attacked))return "your Attack Position monsters have already attacked this turn";
+   if(ms.filter(m=>m.faceup&&m.pos==="atk").every(m=>m.attacked))return "your Attack Position monsters have already attacked this turn — End Turn when ready";
    return "no Attack Position monster can attack right now"})();
  const hint=D.over?"Duel finished."
   :D.pending?(D.pending.fx==="stkill"?"Tap a glowing enemy Set card to destroy it."
@@ -10260,6 +10260,14 @@ async function pvpAction(action){
  }
 }
 async function pvpShowResult(view){
+ /* Jaga-jaga balapan lama: finished tanpa myReward = reward server
+    belum terbaca, ambil ulang state sampai reward datang (maks ~3 dtk)
+    sebelum modal tampil, jangan kunci tampilan di +0. */
+ for(let i=0;i<12&&view.status==="finished"&&!view.myReward;i++){
+  await sleep(250);
+  try{const d=await pvpApi("/api/pvp/state?matchId="+encodeURIComponent(view.matchId));
+   if(d.view&&d.view.myReward)view=d.view}catch(e){}
+ }
  const win=view.winner==="me",r=view.myReward||{gems:0,coin:0,rp:0};
  try{
   const me=await pvpApi("/api/me");
