@@ -2224,14 +2224,16 @@ img{image-rendering:auto}
  text-shadow:0 0 14px #ff5a00,0 3px 0 #7a1e00;white-space:nowrap}
 .atkfx-dmg.crit{font-size:44px;color:#fff}
 .atkfx-dmg.small{font-size:21px;color:#fff;text-shadow:0 0 12px var(--atk),0 2px 0 #1a0b33}
-/* lf-direct-dmg (Bos 18 Des 19:09): teks damage direct attack besar
-   jelas dekat angka LP, pill gelap kontras border emas, tahan 1,65 dtk
-   dan tidak ikut terhapus overlay serangan. Nol pink. */
+/* lf-direct-dmg-nopill (Bos 18 Des 19:13): TANPA kurung/pill — angka
+   damage direct saja, besar keren bercahaya emas-oranye, outline gelap
+   biar jelas di atas arena, tahan 1,65 dtk. Nol pink. */
 .atkfx-dmg.directdmg,.atkfx-dmg.crit.directdmg{position:fixed;z-index:90;pointer-events:none;
- font-size:52px;line-height:1;color:#ffe27a;padding:8px 22px 10px;
- background:rgba(5,10,28,.88);border:2px solid #d9a83f;border-radius:99px;
- box-shadow:0 6px 24px rgba(0,0,0,.6),0 0 18px rgba(255,90,0,.45);
- text-shadow:0 0 14px #ff5a00,0 3px 0 #7a1e00;will-change:transform,opacity}
+ font-size:64px;line-height:1;font-style:italic;letter-spacing:1px;color:#ffe27a;
+ padding:0;background:none;border:none;border-radius:0;box-shadow:none;
+ -webkit-text-stroke:2px #7a1e00;
+ text-shadow:0 0 6px #fff3b0,0 0 16px #ffb300,0 0 34px rgba(255,90,0,.95),
+  0 4px 0 #7a1e00,3px 3px 0 rgba(60,10,0,.85),-3px 3px 0 rgba(60,10,0,.85),
+  0 10px 26px rgba(0,0,0,.75);will-change:transform,opacity}
 .atkfx-shard{width:9px;height:9px;background:var(--atk)}
 .zone.atkfx-dim .holo{opacity:0!important;transition:none!important}
 .zone.atkfx-show .holo{transition:none!important}
@@ -9889,7 +9891,7 @@ async function attackFx(o){
     di bawah plat LP lawan / di atas plat LP sendiri — tidak keluar layar */
  const directXY=()=>{
   const b=tgtEl.querySelector(".lp b"),br=b?b.getBoundingClientRect():tr;
-  return{x:Math.max(96,Math.min(innerWidth-96,br.left+br.width/2)),
+  return{x:Math.max(108,Math.min(innerWidth-108,br.left+br.width/2)),
    y:o.defSide==="ai"?tr.bottom+38:tr.top-38}};
  const dmgEl=(txt,x,y,cls,big)=>{
   const d=document.createElement("div");
