@@ -2224,6 +2224,14 @@ img{image-rendering:auto}
  text-shadow:0 0 14px #ff5a00,0 3px 0 #7a1e00;white-space:nowrap}
 .atkfx-dmg.crit{font-size:44px;color:#fff}
 .atkfx-dmg.small{font-size:21px;color:#fff;text-shadow:0 0 12px var(--atk),0 2px 0 #1a0b33}
+/* lf-direct-dmg (Bos 18 Des 19:09): teks damage direct attack besar
+   jelas dekat angka LP, pill gelap kontras border emas, tahan 1,65 dtk
+   dan tidak ikut terhapus overlay serangan. Nol pink. */
+.atkfx-dmg.directdmg,.atkfx-dmg.crit.directdmg{position:fixed;z-index:90;pointer-events:none;
+ font-size:52px;line-height:1;color:#ffe27a;padding:8px 22px 10px;
+ background:rgba(5,10,28,.88);border:2px solid #d9a83f;border-radius:99px;
+ box-shadow:0 6px 24px rgba(0,0,0,.6),0 0 18px rgba(255,90,0,.45);
+ text-shadow:0 0 14px #ff5a00,0 3px 0 #7a1e00;will-change:transform,opacity}
 .atkfx-shard{width:9px;height:9px;background:var(--atk)}
 .zone.atkfx-dim .holo{opacity:0!important;transition:none!important}
 .zone.atkfx-show .holo{transition:none!important}
@@ -9877,9 +9885,26 @@ async function attackFx(o){
  const wait=ms=>Promise.race([sleep(ms),skipP]);
  const ax=ar.left+ar.width/2,ay=ar.top+ar.height*0.30;
  const tx=tr.left+tr.width/2,ty=direct?tr.top+tr.height/2:tr.top+tr.height*0.32;
- const dmgEl=(txt,x,y,cls)=>{
-  const d=document.createElement("div");d.className="atkfx-dmg"+(cls?" "+cls:"");
-  d.textContent=txt;d.style.left=x+"px";d.style.top=y+"px";ov.appendChild(d);
+ /* posisi damage direct: tepat dekat angka LP pihak yang kena,
+    di bawah plat LP lawan / di atas plat LP sendiri — tidak keluar layar */
+ const directXY=()=>{
+  const b=tgtEl.querySelector(".lp b"),br=b?b.getBoundingClientRect():tr;
+  return{x:Math.max(96,Math.min(innerWidth-96,br.left+br.width/2)),
+   y:o.defSide==="ai"?tr.bottom+38:tr.top-38}};
+ const dmgEl=(txt,x,y,cls,big)=>{
+  const d=document.createElement("div");
+  d.className="atkfx-dmg"+(cls?" "+cls:"")+(big?" directdmg":"");
+  d.textContent=txt;d.style.left=x+"px";d.style.top=y+"px";
+  if(big){document.body.appendChild(d);
+   const anim=d.animate([
+    {transform:"translate(-50%,-50%) scale(.6)",opacity:0},
+    {transform:"translate(-50%,-50%) scale(1.14)",opacity:1,offset:.14},
+    {transform:"translate(-50%,-50%) scale(1)",opacity:1,offset:.24},
+    {transform:"translate(-50%,-56%) scale(1)",opacity:1,offset:.78},
+    {transform:"translate(-50%,-78%) scale(1)",opacity:0}
+   ],{duration:1650,easing:"cubic-bezier(.22,1,.36,1)",fill:"forwards"});
+   anim.onfinish=()=>d.remove();setTimeout(()=>d.remove(),1800);return}
+  ov.appendChild(d);
   d.animate([
    {transform:"translate(-50%,10px) scale(.6)",opacity:0},
    {transform:"translate(-50%,-6px) scale(1.18)",opacity:1,offset:.28},
@@ -9888,7 +9913,8 @@ async function attackFx(o){
   ],{duration:640,easing:"cubic-bezier(.22,1,.36,1)"});
  };
  if(reducedMotion()){
-  if(defLoss>0)dmgEl("-"+defLoss,tx,ty-30,defLoss>=1000?"crit":"");
+  if(defLoss>0){const p=direct?directXY():{x:tx,y:ty-30};
+   dmgEl("-"+defLoss,p.x,p.y,defLoss>=1000?"crit":"",direct)}
   else if(attLoss>0)dmgEl("-"+attLoss,tx,ty-30,attLoss>=1000?"crit":"");
   else if(o.label)dmgEl(o.label,tx,ty-30,"small");
   await wait(340);finishLp();ov.remove();return;
@@ -9972,7 +9998,9 @@ async function attackFx(o){
   else{tgtEl.classList.add("hit");setTimeout(()=>tgtEl.classList.remove("hit"),560)}
   fxShake(defLoss>=1500||attLoss>=1500||direct);
   try{navigator.vibrate&&navigator.vibrate(direct||defLoss>=1500?45:25)}catch(e){}
-  if(defLoss>0)dmgEl("-"+defLoss,tx,ty-S*0.52,defLoss>=1000?"crit":"");
+  if(defLoss>0){if(direct){const p=directXY();
+    dmgEl("-"+defLoss,p.x,p.y,defLoss>=1000?"crit":"",true)}
+   else dmgEl("-"+defLoss,tx,ty-S*0.52,defLoss>=1000?"crit":"")}
   if(attLoss>0)dmgEl("-"+attLoss,tx,ty-S*0.52-(defLoss>0?46:0),attLoss>=1000?"crit":"");
   if(!defLoss&&!attLoss&&o.label)dmgEl(o.label,tx,ty-S*0.52,"small");
   else if(o.label&&(o.destroyed||[]).length)dmgEl(o.label,tx,ty+S*0.34,"small");
