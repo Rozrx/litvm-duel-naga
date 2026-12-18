@@ -5563,7 +5563,8 @@ body.fx-low .lfslab .artfx{display:none!important}
 @keyframes fzglow{0%,100%{opacity:.55}50%{opacity:1}}
 #scr-duel .fieldzone .fzcard{position:absolute;inset:0;z-index:1;display:grid;place-items:center}
 #scr-duel .fieldzone .fzcard .card{width:92%;height:auto;max-height:92%;aspect-ratio:59/86;transform:none;box-shadow:0 0 10px rgba(255,205,90,.65),0 4px 10px rgba(0,0,0,.55)}
-#scr-duel .board .zrow.opp .fieldzone .fzcard .card,#scr-duel .board .zrow:not(.opp) .fieldzone .fzcard .card{transform:none}
+#scr-duel .board .zrow.opp .fieldzone .fzcard .card{transform:rotate(180deg)}
+#scr-duel .board .zrow:not(.opp) .fieldzone .fzcard .card{transform:none}
 #scr-duel .fieldzone .fzcard .card .cart img{object-fit:cover}
 #scr-duel .fieldzone .fzpart{position:absolute;z-index:2;width:3.5px;height:3.5px;border-radius:50%;background:#ffe9a8;box-shadow:0 0 6px rgba(255,215,110,1);pointer-events:none;opacity:0;animation:fzrise 3.2s linear infinite}
 @keyframes fzrise{0%{transform:translateY(6px);opacity:0}18%{opacity:.9}80%{opacity:.55}100%{transform:translateY(-20px);opacity:0}}
