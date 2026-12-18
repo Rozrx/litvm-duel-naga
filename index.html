@@ -9864,6 +9864,7 @@ async function attackFx(o){
  const direct=o.defIdx===null||o.defIdx===undefined;
  const tgtEl=direct?hudEl(o.defSide):zoneEl(o.defSide,o.defIdx);
  if(!attEl||!tgtEl){await sleep(80);return}
+ const dur=o.fast?1420:1550,tImpact=Math.round(dur*0.52); /* Bos 18 Des 22:24: attack 1,55 dtk (cepat 1,42), fase proporsional, hantaman 52% */
  const ar=attEl.getBoundingClientRect(),tr=tgtEl.getBoundingClientRect();
  const lp=o.lp||{},lpEls={};
  for(const side of["me","ai"]){
@@ -9906,15 +9907,15 @@ async function attackFx(o){
     {transform:"translate(-50%,-50%) scale(1)",opacity:.88,offset:.24},
     {transform:"translate(-50%,-56%) scale(1)",opacity:.88,offset:.78},
     {transform:"translate(-50%,-78%) scale(1)",opacity:0}
-   ],{duration:1650,easing:"cubic-bezier(.22,1,.36,1)",fill:"forwards"});
-   anim.onfinish=()=>d.remove();setTimeout(()=>d.remove(),1800);return}
+   ],{duration:Math.round(dur*0.917),easing:"cubic-bezier(.22,1,.36,1)",fill:"forwards"});
+   anim.onfinish=()=>d.remove();setTimeout(()=>d.remove(),dur);return}
   ov.appendChild(d);
   d.animate([
    {transform:"translate(-50%,10px) scale(.6)",opacity:0},
    {transform:"translate(-50%,-6px) scale(1.18)",opacity:1,offset:.28},
    {transform:"translate(-50%,-16px) scale(1)",opacity:1,offset:.55},
    {transform:"translate(-50%,-44px) scale(1)",opacity:0}
-  ],{duration:950,easing:"cubic-bezier(.22,1,.36,1)"});
+  ],{duration:Math.round(dur*0.528),easing:"cubic-bezier(.22,1,.36,1)"});
  };
  if(reducedMotion()){
   if(defLoss>0){const p=direct?directXY():{x:tx,y:ty-30};
@@ -9934,7 +9935,6 @@ async function attackFx(o){
  attEl.classList.add("atkfx-dim");
  const attDestroyed=(o.destroyed||[]).some(d=>d.side===o.attSide&&d.i===o.attIdx);
  const rot=Math.max(-8,Math.min(8,dx*0.035));
- const dur=o.fast?1650:1800,tImpact=Math.round(dur*0.52); /* Bos 18 Des 22:19: attack 1,8 dtk, ancang pelan -> lunge -> hantaman 52% -> recoil -> kembali pelan */
  const deltas=[];let lastT=performance.now(),monitoring=true;
  const mon=t=>{if(!monitoring)return;deltas.push(t-lastT);lastT=t;requestAnimationFrame(mon)};
  requestAnimationFrame(mon);
@@ -9989,8 +9989,8 @@ async function attackFx(o){
   flash.style.cssText=`left:${tx-FS/2}px;top:${ty-FS/2}px;width:${FS}px;height:${FS}px`;
   ov.appendChild(flash);
   flash.animate([{transform:"scale(.45)",opacity:.95},{transform:"scale(1.25)",opacity:0}],
-   {duration:680,easing:"cubic-bezier(.22,1,.36,1)",fill:"both"});
-  for(const[deg,delay]of(LF_PHONE()?[[-32,0]]:[[-32,0],[24,70]])){
+   {duration:Math.round(dur*0.378),easing:"cubic-bezier(.22,1,.36,1)",fill:"both"});
+  for(const[deg,delay]of(LF_PHONE()?[[-32,0]]:[[-32,0],[24,Math.round(dur*0.039)]])){
    const sl=document.createElement("div");sl.className="atkfx-slash";
    const W=tr.width*(direct?0.9:1.3);
    sl.style.cssText=`left:${tx-W/2}px;top:${ty}px;width:${W}px`;
@@ -9999,16 +9999,16 @@ async function attackFx(o){
     {transform:`rotate(${deg}deg) scaleX(.2)`,opacity:0},
     {transform:`rotate(${deg}deg) scaleX(1)`,opacity:.95,offset:.35},
     {transform:`rotate(${deg}deg) scaleX(1.06)`,opacity:0}
-   ],{duration:680,delay,easing:"cubic-bezier(.22,1,.36,1)",fill:"both"});
+   ],{duration:Math.round(dur*0.378),delay,easing:"cubic-bezier(.22,1,.36,1)",fill:"both"});
   }
   if(!LF_PHONE()){const ring=document.createElement("div");ring.className="atkfx-ring";
   const RS=tr.width*0.72;
   ring.style.cssText=`left:${tx-RS/2}px;top:${ty-RS/2}px;width:${RS}px;height:${RS}px`;
   ov.appendChild(ring);
   ring.animate([{transform:"scale(.55)",opacity:.9},{transform:"scale(1.9)",opacity:0}],
-   {duration:680,easing:"cubic-bezier(.22,1,.36,1)",fill:"both"})}
-  if(direct){tgtEl.classList.add("lphit");setTimeout(()=>tgtEl.classList.remove("lphit"),700)}
-  else{tgtEl.classList.add("hit");setTimeout(()=>tgtEl.classList.remove("hit"),680)}
+   {duration:Math.round(dur*0.378),easing:"cubic-bezier(.22,1,.36,1)",fill:"both"})}
+  if(direct){tgtEl.classList.add("lphit");setTimeout(()=>tgtEl.classList.remove("lphit"),Math.round(dur*0.389))}
+  else{tgtEl.classList.add("hit");setTimeout(()=>tgtEl.classList.remove("hit"),Math.round(dur*0.378))}
   fxShake(defLoss>=1500||attLoss>=1500||direct);
   try{navigator.vibrate&&navigator.vibrate(direct||defLoss>=1500?45:25)}catch(e){}
   if(defLoss>0){if(direct){const p=directXY();
@@ -10031,7 +10031,7 @@ async function attackFx(o){
     {transform:"translate(0,0) scale(1)",opacity:1},
     {transform:"translate(0,8px) scale(1.14)",opacity:.75,offset:.35},
     {transform:"translate(0,34px) scale(1.32)",opacity:0}
-   ],{duration:760,easing:"cubic-bezier(.22,1,.36,1)",fill:"both"});
+   ],{duration:Math.round(dur*0.422),easing:"cubic-bezier(.22,1,.36,1)",fill:"both"});
    const n=(fxLow||LF_PHONE())?3:8;
    for(let k=0;k<n;k++){
     const sh=document.createElement("div");sh.className="atkfx-shard";
@@ -10040,7 +10040,7 @@ async function attackFx(o){
     sh.animate([
      {transform:"translate(-50%,-50%) rotate(0deg) scale(1)",opacity:1},
      {transform:`translate(calc(-50% + ${Math.cos(ang)*dist}px),calc(-50% + ${Math.sin(ang)*dist+44}px)) rotate(${Math.round(Math.random()*480-240)}deg) scale(.35)`,opacity:0}
-    ],{duration:680+Math.random()*220,easing:"cubic-bezier(.17,.84,.44,1)",fill:"both"});
+    ],{duration:dur*(0.378+Math.random()*0.122),easing:"cubic-bezier(.17,.84,.44,1)",fill:"both"});
    }
   }
   /* LP menghitung turun */
@@ -10048,11 +10048,11 @@ async function attackFx(o){
    const e=lpEls[side],t0=performance.now();
    if(e.bar&&e.from>0)e.bar.animate(
     [{transform:"scaleX(1)"},{transform:`scaleX(${Math.max(0,e.to)/e.from})`}],
-    {duration:900,easing:"cubic-bezier(.22,1,.36,1)",fill:"forwards"});
+    {duration:Math.round(dur*0.5),easing:"cubic-bezier(.22,1,.36,1)",fill:"forwards"});
    let lastTxt=0;
    const step=t=>{
     if(!ov.isConnected)return;
-    const k=Math.min(1,(t-t0)/900),ez=1-Math.pow(1-k,3);
+    const k=Math.min(1,(t-t0)/(dur*0.5)),ez=1-Math.pow(1-k,3);
     if(e.b&&(k>=1||t-lastTxt>=80)){lastTxt=t;
      e.b.textContent=Math.max(0,Math.round(e.from+(e.to-e.from)*ez))}
     if(k<1)requestAnimationFrame(step);
