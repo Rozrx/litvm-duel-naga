@@ -56,7 +56,7 @@ const DRAGON_CARDS = ["aurelion", "voidragon", "voltragon"];
 const MECHA_CARDS = ["aegisprime", "voidreaper", "stormtitan"];
 const ALL_UR_CARDS = [...UR_CARDS, ...DRAGON_CARDS, ...MECHA_CARDS];
 /* FUSION NFT economy (Bos 19 Des): burn the 2 exact material UR NFTs
-   permanently + 100 Coin, 100% success, mint 1 Fusion NFT. Fusion NFT
+   permanently + 1,000 AEGIS, 100% success, mint 1 Fusion NFT. Fusion NFT
    holders earn 4x Prediction Gems bonus; ordinary NFT holders 2x.
    Server-authoritative order + on-chain burn verification + ledger;
    Fusion NFTs are sellable in the marketplace escrow like UR NFTs. */
@@ -67,7 +67,8 @@ const FUSION_RECIPES = {
   eclipsedragon: ["aurelion", "voidragon"],
   omegaforge: ["aegisprime", "voidreaper"],
 };
-const FUSION_COMBINE_COST = 100;   // Coin burned per Fusion combine
+const FUSION_COMBINE_COST = 1000;  // AEGIS per Fusion (Bos 19 Des: 100 Coin -> 1,000 AEGIS)
+const FUSION_COMBINE_COST_TENTHS = FUSION_COMBINE_COST * 10;
 const FUSION_COMBINE_ODDS = 100;   // % success, guaranteed
 const PRED_BONUS_MULT = 2;         // ordinary NFT holder Gems bonus
 const FUSION_BONUS_MULT = 4;       // Fusion NFT holder Gems bonus
@@ -433,7 +434,8 @@ function publicConfig() {
     fusionContractAddress: FUSION_CONTRACT_ADDRESS,
     nftContracts: { v1: CONTRACT_ADDRESS, dragon: DRAGON_CONTRACT_ADDRESS, mecha: MECHA_CONTRACT_ADDRESS, fusion: FUSION_CONTRACT_ADDRESS },
     urCards: ALL_UR_CARDS,
-    fusionCombine: { cost: FUSION_COMBINE_COST, odds: FUSION_COMBINE_ODDS,
+    fusionCombine: { cost: FUSION_COMBINE_COST, currency: "aegis",
+      aegisCost: FUSION_COMBINE_COST, odds: FUSION_COMBINE_ODDS,
       cards: FUSION_CARDS, recipes: FUSION_RECIPES,
       bonusMult: FUSION_BONUS_MULT, holderBonusMult: PRED_BONUS_MULT,
       contractAddress: FUSION_CONTRACT_ADDRESS },
@@ -1180,6 +1182,18 @@ const MIGRATIONS = [
       PRIMARY KEY (contract_address, token_id))`,
     `ALTER TABLE pred_positions ADD COLUMN bonus_mult INTEGER NOT NULL DEFAULT 2`,
     `ALTER TABLE pred_bets ADD COLUMN bonus_mult INTEGER NOT NULL DEFAULT 2`,
+  ]},
+  { version: 16, statements: [
+    // FUSION COST AEGIS (Bos 19 Des): new orders pay 1,000 AEGIS
+    // (token_tenths) instead of 100 Coin. Old orders keep
+    // cost_currency='coin' + coin_cost, so cancel still refunds the
+    // exact currency they paid. aegis_settled flips once both
+    // materials are burned (irreversible): only then does the escrowed
+    // AEGIS return to the ecosystem pool, so cancel-before-burn can
+    // always refund in full. Additive only.
+    `ALTER TABLE fusion_combine_orders ADD COLUMN cost_currency TEXT NOT NULL DEFAULT 'coin'`,
+    `ALTER TABLE fusion_combine_orders ADD COLUMN aegis_cost_tenths INTEGER NOT NULL DEFAULT 0`,
+    `ALTER TABLE fusion_combine_orders ADD COLUMN aegis_settled INTEGER NOT NULL DEFAULT 0`,
   ]},
 ];
 
@@ -2461,13 +2475,16 @@ async function gachaVoucher(db, user, order) {
 }
 
 /* ---------- FUSION NFT COMBINE (Bos 19 Des) ----------
-   Burn the 2 exact material UR NFTs on-chain + 100 Coin -> 100%
+   Burn the 2 exact material UR NFTs on-chain + 1,000 AEGIS -> 100%
    success -> 1 Fusion NFT voucher (LFFUSION contract). The order is
-   server-authoritative: materials are reserved single-use, Coin is
-   debited with a guarded update, each material burn tx is verified
+   server-authoritative: materials are reserved single-use, AEGIS is
+   debited with a guarded update and held in escrow (still counted as
+   issued) until both materials are burned, then returned to the
+   ecosystem pool exactly once. Each material burn tx is verified
    on-chain and recorded forever (it can never claim the ordinary
    10,000 AEGIS burn payout), and exactly one live voucher exists per
-   order. Cancel refunds Coin only before any material is burned. */
+   order. Cancel refunds the paid currency (AEGIS now; Coin for
+   pre-change orders) only before any material is burned. */
 async function completeFusionOrder(db, user, voucher) {
   if (!voucher || !FUSION_CARDS.includes(voucher.card_id)) return;
   const upd = await db.prepare(`UPDATE fusion_combine_orders
@@ -2492,6 +2509,10 @@ function fusionOrderPublic(o, voucher) {
         tokenId: o.mat2_token_id, burnTxHash: o.mat2_burn_tx,
         burned: !!o.mat2_burn_tx },
     ],
+    costCurrency: o.cost_currency || "coin",
+    cost: (o.cost_currency === "aegis")
+      ? (o.aegis_cost_tenths || 0) / 10 : o.coin_cost,
+    aegisCost: (o.aegis_cost_tenths || 0) / 10,
     coinCost: o.coin_cost, odds: FUSION_COMBINE_ODDS,
     bonusMult: FUSION_BONUS_MULT, status: o.status,
     voucher: voucher || null, voucherId: o.voucher_id,
@@ -4970,10 +4991,10 @@ export async function onRequest(context) {
     }
 
     /* ---------- FUSION NFT COMBINE (Bos 19 Des) ----------
-       Order: reserve the 2 exact material NFTs + debit 100 Coin.
+       Order: reserve the 2 exact material NFTs + debit 1,000 AEGIS.
        Player burns each material on-chain (value 0, gas only, no
        approvals); server verifies each burn; then exactly one Fusion
-       mint voucher is issued. 100% success. Cancel refunds Coin only
+       mint voucher is issued. 100% success. Cancel refunds AEGIS only
        before any material burn. */
     if (route === "fusion-combine/order" && method === "POST") {
       const user = await currentUser(db, request);
@@ -5065,19 +5086,21 @@ export async function onRequest(context) {
           return json({ error: "On-chain material card does not match this account's record." }, 400);
       }
       const econ = await ensureEconomy(db, user);
-      if (econ.coin < FUSION_COMBINE_COST)
-        return json({ error: `Need ${FUSION_COMBINE_COST} Coin for Fusion (you have ${econ.coin}).` }, 400);
+      if ((econ.token_tenths || 0) < FUSION_COMBINE_COST_TENTHS)
+        return json({ error: `Need ${FUSION_COMBINE_COST.toLocaleString()} AEGIS for Fusion (you have ${((econ.token_tenths || 0) / 10).toLocaleString()}).` }, 400);
       const id = "f" + randomHex(10), now = Date.now();
       await db.prepare(`INSERT INTO fusion_combine_orders
         (id, user_id, wallet, fusion_card_id,
          mat1_contract, mat1_token_id, mat1_card_id,
          mat2_contract, mat2_token_id, mat2_card_id,
-         coin_cost, status, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'awaiting_burns', ?, ?)`)
+         coin_cost, cost_currency, aegis_cost_tenths,
+         status, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'aegis', ?,
+          'awaiting_burns', ?, ?)`)
         .bind(id, user.id, wallet.address, fusionCardId,
           slots[0].contract, slots[0].tokenId, slots[0].cardId,
           slots[1].contract, slots[1].tokenId, slots[1].cardId,
-          FUSION_COMBINE_COST, now, now).run();
+          FUSION_COMBINE_COST_TENTHS, now, now).run();
       try {
         for (const [i, m] of slots.entries())
           await db.prepare(`INSERT INTO fusion_material_reservations
@@ -5091,15 +5114,17 @@ export async function onRequest(context) {
           .bind(id).run();
         return json({ error: "A material NFT is already reserved by another Fusion." }, 409);
       }
-      if (!(await adjustBalance(db, user.id, "coin", -FUSION_COMBINE_COST))) {
+      if (!(await adjustBalance(db, user.id, "token_tenths",
+            -FUSION_COMBINE_COST_TENTHS))) {
         await db.prepare("DELETE FROM fusion_material_reservations WHERE order_id = ?")
           .bind(id).run();
         await db.prepare("DELETE FROM fusion_combine_orders WHERE id = ?")
           .bind(id).run();
-        return json({ error: "Not enough Coin on the server." }, 409);
+        return json({ error: "Not enough AEGIS on the server." }, 409);
       }
       await ledger(db, user.id, "fusion_combine_order",
-        { orderId: id, fusionCardId, coin: FUSION_COMBINE_COST,
+        { orderId: id, fusionCardId, aegis: FUSION_COMBINE_COST,
+          currency: "aegis",
           odds: FUSION_COMBINE_ODDS, bonusMult: FUSION_BONUS_MULT,
           materials: slots.map((m) => ({ cardId: m.cardId,
             contract: m.contract, tokenId: m.tokenId })) });
@@ -5192,6 +5217,16 @@ export async function onRequest(context) {
         "SELECT * FROM fusion_combine_orders WHERE id = ?").bind(order.id).first();
       let voucher = null;
       if (order.mat1_burn_tx && order.mat2_burn_tx) {
+        // Irreversible now: escrowed AEGIS returns to the ecosystem
+        // pool exactly once (guarded flip; retries cannot re-return).
+        if (order.cost_currency === "aegis" && !order.aegis_settled) {
+          const settled = await db.prepare(`UPDATE fusion_combine_orders
+            SET aegis_settled = 1, updated_at = ?
+            WHERE id = ? AND aegis_settled = 0`)
+            .bind(Date.now(), order.id).run();
+          if (settled.meta && settled.meta.changes === 1)
+            await aegisReturn(db, order.aegis_cost_tenths || 0);
+        }
         voucher = await fusionVoucherFor(db, user, order);
         if (!voucher)
           return json({ error: "Both materials burned, but the mint signer is not configured. Your Fusion is safe — tap Resume shortly.",
@@ -5217,7 +5252,8 @@ export async function onRequest(context) {
         orders.push(fusionOrderPublic(o, voucher));
       }
       return json({ ok: true, orders,
-        cost: FUSION_COMBINE_COST, odds: FUSION_COMBINE_ODDS,
+        cost: FUSION_COMBINE_COST, currency: "aegis",
+        aegisCost: FUSION_COMBINE_COST, odds: FUSION_COMBINE_ODDS,
         bonusMult: FUSION_BONUS_MULT, holderBonusMult: PRED_BONUS_MULT,
         recipes: FUSION_RECIPES, contractAddress: FUSION_CONTRACT_ADDRESS });
     }
@@ -5247,10 +5283,22 @@ export async function onRequest(context) {
       await db.prepare(
         "DELETE FROM fusion_material_reservations WHERE order_id = ?")
         .bind(order.id).run();
-      await adjustBalance(db, user.id, "coin", order.coin_cost);
-      await ledger(db, user.id, "fusion_combine_cancelled",
-        { orderId: order.id, fusionCardId: order.fusion_card_id,
-          coinRefunded: order.coin_cost });
+      // Refund the exact currency this order paid: AEGIS for new
+      // orders (escrowed, so always refundable in full), Coin for
+      // orders created before the cost change.
+      if (order.cost_currency === "aegis") {
+        await adjustBalance(db, user.id, "token_tenths",
+          order.aegis_cost_tenths || 0);
+        await ledger(db, user.id, "fusion_combine_cancelled",
+          { orderId: order.id, fusionCardId: order.fusion_card_id,
+            aegisRefunded: (order.aegis_cost_tenths || 0) / 10,
+            currency: "aegis" });
+      } else {
+        await adjustBalance(db, user.id, "coin", order.coin_cost);
+        await ledger(db, user.id, "fusion_combine_cancelled",
+          { orderId: order.id, fusionCardId: order.fusion_card_id,
+            coinRefunded: order.coin_cost, currency: "coin" });
+      }
       const fresh = await db.prepare(
         "SELECT * FROM fusion_combine_orders WHERE id = ?").bind(order.id).first();
       return json({ ok: true, order: fusionOrderPublic(fresh, null),

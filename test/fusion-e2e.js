@@ -114,8 +114,10 @@ async function main() {
   }
   const A = client(), B = client();
   let r = await A.call("config", "GET", undefined, false);
-  ck("config fusionCombine 100 Coin 100% 4x/2x + contract",
-    r.status === 200 && r.data.fusionCombine.cost === 100 &&
+  ck("config fusionCombine 1000 AEGIS 100% 4x/2x + contract",
+    r.status === 200 && r.data.fusionCombine.cost === 1000 &&
+    r.data.fusionCombine.currency === "aegis" &&
+    r.data.fusionCombine.aegisCost === 1000 &&
     r.data.fusionCombine.odds === 100 && r.data.fusionCombine.bonusMult === 4 &&
     r.data.fusionCombine.holderBonusMult === 2 &&
     r.data.fusionContractAddress === fusionAddr &&
@@ -170,9 +172,10 @@ async function main() {
   ck("seed materials minted", hydra > 0 && cerberus > 0 && aurelion > 0 && bobZeus > 0);
 
   await A.call("me", "GET"); await B.call("me", "GET");
-  sql.prepare("UPDATE economy SET coin = 1000, token_tenths = 5000, gems = 1000 WHERE user_id IN (?, ?)")
+  sql.prepare("UPDATE economy SET coin = 1000, token_tenths = 50000, gems = 1000 WHERE user_id IN (?, ?)")
     .run(aliceId, bobId);
   const coinOf = (id) => sql.prepare("SELECT coin FROM economy WHERE user_id = ?").get(id).coin;
+  const tokenOf = (id) => sql.prepare("SELECT token_tenths FROM economy WHERE user_id = ?").get(id).token_tenths;
   const gemsOf = (id) => sql.prepare("SELECT gems FROM economy WHERE user_id = ?").get(id).gems;
 
   /* ---- wrong materials / order / idempotency / cancel ---- */
@@ -180,21 +183,23 @@ async function main() {
     { contractAddress: v1Addr, tokenId: hydra },
     { contractAddress: v1Addr, tokenId: zeus }] });
   ck("wrong material pair rejected 400", r.status === 400);
-  ck("no coin debited on reject", coinOf(aliceId) === 1000);
+  ck("no AEGIS/Coin debited on reject", tokenOf(aliceId) === 50000 && coinOf(aliceId) === 1000);
 
   r = await A.call("fusion-combine/order", "POST", { fusionCardId: "typhon", materials: [
     { contractAddress: v1Addr, tokenId: cerberus },
     { contractAddress: v1Addr, tokenId: hydra }] });
-  ck("order created, slots sorted by recipe, 100 Coin debited",
+  ck("order created, slots sorted, 1000 AEGIS debited, Coin untouched",
     r.status === 201 && r.data.order.materials[0].cardId === "hydra" &&
-    r.data.order.materials[1].cardId === "cerberus" && coinOf(aliceId) === 900);
+    r.data.order.materials[1].cardId === "cerberus" &&
+    r.data.order.costCurrency === "aegis" && r.data.order.cost === 1000 &&
+    tokenOf(aliceId) === 40000 && coinOf(aliceId) === 1000);
   const typhonOrder = r.data.order.id;
   r = await A.call("fusion-combine/order", "POST", { fusionCardId: "typhon", materials: [
     { contractAddress: v1Addr, tokenId: hydra },
     { contractAddress: v1Addr, tokenId: cerberus }] });
   ck("idempotent retry same order, no double debit",
     r.status === 200 && r.data.already === true &&
-    r.data.order.id === typhonOrder && coinOf(aliceId) === 900);
+    r.data.order.id === typhonOrder && tokenOf(aliceId) === 40000);
   r = await A.call("nft-burn/claim", "POST",
     { contractAddress: v1Addr, tokenId: hydra, txHash: "0x" + "11".repeat(32) });
   ck("ordinary burn of reserved material rejected 409", r.status === 409);
@@ -203,15 +208,15 @@ async function main() {
   ck("listing reserved material rejected 409", r.status === 409);
 
   r = await A.call("fusion-combine/cancel", "POST", { orderId: typhonOrder });
-  ck("cancel before burn refunds 100 Coin", r.status === 200 && coinOf(aliceId) === 1000);
+  ck("cancel before burn refunds 1000 AEGIS", r.status === 200 && tokenOf(aliceId) === 50000 && coinOf(aliceId) === 1000);
   r = await A.call("fusion-combine/cancel", "POST", { orderId: typhonOrder });
-  ck("cancel retry idempotent, no double refund", r.status === 200 && coinOf(aliceId) === 1000);
+  ck("cancel retry idempotent, no double refund", r.status === 200 && tokenOf(aliceId) === 50000);
 
   r = await A.call("fusion-combine/order", "POST", { fusionCardId: "typhon", materials: [
     { contractAddress: v1Addr, tokenId: hydra },
     { contractAddress: v1Addr, tokenId: cerberus }] });
   ck("reorder after cancel works (reservations released)",
-    r.status === 201 && coinOf(aliceId) === 900);
+    r.status === 201 && tokenOf(aliceId) === 40000);
   const order2 = r.data.order.id;
 
   /* ---- burn materials (v1 dead address) ---- */
@@ -367,14 +372,15 @@ async function main() {
   r = await A.call("mint/confirm", "POST", { voucherId: af.voucher.id, txHash: afMint.hash });
   ck("Allfather Fusion NFT minted token 3", r.status === 200 && r.data.tokenId === 3);
 
-  /* ---- insufficient coin ---- */
-  sql.prepare("UPDATE economy SET coin = 50 WHERE user_id = ?").run(bobId);
+  /* ---- insufficient AEGIS (Coin rich does not help) ---- */
+  sql.prepare("UPDATE economy SET coin = 99999, token_tenths = 5000 WHERE user_id = ?").run(bobId);
   const bobOdin = await seedNft(bobId, bob, v1, v1Addr, "odin");
   r = await B.call("fusion-combine/order", "POST", { fusionCardId: "allfather", materials: [
     { contractAddress: v1Addr, tokenId: bobZeus },
     { contractAddress: v1Addr, tokenId: bobOdin }] });
-  ck("insufficient Coin rejected 400, nothing debited",
-    r.status === 400 && coinOf(bobId) === 50);
+  ck("insufficient AEGIS rejected 400, nothing debited",
+    r.status === 400 && /AEGIS/.test(r.data.error || "") &&
+    tokenOf(bobId) === 5000 && coinOf(bobId) === 99999);
 
   console.log(`\nRESULT: ${pass} pass, ${fail} fail`);
   await server.close();

@@ -5544,27 +5544,30 @@ body.fx-low .lfslab .artfx{display:none!important}
 
 @media(prefers-reduced-motion:reduce){.lfslab .artfx *{animation:none!important}}
 /* lf-fusion-slab: wadah NFT Fusion dibedakan dari NFT biasa (Bos 19 Des):
-   frame emas angular potong sudut, banner FUSION kuning, badge 4x.
+   frame emas angular TRANSPARAN (latar tembus), banner FUSION, badge 4x.
    Slab NFT biasa tidak berubah. Nol pink, statis anti lag. */
-.lfslab-fusion{border-radius:1.2cqw;border:2px solid #ffe9a8;
+.lfslab-fusion{border-radius:1.2cqw;border:2px solid rgba(255,233,168,.95);
  clip-path:polygon(5% 0,95% 0,100% 2.6%,100% 97.4%,95% 100%,5% 100%,0 97.4%,0 2.6%);
- background:linear-gradient(160deg,#8a6414 0%,#d9a83f 18%,#6e4d0c 42%,#f3cd72 62%,#7a560f 84%,#c9962e 100%);
- box-shadow:0 20px 42px rgba(0,0,0,.78),0 0 30px rgba(255,201,77,.38),
-  inset 0 0 0 1px rgba(60,40,4,.65),inset 0 2px 0 rgba(255,244,200,.75)}
+ background:linear-gradient(160deg,rgba(217,168,63,.34) 0%,rgba(243,205,114,.14) 30%,rgba(122,86,15,.20) 58%,rgba(255,217,77,.30) 100%);
+ -webkit-backdrop-filter:blur(3px) saturate(1.25);backdrop-filter:blur(3px) saturate(1.25);
+ box-shadow:0 20px 42px rgba(0,0,0,.55),0 0 30px rgba(255,201,77,.42),
+  inset 0 0 0 1px rgba(255,233,168,.45),inset 0 2px 0 rgba(255,244,200,.55)}
 .lfslab-fusion::before{inset:1.5cqw;border-radius:.8cqw;
  border:1px solid rgba(255,233,168,.85);
  clip-path:polygon(4.6% 0,95.4% 0,100% 2.8%,100% 97.2%,95.4% 100%,4.6% 100%,0 97.2%,0 2.8%)}
-.lfslab-fusion .lfslab-label{border-radius:.8cqw;border-color:#ffe9a8;
- border-bottom:3px solid #ffe9a8;
+.lfslab-fusion .lfslab-label{border-radius:.8cqw;border-color:rgba(255,233,168,.9);
+ border-bottom:3px solid rgba(255,233,168,.9);
+ background:linear-gradient(100deg,rgba(60,40,4,.42),rgba(217,168,63,.20) 55%,rgba(60,40,4,.42));
  clip-path:polygon(3.5% 0,100% 0,100% 78%,96.5% 100%,0 100%,0 22%)}
 .lfslab-fusion .lfslab-grade .g{text-shadow:0 0 16px rgba(255,201,77,.85),0 2px 0 rgba(0,0,0,.6)}
 .lfslab-fusion .lfslab-grade .g em{background:linear-gradient(180deg,#fff3c4,#d9a83f);
  -webkit-background-clip:text;background-clip:text;color:transparent}
 .lfslab-fusion .lfslab-window{border-radius:.8cqw;border:2px solid rgba(255,233,168,.9);
+ background:rgba(20,14,2,.28);
  clip-path:polygon(3% 0,97% 0,100% 2%,100% 98%,97% 100%,3% 100%,0 98%,0 2%)}
 .lfslab-fusion-banner{position:relative;z-index:3;display:flex;align-items:center;
  justify-content:space-between;gap:3cqw;margin:0 0 2.4cqw;padding:1.5cqw 4.5cqw 1.5cqw 5.5cqw;
- background:linear-gradient(100deg,#b8860b,#ffd94d 34%,#fff0a8 50%,#f5c542 66%,#a87408);
+ background:linear-gradient(100deg,rgba(184,134,11,.82),rgba(255,217,77,.88) 34%,rgba(255,240,168,.92) 50%,rgba(245,197,66,.88) 66%,rgba(168,116,8,.82));
  clip-path:polygon(4% 0,100% 0,96% 100%,0 100%);
  box-shadow:0 3px 10px rgba(0,0,0,.55)}
 .lfslab-fusion-banner b{font-family:Arial,Helvetica,sans-serif;font-style:italic;
@@ -5577,6 +5580,54 @@ body.fx-low .lfslab .artfx{display:none!important}
  .lfslab-fusion-banner{padding:1.2cqw 4cqw 1.2cqw 5cqw}
  .lfslab-fusion-banner b{font-size:6.4cqw}
  .lfslab-fusion-4x{font-size:4.2cqw}}
+/* lf-fusion-slab-premium: seperti preview Bos — case akrilik bening,
+   armor sudut emas, plakat hitam-emas atas+bawah, tab FUSION samping,
+   segel 4x. Statis, tanpa animasi baru (anti lag HP Bos). */
+.lfslab-fusion{padding:3.4cqw 3.4cqw 3cqw;
+ background:
+  linear-gradient(135deg,rgba(255,217,77,.85) 0 7%,transparent 7.5%) top left/26% 12% no-repeat,
+  linear-gradient(225deg,rgba(255,217,77,.85) 0 7%,transparent 7.5%) top right/26% 12% no-repeat,
+  linear-gradient(45deg,rgba(255,217,77,.85) 0 7%,transparent 7.5%) bottom left/26% 12% no-repeat,
+  linear-gradient(315deg,rgba(255,217,77,.85) 0 7%,transparent 7.5%) bottom right/26% 12% no-repeat,
+  linear-gradient(160deg,rgba(217,168,63,.34) 0%,rgba(243,205,114,.12) 30%,rgba(122,86,15,.20) 58%,rgba(255,217,77,.30) 100%)}
+.lfslab-fusion .lfslab-brand{color:#ffe9a8;letter-spacing:2px;font-size:3.4cqw}
+.lfslab-fusion .lfslab-name{font-size:6.2cqw}
+.lfslab-fusion .lfslab-name.long{font-size:4.7cqw}
+.lfslab-fusion .lfslab-grade .g{font-size:10cqw}
+#herocard .lfslab-fusion{width:min(100cqw,52cqh)}
+.lfslab-fusion .lfslab-brand small{color:#f5c542}
+.lfslab-fusion .lfslab-series{color:#ffe9a8}
+.lfslab-fusion .lfslab-window{padding:2cqw;
+ box-shadow:inset 0 0 0 1px rgba(255,255,255,.28),inset 0 0 22px rgba(255,201,77,.22),0 3px 10px rgba(0,0,0,.5)}
+.lfslab-fusion .lfslab-window::before,.lfslab-fusion .lfslab-window::after{
+ content:"FUSION";position:absolute;top:46%;z-index:7;pointer-events:none;
+ font-family:Arial,Helvetica,sans-serif;font-style:italic;font-weight:900;
+ font-size:3.2cqw;letter-spacing:1px;line-height:1;color:#1a1204;
+ padding:1.4cqw 2.6cqw;
+ background:linear-gradient(100deg,rgba(184,134,11,.92),rgba(255,217,77,.95),rgba(168,116,8,.92));
+ box-shadow:0 2px 8px rgba(0,0,0,.6)}
+.lfslab-fusion .lfslab-window::before{left:0;clip-path:polygon(0 0,100% 0,88% 100%,0 100%)}
+.lfslab-fusion .lfslab-window::after{right:0;clip-path:polygon(12% 0,100% 0,100% 100%,0 100%)}
+.lfslab-fusion-foot{position:relative;z-index:3;display:flex;align-items:center;gap:3cqw;
+ margin-top:2.6cqw;padding:2.4cqw 3.4cqw;text-align:left;
+ background:linear-gradient(100deg,rgba(10,7,1,.72),rgba(60,40,4,.45) 55%,rgba(10,7,1,.72));
+ border:1.5px solid rgba(255,233,168,.85);
+ clip-path:polygon(3.5% 0,96.5% 0,100% 24%,100% 76%,96.5% 100%,3.5% 100%,0 76%,0 24%)}
+.lfslab-fusion-foot .ff-tab{flex:none;font-family:Arial,Helvetica,sans-serif;font-style:italic;
+ font-weight:900;font-size:3.1cqw;letter-spacing:1px;color:#ffd94d;
+ border:1.5px solid rgba(255,217,77,.8);padding:1.2cqw 2.4cqw;
+ clip-path:polygon(8% 0,100% 0,92% 100%,0 100%)}
+.lfslab-fusion-foot .ff-name{flex:1;min-width:0;font-family:Georgia,serif;font-weight:700;
+ font-size:4.4cqw;letter-spacing:1px;line-height:1.1;color:#ffe9a8;text-transform:uppercase;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 0 rgba(0,0,0,.65)}
+.lfslab-fusion-foot .ff-name small{display:block;margin-top:.8cqw;font-family:Arial,Helvetica,sans-serif;
+ font-size:2.3cqw;font-weight:800;letter-spacing:1.6px;color:#f5c542}
+.lfslab-fusion-foot .ff-seal{flex:none;width:11cqw;aspect-ratio:1;border-radius:50%;
+ display:flex;align-items:center;justify-content:center;
+ font-family:Arial,Helvetica,sans-serif;font-weight:900;font-size:4.6cqw;color:#1a1204;
+ background:radial-gradient(circle at 35% 30%,#fff6cf,#ffd94d 45%,#b8860b 78%,#7a560f);
+ border:2px solid rgba(255,240,168,.95);
+ box-shadow:0 0 14px rgba(255,201,77,.65),inset 0 0 0 1.2cqw rgba(60,40,4,.35)}
 /* lf-element-fx-v6 lf-no-bolt-fire: petir+api besar kartu NFT dibuang, partikel kecil tetap */
 </style>
 <style id="lf-attack-perf-v5">
@@ -6556,7 +6607,7 @@ function updateHomeBadges(){try{heroStart()}catch(e){}try{heroStart()}catch(e){}
 let homePlayMode="duel";
 function homeMode(btn,mode){homePlayMode=mode;sfx("click");btn.parentElement.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b===btn));const a=document.getElementById('ea-sub1'),b=document.getElementById('ea-sub2');if(a)a.textContent=mode==='pvp'?'Ranked · real duelist':'Casual · AI opponent [BOT]';if(b)b.textContent=mode==='pvp'?'REAL DUELIST · +40 RP':'DUEL AI [BOT]'}
 function playHome(){if(homePlayMode==="pvp")go("pvp");else startDuel()}
-const HERO_CARDS=["zeus","hydra","aurelion","aegisprime","fenrir","odin","voidragon","voidreaper","poseidon","cerberus","voltragon","stormtitan"];
+const HERO_CARDS=[...FUSION_IDS,"zeus","hydra","aurelion","aegisprime","fenrir","voidragon","voidreaper","cerberus"]; /* Home: Fusion NFT premium tampil pertama (Bos 19 Des), total tetap 12 slide anti lag */
 let heroIdx=0,heroTimer=null,heroTouchX=null,heroSwiped=false;
 function heroShow(i,anim){
  heroIdx=(i+HERO_CARDS.length)%HERO_CARDS.length;
@@ -6617,12 +6668,13 @@ function buildScreens(){
    </div>
    <div class="homehero">
     <div class="herocard" id="herocard" role="button" aria-label="Featured NFT card" tabindex="0"></div>
-    <div class="deckpanel">
+    <div class="deckpanel fusionpanel">
      <div class="deckstack" aria-hidden="true">
-      <img src="assets/hydra.webp" alt=""><img src="assets/zeus.webp" alt=""><img src="assets/aurelion.webp" alt="">
+      <img src="assets/fusion-frame-typhon.webp" alt=""><img src="assets/fusion-frame-eclipsedragon.webp" alt=""><img src="assets/fusion-frame-omegaforge.webp" alt="">
      </div>
-     <b>OLYMPUS DECK <span id="sub-deck"></span></b>
-     <svg class="deckgraph" viewBox="0 0 120 34" aria-hidden="true"><polyline points="2,26 18,18 34,22 50,8 66,14 82,20 98,24 116,28" fill="none" stroke="#39c6ff" stroke-width="2"/><g fill="#39c6ff"><circle cx="2" cy="26" r="2"/><circle cx="34" cy="22" r="2"/><circle cx="50" cy="8" r="2.4"/><circle cx="82" cy="20" r="2"/><circle cx="116" cy="28" r="2"/></g></svg>
+     <b>NFT FUSION</b>
+     <small class="fusionpanel-sub">1,000 AEGIS · 100% · 4x Gems</small>
+     <button class="fusionhomebtn" onclick="S.colTab='fusion';go('collection',true)">FUSION</button>
      <button class="deckbuilder" onclick="go('deck')"><span class="lfic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg></span>DECK BUILDER</button>
     </div>
    </div>
@@ -6690,12 +6742,13 @@ function buildScreens(){
     <button id="coltab-combine" onclick="S.colTab='combine';sfx('click');renderCollection()">◈ Combine</button>
     <button id="coltab-fusion" onclick="S.colTab='fusion';sfx('click');renderCollection()">◈ Fusion NFT</button>
     <button id="coltab-burn" onclick="S.colTab='burn';sfx('click');renderCollection()">🔥 Burn</button>
+    <button id="coltab-deck" onclick="sfx('click');go('deck')">Deck Builder</button>
    </div>
    <div class="tabs" id="colfilter">${[["all","All"],["monster","Monsters"],["ritual","Ritual"],["spell","Spells"],["trap","Traps"]].map(([k,l])=>`<button data-f="${k}" class="${S.filter===k?"on":""}" onclick="S.filter='${k}';renderCollection()">${l}</button>`).join("")}</div>
    <div class="scroll"><div class="gridcards" id="colgrid"></div></div></section>
  <section class="screen" id="scr-deck">
    ${topbar(true)}
-   <div class="deckhead"><h2>MY DECK</h2><span class="deckcount" id="deckcount"></span></div>
+   <div class="deckhead"><h2>OLYMPUS DECK</h2><span class="deckcount" id="deckcount"></span></div>
    <p class="sub">New here? Press <b>AUTO BUILD</b> — done in one tap. Or add cards yourself with + and −.</p>
    <div class="scroll"><div class="deckwrap">
     <button class="autobtn" onclick="autoBuildDeck()">✦ AUTO BUILD DECK</button>
@@ -6807,7 +6860,7 @@ function lfSetHTML(el,html){if(!el)return false;
 function slabHTML(id,token){
  const c=CARDS[id];if(!c)return cardHTML(id,{nft:true,token});
  const series=c.fusion?"Fusion Series":{myth:"Mythic Series",gods:"Pantheon Series",dragon:"Dragon Series",mecha:"Mecha Series"}[c.pack]||"LiteForge Series";
- const short=c.name.split(",")[0].trim();
+ const short=(c.fusion?c.name.split(" ")[0]:c.name.split(",")[0]).trim();
  return `<div class="lfslab lfslab-v2 lfslab-v4${c.fusion?" lfslab-fusion":""}" data-slab-id="${id}" data-slab-token="${token||0}"><div class="lfslab-label">
   <span class="lfslab-logo"><img src="assets/aegis-token.png" alt="LiteForge"></span>
   <span class="lfslab-meta"><span class="lfslab-brand">LITEFORGE<small>TRADING CARD</small></span>
@@ -6816,7 +6869,8 @@ function slabHTML(id,token){
   <span class="lfslab-auth">ORIGINAL \u00b7 ENCASED</span></span>
   <span class="lfslab-grade"><span class="g"><em>${c.fusion?"F":"UR"}</em>10</span><small>${c.fusion?"4x GEMS":"ULTRA RARE"}</small><span class="gr">LITEFORGE GRADING</span></span></div>
   ${c.fusion?`<div class="lfslab-fusion-banner"><b>FUSION</b><span class="lfslab-fusion-4x">4x GEMS</span></div>`:""}
-  <div class="lfslab-window">${cardHTML(id,{nft:true,token})}</div>
+   <div class="lfslab-window">${cardHTML(id,{nft:true,token})}</div>
+   ${c.fusion?`<div class="lfslab-fusion-foot"><span class="ff-tab">FUSION</span><span class="ff-name">${c.name.split(",")[0]}<small>FOIL \u00b7 LIMITED EDITION \u00b7 NFT</small></span><span class="ff-seal">4x</span></div>`:""}
   <i class="lfslab-gloss"></i></div>`;
 }
 /* Fusion NFT selalu tampil di wadah slab seperti NFT lain (foil+effect
@@ -8533,13 +8587,13 @@ async function burnDupes(cardId){
  finally{_burnBusy=false}
 }
 /* FUSION NFT COMBINE (Bos 19 Des): burn the 2 exact material UR NFTs
-   permanently + 100 Coin, 100% success, mint 1 Fusion NFT (4x
+   permanently + 1,000 AEGIS, 100% success, mint 1 Fusion NFT (4x
    Prediction Gems bonus; ordinary NFT stays 2x). Server order +
    on-chain burn verification; pending tx hashes are saved locally so
    a sent burn/mint is only ever verified, never sent twice. */
 let LF_FUSION={orders:[],loaded:false,loading:false,sel:{},busy:false};
 function fusionCfg(){return LF_CFG.fusionCombine||
- {cost:100,odds:100,cards:FUSION_IDS,bonusMult:4,holderBonusMult:2,
+ {cost:1000,currency:"aegis",odds:100,cards:FUSION_IDS,bonusMult:4,holderBonusMult:2,
   recipes:Object.fromEntries(FUSION_IDS.map(id=>[id,CARDS[id].materials]))}}
 function fusionMatsOwned(cardId){
  return S.nfts.filter(n=>n.id===cardId&&n.onchain&&!n.listed)}
@@ -8568,33 +8622,33 @@ function fusionCombineHTML(){
   const sel=mats.map((m,i)=>{
    const want=LF_FUSION.sel[fid+":"+i];
    return owned[i].find(n=>n.token===want&&n.contract===LF_FUSION.sel[fid+":"+i+"c"])||owned[i][0]});
-  const ready=!order&&!missing.length&&S.coin>=cost&&S.wallet&&S.wallet.linked;
+  const ready=!order&&!missing.length&&S.token>=cost&&S.wallet&&S.wallet.linked;
   const matLine=mats.map((m,i)=>{
-   if(!owned[i].length)return `<span style="color:#ff9d9d">✕ ${CARDS[m].name.split(",")[0]} NFT missing</span>`;
+   if(!owned[i].length)return `<span style="color:#ff9d9d">✕ ${CARDS[m].name.split(",")[0]} NFT</span>`;
    if(owned[i].length===1)return `✓ ${CARDS[m].name.split(",")[0]} NFT #${owned[i][0].token}`;
    return `✓ ${CARDS[m].name.split(",")[0]} <select onchange="LF_FUSION.sel['${fid}:${i}']=Number(this.value);LF_FUSION.sel['${fid}:${i}c']=this.options[this.selectedIndex].dataset.contract">`+
     owned[i].map(n=>`<option value="${n.token}" data-contract="${n.contract||""}" ${sel[i]&&sel[i].token===n.token?"selected":""}>#${n.token}</option>`).join("")+`</select>`;
   }).join(" &nbsp;+&nbsp; ");
-  const orderLine=order?`<small style="color:#ffe9a8">Order in progress: material 1 ${order.materials[0].burned?"burned ✓":"not burned"} · material 2 ${order.materials[1].burned?"burned ✓":"not burned"}${order.voucher?" · voucher ready to mint":""}. Resume — never burn twice.</small>`:"";
+  const orderLine=order?`<small style="color:#ffe9a8">In progress · ${order.materials.filter(m=>m.burned).length}/2 burned</small>`:"";
+  const refundTxt=order?((order.costCurrency==="aegis"?(order.cost??cost).toLocaleString()+" AEGIS":(order.cost??100)+" Coin")):"";
   const btns=order
-   ?`<div class="fusionbtns"><button class="combinebtn" onclick="resumeFusionOrder('${order.id}')">RESUME<br>FUSION</button>${!order.materials[0].burned&&!order.materials[1].burned?`<button class="fusioncancel" onclick="cancelFusionOrder('${order.id}')">Cancel · refund ${cost} Coin</button>`:""}</div>`
-   :`<button class="combinebtn" ${ready?"":"disabled"} onclick="fusionCombineNft('${fid}')">FUSION<br><span class="coinic">C</span> ${cost}&nbsp;Coin · ${odds}%</button>`;
+   ?`<div class="fusionbtns"><button class="combinebtn" onclick="resumeFusionOrder('${order.id}')">RESUME</button>${!order.materials[0].burned&&!order.materials[1].burned?`<button class="fusioncancel" onclick="cancelFusionOrder('${order.id}')">Cancel · refund ${refundTxt}</button>`:""}</div>`
+   :`<button class="combinebtn" ${ready?"":"disabled"} onclick="fusionCombineNft('${fid}')">FUSION<br>${AEGIS_IC} ${cost.toLocaleString()} AEGIS · ${odds}%</button>`;
   return `<div class="fusionrow">
    <button class="ffthumb" onclick="sfx('click');showSlabDetail('${fid}')" aria-label="${c.name}"><img src="${fusionFrameSrc(fid)}" alt="${c.name}" loading="lazy"></button>
    <div class="cbinfo"><b>${c.name}</b>
     <small>${matLine}</small>
-    <small>ATK ${c.atk} / DEF ${c.def} · ${FUSION_EFF[fid]} · Fusion NFT = <b>4x Prediction Gems</b></small>
-    ${missing.length&&!order?`<small style="color:#ff9d9d">Need: ${missing.join(" + ")} (unlisted, in your linked wallet)</small>`:""}
-    ${!order&&S.coin<cost?`<small style="color:#ff9d9d">Need ${cost} Coin (you have ${S.coin.toLocaleString()})</small>`:""}
+    <small>${c.atk}/${c.def} · <b>4x</b></small>
+    ${!order&&S.token<cost?`<small style="color:#ff9d9d">Need ${cost.toLocaleString()} AEGIS</small>`:""}
     ${orderLine}</div>
    ${btns}</div>`;
  }).join("");
  const w=S.wallet;
  return `<div class="combinepanel fusioncombine">
   <h3><img src="assets/fusion-logo.webp" alt="" style="width:26px;height:26px;border-radius:50%;vertical-align:-6px"> FUSION → Fusion NFT — 100% Success</h3>
-  <p>Burn the <b>2 exact material UR NFTs permanently</b> + <b><span class="coinic">C</span> ${cost} Coin</b> to forge its <b>Fusion NFT</b> — guaranteed, no roll. Fusion NFT holders earn <b>4x Prediction Gems bonus</b> (ordinary NFT holders stay 2x), and Fusion NFTs can be sold in the Marketplace. Fusion Summon in duels stays open to everyone; the NFT is the economy/collectible tier. Balance: <b><span class="coinic">C</span> ${S.coin.toLocaleString()} Coin</b>.</p>
-  <p>${w&&w.linked?`Wallet linked: <b>${esc(shortAddr(w.addr))}</b> · burns + mint are value 0 zkLTC, testnet gas only, never an approval.`
-      :`A linked LitVM wallet is required. <button class="walletbtn" onclick="connectWallet().then(()=>renderCollection())">Connect Wallet</button>`}</p>
+  <p>Burn <b>2 material NFTs</b> + <b>${AEGIS_IC} ${cost.toLocaleString()} AEGIS</b> → <b>Fusion NFT</b> · 100% · <b>4x Gems</b>. Balance: <b>${fmtLedgerAegis(S.token)} AEGIS</b>.</p>
+  <p>${w&&w.linked?`Wallet: <b>${esc(shortAddr(w.addr))}</b>`
+      :`<button class="walletbtn" onclick="connectWallet().then(()=>renderCollection())">Connect Wallet</button>`}</p>
   <div class="fusiongrid">${rows}</div></div>`;
 }
 async function fusionApi(path,body){
@@ -8699,7 +8753,7 @@ async function fusionCombineNft(fid){
   const want=LF_FUSION.sel[fid+":"+i];
   return owned.find(n=>n.token===want)||owned[0]});
  if(mats.some(m=>!m)){toast("You need both material NFTs, unlisted, in your linked wallet");sfx("error");return}
- if(S.coin<cfg.cost){toast("Need "+cfg.cost+" Coin for Fusion");sfx("error");return}
+ if(S.token<cfg.cost){toast("Need "+cfg.cost.toLocaleString()+" AEGIS for Fusion");sfx("error");return}
  if(!S.wallet||!S.wallet.linked){
   const ok=await connectWallet();if(!ok)return;
   renderCollection();toast("Wallet linked — tap FUSION again");return}
@@ -8707,13 +8761,13 @@ async function fusionCombineNft(fid){
   "Fusion "+c.name+"?\n\n"+
   "PERMANENTLY BURNED:\n• "+CARDS[c.materials[0]].name+" NFT #"+mats[0].token+
   "\n• "+CARDS[c.materials[1]].name+" NFT #"+mats[1].token+
-  "\n• "+cfg.cost+" Coin\n\n"+
+  "\n• "+cfg.cost.toLocaleString()+" AEGIS\n\n"+
   "You receive 1 "+c.name+" Fusion NFT — 100% success, no roll. "+
   "Fusion NFT holders earn 4x Prediction Gems bonus (ordinary NFT 2x) "+
   "and can sell the Fusion NFT in the Marketplace. Material burns pay no AEGIS.\n\n"+
   "Your wallet will ask 3 times: burn material 1, burn material 2, mint Fusion NFT. "+
   "Each is value 0 zkLTC (gas only), never an approval. This cannot be undone.",
-  "BURN 2 NFT + "+cfg.cost+" COIN → FUSION NFT")))return;
+  "BURN 2 NFT + "+cfg.cost.toLocaleString()+" AEGIS → FUSION NFT")))return;
  LF_FUSION.busy=true;S.minting=true;renderCollection();
  try{
   const d=await fusionApi("/api/fusion-combine/order",
@@ -8751,13 +8805,16 @@ async function resumeFusionOrder(orderId){
 }
 async function cancelFusionOrder(orderId){
  if(LF_FUSION.busy)return;
+ const ord=LF_FUSION.orders.find(o=>o.id===orderId);
+ const cur=ord&&ord.costCurrency==="aegis"?"AEGIS":"Coin";
+ const amt=ord?(ord.cost??(cur==="AEGIS"?1000:100)):1000;
  if(!(await lfConfirm(
-  "Cancel this Fusion order?\n\nNo material NFT has been burned yet, so your Coin is refunded in full and both material NFTs are released.",
-  "CANCEL · REFUND COIN")))return;
+  "Cancel this Fusion order?\n\nNo material NFT has been burned yet, so your "+amt.toLocaleString()+" "+cur+" is refunded in full and both material NFTs are released.",
+  "CANCEL · REFUND "+cur.toUpperCase())))return;
  LF_FUSION.busy=true;
  try{
   await fusionApi("/api/fusion-combine/cancel",{orderId});
-  sfx("gacha");toast("Fusion order cancelled — Coin refunded, materials released.");
+  sfx("gacha");toast("Fusion order cancelled — "+cur+" refunded, materials released.");
   await loadFusionOrders(true);
  }catch(e){sfx("error");toast("Cancel failed: "+((e&&e.message)||e),8000)}
  finally{LF_FUSION.busy=false;renderCollection()}
@@ -16814,11 +16871,21 @@ body.fx-low #scr-duel .zone.urzone .holo img{
 /* Collection 5 tab: Combine + Fusion NFT (Bos 19 Des) */
 .coltabs{flex-wrap:wrap!important}
 .coltabs button{flex:1 1 30%!important;font-size:13px!important;padding:11px 2px!important;height:auto!important;min-height:44px}
-.fusiongrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:12px}
+.fusiongrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:12px;align-items:stretch}
 @media(min-width:760px){.fusiongrid{grid-template-columns:repeat(4,1fr)}}
-.fusionrow{display:flex;flex-direction:column;gap:8px;align-items:stretch}
+.fusionrow{display:flex;flex-direction:column;gap:8px;align-items:stretch;height:100%;box-sizing:border-box}
+.fusionrow .cbinfo{flex:1;min-width:0}
+.fusionrow>.combinebtn,.fusionrow>.fusionbtns{margin-top:auto}
 .fusionrow .ffthumb{width:100%!important}
-
+/* Home panel NFT Fusion ganti Olympus Deck (Bos 19 Des) */
+#scr-home .fusionpanel{border:1.5px solid rgba(255,217,77,.65);
+ background:linear-gradient(165deg,rgba(60,40,4,.55),rgba(10,7,1,.72) 60%,rgba(217,168,63,.28))}
+#scr-home .fusionpanel b{color:#ffe9a8;letter-spacing:.14em}
+.fusionpanel-sub{color:#f5c542;font-weight:800;font-size:11.5px;letter-spacing:.04em;text-align:center}
+.fusionhomebtn{width:100%;padding:9px 10px;border-radius:10px;border:1.5px solid #ffe9a8;cursor:pointer;
+ font-weight:900;font-style:italic;letter-spacing:2px;font-size:14px;color:#1a1204;
+ background:linear-gradient(100deg,#b8860b,#ffd94d 45%,#fff0a8 55%,#f5c542 70%,#a87408);
+ box-shadow:0 4px 14px rgba(255,201,77,.35)}
 
 /* Combine + Burn daftar sejajar grid (Bos 19 Des): bukan list atas-bawah */
 .cbgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:12px}
