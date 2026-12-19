@@ -17815,62 +17815,68 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
 </style>
 
 <style id="lf-popup-rapi">
-/* Bos 19 Des: semua popup (Buy/Victory/Defeat/dll) satu gaya game asli —
-   panel navy solid, bingkai emas tipis, tombol kotak sejajar, teks pendek.
-   Tanpa dekorasi AI: sudut berlian + pil oval dibuang. */
-.overlay{background:rgba(2,5,18,.8)!important;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+/* Bos 19 Des: popup Buy/Victory/Defeat gaya preview kaca gelap —
+   panel kaca transparan, bingkai emas tipis, aksen cyan, tombol sejajar. */
+.overlay{background:radial-gradient(ellipse 115% 88% at 50% 42%,rgba(10,30,72,.45),rgba(1,4,14,.86) 82%)!important;
+ backdrop-filter:blur(6px) saturate(1.25);-webkit-backdrop-filter:blur(6px) saturate(1.25)}
 .lfmodal,.overlay .resultbox,.storybox,.matchbox,.overlay .panel,.trapprompt{
- width:min(92vw,400px);max-height:calc(100dvh - 28px);overflow-y:auto;scrollbar-width:none;
- padding:22px 20px 18px;border-radius:18px!important;text-align:center;color:#eaf2ff;
- background:linear-gradient(180deg,#16265c,#0a173d 55%,#060f2c)!important;
- border:1px solid rgba(255,210,122,.65)!important;
- box-shadow:0 24px 60px rgba(0,0,0,.75),inset 0 1px 0 rgba(200,228,255,.28),inset 0 0 0 1px rgba(6,12,34,.9)!important;
- backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+ position:relative;width:min(92vw,400px);max-height:calc(100dvh - 28px);overflow-y:auto;scrollbar-width:none;
+ padding:22px 20px 18px;border-radius:20px!important;text-align:center;color:#eaf2ff;
+ background:linear-gradient(165deg,rgba(28,52,118,.78),rgba(8,20,56,.82) 52%,rgba(4,10,34,.88))!important;
+ border:1px solid rgba(255,210,122,.8)!important;
+ box-shadow:0 24px 60px rgba(0,0,0,.72),0 0 0 1px rgba(56,189,248,.22),0 0 34px rgba(56,189,248,.16),
+  inset 0 1px 0 rgba(200,228,255,.45),inset 0 0 42px rgba(56,189,248,.08)!important;
+ backdrop-filter:blur(16px) saturate(1.35)!important;-webkit-backdrop-filter:blur(16px) saturate(1.35)!important}
+.lfmodal::before,.resultbox::before{content:"";display:block;position:absolute;top:0;left:18px;right:18px;height:2px;
+ border-radius:99px;background:linear-gradient(90deg,transparent,#ffd28a 28%,#7dd3fc 72%,transparent);
+ box-shadow:0 0 12px rgba(125,211,252,.65);pointer-events:none}
 .lfmodal::-webkit-scrollbar,.resultbox::-webkit-scrollbar{display:none}
-.lfmodal::before{display:none}
 .lfmodal-corner{display:none}
-.lfmodal-ic{width:54px;height:54px;margin:0 auto 10px;border-radius:16px;
- background:linear-gradient(180deg,rgba(255,210,122,.22),rgba(10,24,64,.9));
- border:1px solid rgba(255,210,122,.75);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 8px 20px rgba(0,0,0,.45)}
-.lfmodal-ic svg{width:27px;height:27px}
-.lfmodal-title{margin:0 0 6px;font-size:20px;letter-spacing:.6px;color:#ffe9a8}
+.lfmodal-ic{width:56px;height:56px;margin:2px auto 10px;border-radius:16px;color:#ffe9a8;
+ background:linear-gradient(165deg,rgba(255,210,122,.3),rgba(14,34,84,.72));
+ border:1px solid rgba(255,210,122,.85);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 0 22px rgba(255,190,80,.28),0 8px 20px rgba(0,0,0,.45)}
+.lfmodal-ic svg{width:28px;height:28px}
+.lfmodal-title{margin:0 0 6px;font-size:20px;letter-spacing:.6px;color:#ffe9a8;text-shadow:0 0 18px rgba(255,190,80,.35)}
 .lfmodal-msg{font-size:14.5px;font-weight:600;line-height:1.5;color:#dbe9ff}
 .lfmodal-detail{margin:14px 0 0;width:auto;padding:10px 12px;border-radius:12px;
- font-size:13px;font-weight:800;color:#bfe9ff;background:rgba(6,16,44,.75);
- border:1px solid rgba(125,211,252,.45);box-shadow:none}
+ font-size:13px;font-weight:800;color:#bfe9ff;background:rgba(8,24,62,.58);
+ border:1px solid rgba(125,211,252,.6);box-shadow:inset 0 1px 0 rgba(200,228,255,.3),0 0 16px rgba(56,189,248,.14)}
 .lfmodal-row{display:grid;grid-template-columns:1.25fr 1fr;gap:10px;margin-top:18px}
 .lfmodal-ok,.lfmodal-no{min-height:50px;padding:10px 12px;border-radius:12px;
  font-size:14.5px;font-weight:900;letter-spacing:.3px;display:grid;place-items:center;line-height:1.2}
-.lfmodal-ok{background:linear-gradient(180deg,#ffc95e,#ff8a1e 55%,#f25400);
- border:1px solid #ffd28a;box-shadow:0 8px 20px rgba(255,110,0,.35),inset 0 1px 0 rgba(255,255,255,.6)}
+.lfmodal-ok{background:linear-gradient(180deg,#ffe3a1,#ffb340 52%,#f25400);color:#3a1c00;
+ border:1px solid #ffe3a1;box-shadow:0 8px 22px rgba(255,140,0,.4),inset 0 1px 0 rgba(255,255,255,.75)}
 .lfmodal-ok::after{display:none}
-.lfmodal-no{background:linear-gradient(180deg,#12295c,#0a1736);color:#cfe6ff;
- border:1px solid rgba(125,211,252,.55);box-shadow:inset 0 1px 0 rgba(160,210,255,.3)}
+.lfmodal-no{background:linear-gradient(180deg,rgba(20,54,120,.82),rgba(8,24,62,.88));color:#cfe6ff;
+ border:1px solid rgba(125,211,252,.75);box-shadow:inset 0 1px 0 rgba(190,228,255,.45),0 0 16px rgba(56,189,248,.18)}
 /* Victory / Defeat */
-.resultbox{position:relative}
 .resultbox .rt{font-size:38px!important;letter-spacing:3px;line-height:1.1;margin:2px 0 0}
-.resultbox.lose .rt{color:#d7e5ff;text-shadow:0 2px 0 rgba(16,34,84,.9),0 0 24px rgba(120,160,255,.45)}
+.resultbox.win .rt{color:#ffe9a8;text-shadow:0 2px 0 rgba(90,50,0,.85),0 0 28px rgba(255,190,80,.55)}
+.resultbox.lose .rt{color:#d7e5ff;text-shadow:0 2px 0 rgba(16,34,84,.9),0 0 26px rgba(125,211,252,.55)}
 .resultbox .ressub{margin:8px auto 0;max-width:32ch;font-size:14px;line-height:1.45;color:#c9dcff;font-weight:600}
 .reschips{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 0}
 .reschip{width:100%;box-sizing:border-box;justify-content:center;min-height:48px;padding:8px 10px;border-radius:12px;
- background:rgba(6,16,44,.75);border:1px solid rgba(255,205,90,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
-.reschip.gem{border-color:rgba(126,224,255,.55)}
+ background:rgba(8,24,62,.58);border:1px solid rgba(255,205,90,.65);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 0 14px rgba(255,190,80,.12)}
+.reschip.gem{border-color:rgba(126,224,255,.7);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 0 14px rgba(56,189,248,.18)}
 .reschip b{font-size:16px}
 .reschip small{font-size:11.5px;letter-spacing:.6px;text-transform:uppercase;opacity:.9}
 .resultbox .resrank{margin:14px 0 0;font-size:13px!important;font-weight:800;color:#ffe9a8}
 .resultbox .resnote{margin:12px 0 0;padding:9px 12px;border-radius:12px;font-size:12.5px!important;
- line-height:1.45;font-weight:700;color:#ffd28a;background:rgba(255,180,60,.09);
- border:1px solid rgba(255,205,90,.4)}
+ line-height:1.45;font-weight:700;color:#ffd28a;background:rgba(255,180,60,.1);
+ border:1px solid rgba(255,205,90,.5)}
 .resultbox .card{width:124px!important;margin:12px auto 2px}
 .resultbox .actrow{position:sticky;bottom:-18px;display:grid;grid-template-columns:1fr 1fr;gap:10px;
- margin-top:18px;padding:12px 0 2px;background:linear-gradient(180deg,transparent,#060f2c 30%)}
+ margin-top:18px;padding:12px 0 2px;background:linear-gradient(180deg,transparent,rgba(4,10,34,.94) 32%)}
 .resultbox .actbtn{min-width:0;min-height:50px;padding:10px 10px;border-radius:12px;
  font-size:14px;font-weight:900;letter-spacing:.3px;line-height:1.2;display:grid;place-items:center}
 .resultbox .actbtn:nth-child(3){grid-column:1/-1}
-.resultbox .actbtn.blue{border:1px solid rgba(140,210,255,.7)}
-.resultbox .actbtn.ghost{border:1px solid rgba(125,211,252,.45);color:#cfe6ff}
+.resultbox .actbtn.blue{background:linear-gradient(180deg,#38bdf8,#2563eb);color:#fff;
+ border:1px solid rgba(165,225,255,.85);box-shadow:0 8px 22px rgba(37,99,235,.42),inset 0 1px 0 rgba(255,255,255,.6)}
+.resultbox .actbtn.ghost{background:linear-gradient(180deg,rgba(20,54,120,.82),rgba(8,24,62,.9));
+ border:1px solid rgba(125,211,252,.6);color:#cfe6ff}
 .resrankup{border-radius:12px;font-size:20px;padding:10px 16px}
-/* Trap prompt + panel overlay ikut gaya sama */
 .trapprompt{width:min(92vw,380px);padding:16px}
 .trapprompt button{border-radius:12px;min-height:50px;font-size:14.5px}
 .overlay .panel h3,.storybox h3,.matchbox h3{color:#ffe9a8}
