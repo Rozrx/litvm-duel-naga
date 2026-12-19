@@ -6827,16 +6827,18 @@ function buildScreens(){
      <b>COLLECTION</b><small id="sub-collection"></small>
      <span class="colbar"><i id="colbarfill"></i></span>
     </div>
-    <div class="hpanel hshop" onclick="go('shop')" role="button" tabindex="0" aria-label="Booster Shop">
-     <div class="packthumbs" aria-hidden="true"><img src="assets/fenrir.webp" alt=""><img src="assets/zeus.webp" alt=""><img src="assets/aurelion.webp" alt=""></div>
-     <b>BOOSTER SHOP</b>
-     <button class="hmarket" onclick="event.stopPropagation();go('market')"><span class="lfic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/><path d="M3 4h2l2.4 11.2a1.5 1.5 0 0 0 1.5 1.2h7.9a1.5 1.5 0 0 0 1.5-1.2L20 8H6"/></svg></span>MARKETPLACE</button>
+    <div class="hmid">
+     <div class="hpanel hshop" onclick="go('shop')" role="button" tabindex="0" aria-label="Booster Shop">
+      <div class="packthumbs" aria-hidden="true"><img src="assets/fenrir.webp" alt=""><img src="assets/zeus.webp" alt=""><img src="assets/aurelion.webp" alt=""></div>
+      <b>BOOSTER SHOP</b>
+      <button class="hmarket" onclick="event.stopPropagation();go('market')"><span class="lfic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/><path d="M3 4h2l2.4 11.2a1.5 1.5 0 0 0 1.5 1.2h7.9a1.5 1.5 0 0 0 1.5-1.2L20 8H6"/></svg></span>MARKETPLACE</button>
+     </div>
+     <button class="hpanel hstory hstorypanel" id="sub-story" onclick="go('story')" aria-label="Play Story"></button>
     </div>
     <div class="hright">
      <div class="hpanel hmissions" onclick="go('missions')" role="button" tabindex="0" aria-label="Daily Missions">
       <span class="lfic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></span><b>MISSIONS</b><small id="sub-missions"></small>
       <span class="missionsegs" id="missionsegs" aria-hidden="true"></span>
-      <button class="hstory" id="sub-story" onclick="event.stopPropagation();go('story')" aria-label="Play Story"></button>
       <span class="nbadge" id="badge-missions" style="display:none"></span>
      </div>
      <div class="hpanel hpredict" onclick="go('predict')" role="button" tabindex="0" aria-label="Prediction Arena">
@@ -18432,6 +18434,39 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
  #scr-shop .currencypill,#scr-market .topbar .pill{font-size:11.5px!important;padding-left:4px!important;padding-right:6px!important}
  #scr-shop .shopback,#scr-market .topbar .iconbtn{
   width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important}
+}
+</style>
+<style id="lf-story-bawah-booster">
+/* lf-story-bawah-booster (Bos 19 Des 21:02): menu Story pindah ke
+   bawah Booster Shop; kotak Booster Shop dipangkas (thumbnail pack
+   lebih kecil, padding ramping) supaya Story muat di kolom tengah.
+   Story tidak lagi di dalam panel Missions. */
+#scr-home .hmid{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0;height:100%}
+#scr-home .hmid .hshop{flex:1 1 auto;height:auto;min-height:0;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;
+ padding:6px 6px 7px;box-sizing:border-box}
+#scr-home .hmid .packthumbs img{width:27px;height:38px}
+#scr-home .hmid .hshop b{margin-top:4px}
+#scr-home .hstorypanel{flex:0 0 36px;height:36px;min-height:0;width:100%;
+ margin:0;padding:2px 4px;box-sizing:border-box;
+ display:grid;place-items:center;text-align:center;
+ font-family:var(--sans);font-size:10px;font-weight:900;letter-spacing:.02em;
+ line-height:1.15;color:#ffe9b0;cursor:pointer}
+#scr-home .hstorypanel:active{transform:scale(.97);filter:brightness(1.2)}
+@media(max-width:370px){
+ #scr-home .hmid{gap:7px}
+ #scr-home .hmid .packthumbs img{width:24px;height:34px}
+ #scr-home .hstorypanel{flex-basis:34px;height:34px;font-size:9px}
+}
+@media(max-height:760px) and (max-width:767px){
+ #scr-home .hmid .packthumbs img{width:24px;height:33px}
+ #scr-home .hstorypanel{flex-basis:32px;height:32px}
+}
+@media(min-width:768px){
+ #scr-home .hmid{gap:10px}
+ #scr-home .hmid .hshop{padding:8px}
+ #scr-home .hmid .packthumbs img{width:40px;height:56px}
+ #scr-home .hstorypanel{flex-basis:42px;height:42px;font-size:12px}
 }
 </style>
 </body>
