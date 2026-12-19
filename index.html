@@ -5976,8 +5976,8 @@ function sfxSynth(kind){if(!S.sound)return;try{AC=AC||new (window.AudioContext||
    three selectable styles, menu + duel track each, cut into seamless
    crossfade loops (BGM untouched: Bos approved it).
    Battle SFX re-forged in-house (layered DSP, no gunshot-like crack).
-   Per Bos (19 Des, gaya Duel Links): serangan = whoosh pendek bersih
-   (Pixabay "Sword Slice 2" by DRAGON-STUDIO, dipotong 0,45 dtk), monster
+   Per Bos (19 Des): serangan/slash = file pilihan Bos sendiri (upload;
+   hening awal/ekor dipotong jadi 0,19 dtk, volume diturunkan aman), monster
    hancur = ledakan pendek bersih (Pixabay "Loud Explosion" by
    DRAGON-STUDIO, dipotong 1,0 dtk) — file saja, TANPA layer synth
    dobel supaya bersih. Lisensi Pixabay Content License.
@@ -6133,7 +6133,7 @@ function sfxPremium(kind,big){
 const SFX_FILES={click:["click",.55],confirm:["confirm",.7],bong:["bong",.6],error:["error",.6],
  coin:["coin",.85],trap:["trap-v3",.82],
  summon:["summon-v3",.85],spell:["spell-v2",.9],heal:["heal-v2",.9],shield:["shield-v4",.9],
- lightning:["lightning",.88],attack:["attack-v2",.9],destroy:["destroy-v2",.52],pack:["sparkle",.85],sparkle:["sparkle",.85],
+ lightning:["lightning",.88],attack:["slash-v2",.9],destroy:["destroy-v2",.52],pack:["sparkle",.85],sparkle:["sparkle",.85],
  gacha:["gacha",.9],fireball:["fireball",.85],tear:["tear",1],draw:["flip-v2",.9],flip:["flip-v2",.9],
  win:["gacha",.9]};
 const sfxCache={};
@@ -11169,7 +11169,7 @@ async function attackFx(o){
     animasi CSS-nya di-delay sampai hantaman */
  const hitCls=direct?"lphit":"hit";
  if(!noFlash){tgtEl.style.animationDelay=tImpact+"ms";tgtEl.classList.add(hitCls)}
- sfx("attack"); /* whoosh pendek gaya Duel Links (Pixabay), ledakan di impact */
+ sfx("attack"); /* slash pendek pilihan Bos, ledakan di impact */
  /* satu-satunya JS di tengah animasi: suara impact + angka LP */
  const impactTimer=setTimeout(()=>{
   if(skipped)return;
@@ -13261,8 +13261,8 @@ function renderProfile(){
   </div></div>
  <div class="panel"><h3>Audio Credits</h3>
   <p>Music: “Final Battle of the Dark Wizards” by Kevin MacLeod (incompetech.com) — licensed under Creative Commons: By Attribution 4.0 (creativecommons.org/licenses/by/4.0), edited into a seamless loop.
-  Attack whoosh (“Sword Slice 2”) and destroy explosion (“Loud Explosion”) by DRAGON-STUDIO — Pixabay Content License, trimmed short.
-  Trap blast (“Short explosion”), skill, sparkle and gacha effects — Mixkit Sound Effects Free License, trimmed short. Summon, spell, card flip, shield and heal effects — selected for LiteForge. Other battle effects — forged in the LiteForge arena.
+  Destroy explosion (“Loud Explosion”) by DRAGON-STUDIO — Pixabay Content License, trimmed short.
+  Trap blast (“Short explosion”), skill, sparkle and gacha effects — Mixkit Sound Effects Free License, trimmed short. Attack slash, summon, spell, card flip, shield and heal effects — selected for LiteForge. Other battle effects — forged in the LiteForge arena.
   Click, coin and UI sounds — Kenney (kenney.nl), CC0.
   Pack tear by freemaster2 and card flip by Splashdust — Freesound, CC0.</p></div>`;
  }else{
