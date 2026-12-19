@@ -5928,7 +5928,7 @@ function lfConfirm(msg,okLabel){
    :/pantheon/.test(head)?"assets/pack-magician.webp":"assets/pack-premium.webp"):"";
   ov.innerHTML='<div class="lfmodal'+(isPack?" lfmodal-pack":"")+'" role="dialog" aria-modal="true" aria-label="'+title+'">'
    +'<span class="lfmodal-corner tl"></span><span class="lfmodal-corner tr"></span><span class="lfmodal-corner bl"></span><span class="lfmodal-corner br"></span>'
-   +(isPack?'<img class="lfmodal-packimg" src="'+packImg+'" alt="">'
+   +(isPack?'<div class="lfmodal-buyart" aria-hidden="true"><img class="buy-card left" src="assets/card-back.webp" alt=""><img class="buy-pack" src="'+packImg+'" alt=""><img class="buy-card right" src="assets/card-back.webp" alt=""><img class="buy-coin c1" src="assets/coin-logo.webp" alt=""><img class="buy-coin c2" src="assets/coin-logo.webp" alt=""><img class="buy-coin c3" src="assets/coin-logo.webp" alt=""></div>'
      :'<div class="lfmodal-ic k-'+kind+'">'+LF_ICONS[kind]+'</div>')
    +'<h3 class="lfmodal-title">'+title+'</h3>'
    +'<p class="lfmodal-msg"></p>'
@@ -11731,28 +11731,29 @@ function resultChips(list){
 }
 function resultEmblem(win){
  const leaves=(side)=>{let h="";for(let i=0;i<7;i++){const t=i/6,a=(-125+t*105)*side,
-  x=100+Math.sin(a*Math.PI/180)*74,y=84-Math.cos(a*Math.PI/180)*66;
+  x=100+Math.sin(a*Math.PI/180)*78,y=86-Math.cos(a*Math.PI/180)*68;
   h+=`<path d="M0 0 Q14 -10 30 0 Q14 10 0 0Z" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a+90})"/>`}return h};
  const laurel=`<g class="emb-laurel">${leaves(-1)}${leaves(1)}</g>`;
  if(win)return `<svg class="resemblem win" viewBox="0 0 200 150" aria-hidden="true"><defs>
   <linearGradient id="embGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0b8"/><stop offset=".45" stop-color="#f5c542"/><stop offset="1" stop-color="#9a6208"/></linearGradient>
   <linearGradient id="embGem" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bff3ff"/><stop offset=".5" stop-color="#22c8f5"/><stop offset="1" stop-color="#0369a1"/></linearGradient></defs>
   ${laurel}
-  <path class="emb-crown" d="M52 96 L42 42 L76 68 L100 28 L124 68 L158 42 L148 96 Q100 110 52 96Z"/>
-  <path class="emb-band" d="M50 96 Q100 112 150 96 L146 112 Q100 126 54 112Z"/>
-  <path class="emb-gem" d="M100 58 L114 78 L100 102 L86 78Z"/>
-  <circle class="emb-dot" cx="42" cy="38" r="6"/><circle class="emb-dot" cx="100" cy="24" r="7"/><circle class="emb-dot" cx="158" cy="38" r="6"/>
-  <path class="emb-spark" d="M100 2v14M34 58h14M152 58h14"/></svg>`;
+  <path class="emb-trophy-handle" d="M58 34 C30 34 28 70 58 78 M142 34 C170 34 172 70 142 78"/>
+  <path class="emb-trophy" d="M56 18 H144 C144 58 128 84 100 88 C72 84 56 58 56 18Z"/>
+  <path class="emb-trophy-rim" d="M50 14 H150 L146 28 H54Z"/>
+  <path class="emb-gem" d="M100 34 L113 52 L100 72 L87 52Z"/>
+  <path class="emb-trophy-stem" d="M92 88 H108 L112 108 H88Z"/>
+  <path class="emb-trophy-base" d="M70 108 H130 L136 124 H64Z"/>
+  <path class="emb-spark" d="M100 0v10M38 18l7 8M162 18l-7 8"/></svg>`;
  return `<svg class="resemblem lose" viewBox="0 0 200 150" aria-hidden="true"><defs>
-  <linearGradient id="embSteel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7f1d2d"/><stop offset=".42" stop-color="#f3f4f6"/><stop offset=".58" stop-color="#9ca3af"/><stop offset="1" stop-color="#450a12"/></linearGradient>
+  <linearGradient id="embShield" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#475569"/><stop offset=".5" stop-color="#1e293b"/><stop offset="1" stop-color="#450a12"/></linearGradient>
   <linearGradient id="embRed" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fca5a5"/><stop offset=".5" stop-color="#dc2626"/><stop offset="1" stop-color="#7f1d1d"/></linearGradient></defs>
   ${laurel}
-  <path class="emb-blade" d="M100 6 L110 34 L106 104 L100 124 L94 104 L90 34Z"/>
-  <path class="emb-fuller" d="M100 18 V108"/>
-  <path class="emb-guard" d="M58 104 Q100 88 142 104 L136 118 Q100 104 64 118Z"/>
-  <rect class="emb-grip" x="94" y="112" width="12" height="24" rx="5"/>
-  <circle class="emb-pommel" cx="100" cy="142" r="7"/>
-  <path class="emb-crack" d="M96 44 l8 10 -7 8 9 9"/></svg>`;
+  <path class="emb-shield" d="M100 8 L148 24 V66 C148 104 128 128 100 142 C72 128 52 104 52 66 V24Z"/>
+  <path class="emb-shield-inner" d="M100 22 L134 33 V65 C134 94 120 114 100 126 C80 114 66 94 66 65 V33Z"/>
+  <path class="emb-shield-gem" d="M100 42 L112 60 L100 80 L88 60Z"/>
+  <path class="emb-crack" d="M104 16 L94 42 L108 58 L92 82 L104 104 L96 132 M94 42 L76 54 M108 58 L126 68 M92 82 L74 92"/>
+  <path class="emb-shard" d="M58 118 l14 4 -8 12Z M142 112 l-13 7 10 10Z"/></svg>`;
 }
 function resultHTML(o){
  return `<div class="resultbox ${o.win?"win":"lose"}">${resultConfetti(o.win)}
@@ -18017,6 +18018,25 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
 @media(max-width:360px){.reshero{height:118px}.resemblem{width:172px;height:129px}
  .lfmodal-packimg{width:104px;height:156px;top:-76px}.lfmodal-pack{margin-top:66px;padding-top:76px}}
 @media (prefers-reduced-motion:reduce){.resemblem{animation:none}}
+
+/* Bos 19 Des: Victory piala, Defeat perisai retak, Buy kartu+koin */
+.resemblem .emb-trophy{fill:url(#embGold);stroke:#7c4a03;stroke-width:2;filter:drop-shadow(0 0 20px rgba(245,197,66,.65))}
+.resemblem .emb-trophy-rim,.resemblem .emb-trophy-base{fill:url(#embGold);stroke:#7c4a03;stroke-width:1.8}
+.resemblem .emb-trophy-handle{fill:none;stroke:url(#embGold);stroke-width:9;stroke-linecap:round;filter:drop-shadow(0 4px 8px rgba(0,0,0,.5))}
+.resemblem .emb-trophy-stem{fill:url(#embGold);stroke:#7c4a03;stroke-width:1.5}
+.resemblem .emb-shield{fill:url(#embShield);stroke:#94a3b8;stroke-width:2.4;filter:drop-shadow(0 0 18px rgba(220,38,38,.45))}
+.resemblem .emb-shield-inner{fill:rgba(2,6,23,.55);stroke:rgba(248,113,113,.65);stroke-width:1.6}
+.resemblem .emb-shield-gem{fill:url(#embRed);stroke:#fecaca;stroke-width:1.2;opacity:.9}
+.resemblem.lose .emb-crack{fill:none;stroke:#f8fafc;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round;filter:drop-shadow(0 0 5px rgba(239,68,68,.9))}
+.resemblem .emb-shard{fill:#334155;stroke:#94a3b8;stroke-width:1.2}
+.lfmodal-buyart{position:absolute;left:50%;top:-104px;width:230px;height:190px;transform:translateX(-50%);z-index:2;pointer-events:none}
+.lfmodal-buyart .buy-pack{position:absolute;left:50%;top:0;width:112px;height:168px;object-fit:contain;transform:translateX(-50%);filter:drop-shadow(0 18px 24px rgba(0,0,0,.65)) drop-shadow(0 0 22px rgba(56,189,248,.35))}
+.lfmodal-buyart .buy-card{position:absolute;top:34px;width:82px;height:123px;object-fit:cover;border-radius:7px;filter:drop-shadow(0 14px 18px rgba(0,0,0,.6))}
+.lfmodal-buyart .buy-card.left{left:8px;transform:rotate(-14deg)}
+.lfmodal-buyart .buy-card.right{right:8px;transform:rotate(14deg)}
+.lfmodal-buyart .buy-coin{position:absolute;width:42px;height:42px;object-fit:contain;filter:drop-shadow(0 6px 10px rgba(0,0,0,.6))}
+.lfmodal-buyart .c1{left:28px;bottom:2px}.lfmodal-buyart .c2{left:50%;bottom:-4px;transform:translateX(-50%);width:50px;height:50px}.lfmodal-buyart .c3{right:28px;bottom:2px}
+@media(max-width:360px){.lfmodal-buyart{top:-94px;transform:translateX(-50%) scale(.9)}}
 </style>
 </body>
 </html>
