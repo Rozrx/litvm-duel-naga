@@ -10471,28 +10471,33 @@ async function lightningFx(el){
   const bolts=phone?2:3;
   for(let k=0;k<bolts;k++){
    const bolt=document.createElement("span");bolt.className="fx-bolt";
-   bolt.style.left=(phone?(k?63:47):41+k*9)+"%";
-   bolt.style.width=(phone?(k?19:34):(k===1?36:24))+"%";
+   bolt.style.left=(phone?(k?60:48):41+k*9)+"%";
+   bolt.style.width=(phone?(k?10:18):(k===1?36:24))+"%";
    el.appendChild(bolt);
-   const boltAnim=bolt.animate([
+   const boltAnim=bolt.animate(phone?[
+    {opacity:0,transform:"translateX(-50%) scaleY(.72)"},
+    {opacity:.92,transform:"translateX(-50%) scaleY(1)",offset:.28},
+    {opacity:.72,transform:"translateX(-50%) scaleY(1)",offset:.62},
+    {opacity:0,transform:"translateX(-50%) scaleY(1.01)"}
+   ]:[
     {opacity:0,transform:"translateX(-50%) scaleY(.55)"},
     {opacity:1,transform:"translateX(-50%) scaleY(1)",offset:.16},
     {opacity:.35,offset:.34},{opacity:.95,offset:.5},
     {opacity:0,transform:"translateX(-50%) scaleY(1.02)"}
-   ],{duration:560,easing:"ease-out",delay:k*90});lfFxRemove(bolt,boltAnim,560+k*90);
+   ],{duration:phone?680:560,easing:"cubic-bezier(.22,1,.36,1)",delay:k*(phone?70:90)});lfFxRemove(bolt,boltAnim,(phone?680:560)+k*(phone?70:90));
   }
   const hit=document.createElement("span");hit.className="fx-bolt-hit";el.appendChild(hit);
   lfFxRemove(hit,hit.animate([
-   {opacity:0,transform:"translate(-50%,-50%) scale(.45)"},
-   {opacity:.9,transform:"translate(-50%,-50%) scale(1)",offset:.25},
-   {opacity:0,transform:"translate(-50%,-50%) scale(1.18)"}
-  ],{duration:480,easing:"ease-out",delay:70}),550);
-  fxParticles(el,"#ffd24d",phone?6:12,52);
+   {opacity:0,transform:"translate(-50%,-50%) scale(.55)"},
+   {opacity:phone?.55:.9,transform:"translate(-50%,-50%) scale(1)",offset:.32},
+   {opacity:0,transform:"translate(-50%,-50%) scale(phone?1.08:1.18)"}
+  ],{duration:phone?620:480,easing:"cubic-bezier(.22,1,.36,1)",delay:70}),phone?700:550);
+  fxParticles(el,"#ffd24d",phone?4:12,phone?38:52);
   if(!phone)fxRuneRing(el,"rgba(255,210,77,.95)");
  }
  const pop=document.createElement("div");pop.className="spellpop divine";pop.textContent="DIVINE STRIKE";el.appendChild(pop);
  setTimeout(()=>pop.remove(),1400);
- await sleep(reducedMotion()?200:(phone?640:720));
+ await sleep(reducedMotion()?200:(phone?700:720));
 }
 async function shieldFx(el){
  if(!el){await sleep(200);return}
@@ -18298,6 +18303,16 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
  pointer-events:none;opacity:0;
  background:radial-gradient(circle,rgba(255,255,255,.85),rgba(255,210,77,.45) 38%,transparent 68%)}
 body.fx-low .fx-bolt{filter:none}
+@media(max-width:767px){
+ .spellpop.divine{font-size:15px;letter-spacing:.7px;top:-20%;
+  text-shadow:0 0 4px rgba(255,190,40,.32),0 1px 2px rgba(40,20,0,.6);
+  animation:lfdivinepop 1.15s cubic-bezier(.22,1,.36,1) forwards}
+ .fx-bolt{top:-70%;height:96%;filter:drop-shadow(0 0 4px rgba(255,205,80,.55))}
+ .fx-bolt-hit{width:46%}
+}
+@keyframes lfdivinepop{0%{opacity:0;transform:translate(-50%,5px) scale(.96)}
+ 30%{opacity:1;transform:translate(-50%,0) scale(1)}
+ 72%{opacity:1}100%{opacity:0;transform:translate(-50%,-14px) scale(1)}}
 </style>
 </body>
 </html>
