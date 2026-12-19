@@ -6321,6 +6321,9 @@ function go(name,keepTab){
  if(!_lfNavBack&&_cur&&_cur.id!=="scr-"+name){_lfNavStack.push(_cur.id.replace("scr-",""));
   try{history.pushState({lf:name},"","#"+name)}catch(e){}}
  if(name!=="duel"&&typeof clearDuelPrompts==="function")clearDuelPrompts(); /* prompt duel tidak ikut ke menu lain (Bos 18 Des) */
+ if(name!=="duel"){lfDuelLive(false);
+  try{const _u=(typeof lfUsername!=="undefined"&&lfUsername?lfUsername.toLowerCase():"guest");
+   localStorage.removeItem("lf_duel_snapshot_"+_u);localStorage.removeItem("lf_casual_duel_"+_u)}catch(e){}}
  if(name==="missions")window._misAnimDone=false;
  toastClear(); /* toast basi tidak menempel antarhalaman (Sam) */
  if(typeof gyroRecal==="function")gyroRecal(); /* titik nol gyro per menu */
@@ -10038,13 +10041,15 @@ function duelHint(){
   return `No monster can be Summoned yet (Tribute needed) — ${next}.`;
  return `Nothing to play — ${next}.`;
 }
+function lfDuelLive(on){try{on?sessionStorage.setItem("lf_duel_live","1"):sessionStorage.removeItem("lf_duel_live")}catch(e){}}
 function renderDuel(){
  try{const _k="lf_duel_snapshot_"+(typeof lfUsername!=="undefined"&&lfUsername?lfUsername.toLowerCase():"guest");
   /* Snapshot selesai DILARANG tersimpan (Bos 19 Des: buka game
      langsung DEFEAT lama): LP<=0 berarti duel sudah berakhir walau
      D.over belum sempat ditandai checkEnd. */
-  if(D&&!D.pvpServer&&!D.over&&D.me.lp>0&&D.ai.lp>0)localStorage.setItem(_k,JSON.stringify(D));
-  else if(D&&(D.over||D.me.lp<=0||D.ai.lp<=0)){localStorage.removeItem(_k);
+  if(D&&!D.over&&D.me.lp>0&&D.ai.lp>0){lfDuelLive(true);
+   if(!D.pvpServer)localStorage.setItem(_k,JSON.stringify(D))}
+  else if(D&&(D.over||D.me.lp<=0||D.ai.lp<=0)){lfDuelLive(false);localStorage.removeItem(_k);
    localStorage.removeItem("lf_casual_duel_"+(typeof lfUsername!=="undefined"&&lfUsername?lfUsername.toLowerCase():"guest"))}}catch(e){}
  if(!D)return;
  /* Bekas kartu hancur (Bos 19 Des HP+pad): kartu terbalik/mini/holo
@@ -11811,7 +11816,7 @@ async function pvpInviteJoin(codeArg){
  }catch(e){pvpStatus(e.message,"err");sfx("error")}
 }
 async function pvpLeave(){
- PVP.searching=false;
+ lfDuelLive(false);PVP.searching=false;
  if(PVP.queueTimer){clearInterval(PVP.queueTimer);PVP.queueTimer=null;
   pvpApi("/api/pvp/queue/leave","POST",{}).catch(()=>{})}
  pvpStopPoll();
@@ -11828,6 +11833,7 @@ function pvpStopPoll(){
  PVP.pollTimer=null;PVP.tickTimer=null;
 }
 function pvpEnter(view){D=null;closeDetail();toastClear();window._pvpQueuedEnd=null;
+ lfDuelLive(view.status!=="finished");
  PVP.matchId=view.matchId;PVP.version=0;PVP.lastEventSeq=0;PVP.resultShown=false;
  document.querySelectorAll(".screen").forEach(e=>e.classList.remove("on"));
  $("#scr-duel").classList.add("on");setBgm("duel");
@@ -11938,7 +11944,7 @@ async function pvpApplyView(view,animate){
  if(view.pending&&view.pending.mine&&view.status==="active")pvpPendingPrompt(view);
  if(wasMyTurn===false&&view.myTurn&&view.status==="active"&&!animate){}
  if(view.status==="finished"&&!PVP.resultShown){
-  PVP.resultShown=true;pvpStopPoll();
+  lfDuelLive(false);PVP.resultShown=true;pvpStopPoll();
   setTimeout(()=>pvpShowResult(view),700);
  }
 }
@@ -13632,6 +13638,15 @@ function lfResumeDuel(){
     WAJIB dipanggil juga dari lfApply (login server): dulu hanya
     enterGame legacy/guest, jadi refresh akun server mendarat Home. */
  if(_lfResumeTried)return;_lfResumeTried=true;
+ /* Hanya refresh di tengah duel yang resume (Bos 19 Des): penanda
+    sessionStorage hanya ada bila tab ini sedang duel. Buka game
+    biasa / sesi baru -> snapshot lama dibuang, tidak masuk duel,
+    match server aktif tetap bisa dilanjut manual dari menu PvP. */
+ let _live=false;try{_live=sessionStorage.getItem("lf_duel_live")==="1"}catch(e){}
+ if(!_live){
+  try{const u=(typeof lfUsername!=="undefined"&&lfUsername?lfUsername.toLowerCase():"guest");
+   localStorage.removeItem("lf_duel_snapshot_"+u);localStorage.removeItem("lf_casual_duel_"+u)}catch(e){}
+  return}
  try{const u=(typeof lfUsername!=="undefined"&&lfUsername?lfUsername.toLowerCase():"guest");
   const k="lf_duel_snapshot_"+u,legacy="lf_casual_duel_"+u;
   const raw=localStorage.getItem(k)||localStorage.getItem(legacy);
