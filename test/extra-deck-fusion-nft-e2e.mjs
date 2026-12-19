@@ -95,10 +95,10 @@ try {
   ck("NFT Eclipse membuka Extra Deck walau fusionUnlocked basi",
     info.extra.includes("eclipsedragon") && info.extraOwned.includes("eclipsedragon") &&
     /1 \/ 4 owned/.test(info.sub), JSON.stringify(info));
-  ck("Eclipse milik menyala terang + label OWNED saat bahan belum siap",
+  ck("Eclipse milik menyala terang + label OWNED · NEEDS AURELION OR VEXALITH + 2 LV4",
     info.eclipse.cls.includes("owned") && !info.eclipse.cls.includes("locked") &&
     info.eclipse.opacity === "1" && info.eclipse.filter === "none" &&
-    info.eclipse.imgFilter === "none" && /OWNED · NEEDS/.test(info.eclipse.label),
+    info.eclipse.imgFilter === "none" && /OWNED · NEEDS AURELION OR VEXALITH \+ 2 LV4/.test(info.eclipse.label),
     JSON.stringify(info.eclipse));
   ck("Typhon tanpa kartu/NFT tetap terkunci redup",
     info.typhon.cls.includes("locked") && /LOCKED/.test(info.typhon.label) &&
@@ -118,15 +118,17 @@ try {
     /0 \/ 4 owned/.test(info.sub), JSON.stringify(info));
 
   /* 3. Bahan legal: Eclipse hijau siap dan benar-benar ter-summon */
-  await ev(`closeDetail(); __seedExtra(["aurelion",null,"voidragon"],true);
+  await ev(`closeDetail(); __seedExtra(["aurelion","pegasus","griffin"],true);
     extraTap(); true`);
   await sleep(500);
   info = await cellInfo();
-  ck("bahan Aurelion+Vexalith siap: Eclipse hijau FUSION SUMMON",
+  ck("bahan Aurelion + 2 Lv.4 siap: Eclipse hijau FUSION SUMMON",
     info.eclipse.cls.includes("ready") && !info.eclipse.disabled &&
     /FUSION SUMMON/.test(info.eclipse.label), JSON.stringify(info.eclipse));
   await ev(`[...document.querySelectorAll(".xcell")]
     .find(x=>x.textContent.includes("Eclipse Dragon")).click(); true`);
+  await sleep(400);
+  await ev(`document.querySelector(".mpgo").click(); true`);
   await sleep(400);
   await ev(`document.querySelector('[data-zone="me-1"]').click(); true`);
   ck("Eclipse ter-summon ke kolom 1 pilihan",

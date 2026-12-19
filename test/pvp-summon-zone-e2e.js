@@ -215,23 +215,24 @@ async function main() {
   /* Fusion: kolom bekas bahan atau kolom kosong lain; ilegal ditolak */
   seed(st => {
     st.players[aId].monsters[0] = mon("hydra");
-    st.players[aId].monsters[2] = mon("cerberus");
+    st.players[aId].monsters[1] = mon("pegasus");
+    st.players[aId].monsters[2] = mon("griffin");
   });
-  r = await act(A, { type: "fusionSummon", cardId: "typhon", materials: [0, 2], zone: 1 });
-  ck("fusion: Typhon masuk kolom 1 kosong pilihan pemain",
+  r = await act(A, { type: "fusionSummon", cardId: "typhon", materials: [0, 1, 2], zone: 1 });
+  ck("fusion: Typhon masuk kolom 1 bekas bahan pilihan pemain",
     r.status === 200 && me().monsters[1]?.id === "typhon" &&
     !me().monsters[0] && !me().monsters[2] && me().monsters[1].attacked === true);
 
   seed(st => {
     st.players[aId].monsters[0] = mon("hydra");
     st.players[aId].monsters[1] = mon("pegasus");
-    st.players[aId].monsters[2] = mon("cerberus");
+    st.players[aId].monsters[2] = mon("griffin");
   });
-  r = await act(A, { type: "fusionSummon", cardId: "typhon", materials: [0, 2], zone: 1 });
-  ck("fusion: zona terisi bukan-bahan ditolak, bahan utuh",
+  r = await act(A, { type: "fusionSummon", cardId: "typhon", materials: [0, 1], zone: 1 });
+  ck("fusion: bahan kurang dari 3 ditolak, bahan utuh",
     r.status >= 400 && me().monsters[0]?.id === "hydra" &&
-    me().monsters[2]?.id === "cerberus" && me().extraUsed === false);
-  r = await act(A, { type: "fusionSummon", cardId: "typhon", materials: [0, 2] });
+    me().monsters[2]?.id === "griffin" && me().extraUsed === false);
+  r = await act(A, { type: "fusionSummon", cardId: "typhon", materials: [0, 1, 2] });
   ck("fusion: tanpa zona ditolak untuk manusia",
     r.status >= 400 && me().monsters[0]?.id === "hydra" && me().extraUsed === false);
 

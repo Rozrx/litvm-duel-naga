@@ -221,15 +221,17 @@ try {
     await waitFor(`!D.busy&&D.me.monsters[2]?.id==="fenrir"`, 12000));
 
   /* 7. Fusion: Extra Deck -> kolom pilihan */
-  await ev(`__seed([],["hydra",null,"cerberus"]); extraTap(); true`);
+  await ev(`__seed([],["hydra","pegasus","griffin"]); extraTap(); true`);
   await sleep(400);
   await ev(`document.querySelector(".xcell.ready").click(); true`);
+  await sleep(400);
+  await ev(`document.querySelector(".mpgo").click(); true`);
   await sleep(400);
   info = await zoneInfo();
   ck("fusion: kolom 0+1+2 menyala (bekas bahan legal)",
     info.picks.length === 3, JSON.stringify(info.picks));
   await ev(`document.querySelector('[data-zone="me-1"]').click(); true`);
-  ck("fusion: Typhon masuk kolom 1 kosong pilihan",
+  ck("fusion: Typhon masuk kolom 1 bekas bahan pilihan",
     await waitFor(`!D.busy&&D.me.monsters[1]?.id==="typhon"`, 12000));
 
   /* 8. Pad + laptop: kolom menyala muat layar, tidak overflow */

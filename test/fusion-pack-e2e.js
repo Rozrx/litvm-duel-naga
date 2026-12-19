@@ -268,17 +268,17 @@ async function main() {
   ck("PvP penolakan tanpa perubahan state/version",
     row().state === beforeJson && row().version === beforeVer);
 
-  // A punya Typhon: Hydra+Cerberus -> summon sah.
+  // A punya Typhon: Hydra + 2 Lv.4 -> summon sah.
   seed(aId, (st) => {
     st.players[aId].extra = ["typhon", "eclipsedragon"];
     st.players[aId].extraOwned = ["typhon", "eclipsedragon"];
-    st.players[aId].monsters = [mon("hydra"), mon("cerberus"), null];
+    st.players[aId].monsters = [mon("hydra"), mon("pegasus"), mon("griffin")];
   });
-  r = await act(A, { type: "fusionSummon", cardId: "typhon", materials: [0, 1], zone: 2 });
+  r = await act(A, { type: "fusionSummon", cardId: "typhon", materials: [0, 1, 2], zone: 2 });
   const aMons = state().players[aId].monsters.map((m) => m && m.id);
-  ck("PvP Fusion dimiliki bisa di-summon, bahan ke Grave",
+  ck("PvP Fusion dimiliki bisa di-summon, 3 bahan ke Grave",
     r.status === 200 && aMons.includes("typhon") &&
-    !aMons.includes("hydra") && state().players[aId].grave === 2 &&
+    !aMons.includes("hydra") && state().players[aId].grave === 3 &&
     !state().players[aId].extra.includes("typhon"));
 
   // Match lama (extraOwnershipV hilang): dipangkas ke kepemilikan nyata.

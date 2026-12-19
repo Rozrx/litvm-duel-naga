@@ -5929,10 +5929,10 @@ const CARDS={
     didapat dari pack Coin seri bahannya, BUKAN gratis untuk semua.
     Belum punya tetap terlihat terkunci; tidak bisa di-summon dari
     ketiadaan. NFT Fusion yang sama juga membuka kartu biasanya. ===== */
- typhon:{name:"Typhon, Labyrinth Chimera",kind:"monster",fusion:true,lv:9,atk:3400,def:3000,attr:"DARK",ac:"#5b2ea6",type:"Beast / Fusion / Effect",rar:"FUSION",img:"typhon",desc:"Fusion: Lernaean Hydra + Cerberus, Hound of Hades. Once per turn, this card cannot be destroyed by battle.",pack:"myth",fx:"fusionbattle",materials:["hydra","cerberus"]},
- allfather:{name:"Allfather Storm King",kind:"monster",fusion:true,lv:9,atk:3500,def:3200,attr:"LIGHT",ac:"#e8b400",type:"Divine-Beast / Fusion / Effect",rar:"FUSION",img:"allfather",desc:"Fusion: Zeus, King of Olympus + Odin, the All-Father. Once per turn, negate an opponent Spell/Trap activation.",pack:"gods",fx:"fusionnegate",materials:["zeus","odin"]},
- eclipsedragon:{name:"Eclipse Dragon",kind:"monster",fusion:true,lv:9,atk:3600,def:3000,attr:"DARK",ac:"#5b2ea6",type:"Dragon / Fusion / Effect",rar:"FUSION",img:"eclipsedragon",desc:"Fusion: Aurelion, Dawnforged Dragon + Vexalith, the Void Dragon. When Fusion Summoned: inflict 500 damage.",pack:"dragon",fx:"fusionburn",materials:["aurelion","voidragon"]},
- omegaforge:{name:"Omega Forge Titan",kind:"monster",fusion:true,lv:9,atk:3400,def:3400,attr:"DARK",ac:"#123a6e",type:"Machine / Fusion / Effect",rar:"FUSION",img:"omegaforge",desc:"Fusion: Aegis Prime, Forgeheart Titan + Voidreaper, Eclipse Engine. Once per turn, this card cannot be destroyed by card effects.",pack:"mecha",fx:"fusionimmune",materials:["aegisprime","voidreaper"]},
+ typhon:{name:"Typhon, Labyrinth Chimera",kind:"monster",fusion:true,lv:9,atk:3400,def:3000,attr:"DARK",ac:"#5b2ea6",type:"Beast / Fusion / Effect",rar:"FUSION",img:"typhon",desc:"Fusion: 1 Lernaean Hydra or Cerberus, Hound of Hades + 2 Level 4 monsters. Once per turn, this card cannot be destroyed by battle.",pack:"myth",fx:"fusionbattle",materials:["hydra","cerberus"]},
+ allfather:{name:"Allfather Storm King",kind:"monster",fusion:true,lv:9,atk:3500,def:3200,attr:"LIGHT",ac:"#e8b400",type:"Divine-Beast / Fusion / Effect",rar:"FUSION",img:"allfather",desc:"Fusion: 1 Zeus, King of Olympus or Odin, the All-Father + 2 Level 4 monsters. Once per turn, negate an opponent Spell/Trap activation.",pack:"gods",fx:"fusionnegate",materials:["zeus","odin"]},
+ eclipsedragon:{name:"Eclipse Dragon",kind:"monster",fusion:true,lv:9,atk:3600,def:3000,attr:"DARK",ac:"#5b2ea6",type:"Dragon / Fusion / Effect",rar:"FUSION",img:"eclipsedragon",desc:"Fusion: 1 Aurelion, Dawnforged Dragon or Vexalith, the Void Dragon + 2 Level 4 monsters. When Fusion Summoned: inflict 500 damage.",pack:"dragon",fx:"fusionburn",materials:["aurelion","voidragon"]},
+ omegaforge:{name:"Omega Forge Titan",kind:"monster",fusion:true,lv:9,atk:3400,def:3400,attr:"DARK",ac:"#123a6e",type:"Machine / Fusion / Effect",rar:"FUSION",img:"omegaforge",desc:"Fusion: 1 Aegis Prime, Forgeheart Titan or Voidreaper, Eclipse Engine + 2 Level 4 monsters. Once per turn, this card cannot be destroyed by card effects.",pack:"mecha",fx:"fusionimmune",materials:["aegisprime","voidreaper"]},
 };
 const PACKS={
  myth:{name:"Mythic Legends",tag:"SERIES 01 · MYTHOLOGY MONSTERS",img:"hydra",chase:"fenrir",acc:"#2ee6c8",desc:"Hydra, Fenrir, Medusa and the beasts of legend. 20 cards: Ritual Summon, Counter Traps and trap-breaking spells."},
@@ -7192,7 +7192,7 @@ function showDetail(id,acts,opt){
  let _acts=acts||"";
  if(CARDS[id]&&CARDS[id].fusion&&!(opt&&opt.nft)){
   const o=fusionOddsText();
-  _acts+=`<span class="nftnote">${fusionUnlocked(id)?"✓":"🔒"} <b>${fusionStatusText(id)}</b><br>Ordinary Fusion card: ${fusionPackName(id)} Coin packs only · ${o.normal}% per card (${o.chance.normal.single}% Single Pack · ${o.chance.normal.box}% Booster Box) · Premium ${o.premium}% per card (${o.chance.premium.single}% Premium Pack · ${o.chance.premium.box}% Premium Box). A Fusion NFT of this monster also unlocks it. Extra Deck holds 1 copy; duplicates above 1 burn for 200 Gems.</span>`;
+  _acts+=`<span class="nftnote">${fusionUnlocked(id)?"✓":"🔒"} <b>${fusionStatusText(id)}</b><br>Ordinary Fusion card: ${fusionPackName(id)} Coin packs only · ${o.normal}% per card (${o.chance.normal.single}% Single Pack · ${o.chance.normal.box}% Booster Box) · Premium ${o.premium}% per card (${o.chance.premium.single}% Premium Pack · ${o.chance.premium.box}% Premium Box). A Fusion NFT of this monster also unlocks it. Fusion Summon needs ${fusionSummonNeed(id)} face-up on your field. Extra Deck holds 1 copy; duplicates above 1 burn for 200 Gems.</span>`;
  }
  $("#detailacts").innerHTML=_acts+`<button class="actbtn ghost" onclick="closeDetail()">Close</button>`;
  $("#detail").classList.add("on");
@@ -8458,9 +8458,9 @@ function renderShop(){
   <div class="products">${Object.entries(PACKS).map(premPackProd).join("")}</div>
   <button class="nftlink" onclick="shopTab('nft')"><span>◈ NFT Gacha — Box 100% NFT</span><span>›</span></button>
   ${(()=>{const o=fusionOddsText();return `<div class="panel premium shopfusion"><h3>◈ Ordinary Fusion Cards — Extra Deck</h3>
-   <p>Not free and not in the main deck: pull the Fusion card from <b>Coin packs of its own series</b>, then Fusion Summon it when both materials are face-up. Locked Fusion cards stay visible in Collection, Deck Builder and your Extra Deck, but cannot be summoned until you own the card.</p>
+   <p>Not free and not in the main deck: pull the Fusion card from <b>Coin packs of its own series</b>, then Fusion Summon it with 1 named UR material + 2 Level 4 monsters face-up on your field. Locked Fusion cards stay visible in Collection, Deck Builder and your Extra Deck, but cannot be summoned until you own the card.</p>
    <p><b>Normal:</b> ${o.normal}% per card · Single Pack ${o.chance.normal.single}% · Booster Box ${o.chance.normal.box}%. <b>Premium:</b> ${o.premium}% per card · Premium Pack ${o.chance.premium.single}% · Premium Box ${o.chance.premium.box}%. The guaranteed SR/UR slot never becomes Fusion. UR pity is unchanged and Fusion does not reset it.</p>
-   <div class="shopfusion-recipes">${FUSION_IDS.map(id=>`<div class="shopfusion-row"><b>${CARDS[id].name.split(",")[0]}</b><span>${fusionPackName(id)} packs · ${fusionMatNames(id)}</span><em>${fusionStatusText(id)}</em></div>`).join("")}</div>
+   <div class="shopfusion-recipes">${FUSION_IDS.map(id=>`<div class="shopfusion-row"><b>${CARDS[id].name.split(",")[0]}</b><span>${fusionPackName(id)} packs · Summon: ${fusionSummonNeed(id)}</span><em>${fusionStatusText(id)}</em></div>`).join("")}</div>
    <p>Extra Deck holds <b>1 copy</b>. Duplicates above 1 burn for <b>200 Gems</b> each under the daily duplicate cap. Owning the matching <b>Fusion NFT</b> also unlocks the ordinary card.</p></div>`})()}
   <div class="panel premium shopfusion"><h3>◈ NFT Fusion — 4x Prediction Gems</h3>
    <p>Burn 2 material UR NFTs + <b>${AEGIS_IC} 1,000 AEGIS</b> → 1 Fusion NFT, <b>100% success</b>. Fusion holders win Prediction Gems <b>4x</b> (UR NFT 2x).</p>
@@ -9280,16 +9280,19 @@ function renderCollection(){
   const id=FUSION_IDS.find(f=>CARDS[f].pack===pk);
   if(!id)return "";
   const c=CARDS[id],mine=fusionMine(id),q=fusionOrdinaryQty(id),unlocked=fusionUnlocked(id);
+  const lv4Owned=BASE_CARD_IDS.filter(x=>CARDS[x].kind==="monster"&&CARDS[x].lv===4)
+   .reduce((a,x)=>a+(S.owned[x]||0),0);
   const mats=c.materials.map(m=>{
    const have=(S.owned[m]||0)>0;
-   return `<span class="${have?"matok":"matno"}">${have?"\u2713":"\u2715"} ${CARDS[m].name.split(",")[0]}${have?" \u00d7"+S.owned[m]:""}</span>`}).join(" + ");
+   return `<span class="${have?"matok":"matno"}">${have?"\u2713":"\u2715"} ${CARDS[m].name.split(",")[0]}${have?" \u00d7"+S.owned[m]:""}</span>`}).join(" or ")
+   +` + <span class="${lv4Owned>=2?"matok":"matno"}">${lv4Owned>=2?"\u2713":"\u2715"} 2 Level 4 monsters (owned \u00d7${lv4Owned})</span>`;
   const o=fusionOddsText();
   return `<div class="colextra"><span>EXTRA DECK \u00b7 FUSION</span><b>${c.name}</b><em>${fusionStatusText(id)}</em></div>`
    +`<div class="cell ${unlocked?"":"unowned"}" onclick="sfx('click');showDetail('${id}')" aria-label="${c.name}, ${fusionStatusText(id)}">`
    +`<span class="ownbadge">${unlocked?"FUSION"+(q?" \u00d7"+q:"")+(mine.length?" \u00b7 NFT #"+String(mine[0].token).padStart(4,"0"):""):"\uD83D\uDD12 LOCKED"}</span>`
    +cardHTML(id)+`</div>`
    +`<div class="colextrainfo"><div><b>${unlocked?"In your Extra Deck":"Locked — visible, not summonable"}</b> \u2014 ordinary Fusion cards come from <b>${fusionPackName(id)} Coin packs</b>: ${o.normal}% per card (${o.chance.normal.single}% Single · ${o.chance.normal.box}% Box), Premium ${o.premium}% per card (${o.chance.premium.single}% Pack · ${o.chance.premium.box}% Box). The matching Fusion NFT also unlocks it.</div>`
-   +`<div>Fusion materials on your field: ${mats}</div>`
+   +`<div>Fusion Summon materials face-up on your field: ${mats}</div>`
    +`<div>ATK ${c.atk.toLocaleString()} / DEF ${c.def.toLocaleString()} \u00b7 Fusion NFT forge: burn both material NFTs + 1,000 AEGIS in the <b>Fusion NFT</b> tab \u00b7 4x Prediction Gems. Duplicates above 1 ordinary copy burn for 200 Gems.</div></div>`;
  };
  $("#colgrid").innerHTML=Object.keys(PACKS).map(pk=>{
@@ -9311,6 +9314,11 @@ function renderCollection(){
 /* FUSION EXTRA DECK: 4 Fusion terlihat semua di Deck Builder, tetapi
    hanya yang dimiliki (pack/NFT) yang masuk Extra Deck duel. */
 function fusionMatNames(id){return CARDS[id].materials.map(m=>CARDS[m].name.split(",")[0]).join(" + ")}
+/* lf-fusion-summon-1ur-2lv4 (Bos 19 Des 23:12): memanggil Fusion di
+   duel = 1 UR nama bahan resmi + 2 monster tepat Level 4 face-up.
+   Membuat NFT Fusion tetap burn 2 NFT bahan persis + 1.000 AEGIS. */
+function fusionSummonNeed(id){return CARDS[id].materials.map(m=>CARDS[m].name.split(",")[0]).join(" or ")+" + 2 Lv.4 monsters"}
+function fusionSummonNeedUpper(id){return CARDS[id].materials.map(m=>CARDS[m].name.split(",")[0]).join(" OR ").toUpperCase()+" + 2 LV4"}
 function deckTotal(){return Object.values(S.deck).reduce((a,b)=>a+b,0)}
 const KIND_ORDER={monster:0,spell:1,trap:2};
 function deckSort(a,b){const x=CARDS[a],y=CARDS[b];
@@ -9342,9 +9350,9 @@ function renderDeck(){
  const exTray=document.createElement("div");exTray.className="decktray extratray";
  const _fOwned=fusionUnlockedIds().length;
  exTray.innerHTML=`<div class="trayhead"><b>FUSION EXTRA DECK</b><span class="traychips"><span>${_fOwned} / 4 OWNED</span></span></div>
-  <div class="deckstatus">Only Fusion cards you own enter your Extra Deck. Locked cards stay visible here — pull them from their series Coin packs in the Shop, or unlock them with the matching Fusion NFT. Fusion Summon in Main Phase when both materials are on your field. Once per turn, and the Fusion cannot attack the turn it is summoned.</div>
+  <div class="deckstatus">Only Fusion cards you own enter your Extra Deck. Locked cards stay visible here — pull them from their series Coin packs in the Shop, or unlock them with the matching Fusion NFT. Fusion Summon in Main Phase with 1 named UR material + 2 Level 4 monsters face-up on your field. Once per turn, and the Fusion cannot attack the turn it is summoned.</div>
   <div class="traygrid">${FUSION_IDS.map(id=>{const un=fusionUnlocked(id),q=fusionOrdinaryQty(id);
-   return `<button class="traycard fusion${un?"":" fusionlocked"}" onclick="showDetail('${id}')" aria-label="${CARDS[id].name}, ${fusionStatusText(id)}, Fusion of ${fusionMatNames(id)}"><img src="${fusionFrameSrc(id)}" alt="${CARDS[id].name}" loading="lazy"><span class="tatk">${un?"✓ OWNED"+(q>1?" ×"+q:""):"🔒 "+fusionPackName(id).toUpperCase()}</span></button>`}).join("")}</div>`;
+   return `<button class="traycard fusion${un?"":" fusionlocked"}" onclick="showDetail('${id}')" aria-label="${CARDS[id].name}, ${fusionStatusText(id)}, Fusion Summon needs ${fusionSummonNeed(id)}"><img src="${fusionFrameSrc(id)}" alt="${CARDS[id].name}" loading="lazy"><span class="tatk">${un?"✓ OWNED"+(q>1?" ×"+q:""):"🔒 "+fusionPackName(id).toUpperCase()}</span></button>`}).join("")}</div>`;
  $("#decktray").after(exTray);
  const duel=$("#deckduel");
  duel.disabled=!ready;
@@ -9997,9 +10005,13 @@ function pickCasualAI(){
 }
 const START_LP=5000; /* lf-lp-5000: LP awal semua mode */
 function fusionForDeck(deckObj){
- /* AI/Story opponents only bring Fusion monsters whose two named
-    materials are actually in their deck — no ghost Fusion. */
- return FUSION_IDS.filter(id=>CARDS[id].materials.every(m=>(deckObj||{})[m]>0));
+ /* AI/Story opponents only bring Fusion monsters they could really
+    summon: 1 named UR material + 2 Level 4 monsters in their deck.
+    No ghost Fusion. */
+ const deck=deckObj||{};
+ const lv4=BASE_CARD_IDS.filter(x=>CARDS[x].kind==="monster"&&CARDS[x].lv===4)
+  .reduce((a,x)=>a+(deck[x]||0),0);
+ return FUSION_IDS.filter(id=>lv4>=2&&CARDS[id].materials.some(m=>deck[m]>0));
 }
 function newPlayer(deckObj,lp,extra){lp=lp||START_LP;
  const ex=[...new Set((extra||[]).filter(id=>FUSION_IDS.includes(id)))];
@@ -11135,13 +11147,33 @@ async function activateField(i){
  renderDuel();D.busy=true;await fieldActivateFx(id,"me");D.busy=false;renderDuel();flushEndQueued();
 }
 /* ===== FUSION SUMMON ===== */
+function fusionMaterialZonesValid(p,id,zones){
+ const c=CARDS[id];
+ if(!c||!c.fusion||!Array.isArray(zones)||zones.length!==3)return false;
+ if(new Set(zones).size!==3)return false;
+ let named=0,lv4=0;
+ for(const z of zones){
+  if(!Number.isInteger(z)||z<0||z>2)return false;
+  const m=p.monsters[z];if(!m||!m.faceup)return false;
+  const mc=CARDS[m.id];if(!mc||mc.kind!=="monster")return false;
+  if(c.materials.includes(m.id)&&mc.rar==="UR")named++;
+  else if(mc.lv===4)lv4++;
+  else return false;
+ }
+ return named===1&&lv4===2;
+}
 function fusionZones(p,id){
  const c=CARDS[id];if(!c||!c.fusion)return null;
- const zones=[];
- for(const mat of c.materials){
-  const z=p.monsters.findIndex((m,i)=>m&&m.faceup&&m.id===mat&&!zones.includes(i));
-  if(z<0)return null;zones.push(z)}
- return zones}
+ const named=p.monsters.map((m,i)=>m&&m.faceup&&c.materials.includes(m.id)&&CARDS[m.id].rar==="UR"?i:-1)
+  .filter(i=>i>=0);
+ const lv4=p.monsters.map((m,i)=>m&&m.faceup&&CARDS[m.id].kind==="monster"&&CARDS[m.id].lv===4?i:-1)
+  .filter(i=>i>=0);
+ if(!named.length||lv4.length<2)return null;
+ /* AI/bot: pakai UR bernama terlemah + 2 Lv.4 terlemah yang legal. */
+ const byAtk=(a,b)=>atkOf(p.monsters[a])-atkOf(p.monsters[b]);
+ const zones=[[...named].sort(byAtk)[0],...[...lv4].sort(byAtk).slice(0,2)];
+ return fusionMaterialZonesValid(p,id,zones)?zones:null;
+}
 function fusionReady(p,id){return !!(p.extra||[]).includes(id)&&!!fusionZones(p,id)}
 const FUSION_EFF={typhon:"Once/turn: cannot be destroyed by battle",allfather:"Once/turn: negate a Spell/Trap",eclipsedragon:"On summon: 500 damage",omegaforge:"Once/turn: cannot be destroyed by effects"};
 function extraTap(){
@@ -11157,30 +11189,47 @@ function extraTap(){
    const c=CARDS[id],owned=ownedIds.includes(id),inExtra=(p.extra||[]).includes(id),mats=!!fusionZones(p,id),ok=canAct&&owned&&inExtra&&mats;
    const short=c.name.split(",")[0];
    const label=!owned?"🔒 LOCKED · "+fusionPackName(id).toUpperCase()+" PACKS"
-     :!inExtra?"SUMMONED":ok?"★ FUSION SUMMON":mats?"✓ OWNED · READY NEXT TURN":"✓ OWNED · NEEDS "+fusionMatNames(id).toUpperCase();
-   return `<button class="xcell${ok?" ready":""}${owned?" owned":" locked"}${owned&&!inExtra?" used":""}" ${ok?"":"disabled"} onclick="extraSummon('${id}')" title="${c.name} — ${fusionMatNames(id)} · ${FUSION_EFF[id]}" aria-label="${c.name}, ${owned?"owned":"locked, find it in "+fusionPackName(id)+" Coin packs"}, Fusion of ${fusionMatNames(id)}"><img class="fusionframe" src="${fusionFrameSrc(id)}" alt="${short}" decoding="async"><span class="xname">${short}</span><span class="xreq">${label}</span></button>`;
+     :!inExtra?"SUMMONED":ok?"★ FUSION SUMMON":mats?"✓ OWNED · READY NEXT TURN":"✓ OWNED · NEEDS "+fusionSummonNeedUpper(id);
+   return `<button class="xcell${ok?" ready":""}${owned?" owned":" locked"}${owned&&!inExtra?" used":""}" ${ok?"":"disabled"} onclick="extraSummon('${id}')" title="${c.name} — ${fusionSummonNeed(id)} · ${FUSION_EFF[id]}" aria-label="${c.name}, ${owned?"owned":"locked, find it in "+fusionPackName(id)+" Coin packs"}, Fusion Summon needs ${fusionSummonNeed(id)}"><img class="fusionframe" src="${fusionFrameSrc(id)}" alt="${short}" decoding="async"><span class="xname">${short}</span><span class="xreq">${label}</span></button>`;
  }).join("");
- $("#detailcard").innerHTML=`<div class="xpanel"><h3>FUSION EXTRA DECK</h3><div class="xsub">${ownedIds.length} / 4 owned · Locked Fusion cards are visible but cannot be summoned. Pull them from their series Coin packs in the Shop, or unlock them with the matching Fusion NFT. Both materials on your field → Fusion Summon. Once per turn · cannot attack the turn it is summoned</div><div class="xgrid">${cells}</div></div>`;
+ $("#detailcard").innerHTML=`<div class="xpanel"><h3>FUSION EXTRA DECK</h3><div class="xsub">${ownedIds.length} / 4 owned · Locked Fusion cards are visible but cannot be summoned. Pull them from their series Coin packs in the Shop, or unlock them with the matching Fusion NFT. 1 named UR + 2 Level 4 monsters face-up → Fusion Summon. Once per turn · cannot attack the turn it is summoned</div><div class="xgrid">${cells}</div></div>`;
  $("#detailacts").innerHTML=`<button class="actbtn ghost" onclick="closeDetail()">Close</button>`;
  $("#detail").classList.add("on");stopGyro();
 }
 async function extraSummon(id){
  const p=D.me,c=CARDS[id];if(!c||!c.fusion)return;
- const zones=fusionZones(p,id);
+ const defaultZones=fusionZones(p,id);
  const ownedIds=D.pvpServer?(p.extraOwned||p.extra||[]):fusionUnlockedIds();
  if(!ownedIds.includes(id)){toast("🔒 You do not own "+c.name+". Find the ordinary Fusion card in "+fusionPackName(id)+" Coin packs in the Shop, or unlock it with its Fusion NFT.",6000);sfx("error");return}
  if(!(p.extra||[]).includes(id)){toast(c.name+" has already been Fusion Summoned.");return}
- if(!zones){toast("Fusion needs "+fusionMatNames(id)+" on your field.");sfx("error");return}
+ if(!defaultZones){toast("Fusion needs "+fusionSummonNeed(id)+" face-up on your field.");sfx("error");return}
  if(!D.myTurn||D.phase!=="main"||D.busy||D.over||D.pending){toast(D.pending?"Choose a spell target or cancel the spell first":"Fusion Summon only during your Main Phase.");return}
  if(p.extraUsed){toast("Fusion Summon already used this turn.");return}
  closeDetail();
- /* Tekan Fusion Summon -> pilih kolom di meja (boleh bekas bahan). */
+ /* Pemain memilih bahan sendiri: 1 UR nama resmi + 2 monster tepat
+    Level 4, semuanya face-up. Batal tidak mengubah state apa pun. */
+ const cands=p.monsters.map((m,j)=>m?{key:"field:"+j,zone:j,id:m.id,
+  meta:!m.faceup?"Face-down · Field":c.materials.includes(m.id)&&CARDS[m.id].rar==="UR"
+   ?"Named UR · Field":CARDS[m.id].lv===4?"Level 4 · Field":"Not a Fusion material · Field"}:null)
+  .filter(Boolean);
+ const pick=await materialPicker({title:"Choose Fusion Materials",
+  sub:c.name+" needs "+fusionSummonNeed(id)+", all face-up on your field.",
+  candidates:cands,preselect:defaultZones.map(z=>"field:"+z),max:3,
+  confirmLabel:"FUSION SUMMON",
+  validate:sel=>{const zs=sel.map(x=>x.zone);
+   const ok=fusionMaterialZonesValid(p,id,zs);
+   return {ok,text:ok?"✓ 1 named UR + 2 Level 4 monsters — ready"
+    :"Choose exactly 1 named UR + 2 Level 4 monsters ("+sel.length+"/3)"}}});
+ if(!pick||!D||D.over||D.busy||!D.myTurn||D.phase!=="main"||p.extraUsed)return;
+ const zones=pick.map(x=>x.zone);
+ if(!fusionMaterialZonesValid(p,id,zones))return;
+ /* Bahan dipilih -> pilih kolom di meja (boleh bekas bahan). */
  const pickZone=await zonePicker({legal:legalSummonZones(zones),
   cardName:c.name.split(",")[0]});
  if(pickZone===null||!D||D.over||D.busy||!D.myTurn||D.phase!=="main"||p.extraUsed)return;
- if(!fusionZones(p,id))return;
- p.extraSummoned=[...new Set([...(p.extraSummoned||[]),id])];
+ if(!fusionMaterialZonesValid(p,id,zones))return;
  if(D.pvpServer){pvpAction({type:"fusionSummon",cardId:id,materials:zones,zone:pickZone});return}
+ p.extraSummoned=[...new Set([...(p.extraSummoned||[]),id])];
  D.busy=true;
  const matNames=zones.map(z=>CARDS[p.monsters[z].id].name);
  zones.forEach(z=>{p.monsters[z]=null;p.grave++});

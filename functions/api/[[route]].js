@@ -500,7 +500,9 @@ function publicConfig() {
           box: fusionPackChance(true, 29) },
       },
       guaranteeSlotExcluded: true, duplicateKeep: 1,
-      duplicateBurnGems: FUSION_DUPE_BURN_GEMS, nftUnlocks: true },
+      duplicateBurnGems: FUSION_DUPE_BURN_GEMS, nftUnlocks: true,
+      summonRule: "1 named UR material + 2 Level 4 monsters face-up",
+      summonMaterials: FUSION_RECIPES },
     gachaPity: { limit: PITY_LIMIT, coinOnly: true, boxCounts: 10 },
     dupeBurn: { keep: DUPE_KEEP, rates: DUPE_BURN_RATES,
       dailyCap: DUPE_BURN_DAILY_CAP },
@@ -3173,15 +3175,46 @@ const PVP_CARDS = {
 const FUSION_IDS = FUSION_CARDS;
 const FUSION_MATS = FUSION_RECIPES;
 const FUSION_PACK = FUSION_SERIES;
-const PVP_BOT_EXTRA = ["allfather", "eclipsedragon"]; // both material pairs are in PVP_BOT_DECK
+const PVP_BOT_EXTRA = ["allfather", "eclipsedragon"]; // named UR + Lv.4 materials are in PVP_BOT_DECK
+/* lf-fusion-summon-1ur-2lv4 (Bos 19 Des 23:12): Fusion Summon di
+   duel = 1 UR nama bahan resmi + 2 monster tepat Level 4 face-up.
+   FUSION_RECIPES tetap resep NFT Fusion: burn 2 NFT bahan persis. */
+function pvpFusionNeedText(id) {
+  return FUSION_MATS[id].map((m) => pvpCard(m).name.split(",")[0]).join(" or ")
+    + " + 2 Level 4 monsters";
+}
+function pvpFusionMaterialsValid(p, id, zones) {
+  const mats = FUSION_MATS[id];
+  if (!mats || !Array.isArray(zones) || zones.length !== 3) return false;
+  if (new Set(zones).size !== 3) return false;
+  let named = 0, lv4 = 0;
+  for (const z of zones) {
+    if (!Number.isInteger(z) || z < 0 || z > 2) return false;
+    const m = p.monsters[z];
+    if (!m || !m.faceup) return false;
+    const c = pvpCard(m.id);
+    if (!c || c.kind !== "monster") return false;
+    if (mats.includes(m.id)) named++;
+    else if (c.lv === 4) lv4++;
+    else return false;
+  }
+  return named === 1 && lv4 === 2;
+}
 function pvpFusionZones(p, id) {
   const mats = FUSION_MATS[id]; if (!mats) return null;
-  const zones = [];
-  for (const mat of mats) {
-    const z = p.monsters.findIndex((m, i) => m && m.faceup && m.id === mat && !zones.includes(i));
-    if (z < 0) return null; zones.push(z);
-  }
-  return zones;
+  const named = p.monsters
+    .map((m, i) => m && m.faceup && mats.includes(m.id) ? i : -1)
+    .filter((i) => i >= 0);
+  const lv4 = p.monsters
+    .map((m, i) => m && m.faceup && pvpCard(m.id)?.kind === "monster"
+      && pvpCard(m.id).lv === 4 ? i : -1)
+    .filter((i) => i >= 0);
+  if (!named.length || lv4.length < 2) return null;
+  const byAtk = (a, b) =>
+    (pvpCard(p.monsters[a].id).atk + (p.monsters[a].atkMod || 0))
+    - (pvpCard(p.monsters[b].id).atk + (p.monsters[b].atkMod || 0));
+  const zones = [[...named].sort(byAtk)[0], ...[...lv4].sort(byAtk).slice(0, 2)];
+  return pvpFusionMaterialsValid(p, id, zones) ? zones : null;
 }
 function pvpNormalizeExtra(state) {
   for (const id of state.order) {
@@ -3696,7 +3729,7 @@ async function pvpApplyTimeout(db, match) {
     /* Match created before ordinary Fusion ownership: prune the old
        free-for-everyone Extra Deck to what each human really owns
        (pack copy or Fusion NFT) exactly once. Bot keeps only the
-       Fusion monsters whose material pairs are in its deck. */
+       Fusion monsters whose named UR + Lv.4 materials are in its deck. */
     pvpNormalizeExtra(state);
     for (const uid of state.order) {
       const owned = uid === PVP_BOT_ID ? PVP_BOT_EXTRA
@@ -4623,17 +4656,14 @@ function pvpApplyAction(state, userId, action) {
       }
       return "That Fusion monster has already been summoned.";
     }
-    const zones = pvpFusionZones(me, id);
-    if (!zones) {
-      const need = FUSION_MATS[id].map((m) => pvpCard(m).name.split(",")[0]).join(" + ");
-      return `Fusion needs ${need} face-up on your field.`;
-    }
-    if (Array.isArray(action.materials)) {
-      const given = [...new Set(action.materials)].sort();
-      const want = [...zones].sort();
-      if (given.length !== 2 || given[0] !== want[0] || given[1] !== want[1])
-        return "Fusion materials do not match the field.";
-    }
+    if (!pvpFusionZones(me, id))
+      return `Fusion needs ${pvpFusionNeedText(id)} face-up on your field.`;
+    /* Bahan pilihan pemain wajib dikirim dan divalidasi dari state
+       server: tepat 1 UR nama resmi + 2 Level 4, zona unik, milik
+       sendiri, face-up. Palsu ditolak sebelum state berubah. */
+    if (!pvpFusionMaterialsValid(me, id, action.materials))
+      return `Fusion materials must be exactly ${pvpFusionNeedText(id)}, all face-up on your field.`;
+    const zones = [...action.materials];
     /* Kolom Fusion dipilih pemain; boleh kolom bekas bahannya. */
     const zr = pvpSummonZone(userId, action, me, zones);
     if (zr.error) return zr.error;
