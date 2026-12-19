@@ -5630,6 +5630,38 @@ body.fx-low .lfslab .artfx{display:none!important}
  border:2px solid rgba(255,240,168,.95);
  box-shadow:0 0 14px rgba(255,201,77,.65),inset 0 0 0 1.2cqw rgba(60,40,4,.35)}
 /* lf-element-fx-v6 lf-no-bolt-fire: petir+api besar kartu NFT dibuang, partikel kecil tetap */
+/* lf-slab-card-sama (Bos 19 Des 21:18): kartu di dalam wadah slab tidak
+   sama besar — Fusion padding lebih tebal + banner/kaki membuat slab
+   lebih tinggi sehingga detail mengecilkan lebarnya (terukur HP390:
+   kartu Fusion 240px vs biasa 293px). Padding Fusion disamakan slab
+   biasa, banner/kaki dirapatkan, lebar detail Fusion disamakan persis
+   slab biasa -> kartu di dalam sama besar di detail, grid, Showcase. */
+.lfslab.lfslab-fusion{padding:2.6cqw 2.6cqw 2.8cqw;border-width:1px}
+.lfslab-fusion .lfslab-label{padding:1.4cqw 3.2cqw;margin-bottom:1.2cqw}
+.lfslab-fusion .lfslab-window{padding:1.4cqw;border-width:1px}
+.lfslab-fusion-banner{margin-bottom:1cqw;padding:.6cqw 4.5cqw .6cqw 5.5cqw}
+.lfslab-fusion-banner b{font-size:3.9cqw}
+.lfslab-fusion-4x{padding:.5cqw 2cqw;font-size:2.9cqw}
+.lfslab-fusion-foot{margin-top:1.2cqw;padding:1cqw 3cqw}
+.lfslab-fusion-foot .ff-name{font-size:3.7cqw}
+.lfslab-fusion-foot .ff-name small{font-size:2cqw}
+.lfslab-fusion-foot .ff-seal{width:7.2cqw;font-size:3.6cqw}
+/* detail Fusion lebih tinggi dari slab biasa: ruang atas/catatan
+   dirapatkan sedikit agar tombol tetap muat layar tanpa scroll */
+#detail:has(.lfslab-fusion){padding-top:44px}
+#detail:has(.lfslab-fusion) .detailwrap{gap:6px}
+#detail:has(.lfslab-fusion) #detailacts .nftnote{padding:5px 9px}
+#detailcard .lfslab.lfslab-fusion{width:min(88vw,340px,calc((100dvh - 258px)/1.72))}
+@media(max-height:700px){#detailcard .lfslab.lfslab-fusion{width:min(84vw,320px,calc((100dvh - 258px)/1.72))}}
+#herocard .lfslab.lfslab-fusion{width:min(100cqw,61cqh)}
+/* slab kecil (carousel Home, grid, Showcase): kaki Fusion disembunyikan
+   agar tinggi slab mendekati slab biasa dan kartu tetap sama besar;
+   banner FUSION + label F10/4x tetap jadi pembeda */
+@container (max-width:210px){
+ .lfslab-fusion-foot{display:none}
+ .lfslab-fusion-banner{margin-bottom:1cqw;padding:.8cqw 4cqw .8cqw 5cqw}
+ .lfslab-fusion-banner b{font-size:5.4cqw}
+ .lfslab-fusion-4x{font-size:3.8cqw}}
 </style>
 <style id="lf-attack-perf-v5">
 /* Bos 18 Des 22:25: attack lag berat di HP. Selama attack: semua animasi
@@ -18598,6 +18630,44 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
 #scr-duel .zone.occupied.opp.defpos .mini{transform:rotate(-90deg) scale(.76)}
 #scr-duel .zone.occupied.defpos .setcard{transform:rotate(90deg) scale(.76)}
 #scr-duel .zone.occupied.opp.defpos .setcard{transform:rotate(-90deg) scale(.76)}
+</style>
+<style id="lf-fusion-panel-fit">
+/* lf-fusion-panel-fit (Bos 19 Des 21:14): tombol FUSION kepotong dan
+   kartu di panel NFT Fusion kecil. Akarnya .deckstack terkunci
+   min-height:86px padahal gambar kartunya cuma 54-70px, jadi di HP
+   dengan bar browser (ruang pendek) isi panel melebihi kotaknya dan
+   tombol FUSION yang menyusut terpotong. Sekarang tumpukan kartu
+   fleksibel mengisi sisa ruang panel (kartu lebih besar, menyusut
+   halus di layar pendek), judul/sub/tombol tidak boleh menyusut. */
+#scr-home .heroright .fusionpanel{padding:9px 10px;gap:5px;justify-content:center;align-self:stretch}
+#scr-home .fusionpanel .deckstack{flex:0 1 96px;min-height:0;height:auto;
+ width:126px;max-width:100%}
+#scr-home .fusionpanel .deckstack img{top:2px;height:calc(100% - 4px);width:auto;
+ aspect-ratio:800/1146;max-width:56%}
+#scr-home .fusionpanel .deckstack img:nth-child(1){left:1%}
+#scr-home .fusionpanel .deckstack img:nth-child(2){left:23%;top:0;height:100%}
+#scr-home .fusionpanel .deckstack img:nth-child(3){left:45%}
+#scr-home .fusionpanel>b{flex:0 0 auto}
+#scr-home .fusionpanel-sub{flex:0 0 auto;white-space:nowrap;font-size:11px;line-height:1.25}
+#scr-home .fusionhomebtn{flex:0 0 auto;width:84%;height:34px;font-size:12.5px}
+@media(max-width:370px){
+ #scr-home .fusionpanel .deckstack{width:112px;flex-basis:90px}
+ #scr-home .fusionpanel-sub{font-size:10px}
+ #scr-home .fusionhomebtn{width:88%;height:32px;font-size:12px}
+}
+@media(max-height:760px){
+ #scr-home .heroright .fusionpanel{padding:7px 9px;gap:4px}
+ #scr-home .fusionhomebtn{height:30px}
+}
+@media(min-width:768px){
+ #scr-home .fusionpanel .deckstack{width:150px;flex-basis:116px}
+ #scr-home .fusionhomebtn{width:60%;max-width:260px;height:36px}
+}
+@media(min-width:1024px){
+ /* laptop: hero ikut berbagi ruang supaya panel Fusion tidak gepeng */
+ #scr-home .homehero{flex:1.2 1 auto!important;height:auto!important}
+ #scr-home .homepanels{flex:.6 1 auto!important}
+}
 </style>
 </body>
 </html>
