@@ -17816,7 +17816,7 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
    piala/perisai/mahkota/monster/pack, transparan sedikit. */
 .overlay{background:rgba(2,6,23,.78)!important;
  backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
-.lfmodal,.overlay .resultbox,.storybox,.matchbox,.overlay .panel,.trapprompt{
+.lfmodal,.overlay .resultbox,.storybox,.matchbox,.overlay .panel{
  position:relative;width:min(92vw,400px);max-height:calc(100dvh - 28px);overflow-y:auto;scrollbar-width:none;
  padding:22px 20px 18px;border-radius:18px!important;text-align:center;color:#eaf2ff;
  background:linear-gradient(180deg,rgba(16,38,92,.88) 0%,rgba(10,28,70,.86) 55%,rgba(7,20,52,.90) 100%)!important;
@@ -17885,8 +17885,8 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
 .resultbox .actbtn.ghost{background:rgba(10,23,54,.75);border:1px solid rgba(125,211,252,.5);
  color:#cfe6ff;box-shadow:none}
 .resultbox .actbtn:nth-child(3){grid-column:1/-1}
-.trapprompt{width:min(92vw,380px);padding:16px}
-.trapprompt button{border-radius:12px;min-height:50px;font-size:14.5px}
+/* Trap prompt TIDAK ikut gaya popup ini (Bos 19 Des) — tetap gaya lama
+   ringkas glass navy emas-cyan di #lf-trap-prompt-compact. */
 .overlay .panel h3,.storybox h3,.matchbox h3{color:#ffe9a8}
 @media(max-width:360px){
  .lfmodal,.overlay .resultbox{padding:18px 16px 14px}
