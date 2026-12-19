@@ -5961,7 +5961,6 @@ function sfxSynth(kind){if(!S.sound)return;try{AC=AC||new (window.AudioContext||
  if(kind==="summon"){tone(196,.5,"sawtooth",.05);tone(392,.5,"triangle",.1,.08);tone(587,.6,"triangle",.1,.16);tone(880,.7,"sine",.08,.24)}
  if(kind==="attack"){const b=AC.createBuffer(1,AC.sampleRate*.25,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);const src=AC.createBufferSource();src.buffer=b;const f=AC.createBiquadFilter();f.type="bandpass";f.frequency.setValueAtTime(2400,t);f.frequency.exponentialRampToValueAtTime(300,t+.25);const v=AC.createGain();v.gain.value=.16;src.connect(f).connect(v).connect(AC.destination);src.start()}
  if(kind==="boom"){tone(70,.6,"sine",.2);tone(45,.8,"triangle",.16,.03)}
- if(kind==="destroy"){tone(55,1.0,"sine",.13);tone(38,1.15,"triangle",.09,.04);const b=AC.createBuffer(1,AC.sampleRate*.65,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,1.4);const src=AC.createBufferSource();src.buffer=b;const f=AC.createBiquadFilter();f.type="lowpass";f.frequency.setValueAtTime(2300,t);f.frequency.exponentialRampToValueAtTime(150,t+.65);const v=AC.createGain();v.gain.value=.10;src.connect(f).connect(v).connect(AC.destination);src.start()}
  if(kind==="draw")tone(880,.12,"triangle",.05);
  if(kind==="spell"){tone(523,.55,"sine",.09);tone(784,.55,"sine",.09,.09);tone(1046,.65,"sine",.1,.18);tone(1568,.8,"sine",.07,.27)}
  if(kind==="heal"){tone(659,.5,"sine",.08);tone(880,.6,"sine",.08,.12);tone(1174,.8,"sine",.06,.24)}
@@ -5978,9 +5977,9 @@ function sfxSynth(kind){if(!S.sound)return;try{AC=AC||new (window.AudioContext||
    Battle SFX re-forged in-house (layered DSP, no gunshot-like crack).
    Per Bos (19 Des): serangan/slash = file pilihan Bos sendiri (upload;
    hening awal/ekor dipotong jadi 0,19 dtk, volume diturunkan aman), monster
-   hancur = ledakan pendek bersih (Pixabay "Loud Explosion" by
-   DRAGON-STUDIO, dipotong 1,0 dtk) — file saja, TANPA layer synth
-   dobel supaya bersih. Lisensi Pixabay Content License.
+   hancur TANPA suara ledakan (Bos 19 Des malam: efek sound ledakan
+   dihapus, visual hancur tetap). File saja, TANPA layer synth dobel
+   supaya bersih.
    Trap disamakan dengan spell pilihan Bos. Shield = file
    pilihan Bos sendiri (upload keempat; hening ekor dipotong jadi 0,60 dtk
    dan volume dinaikkan aman). Summon = file pilihan Bos sendiri (upload pertama,
@@ -5994,7 +5993,6 @@ function sfxSynth(kind){if(!S.sound)return;try{AC=AC||new (window.AudioContext||
    Pixabay Content License. Quiet effects loudness-balanced to match.
    Bos 19 Des malam: SEMUA efek yang sudah masuk dihaluskan — file *-soft
    (treble jinak, kompresor lembut, fade ujung, peak -6 s/d -10 dB),
-   destroy memakai preview halus persis yang Bos setujui (destroy-v3),
    layer synth premium + fallback ikut diturunkan gain-nya. BGM tidak disentuh.
    Synth above stays as fallback. */
 
@@ -6100,14 +6098,6 @@ function sfxPremium(kind,big){
    pDrum(big?.36:.27,0,big?64:78);
    pNoise(.4,big?.17:.12,0,"lowpass",1900,180,.7);
    pTone(big?52:64,.7,"triangle",.16,.02,34,0);
-  }else if(kind==="destroy"){ /* lf-destroy-boom-v2: boom pecah premium, tanpa cling tinggi */
-   pDrum(.30,0,62);
-   pTone(54,.9,"sine",.18,.01,34,0);
-   pTone(43,1.05,"triangle",.11,.04,30,0);
-   pNoise(.58,.15,.012,"lowpass",2300,150,.65);
-   pNoise(.34,.065,.035,"bandpass",1650,620,1.0);
-   pNoise(.24,.038,.17,"bandpass",1050,480,.9);
-   pDrum(.12,.18,74);
   }else if(kind==="heal"){
    [659,880,1174,1568].forEach((f,i)=>pTone(f,.9,"sine",.04,i*.11));
   }else if(kind==="shield"){
@@ -6136,15 +6126,16 @@ function sfxPremium(kind,big){
 }
 /* Bos 19 Des: SEMUA efek yang sudah masuk dihaluskan (EQ treble jinak,
    kompresor lembut, fade ujung, peak dibatasi) + nama file baru anti-cache.
-   Destroy = preview halus yang Bos setujui, dipasang apa adanya. */
+   Suara ledakan destroy dihapus atas perintah Bos; visual tetap. */
 const SFX_FILES={click:["click-soft",.5],confirm:["confirm-soft",.6],bong:["bong-soft",.55],error:["error-soft",.55],
  coin:["coin-soft",.75],trap:["spell-soft",.8],
  summon:["summon-soft",.85],spell:["spell-soft",.8],heal:["heal-soft",.8],shield:["shield-soft",.8],
- lightning:["lightning-soft",.72],attack:["slash-soft",.8],destroy:["destroy-v3",.85],pack:["sparkle-soft",.75],sparkle:["sparkle-soft",.75],
+ lightning:["lightning-soft",.72],attack:["slash-soft",.8],pack:["sparkle-soft",.75],sparkle:["sparkle-soft",.75],
  gacha:["gacha-soft",.8],fireball:["fireball-soft",.72],tear:["tear-soft",.85],draw:["flip-soft",.85],flip:["flip-soft",.85],
  win:["gacha-soft",.8]};
 const sfxCache={};
 function sfx(kind,big){
+ if(kind==="destroy")return; /* Bos: tanpa suara ledakan; visual hancur tetap jalan */
  if(!S.sound)return;
  if(["damage","win","lose","battle"].includes(kind)){sfxPremium(kind,big);return}
  if(["lightning","fireball","bong"].includes(kind))sfxPremium(kind,big); /* summon+spell+trap+shield+flip/draw+heal: file saja, pendek bersih */
@@ -6220,7 +6211,7 @@ function unlockBgm(){
  Object.entries(BGM).forEach(([k,a])=>{if(k!==bgmWant&&a.volume>0){a.pause();a.volume=0}});
  if(AC&&AC.state==="suspended")AC.resume().catch(()=>{});
  if(!sfxPrimed){sfxPrimed=true;
-  ["click","summon","spell","attack","destroy","tear","sparkle","gacha","flip"].forEach(k=>{if(!sfxCache[k])sfxCache[k]=new Audio("assets/audio/"+SFX_FILES[k][0]+".mp3")});}
+  ["click","summon","spell","attack","tear","sparkle","gacha","flip"].forEach(k=>{if(!sfxCache[k])sfxCache[k]=new Audio("assets/audio/"+SFX_FILES[k][0]+".mp3")});}
  if(!S.music||bgmWant!=="menu")return; /* di duel: efek suara saja, tanpa BGM */
  const a=BGM.menu;
  if(a&&a.paused){
@@ -11181,7 +11172,7 @@ async function attackFx(o){
     animasi CSS-nya di-delay sampai hantaman */
  const hitCls=direct?"lphit":"hit";
  if(!noFlash){tgtEl.style.animationDelay=tImpact+"ms";tgtEl.classList.add(hitCls)}
- sfx("attack"); /* slash pendek pilihan Bos, ledakan di impact */
+ sfx("attack"); /* slash pendek pilihan Bos; tanpa suara ledakan di impact */
  /* satu-satunya JS di tengah animasi: suara impact + angka LP */
  const impactTimer=setTimeout(()=>{
   if(skipped)return;
@@ -13273,8 +13264,7 @@ function renderProfile(){
   </div></div>
  <div class="panel"><h3>Audio Credits</h3>
   <p>Music: “Final Battle of the Dark Wizards” by Kevin MacLeod (incompetech.com) — licensed under Creative Commons: By Attribution 4.0 (creativecommons.org/licenses/by/4.0), edited into a seamless loop.
-  Destroy explosion (“Loud Explosion”) by DRAGON-STUDIO — Pixabay Content License, trimmed short.
-  Trap blast (“Short explosion”), skill, sparkle and gacha effects — Mixkit Sound Effects Free License, trimmed short. Attack slash, summon, spell, card flip, shield and heal effects — selected for LiteForge. Other battle effects — forged in the LiteForge arena.
+  Skill, sparkle and gacha effects — Mixkit Sound Effects Free License, trimmed short. Attack slash, summon, spell, card flip, shield and heal effects — selected for LiteForge. Other battle effects — forged in the LiteForge arena.
   Click, coin and UI sounds — Kenney (kenney.nl), CC0.
   Pack tear by freemaster2 and card flip by Splashdust — Freesound, CC0.</p></div>`;
  }else{
