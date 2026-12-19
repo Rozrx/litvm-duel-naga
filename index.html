@@ -5682,7 +5682,10 @@ body.fx-low .lfslab .artfx{display:none!important}
 #scr-duel .fieldzone .fzglow{position:absolute;inset:-22% -30%;z-index:0;border-radius:50%;pointer-events:none;background:radial-gradient(ellipse at center,rgba(255,214,110,.42),rgba(255,190,60,.16) 45%,transparent 72%);animation:fzglow 2.6s ease-in-out infinite}
 @keyframes fzglow{0%,100%{opacity:.55}50%{opacity:1}}
 #scr-duel .fieldzone .fzcard{position:absolute;inset:0;z-index:1;display:grid;place-items:center}
-#scr-duel .fieldzone .fzcard .card{width:92%;height:auto;max-height:92%;aspect-ratio:59/86;transform:none;box-shadow:0 0 10px rgba(255,205,90,.65),0 4px 10px rgba(0,0,0,.55)}
+/* Kartu Field Spell pas utuh di dalam kolom (Bos 19 Des): tinggi
+   dikunci 96% zona, lebar mengikuti rasio kartu — tidak melewati
+   batas atas/bawah kolom lagi. Glow/partikel tidak diubah. */
+#scr-duel .fieldzone .fzcard .card{width:auto;height:96%;max-width:96%;max-height:96%;aspect-ratio:59/86;transform:none;box-shadow:0 0 10px rgba(255,205,90,.65),0 4px 10px rgba(0,0,0,.55)}
 #scr-duel .board .zrow.opp .fieldzone .fzcard .card,#scr-duel .board .zrow:not(.opp) .fieldzone .fzcard .card{transform:none}
 #scr-duel .fieldzone .fzcard .card .cart img{object-fit:cover}
 #scr-duel .fieldzone .fzpart{position:absolute;z-index:2;width:3.5px;height:3.5px;border-radius:50%;background:#ffe9a8;box-shadow:0 0 6px rgba(255,215,110,1);pointer-events:none;opacity:0;animation:fzrise 3.2s linear infinite}
