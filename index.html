@@ -6156,7 +6156,7 @@ function makeBgm(style){style="dark";S.bgmStyle="dark";
  /* Nama file baru anti-cache HP. */
  const pair={menu:new Audio("assets/audio/bgm-home-bos-soft-v2.mp3"),
   duel:new Audio("assets/audio/bgm-duel-bos-soft.mp3")};
- Object.values(pair).forEach(a=>{a.preload="auto";a.loop=true;a.volume=0}); /* lf-bgm-first-touch */
+ pair.menu.preload="auto";pair.duel.preload="none";Object.values(pair).forEach(a=>{a.loop=true;a.volume=0}); /* lf-bgm-first-touch; duel dimuat saat masuk duel saja */
  return pair;
 }
 let BGM=makeBgm(S.bgmStyle);
@@ -9795,7 +9795,7 @@ function startDuel(){
 }
 function cancelMatch(){if(typeof PVP!=="undefined"&&PVP.searching){pvpLeave();return}
  matchTimers.forEach(clearTimeout);matchTimers=[];$("#matchfx").classList.remove("on");sfx("click");toast("Matchmaking cancelled")}
-function beginDuel(cfg){toastClear();if(typeof _duelGen!=="undefined")_duelGen++;if(typeof clearDuelPrompts==="function")clearDuelPrompts();
+function beginDuel(cfg){toastClear();quitArmed=false;if(typeof _duelGen!=="undefined")_duelGen++;if(typeof clearDuelPrompts==="function")clearDuelPrompts();
  cfg=cfg||{};
  const myDeck=(deckTotal()>=20&&deckTotal()<=30)?S.deck:STARTER;
  D={field:null,me:newPlayer(myDeck),ai:newPlayer(cfg.deck||AI_DECK,cfg.lp),turn:1,turnSeq:1,phase:"main",myTurn:true,summonUsed:false,attacker:null,pending:null,busy:false,over:false,justSet:null,trapFx:null,aiStage:0,aiStageTurn:0,aiSetsDone:0,aiSummoned:false,aiSafe:true,log:"Your move, Duelist.",
@@ -10130,7 +10130,7 @@ function renderDuel(){
      langsung DEFEAT lama): LP<=0 berarti duel sudah berakhir walau
      D.over belum sempat ditandai checkEnd. */
   if(D&&!D.over&&D.me.lp>0&&D.ai.lp>0){lfDuelLive(true);
-   if(!D.pvpServer&&!_lfSnapT)_lfSnapT=setTimeout(()=>{_lfSnapT=0;lfFlushDuelSnapshot()},150)}
+   if(!D.pvpServer&&!_lfSnapT)_lfSnapT=setTimeout(()=>{_lfSnapT=0;lfFlushDuelSnapshot()},1000)}
   else if(D&&(D.over||D.me.lp<=0||D.ai.lp<=0)){lfDuelLive(false);localStorage.removeItem(_k);
    localStorage.removeItem("lf_casual_duel_"+(typeof lfUsername!=="undefined"&&lfUsername?lfUsername.toLowerCase():"guest"))}}catch(e){}
  if(!D)return;
@@ -10178,24 +10178,6 @@ function renderDuel(){
  /* anti glitch: simpan node hologram lama per zona+kartu, pasang lagi
     sesudah render — animasi float tidak restart dari nol dan gambar
     tidak decode ulang tiap renderDuel (penyebab kedap-kedip/kejang) */
- const _oldLp={};
- document.querySelectorAll("#scr-duel .hud").forEach(h=>{
-  const b=h.querySelector(".lp b");if(!b)return;
-  _oldLp[h.classList.contains("me")?"me":"ai"]=parseInt(b.textContent,10)});
- const _oldHand={},_handSeen={};
- document.querySelectorAll("#scr-duel .handcard").forEach(hc=>{
-  const img=hc.querySelector("img");if(!img)return;
-  const src=img.getAttribute("src");_handSeen[src]=(_handSeen[src]||0)+1;
-  _oldHand[src+"|"+_handSeen[src]]=hc});
- const _oldHolo={},_oldMini={},_oldMat={};
- document.querySelectorAll("#scr-duel .zone[data-zone] .holo").forEach(h=>{
-  const z=h.closest(".zone"),img=h.querySelector("img");
-  if(z&&img)_oldHolo[z.dataset.zone+"|"+img.getAttribute("src")]={h}});
- document.querySelectorAll("#scr-duel .zone[data-zone] .mini").forEach(mn=>{
-  const z=mn.closest(".zone"),img=mn.querySelector("img");
-  if(z&&img)_oldMini[z.dataset.zone+"|"+img.getAttribute("src")]=mn});
- document.querySelectorAll("#scr-duel .mat-half").forEach(mh=>{
-  _oldMat[mh.className+"|"+mh.style.backgroundImage]=mh});
  const _duelHtml=`<div class="duelwrap">
   ${hudHTML("ai")}
   <div class="board">
@@ -10216,6 +10198,24 @@ function renderDuel(){
    if(src&&im.getAttribute("src")!==src)im.src=src})};
  if(_duelHtml===renderDuel._last&&$("#scr-duel").firstChild){_lfSetAvatars();return} /* papan sama: jangan gambar ulang */
  renderDuel._last=_duelHtml;
+ const _oldLp={};
+ document.querySelectorAll("#scr-duel .hud").forEach(h=>{
+  const b=h.querySelector(".lp b");if(!b)return;
+  _oldLp[h.classList.contains("me")?"me":"ai"]=parseInt(b.textContent,10)});
+ const _oldHand={},_handSeen={};
+ document.querySelectorAll("#scr-duel .handcard").forEach(hc=>{
+  const img=hc.querySelector("img");if(!img)return;
+  const src=img.getAttribute("src");_handSeen[src]=(_handSeen[src]||0)+1;
+  _oldHand[src+"|"+_handSeen[src]]=hc});
+ const _oldHolo={},_oldMini={},_oldMat={};
+ document.querySelectorAll("#scr-duel .zone[data-zone] .holo").forEach(h=>{
+  const z=h.closest(".zone"),img=h.querySelector("img");
+  if(z&&img)_oldHolo[z.dataset.zone+"|"+img.getAttribute("src")]={h}});
+ document.querySelectorAll("#scr-duel .zone[data-zone] .mini").forEach(mn=>{
+  const z=mn.closest(".zone"),img=mn.querySelector("img");
+  if(z&&img)_oldMini[z.dataset.zone+"|"+img.getAttribute("src")]=mn});
+ document.querySelectorAll("#scr-duel .mat-half").forEach(mh=>{
+  _oldMat[mh.className+"|"+mh.style.backgroundImage]=mh});
  $("#scr-duel").innerHTML=_duelHtml;_lfSetAvatars();
  document.querySelectorAll("#scr-duel .zone[data-zone] .holo").forEach(h=>{
   const z=h.closest(".zone"),img=h.querySelector("img");
@@ -10250,7 +10250,10 @@ function renderDuel(){
 }
 function quitDuel(){
  if(D&&D.pvpServer&&!D.over){if(!confirmQuit())return;clearDuelPrompts();pvpAction({type:"surrender"});return}
- if(D&&!D.over&&!confirmQuit())return;clearDuelPrompts();
+ if(D&&!D.over){if(!confirmQuit())return;clearDuelPrompts();
+  if(typeof _duelGen!=="undefined")_duelGen++;
+  D.busy=false;D.me.lp=0;checkEnd();return} /* surrender = kalah tercatat + reward kalah, bukan hilang diam-diam */
+ clearDuelPrompts();
  try{const _u=(typeof lfUsername!=="undefined"&&lfUsername?lfUsername.toLowerCase():"guest");
   localStorage.removeItem("lf_duel_snapshot_"+_u);localStorage.removeItem("lf_casual_duel_"+_u)}catch(e){}
  D=null;go("home")}
@@ -10447,10 +10450,10 @@ async function blackSmokeFx(el,label,cls){
    smoke.appendChild(puff);
    const drift=k%2?7:-7;
    lfFxRemove(puff,puff.animate([
-    {opacity:0,transform:"translate(-50%,135%) scale(.7) rotate(0deg)"},
-    {opacity:.58,transform:`translate(calc(-50% + ${drift}px),48%) scale(.94) rotate(${drift}deg)`,offset:.36},
-    {opacity:.8,transform:`translate(calc(-50% - ${drift}px),-8%) scale(1.08) rotate(${-drift}deg)`,offset:.74},
-    {opacity:0,transform:"translate(-50%,-42%) scale(1.18) rotate(0deg)"}
+    {opacity:0,transform:"translate(-50%,135%) scale(.7)"},
+    {opacity:.58,transform:`translate(calc(-50% + ${drift}px),48%) scale(.94)`,offset:.36},
+    {opacity:.8,transform:`translate(calc(-50% - ${drift}px),-8%) scale(1.08)`,offset:.74},
+    {opacity:0,transform:"translate(-50%,-42%) scale(1.18)"}
    ],{duration:940,easing:"cubic-bezier(.22,1,.36,1)",delay:k*55}),940+k*55);
   }
   el.appendChild(smoke);
@@ -10594,12 +10597,11 @@ async function activateField(i){
  if(!D.myTurn||D.phase!=="main"||D.busy||D.over)return;
  D.me.hand.splice(i,1);D.busy=true;renderDuel();
  if(await allfatherNegateCheck("me",id)){D.me.grave++;D.busy=false;renderDuel();return}
- D.busy=false;
  const _ctr=D.ai.st.findIndex(x=>x&&CARDS[x.id].fx==="fieldcounter"&&(x.setTurn===undefined||x.setTurn<(D.turnSeq||1)));
  if(_ctr>=0){const ctr=D.ai.st[_ctr];D.ai.st[_ctr]=null;D.ai.grave++;D.me.grave++;
   D.trapFx={side:"ai",i:_ctr};sfx("trap");
   D.log=`Counter Trap! ${foeName()}'s ${CARDS[ctr.id].name} negates your Field Spell ${CARDS[id].name}!`;
-  renderDuel();await sleep(650);D.trapFx=null;renderDuel();return}
+  renderDuel();await sleep(650);D.trapFx=null;D.busy=false;renderDuel();return}
  const _oldField=D.field;
  if(_oldField)D[_oldField.side].grave++;
  D.field={id,side:"me"};missionTrack("spell");
@@ -10619,7 +10621,7 @@ const FUSION_EFF={typhon:"Once/turn: cannot be destroyed by battle",allfather:"O
 function extraTap(){
  if(!D||D.over)return;
  const p=D.me;
- const canAct=D.myTurn&&D.phase==="main"&&!D.busy&&!p.extraUsed;
+ const canAct=D.myTurn&&D.phase==="main"&&!D.busy&&!D.pending&&!p.extraUsed;
  const cells=FUSION_IDS.map(id=>{
    const c=CARDS[id],inExtra=(p.extra||[]).includes(id),mats=!!fusionZones(p,id),ok=canAct&&inExtra&&mats;
    const short=c.name.split(",")[0];
@@ -10634,7 +10636,7 @@ async function extraSummon(id){
  const zones=fusionZones(p,id);
  if(!(p.extra||[]).includes(id)){toast(c.name+" has already been Fusion Summoned.");return}
  if(!zones){toast("Fusion needs "+fusionMatNames(id)+" on your field.");sfx("error");return}
- if(!D.myTurn||D.phase!=="main"||D.busy||D.over){toast("Fusion Summon only during your Main Phase.");return}
+ if(!D.myTurn||D.phase!=="main"||D.busy||D.over||D.pending){toast(D.pending?"Choose a spell target or cancel the spell first":"Fusion Summon only during your Main Phase.");return}
  if(p.extraUsed){toast("Fusion Summon already used this turn.");return}
  closeDetail();
  if(D.pvpServer){pvpAction({type:"fusionSummon",cardId:id,materials:zones});return}
@@ -10726,7 +10728,7 @@ async function activateSetSpell(z){
  if(!D||D.busy||D.over||D.pending)return;
  const s=D.me.st[z];if(!s||!s.id)return;const c=CARDS[s.id];
  if(!isQuickPlay(c))return;
- if(s.setTurn!==undefined&&s.setTurn>=(D.turnSeq||1)){toast("A Set Quick-Play cannot activate the turn it was Set.");sfx("error");return}
+ if(s.setTurn!==undefined&&s.setTurn>=(D.pvpServer?(D.turnCount||D.turn||1):(D.turnSeq||1))){toast("A Set Quick-Play cannot activate the turn it was Set.");sfx("error");return}
  if(c.fx==="destroy"&&!D.ai.monsters.some(Boolean)){toast("No enemy monster to destroy");return}
  if(c.fx==="boost"&&!D.me.monsters.some(m=>m&&m.faceup)){toast("You need a face-up monster first");return}
  if(c.fx==="stkill"&&!D.ai.st.some(Boolean)&&!(D.field&&D.field.side==="ai")){toast("Opponent has no Set Spell/Trap or Field Spell to destroy");return}
@@ -10779,8 +10781,9 @@ function ownStTap(i){
     musuh tidak pernah dapat id kartu ini dari server (hanya {set:true}) */
  const s=D&&D.me.st[i];if(!s||!s.id)return;
  sfx("click");const c=CARDS[s.id];
- const canQ=isQuickPlay(c)&&!D.over&&!D.busy&&!D.pending&&(s.setTurn===undefined||s.setTurn<D.turn);
- const canFC=c.fx==="fieldcounter"&&!D.over&&!D.busy&&!D.pending&&D.field&&D.field.side==="ai"&&(s.setTurn===undefined||s.setTurn<D.turn);
+ const _tn=D.pvpServer?(D.turnCount||D.turn||1):(D.turnSeq||1);
+ const canQ=isQuickPlay(c)&&!D.over&&!D.busy&&!D.pending&&(s.setTurn===undefined||s.setTurn<_tn);
+ const canFC=c.fx==="fieldcounter"&&!D.over&&!D.busy&&!D.pending&&D.field&&D.field.side==="ai"&&(s.setTurn===undefined||s.setTurn<_tn);
  const acts=canFC?`<button class="actbtn activatebtn" onclick="activateFieldCounter(${i})">ACTIVATE — DESTROY FIELD SPELL</button><span class="nftnote">Destroy your opponent's active Field Spell. Its +300 ATK / -200 DEF ends at once.</span>`
   :canQ?`<button class="actbtn" onclick="activateSetSpell(${i})">ACTIVATE SET QUICK-PLAY</button><span class="nftnote">Your Set Quick-Play — only you can see this until it activates.</span>`
   :isQuickPlay(c)?`<span class="nftnote">Set this turn — a Set Quick-Play cannot activate until your opponent's next turn.</span>`
@@ -11332,7 +11335,7 @@ async function resolveAttack(attSide,attIdx,defIdx){
   D.trapFx=null;B.st[trapIdx]=null;B.grave++;renderDuel();
   await spellCastFx(trap.id,1050);
   /* Allfather / Counter Trap: attacker side may negate this Spell/Trap */
-  let ctrIdx=CARDS[trap.id].kind==="trap"?A.st.findIndex(s=>s&&CARDS[s.id].fx==="counter"&&(s.setTurn===undefined||s.setTurn<D.turn)):-1;
+  let ctrIdx=CARDS[trap.id].kind==="trap"?A.st.findIndex(s=>s&&CARDS[s.id].fx==="counter"&&(s.setTurn===undefined||s.setTurn<(D.turnSeq||1))):-1;
   const af=allfatherOf(attSide);let useAf=false;
   if(attSide==="me"&&(ctrIdx>=0||af)){
    const copts=[...(af?[{id:"allfather",zone:-2}]:[]),
@@ -11358,22 +11361,22 @@ async function resolveAttack(attSide,attIdx,defIdx){
    D.log=`${CARDS[trap.id].name} is negated — the attack continues!`;renderDuel();await sleep(380);
   }  else if(CARDS[trap.id].fx==="destroy"){
    if(omegaProtect(attSide,attIdx)){D.log=`${CARDS[trap.id].name} strikes ${CARDS[att.id].name}, but it survives by its effect — the attack continues!`;renderDuel();await sleep(520)}
-   D.log=`${CARDS[trap.id].name} destroys the attacker ${CARDS[att.id].name}!`;
+   else{D.log=`${CARDS[trap.id].name} destroys the attacker ${CARDS[att.id].name}!`;
    A.monsters[attIdx]=null;A.grave++;renderDuel();
    await attackFx({attSide,attIdx,attId:att.id,defSide,defIdx,
     destroyed:[{side:attSide,i:attIdx,id:att.id}],label:"DESTROYED",noFlash:true});
-   busyDone();checkEnd();return}
+   busyDone();checkEnd();return}}
   else if(CARDS[trap.id].fx==="boost"&&defIdx!==null&&B.monsters[defIdx]){
    B.monsters[defIdx].atkMod=(B.monsters[defIdx].atkMod||0)+700;
    D.log=`${CARDS[trap.id].name}: ${CARDS[B.monsters[defIdx].id].name} gains 700 ATK!`;renderDuel();
    fxParticles(zoneEl(defSide,defIdx),"#7dffce",12,54);await sleep(460)}
   else if(CARDS[trap.id].fx==="mirror"){
    if(omegaProtect(attSide,attIdx)){D.log=`${CARDS[trap.id].name} strikes ${CARDS[att.id].name}, but it survives by its effect — the attack continues!`;renderDuel();await sleep(520)}
-   D.log=`${CARDS[trap.id].name} destroys the attacker ${CARDS[att.id].name}!`;
+   else{D.log=`${CARDS[trap.id].name} destroys the attacker ${CARDS[att.id].name}!`;
    A.monsters[attIdx]=null;A.grave++;renderDuel();
    await attackFx({attSide,attIdx,attId:att.id,defSide,defIdx,
     destroyed:[{side:attSide,i:attIdx,id:att.id}],label:"DESTROYED",noFlash:true});
-   busyDone();checkEnd();return}
+   busyDone();checkEnd();return}}
   else if(CARDS[trap.id].fx==="weaken"){const _before=atkOf(att);att.atkMod=(att.atkMod||0)-800;D.log=`${CARDS[trap.id].name}: ${CARDS[att.id].name} loses 800 ATK (${_before} → ${atkOf(att)})!`;renderDuel();fxParticles(zoneEl(attSide,attIdx),"#d9a6ff",12,54);await sleep(460)}
   else if(CARDS[trap.id].fx==="snare"){await trapSmokeFx(zoneEl(attSide,attIdx));att.pos="def";drawCard(B);D.log=D.deckOut?`${CARDS[trap.id].name} negates the attack — ${defSide==="me"?"your deck is":"opponent deck is"} empty, cannot draw!`:`${CARDS[trap.id].name} negates the attack, switches ${CARDS[att.id].name} to Defense Position, and ${defSide==="me"?"you draw":"opponent draws"} 1 card!`;renderDuel();
    await attackFx({attSide,attIdx,attId:att.id,defSide,defIdx,half:true,label:"NEGATED",noFlash:true});
@@ -12263,7 +12266,8 @@ async function pvpPendingPrompt(view){
   pvpAction({type:"trapResponse",activate:!!pick,zone:pick?pick.zone:null});
 }
 async function pvpAction(action){
- if(!PVP.matchId||PVP.busy)return;
+ if(!PVP.matchId)return;
+ if(PVP.busy){if(action.type!=="trapResponse")toast("Wait for the current animation to finish");return}
  PVP.busy=true;closeDetail();
  try{
   const d=await pvpApi("/api/pvp/action","POST",
@@ -13874,7 +13878,10 @@ function lfResumeDuel(){
   if(raw&&(!snap||snap.over||!snap.me||!snap.ai||snap.me.lp<=0||snap.ai.lp<=0)){
    localStorage.removeItem(k);localStorage.removeItem(legacy)}
   else if(snap&&!snap.over&&snap.me&&snap.ai&&!snap.pvpServer){
-   D=snap;D.busy=false;D.pending=null;D.attacker=null;D.aiRunning=false;D.justSet=null;D.trapFx=null;D.justSummoned=null;D.endQueued=false;D.directQueued=false;D.aiSafe=true;
+   D=snap;D.busy=false;
+   if(D.pending&&D.pending.card&&!D.me.hand.some(h=>h.uid===D.pending.card.uid))D.me.hand.push(D.pending.card);
+   else if(D.pending&&D.pending.setZone!==undefined&&D.me.st[D.pending.setZone]===null&&D.pending.id)D.me.st[D.pending.setZone]={id:D.pending.id,setTurn:D.pending.setTurn};
+   D.pending=null;D.attacker=null;D.aiRunning=false;D.justSet=null;D.trapFx=null;D.justSummoned=null;D.endQueued=false;D.directQueued=false;D.aiSafe=true;
    document.querySelectorAll(".screen").forEach(e=>e.classList.remove("on"));
    const ds=$("#scr-duel");if(ds)ds.classList.add("on");renderDuel();setBgm("duel");
    toast("Duel resumed — vs "+((snap.foe&&snap.foe.name)||"opponent")+".");
@@ -16271,19 +16278,20 @@ function duelOn(){var d=document.getElementById("scr-duel");
  return !document.hidden&&d&&d.classList.contains("on")&&
   !document.body.classList.contains("fx-low")}
 function frame(t){
- if(document.body.classList.contains("lf-fx-busy")){last=0;setTimeout(function(){requestAnimationFrame(frame)},400);return}
+ /* ukur JUGA saat lf-fx-busy: lag attack/summon justru di situ */
  if(!duelOn()){running=false;last=0;deltas=[];return}
  if(checking){last=0;setTimeout(function(){requestAnimationFrame(frame)},1000);return}
  requestAnimationFrame(frame);
  if(last){var d=t-last;if(d>0&&d<120)deltas.push(d)}
  last=t;
- if(deltas.length>=90&&!checking){
+ if(deltas.length>=60&&!checking){
   checking=true;
   var avg=deltas.reduce(function(a,b){return a+b},0)/deltas.length;
+  var long=deltas.filter(function(d){return d>25}).length/deltas.length;
   deltas=[];
-  if(avg>18){document.body.classList.add("fx-low");
+  if(avg>18||long>=.25){document.body.classList.add("fx-low");
    try{fxLow=true}catch(e){}}
-  setTimeout(function(){checking=false},15000);
+  setTimeout(function(){checking=false},8000);
  }
 }
 setInterval(function(){if(!running&&duelOn()){running=true;
@@ -18256,7 +18264,7 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
  width:150%;height:175%;transform:translateX(-50%);
  pointer-events:none}
 .fx-black-smoke i{position:absolute;display:block;aspect-ratio:1;
- border-radius:50%;opacity:0;will-change:transform,opacity;
+ border-radius:50%;opacity:0;
  background:radial-gradient(circle at 42% 38%,rgba(76,76,88,.74),
   rgba(20,20,27,.68) 46%,rgba(6,6,10,.36) 68%,transparent 74%)}
 .fx-black-smoke i:nth-child(2n){background:radial-gradient(circle at 58% 42%,

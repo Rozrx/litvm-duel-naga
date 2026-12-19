@@ -3420,7 +3420,8 @@ function pvpView(match, userId) {
             : [...(state.pending.stage === "counter" && pvpAllfather(state, userId)
                 ? [{ id: "allfather", zone: -2 }] : []),
                ...state.players[userId].st.map((x, i) => x && (state.pending.stage === "counter"
-            ? pvpCard(x.id).fx === "counter"
+            ? pvpCard(x.id).fx === "counter" &&
+              (x.setTurn === undefined || x.setTurn < state.turnCount)
             : state.pending.stage === "fieldcounter"
             ? pvpCard(x.id).fx === "fieldcounter" &&
               (x.setTurn === undefined || x.setTurn < state.turnCount)
