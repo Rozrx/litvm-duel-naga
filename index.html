@@ -5930,16 +5930,16 @@ function lfConfirm(msg,okLabel){
    +(detail.length?'<div class="lfmodal-detail"></div>':"")
    +'<div class="lfmodal-row"><button class="lfmodal-ok" id="lfconfirm-ok"></button>'
    +'<button class="lfmodal-no" id="lfconfirm-no">Cancel</button></div></div>';
-  ov.querySelector(".lfmodal-msg").textContent=body;
-  if(detail.length){const dEl=ov.querySelector(".lfmodal-detail");
-   dEl.innerHTML=detail.join(" · ").replace(/&/g,"&amp;").replace(/</g,"&lt;")
-    .replace(/([\d,]+) Coin/g,'<img class="lfcur-logo" src="assets/coin-logo.webp" alt="Coin"> $1 Coin')
-    .replace(/([\d,]+) Gems/g,'<img class="lfcur-logo" src="assets/gems-logo.webp" alt="Gems"> $1 Gems')}
+  const curHtml=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;")
+   .replace(/([\d][\d,.]*)\s+(\$?AEGIS)\b/g,'<img class="lfcur-logo" src="assets/aegis-token.svg" alt="AEGIS"> $1 $2')
+   .replace(/([\d][\d,.]*)\s+(Coin)\b/g,'<img class="lfcur-logo" src="assets/coin-logo.webp" alt="Coin"> $1 $2')
+   .replace(/([\d][\d,.]*)\s+(Gems)\b/g,'<img class="lfcur-logo" src="assets/gems-logo.webp" alt="Gems"> $1 $2');
+  ov.querySelector(".lfmodal-msg").innerHTML=curHtml(body);
+  if(detail.length)ov.querySelector(".lfmodal-detail").innerHTML=curHtml(detail.join(" · "));
   const okEl=ov.querySelector("#lfconfirm-ok"),okTxt=okLabel||"CONFIRM";
-  if(/COIN/i.test(okTxt))okEl.innerHTML=okTxt.replace(/&/g,"&amp;").replace(/</g,"&lt;")
-   .replace(/COIN/i,'<img class="lfcur-logo" src="assets/coin-logo.webp" alt="Coin"> COIN');
-  else if(/GEMS/i.test(okTxt))okEl.innerHTML=okTxt.replace(/&/g,"&amp;").replace(/</g,"&lt;")
-   .replace(/GEMS/i,'<img class="lfcur-logo" src="assets/gems-logo.webp" alt="Gems"> GEMS');
+  if(/AEGIS/i.test(okTxt)){const h=curHtml(okTxt);okEl.innerHTML=h.includes("lfcur-logo")?h:h.replace(/(\$?AEGIS)\b/i,'<img class="lfcur-logo" src="assets/aegis-token.svg" alt="AEGIS"> $1')}
+  else if(/COIN/i.test(okTxt)){const h=curHtml(okTxt);okEl.innerHTML=h.includes("lfcur-logo")?h:h.replace(/(COIN)\b/i,'<img class="lfcur-logo" src="assets/coin-logo.webp" alt="Coin"> $1')}
+  else if(/GEMS/i.test(okTxt)){const h=curHtml(okTxt);okEl.innerHTML=h.includes("lfcur-logo")?h:h.replace(/(GEMS)\b/i,'<img class="lfcur-logo" src="assets/gems-logo.webp" alt="Gems"> $1')}
   else okEl.textContent=okTxt;
   ov.classList.remove("on");void ov.offsetWidth;ov.classList.add("on");
   const done=v=>{ov.classList.remove("on");document.removeEventListener("keydown",onKey);resolve(v)};
@@ -9606,7 +9606,8 @@ async function buyNftListing(listingId){
  if(l.currency==="aegis"){
   if(!(await lfConfirm("Buy "+name+" for "+Number(l.price).toLocaleString()+" AEGIS?\n\n"+
    "Paid from your in-game AEGIS balance ("+Number(S.token).toLocaleString()+" now). "+
-   "The NFT is released from testnet escrow to your linked wallet "+shortAddr(S.wallet.addr)+".")))return;
+   "The NFT is released from testnet escrow to your linked wallet "+shortAddr(S.wallet.addr)+".",
+   "BUY · "+Number(l.price).toLocaleString()+" AEGIS")))return;
   NFTMKT.busy=true;
   try{
    for(let i=0;i<20;i++){
@@ -9624,7 +9625,7 @@ async function buyNftListing(listingId){
  if(!(await lfConfirm("Buy "+name+" for "+l.price+" zkLTC?\n\n"+
   "Your wallet sends exactly "+l.price+" zkLTC to the escrow wallet. "+
   "The NFT is then released to your linked wallet "+shortAddr(S.wallet.addr)+". "+
-  "Pay the exact amount — a wrong amount does not buy the NFT.")))return;
+  "Pay the exact amount — a wrong amount does not buy the NFT.","BUY · "+l.price+" zkLTC")))return;
  NFTMKT.busy=true;
  try{
   const r=await nftMarketPost("/api/nft-market/buy",{listingId});
