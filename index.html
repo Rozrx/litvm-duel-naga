@@ -6131,7 +6131,7 @@ function sfxPremium(kind,big){
 const SFX_FILES={click:["click-soft",.5],confirm:["confirm-soft",.6],bong:["bong-soft",.55],error:["error-soft",.55],
  coin:["coin-soft",.75],trap:["spell-soft",.8],
  summon:["summon-soft",.85],spell:["spell-soft",.8],heal:["heal-soft",.8],shield:["shield-soft",.8],
- lightning:["lightning-soft",.72],attack:["slash-soft",.8],pack:["sparkle-soft",.75],sparkle:["sparkle-soft",.75],
+ lightning:["lightning-soft",.72],smoke:["smoke-soft",.72],attack:["slash-soft",.8],pack:["sparkle-soft",.75],sparkle:["sparkle-soft",.75],
  gacha:["gacha-soft",.8],fireball:["fireball-soft",.72],tear:["tear-soft",.85],draw:["flip-soft",.85],flip:["flip-soft",.85],
  win:["gacha-soft",.8]};
 const sfxCache={};
@@ -6139,7 +6139,7 @@ function sfx(kind,big){
  if(kind==="destroy")return; /* Bos: tanpa suara ledakan; visual hancur tetap jalan */
  if(!S.sound)return;
  if(["damage","win","lose","battle"].includes(kind)){sfxPremium(kind,big);return}
- if(["lightning","fireball","bong"].includes(kind))sfxPremium(kind,big); /* summon+spell+trap+shield+flip/draw+heal: file saja, pendek bersih */
+ if(["lightning","fireball","bong"].includes(kind))sfxPremium(kind,big); /* summon+spell+trap+shield+flip/draw+heal+smoke: file saja, pendek bersih */
  const f=SFX_FILES[kind];if(!f){sfxSynth(kind);return}
  try{
   let base=sfxCache[kind];
@@ -6213,7 +6213,7 @@ function unlockBgm(){
  Object.entries(BGM).forEach(([k,a])=>{if(k!==bgmWant&&a.volume>0){a.pause();a.volume=0}});
  if(AC&&AC.state==="suspended")AC.resume().catch(()=>{});
  if(!sfxPrimed){sfxPrimed=true;
-  ["click","summon","spell","attack","tear","sparkle","gacha","flip"].forEach(k=>{if(!sfxCache[k])sfxCache[k]=new Audio("assets/audio/"+SFX_FILES[k][0]+".mp3")});}
+  ["click","summon","spell","attack","tear","sparkle","gacha","flip","smoke"].forEach(k=>{if(!sfxCache[k])sfxCache[k]=new Audio("assets/audio/"+SFX_FILES[k][0]+".mp3")});}
  if(!S.music)return;
  const a=BGM[bgmWant];
  if(a&&a.paused){
@@ -10463,6 +10463,7 @@ async function blackSmokeFx(el,label,cls){
     tanpa rantai, tanpa partikel emas. Radial-gradient lembut
     + transform/opacity saja: ringan HP. */
  const phone=LF_PHONE();
+ sfx("smoke"); /* Bos 19 Des 20:01: desis asap pilihan Bos, halus */
  if(!reducedMotion()){
   const smoke=document.createElement("span");smoke.className="fx-black-smoke";
   const puffs=[[18,8,72],[50,2,84],[82,10,68],[24,34,80],[58,30,90],[86,38,66],[34,62,82],[68,66,78]];
@@ -10491,7 +10492,6 @@ async function trapSmokeFx(el){
 }
 async function divineFx(el){
  if(!el){await sleep(200);return}
- sfx("lightning");
  await blackSmokeFx(el,"DIVINE STRIKE","divine");
 }
 
@@ -13270,7 +13270,7 @@ function renderProfile(){
   </div></div>
  <div class="panel"><h3>Audio Credits</h3>
   <p>Music: Home and duel themes — selected for LiteForge, merged, softened and looped.
-  Skill, sparkle and gacha effects — Mixkit Sound Effects Free License, trimmed short. Attack slash, summon, spell, card flip, shield and heal effects — selected for LiteForge. Other battle effects — forged in the LiteForge arena.
+  Skill, sparkle and gacha effects — Mixkit Sound Effects Free License, trimmed short. Attack slash, summon, spell, card flip, shield, heal and black-smoke effects — selected for LiteForge. Other battle effects — forged in the LiteForge arena.
   Click, coin and UI sounds — Kenney (kenney.nl), CC0.
   Pack tear by freemaster2 and card flip by Splashdust — Freesound, CC0.</p></div>`;
  }else{
