@@ -6965,14 +6965,13 @@ function slabHTML(id,token){
    ${c.fusion?`<div class="lfslab-fusion-foot"><span class="ff-tab">FUSION</span><span class="ff-name">${c.name.split(",")[0]}<small>FOIL \u00b7 LIMITED EDITION \u00b7 NFT</small></span><span class="ff-seal">4x</span></div>`:""}
   <i class="lfslab-gloss"></i></div>`;
 }
-/* Fusion NFT selalu tampil di wadah slab seperti NFT lain (foil+effect
-   di dalam cardHTML nft); NFT biasa tetap kartu foil di grid kecil. */
+/* Bos 19 Des: Fusion di daftar tampil POLOS sama seperti NFT lain;
+   wadah slab hanya muncul saat ketuk membuka detail. */
 function nftCardOrSlab(id,token){
- return CARDS[id]&&CARDS[id].fusion?slabHTML(id,token)
-  :cardHTML(id,{nft:true,token})}
-function showSlabDetail(id){sfx("click");showDetail(id,
+ return cardHTML(id,{nft:true,token})}
+function showSlabDetail(id,token){sfx("click");showDetail(id,
  `<span class="nftnote">◈ ${CARDS[id]&&CARDS[id].fusion?"Fusion NFT · 4x Prediction Gems bonus":"UR foil NFT · slab UR10"} · tilt your phone — the whole case moves</span>`,
- {nft:true,token:0})}
+ {nft:true,token:token||0})}
 let lfDetailCache={key:"",node:null},lfSlabSrc=null;
 document.addEventListener("pointerdown",e=>{
  const sl=e.target.closest&&e.target.closest(".lfslab");
@@ -7541,7 +7540,7 @@ function walletChainHTML(){
   :lc.nfts===null?""
   :lc.nfts.length?`<div class="wnfts">${lc.nfts.map(n=>{
      const card=n.cardId&&CARDS[n.cardId];
-     return `<div class="wnft">${card?nftCardOrSlab(n.cardId,n.token):""}
+     return `<div class="wnft">${card?`<div role="button" aria-label="View NFT detail" onclick="showSlabDetail('${n.cardId}',${Number(n.token)||0})">${nftCardOrSlab(n.cardId,n.token)}</div>`:""}
       <b>${card?esc(card.name):"NFT"}</b><small>${n.label} · #${n.token}</small>
       ${exNft(n.contract,n.token)?`<a href="${exNft(n.contract,n.token)}" target="_blank" rel="noopener">View on explorer ↗</a>`:""}</div>`}).join("")}</div>`
   :`<p class="wempty">No NFTs in this wallet yet. Mint one from Combine or the NFT Gacha in the Shop.</p>`;
@@ -9389,7 +9388,7 @@ async function renderNftMarket(){
  const hist=NFTMKT.history.filter(h=>!mine.includes(h));
  const cell=l=>!CARDS[l.cardId]?"":`<div class="cell">
    <span class="ownbadge">#${String(l.tokenId).padStart(4,"0")}</span>
-   <div onclick="sfx('click');showDetail('${l.cardId}')">${nftCardOrSlab(l.cardId,l.tokenId)}</div>
+   <div onclick="showSlabDetail('${l.cardId}',${Number(l.tokenId)||0})">${nftCardOrSlab(l.cardId,l.tokenId)}</div>
    <div class="mktseller">${esc(CARDS[l.cardId].name.split(",")[0])} #${l.tokenId} · ${mktSeriesLabel(l)}</div>
    <div class="mktseller">${shortAddr(l.contractAddress)} · Seller&nbsp;<b>${esc(l.seller||"")}</b></div>
    <div class="nftmkt-price">${nftPriceLabel(l)}<small>${l.currency==="aegis"?"in-game AEGIS balance":"plain zkLTC transfer"} · fee ${NFTMKT.feePct}%</small></div>
