@@ -5959,13 +5959,13 @@ function sfxSynth(kind){if(!S.sound)return;try{AC=AC||new (window.AudioContext||
  const tone=(f,d,type="sine",g=.12,when=0)=>{const o=AC.createOscillator(),v=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t+when);v.gain.setValueAtTime(g,t+when);v.gain.exponentialRampToValueAtTime(.001,t+when+d);o.connect(v).connect(AC.destination);o.start(t+when);o.stop(t+when+d)};
  if(kind==="click")tone(660,.07,"triangle",.06);
  if(kind==="summon"){tone(196,.5,"sawtooth",.05);tone(392,.5,"triangle",.1,.08);tone(587,.6,"triangle",.1,.16);tone(880,.7,"sine",.08,.24)}
- if(kind==="attack"){const b=AC.createBuffer(1,AC.sampleRate*.25,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);const src=AC.createBufferSource();src.buffer=b;const f=AC.createBiquadFilter();f.type="bandpass";f.frequency.setValueAtTime(2400,t);f.frequency.exponentialRampToValueAtTime(300,t+.25);const v=AC.createGain();v.gain.value=.25;src.connect(f).connect(v).connect(AC.destination);src.start()}
- if(kind==="boom"){tone(70,.6,"sine",.3);tone(45,.8,"triangle",.25,.03)}
- if(kind==="destroy"){tone(55,1.0,"sine",.20);tone(38,1.15,"triangle",.14,.04);const b=AC.createBuffer(1,AC.sampleRate*.65,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,1.4);const src=AC.createBufferSource();src.buffer=b;const f=AC.createBiquadFilter();f.type="lowpass";f.frequency.setValueAtTime(2300,t);f.frequency.exponentialRampToValueAtTime(150,t+.65);const v=AC.createGain();v.gain.value=.17;src.connect(f).connect(v).connect(AC.destination);src.start()}
+ if(kind==="attack"){const b=AC.createBuffer(1,AC.sampleRate*.25,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);const src=AC.createBufferSource();src.buffer=b;const f=AC.createBiquadFilter();f.type="bandpass";f.frequency.setValueAtTime(2400,t);f.frequency.exponentialRampToValueAtTime(300,t+.25);const v=AC.createGain();v.gain.value=.16;src.connect(f).connect(v).connect(AC.destination);src.start()}
+ if(kind==="boom"){tone(70,.6,"sine",.2);tone(45,.8,"triangle",.16,.03)}
+ if(kind==="destroy"){tone(55,1.0,"sine",.13);tone(38,1.15,"triangle",.09,.04);const b=AC.createBuffer(1,AC.sampleRate*.65,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,1.4);const src=AC.createBufferSource();src.buffer=b;const f=AC.createBiquadFilter();f.type="lowpass";f.frequency.setValueAtTime(2300,t);f.frequency.exponentialRampToValueAtTime(150,t+.65);const v=AC.createGain();v.gain.value=.10;src.connect(f).connect(v).connect(AC.destination);src.start()}
  if(kind==="draw")tone(880,.12,"triangle",.05);
  if(kind==="spell"){tone(523,.55,"sine",.09);tone(784,.55,"sine",.09,.09);tone(1046,.65,"sine",.1,.18);tone(1568,.8,"sine",.07,.27)}
  if(kind==="heal"){tone(659,.5,"sine",.08);tone(880,.6,"sine",.08,.12);tone(1174,.8,"sine",.06,.24)}
- if(kind==="lightning"){const b=AC.createBuffer(1,AC.sampleRate*.4,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,1.6);const src=AC.createBufferSource();src.buffer=b;const f=AC.createBiquadFilter();f.type="highpass";f.frequency.value=1400;const v=AC.createGain();v.gain.value=.32;src.connect(f).connect(v).connect(AC.destination);src.start();tone(65,.55,"sine",.3,.05)}
+ if(kind==="lightning"){const b=AC.createBuffer(1,AC.sampleRate*.4,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,1.6);const src=AC.createBufferSource();src.buffer=b;const f=AC.createBiquadFilter();f.type="lowpass";f.frequency.value=5200;const v=AC.createGain();v.gain.value=.18;src.connect(f).connect(v).connect(AC.destination);src.start();tone(65,.55,"sine",.18,.05)}
  if(kind==="pack"){tone(523,.15,"triangle",.09);tone(784,.15,"triangle",.09,.1);tone(1046,.35,"triangle",.1,.2)}
  if(kind==="win")[523,659,784,1046].forEach((f,i)=>tone(f,.4,"triangle",.11,i*.14));
  if(kind==="lose")[392,330,262,196].forEach((f,i)=>tone(f,.45,"triangle",.1,i*.16));
@@ -5981,7 +5981,7 @@ function sfxSynth(kind){if(!S.sound)return;try{AC=AC||new (window.AudioContext||
    hancur = ledakan pendek bersih (Pixabay "Loud Explosion" by
    DRAGON-STUDIO, dipotong 1,0 dtk) — file saja, TANPA layer synth
    dobel supaya bersih. Lisensi Pixabay Content License.
-   Trap = Mixkit "Short explosion" dipotong 0,72 dtk. Shield = file
+   Trap disamakan dengan spell pilihan Bos. Shield = file
    pilihan Bos sendiri (upload keempat; hening ekor dipotong jadi 0,60 dtk
    dan volume dinaikkan aman). Summon = file pilihan Bos sendiri (upload pertama,
    1,15 dtk), dipasang apa adanya. Spell = file pilihan Bos sendiri (upload
@@ -5992,6 +5992,10 @@ function sfxSynth(kind){if(!S.sound)return;try{AC=AC||new (window.AudioContext||
    Semuanya file saja, TANPA layer synth dobel supaya
    pendek dan bersih. Lisensi Mixkit Sound Effects Free License +
    Pixabay Content License. Quiet effects loudness-balanced to match.
+   Bos 19 Des malam: SEMUA efek yang sudah masuk dihaluskan — file *-soft
+   (treble jinak, kompresor lembut, fade ujung, peak -6 s/d -10 dB),
+   destroy memakai preview halus persis yang Bos setujui (destroy-v3),
+   layer synth premium + fallback ikut diturunkan gain-nya. BGM tidak disentuh.
    Synth above stays as fallback. */
 
 /* ---- premium synth layer (lf-battle-bgm-sfx-premium, Bos 18 Des) ----
@@ -6005,15 +6009,15 @@ function acx(){
  if(AC.state==="suspended")AC.resume().catch(()=>{});
  if(!ACX){
   const comp=AC.createDynamicsCompressor();
-  comp.threshold.value=-16;comp.ratio.value=6;comp.attack.value=.004;comp.release.value=.18;
-  const master=AC.createGain();master.gain.value=.92;
+  comp.threshold.value=-18;comp.ratio.value=4;comp.attack.value=.004;comp.release.value=.18;
+  const master=AC.createGain();master.gain.value=.78; /* lf-sfx-soft: layer synth ikut dihaluskan */
   comp.connect(master).connect(AC.destination);
   const conv=AC.createConvolver(),len=Math.floor(AC.sampleRate*1.7);
   const ir=AC.createBuffer(2,len,AC.sampleRate);
   for(let c=0;c<2;c++){const d=ir.getChannelData(c);
    for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6)}
   conv.buffer=ir;
-  const wet=AC.createGain();wet.gain.value=.20;
+  const wet=AC.createGain();wet.gain.value=.14;
   conv.connect(wet).connect(comp);
   ACX={dry:comp,wet:conv};
  }
@@ -6041,7 +6045,7 @@ function pNoise(d,g,when,fType,f0,f1,q){
  f.frequency.setValueAtTime(f0,t);
  if(f1)f.frequency.exponentialRampToValueAtTime(Math.max(40,f1),t+d);
  const v=AC.createGain();
- v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+.018);
+ v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+.03);
  v.gain.exponentialRampToValueAtTime(.0008,t+d);
  src.connect(f);f.connect(v);v.connect(x.dry);if(!LF_PHONE())v.connect(x.wet);
  src.start(t,Math.random()*0.8,Math.min(d+0.05,0.8));
@@ -6093,9 +6097,9 @@ function sfxPremium(kind,big){
    pNoise(.34,.20,0,"bandpass",3400,620,1.4);
    [2093,2960,4186].forEach((f,i)=>pTone(f,.5-i*.09,"sine",.030,.16+i*.03));
   }else if(kind==="damage"){
-   pDrum(big?.5:.38,0,big?64:78);
-   pNoise(.4,big?.26:.19,0,"lowpass",2600,180,.7);
-   pTone(big?52:64,.7,"triangle",.24,.02,34,0);
+   pDrum(big?.36:.27,0,big?64:78);
+   pNoise(.4,big?.17:.12,0,"lowpass",1900,180,.7);
+   pTone(big?52:64,.7,"triangle",.16,.02,34,0);
   }else if(kind==="destroy"){ /* lf-destroy-boom-v2: boom pecah premium, tanpa cling tinggi */
    pDrum(.30,0,62);
    pTone(54,.9,"sine",.18,.01,34,0);
@@ -6110,32 +6114,35 @@ function sfxPremium(kind,big){
    pTone(392,.7,"triangle",.07,0);pTone(587,.8,"sine",.05,.08);
    pNoise(.35,.06,0,"bandpass",1100,2400,1.6);
   }else if(kind==="lightning"||kind==="fireball"){
-   pDrum(.3,.03,70);
-   pNoise(.5,.12,0,"highpass",1800,5200,.7);
+   pDrum(.2,.03,70);
+   pNoise(.5,.07,0,"bandpass",1400,3800,.7);
   }else if(kind==="bong"||kind==="battle"){ /* sting pembuka duel: merinding */
-   pDrum(.46,0,66);pDrum(.34,.46,82);pDrum(.52,.92,58);
-   pBrass([73.4,110,146.8,220],2.3,.062,.1);
-   pBrass([293.7,440],1.7,.036,.92);
+   pDrum(.33,0,66);pDrum(.24,.46,82);pDrum(.37,.92,58);
+   pBrass([73.4,110,146.8,220],2.3,.045,.1);
+   pBrass([293.7,440],1.7,.026,.92);
    [587,880].forEach((f,i)=>pTone(f,1.6,"sine",.030,1.0+i*.18));
-   pNoise(1.5,.045,.1,"highpass",2000,7000,.55);
+   pNoise(1.5,.028,.1,"bandpass",1600,4800,.55);
   }else if(kind==="win"){
-   pDrum(.4,0,72);pDrum(.3,.5,88);pDrum(.46,1.0,64);
+   pDrum(.29,0,72);pDrum(.22,.5,88);pDrum(.33,1.0,64);
    [261.6,329.6,392,523.3].forEach((f,i)=>pBrass([f,f*1.5],1.15,.05,i*.24));
    pBrass([523.3,659.3,784,1046.5],2.0,.05,1.05);
    [1046,1318,1568,2093].forEach((f,i)=>pTone(f,1.1,"sine",.035,1.1+i*.14));
   }else if(kind==="lose"){
-   pDrum(.42,0,60);pDrum(.3,.85,52);
+   pDrum(.3,0,60);pDrum(.22,.85,52);
    [392,311.1,261.6,196].forEach((f,i)=>pBrass([f,f/2],1.25,.045,i*.34));
    pTone(98,2.2,"triangle",.09,1.1,65);
   }
  }catch(e){}
 }
-const SFX_FILES={click:["click",.55],confirm:["confirm",.7],bong:["bong",.6],error:["error",.6],
- coin:["coin",.85],trap:["spell-v2",.9],
- summon:["summon-v3",.85],spell:["spell-v2",.9],heal:["heal-v2",.9],shield:["shield-v4",.9],
- lightning:["lightning",.88],attack:["slash-v2",.9],destroy:["destroy-v2",.52],pack:["sparkle",.85],sparkle:["sparkle",.85],
- gacha:["gacha",.9],fireball:["fireball",.85],tear:["tear",1],draw:["flip-v2",.9],flip:["flip-v2",.9],
- win:["gacha",.9]};
+/* Bos 19 Des: SEMUA efek yang sudah masuk dihaluskan (EQ treble jinak,
+   kompresor lembut, fade ujung, peak dibatasi) + nama file baru anti-cache.
+   Destroy = preview halus yang Bos setujui, dipasang apa adanya. */
+const SFX_FILES={click:["click-soft",.5],confirm:["confirm-soft",.6],bong:["bong-soft",.55],error:["error-soft",.55],
+ coin:["coin-soft",.75],trap:["spell-soft",.8],
+ summon:["summon-soft",.85],spell:["spell-soft",.8],heal:["heal-soft",.8],shield:["shield-soft",.8],
+ lightning:["lightning-soft",.72],attack:["slash-soft",.8],destroy:["destroy-v3",.85],pack:["sparkle-soft",.75],sparkle:["sparkle-soft",.75],
+ gacha:["gacha-soft",.8],fireball:["fireball-soft",.72],tear:["tear-soft",.85],draw:["flip-soft",.85],flip:["flip-soft",.85],
+ win:["gacha-soft",.8]};
 const sfxCache={};
 function sfx(kind,big){
  if(!S.sound)return;
