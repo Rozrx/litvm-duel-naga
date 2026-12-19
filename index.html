@@ -18581,5 +18581,23 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
  #scr-home .deckbuilderpanel .dbtext small{font-size:11px}
 }
 </style>
+<style id="lf-kartu-bawah-monster">
+/* lf-kartu-bawah-monster (Bos 19 Des 21:13): kartu di bawah monster
+   hologram diperjelas sedikit dan dipaskan memenuhi kotak zonanya.
+   Sebelumnya kartu diredupkan (opacity .3) dan dikecilkan (scale .84)
+   jadi alas proyektor, terlihat samar dan tidak pas di kotak.
+   Sekarang kartu pas inset kotak zona, lebih terang, hologram dan
+   plat nama tetap di atasnya. Kartu lawan tetap berlawanan 180deg,
+   posisi Defense diputar dan diskala pas lebar kotak. */
+#scr-duel .zone.occupied .mini{inset:0;opacity:.62;
+ filter:saturate(.88) brightness(.9) contrast(1.05);
+ transform:none;transform-origin:50% 50%}
+#scr-duel .zone.occupied .mini .card{width:100%;height:100%}
+#scr-duel .zone.occupied.opp .mini{transform:rotate(180deg)}
+#scr-duel .zone.occupied.defpos .mini{transform:rotate(90deg) scale(.76);opacity:.62}
+#scr-duel .zone.occupied.opp.defpos .mini{transform:rotate(-90deg) scale(.76)}
+#scr-duel .zone.occupied.defpos .setcard{transform:rotate(90deg) scale(.76)}
+#scr-duel .zone.occupied.opp.defpos .setcard{transform:rotate(-90deg) scale(.76)}
+</style>
 </body>
 </html>
