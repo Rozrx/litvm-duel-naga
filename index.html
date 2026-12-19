@@ -6303,13 +6303,13 @@ function cardHTML(id,opt){
 }
 const AEGIS_IC='<img class="aegisic" src="assets/aegis-token.svg" alt="AEGIS">';
 const AEGIS_IC_LG='<img class="aegisic lg" src="assets/aegis-token.svg" alt="AEGIS">';
-function topbar(back){
+function topbar(back,hideFeature){
  return `<div class="topbar">${back?`<button class="iconbtn backbtn" onclick="go('home')" aria-label="Back">‹</button>`:""}
  <span class="pill gem"><span class="dia">◆</span><b class="gemnum">${S.gems.toLocaleString()}</b></span>
  <span class="pill" title="Coin — premium gacha & combine"><span class="coinic">C</span><b class="coinnum">${S.coin.toLocaleString()}</b></span>
  <span class="pill" title="$AEGIS — our token on LitVM testnet">${AEGIS_IC}<b class="tokennum">${S.token.toLocaleString()}</b></span>
  <button class="iconbtn" onclick="go('wallet')" aria-label="Wallet" title="Wallet"><svg class="walletic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg></button>
- <button class="iconbtn featmenubtn" onclick="openFeatureMenu()" aria-label="Features menu" title="Features">☰</button>
+ ${hideFeature?"":`<button class="iconbtn featmenubtn" onclick="openFeatureMenu()" aria-label="Features menu" title="Features">☰</button>`}
  <button class="iconbtn soundbtn" onclick="toggleSound(this)" aria-label="Sound on/off" title="Sound on/off">${S.sound?"♪":"—"}</button></div>`;
 }
 
@@ -6872,7 +6872,6 @@ function buildScreens(){
      <span class="currencypill coinpill" title="Coin — premium gacha & combine"><span class="coinic">C</span><b class="coinnum">${S.coin.toLocaleString()}</b></span>
      <span class="currencypill"><span class="dia">◆</span><b class="gemnum">${S.gems.toLocaleString()}</b><button class="plusbtn" onclick="getGems()" aria-label="Get Gems">+</button></span>
      <button class="shopback soundbtn" onclick="toggleSound(this)" aria-label="Sound on/off" title="Sound on/off">${S.sound?"♪":"—"}</button>
-     <button class="shopback featmenubtn" onclick="openFeatureMenu()" aria-label="Features menu" title="Features">☰</button>
      <button class="shopback home" onclick="go('home')" aria-label="Home">⌂</button>
    </div>
    <div class="shoplayout">
@@ -6907,7 +6906,7 @@ function buildScreens(){
     <div class="deckgrid" id="deckgrid"></div>
    </div></div></section>
  <section class="screen" id="scr-market">
-   ${topbar(true)}
+   ${topbar(true,true)}
    <div class="deckhead"><h2>MARKETPLACE</h2></div>
    <p class="sub">Live player market — buy cards other duelists listed, or sell yours for Gems.</p>
    <div class="scroll"><div class="mktwrap">
