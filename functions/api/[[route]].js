@@ -462,9 +462,14 @@ function publicConfig() {
     nftBurnAegis: NFT_BURN_AEGIS_TENTHS / 10,
     predFeePct: PRED_FEE_PCT,
     predStake: { min: PRED_GEMS_STAKE_MIN, gemsMax: PRED_GEMS_STAKE_MAX,
+      aiDuelGemsMax: PRED_AI_GEMS_STAKE_MAX,
       holderMin: PRED_STAKE_MIN, aegisMax: PRED_AEGIS_STAKE_MAX,
       currency: "gems", holderBonusCurrency: "gems",
-      holderBonusMult: PRED_BONUS_MULT, fusionBonusMult: FUSION_BONUS_MULT },
+      holderBonusMult: PRED_BONUS_MULT, fusionBonusMult: FUSION_BONUS_MULT,
+      holderBonusDailyCap: PRED_HOLDER_BONUS_DAILY_CAP },
+    earn: { duelReward: DUEL_REWARD, duelDailyCap: DUEL_REWARD_DAILY_CAP,
+      missions: MISSIONS_DEF, missionBonusGems: MISSION_BONUS_GEMS,
+      missionBonusCoin: MISSION_BONUS_COIN },
     packCost: PACK_COST,
     gachaPity: { limit: PITY_LIMIT, coinOnly: true, boxCounts: 10 },
     dupeBurn: { keep: DUPE_KEEP, rates: DUPE_BURN_RATES },
@@ -1629,17 +1634,20 @@ const CARD_POOL = [
 const CARD_INFO = Object.fromEntries(CARD_POOL.map(([id, rar, pack]) => [id, { rar, pack }]));
 const PACK_COST = { normal: { 1: 17, 10: 150 }, premium: { 1: 30, 10: 250 } }; // coin (Bos 18 Des: box 150, single 17)
 const PITY_LIMIT = 30; // Coin packs without UR -> next Coin pack/box guarantees UR (Bos 18 Des)
+/* Bos 19 Des: Gems/Coin terlalu gampang — misi total 300 Gems +
+   10 Coin/hari (200 dari 6 misi + bonus 100 Gems/10 Coin). */
 const MISSIONS_DEF = [
-  { id: "win", goal: 1, reward: 100 }, { id: "duel", goal: 3, reward: 150 },
-  { id: "summon", goal: 8, reward: 100 }, { id: "attack", goal: 10, reward: 100 },
-  { id: "spell", goal: 3, reward: 100 }, { id: "pack", goal: 2, reward: 100 },
+  { id: "win", goal: 1, reward: 30 }, { id: "duel", goal: 3, reward: 40 },
+  { id: "summon", goal: 8, reward: 30 }, { id: "attack", goal: 10, reward: 30 },
+  { id: "spell", goal: 3, reward: 30 }, { id: "pack", goal: 2, reward: 40 },
 ];
-const MISSION_BONUS_GEMS = 300;
+const MISSION_BONUS_GEMS = 100;
+const MISSION_BONUS_COIN = 10;
 const CHAPTER_REWARDS = [200, 250, 300, 400, 500, 800];
 const CHAPTER_CARDS = { 0: "griffin", 1: "medusa", 2: "cerberus", 3: "zeus", 4: "hades", 5: "fenrir" };
-const DUEL_REWARD = { win: { gems: 300, coin: 15, rp: 0 }, lose: { gems: 100, coin: 5, rp: 0 } }; // Casual/Story: no RP — Ranked PvP only (Bos 18 Des)
+const DUEL_REWARD = { win: { gems: 100, coin: 3, rp: 0 }, lose: { gems: 30, coin: 1, rp: 0 } }; // Casual/Story: no RP — Ranked PvP only (Bos 18 Des; dipotong 19 Des)
 const DUEL_REWARD_MIN_INTERVAL_MS = 30000;
-const DUEL_REWARD_DAILY_CAP = 30;
+const DUEL_REWARD_DAILY_CAP = 15;
 const PRED_EVENTS_DEF = [
   { chance: 56, horizon: "day" }, { chance: 34, horizon: "day24" },
   { chance: 47, horizon: "week" }, { chance: 53, horizon: "day" },
@@ -2078,7 +2086,32 @@ function predEndsServer(horizon) {
 const PRED_STAKE_MIN = 10; // NFT holder $AEGIS stake range 10-500
 const PRED_GEMS_STAKE_MIN = 50; // free players stake Gems only (owner 2026-12-17 23:27 WIB)
 const PRED_GEMS_STAKE_MAX = 500;
+const PRED_AI_GEMS_STAKE_MAX = 100; // AI Duel saja (Bos 19 Des); market live tetap 500
 const PRED_AEGIS_STAKE_MAX = 500; // holder stake range unchanged
+const PRED_HOLDER_BONUS_DAILY_CAP = 500; // bonus Gems holder maks/hari (Bos 19 Des)
+/* Cap bonus Gems holder per hari WIB, atomik via CAS di claims
+   (created_at = total bonus sudah dibayar hari itu). Mengembalikan
+   jumlah yang boleh dibayar dari raw (0..raw). Bonus Coin legacy
+   posisi lama tidak disentuh — settle persis seperti dipasang. */
+async function holderBonusGemsCapped(db, userId, raw) {
+  if (!(raw > 0)) return 0;
+  const key = `pred_bonus_gems|${serverDay()}`;
+  await db.prepare(`INSERT OR IGNORE INTO claims (user_id, claim_key, created_at)
+    VALUES (?, ?, 0)`).bind(userId, key).run();
+  for (let i = 0; i < 5; i++) {
+    const row = await db.prepare(
+      "SELECT created_at FROM claims WHERE user_id = ? AND claim_key = ?")
+      .bind(userId, key).first();
+    const used = row ? Number(row.created_at) || 0 : 0;
+    const allowed = Math.min(raw, Math.max(0, PRED_HOLDER_BONUS_DAILY_CAP - used));
+    if (!allowed) return 0;
+    const upd = await db.prepare(`UPDATE claims SET created_at = created_at + ?
+      WHERE user_id = ? AND claim_key = ? AND created_at = ?`)
+      .bind(allowed, userId, key, used).run();
+    if (upd.meta && upd.meta.changes === 1) return allowed;
+  }
+  return 0; // kalah CAS terus — fail closed, bonus tidak dicetak
+}
 // New positions: free = Gems, NFT holder = $AEGIS + Gems bonus 2x.
 // Currency/bonus_currency are recorded per position, so older Coin
 // positions and Coin-bonus holder positions settle exactly as placed.
@@ -2265,8 +2298,8 @@ async function settleMarketPositions(db, market) {
         payoutCoin = p.stake * bonusMult;
         await adjustBalance(db, p.user_id, "coin", payoutCoin);
       } else {
-        payoutGems = p.stake * bonusMult;
-        await adjustBalance(db, p.user_id, "gems", payoutGems);
+        payoutGems = await holderBonusGemsCapped(db, p.user_id, p.stake * bonusMult);
+        if (payoutGems) await adjustBalance(db, p.user_id, "gems", payoutGems);
       }
     }
     // Lost AEGIS stake already sits in the prediction pool (escrow).
@@ -2738,17 +2771,18 @@ async function fulfillGachaOrder(db, user, order) {
      poll/action); 3 timeouts by one player = forfeit. Disconnects
      change nothing — state is in D1, reconnecting resumes the duel.
    - Rewards are paid once, by the server, when the match finishes:
-     winner 300 Gems/15 Coin/+40 RP, loser 100/5/+10 (same as AI
-     duels), written to the append-only ledger as pvp_reward.
-     Anti-farming: instant-surrender wins pay reduced rewards, and
-     after 3 rewarded matches against the same opponent in a day (or
-     20 rewarded PvP matches/day) Gems/Coin stop and only +10 RP for
+     winner 100 Gems/3 Coin/+40 RP, loser 30/1/+10 (same as AI
+     duels, dipotong Bos 19 Des), written to the append-only ledger
+     as pvp_reward. Anti-farming: instant-surrender wins pay reduced
+     rewards, and after 3 rewarded matches against the same opponent
+     in a day (or 15 rewarded PvP matches/day) Gems/Coin stop and
+     only +10 RP for
      the winner remains. Wins/losses/RP/missions update server-side. */
 const PVP_TURN_MS = 90000;
 const PVP_QUEUE_FRESH_MS = 25000;
 const PVP_MAX_TIMEOUTS = 3;
 const PVP_PAIR_DAILY_FULL = 3;
-const PVP_DAILY_FULL = 20;
+const PVP_DAILY_FULL = 15;
 /* BOT duels (owner task 2026-12-17 20:22 WIB: "belom karna g ada yang
    main"): when the ranked queue is empty the player may fight a
    server BOT instead of waiting forever. The bot is a normal PvP
@@ -3130,17 +3164,17 @@ async function pvpComputeRewards(db, match, state) {
       (await dailyOf(loser)) >= PVP_DAILY_FULL;
   const instantSurrender = state.endReason === "surrender" &&
     (state.turnCount < 3 || Date.now() - state.startedAt < 60000);
-  let winReward = { gems: 300, coin: 15, rp: 40 };
-  let loseReward = { gems: 100, coin: 5, rp: 10 };
+  let winReward = { gems: 100, coin: 3, rp: 40 };
+  let loseReward = { gems: 30, coin: 1, rp: 10 };
   if (mode === "bot") {
     // Honest bot economy: half-ish of ranked, ZERO RP either way.
-    winReward = { gems: 150, coin: 8, rp: 0 };
-    loseReward = { gems: 50, coin: 3, rp: 0 };
+    winReward = { gems: 50, coin: 2, rp: 0 };
+    loseReward = { gems: 15, coin: 0, rp: 0 };
     if (capped || instantSurrender) {
       winReward = { gems: 0, coin: 0, rp: 0 };
       loseReward = { gems: 0, coin: 0, rp: 0 };
     }
-  } else if (instantSurrender) { winReward = { gems: 100, coin: 5, rp: 10 }; loseReward = { gems: 0, coin: 0, rp: 0 }; }
+  } else if (instantSurrender) { winReward = { gems: 30, coin: 1, rp: 10 }; loseReward = { gems: 0, coin: 0, rp: 0 }; }
   else if (capped) { winReward = { gems: 0, coin: 0, rp: 10 }; loseReward = { gems: 0, coin: 0, rp: 0 }; }
   state.rewards = { [winner]: winReward, [loser]: loseReward, capped, instantSurrender, mode };
 }
@@ -4132,7 +4166,7 @@ const pvpSleep = (ms) => new Promise((r) => setTimeout(r, ms));
      5 minutes of match start, both LP above 2500. After that the
      market locks — nobody bets with the outcome already visible.
    - Pari-mutuel pools per currency: free players stake Gems
-     (50-500), NFT holders stake $AEGIS (10-500) + Gems bonus 2x,
+     (50-500 live, AI Duel 50-100), NFT holders stake $AEGIS (10-500) + Gems bonus 2x (maks 500 Gems/hari),
      5% fee stays in the pool (settleMarketPositions).
    - Result comes from the server duel state (pvp_matches.winner),
      settled the moment the duel finishes and lazily on listing.
@@ -6888,9 +6922,8 @@ export async function onRequest(context) {
             .bind(user.id, day, def.id).run();
           if (!upd.meta || upd.meta.changes !== 1) return 0;
           await adjustBalance(db, user.id, "gems", def.reward);
-          await adjustBalance(db, user.id, "coin", 10);
           await ledger(db, user.id, "mission_claim",
-            { mission: def.id, gems: def.reward, coin: 10 });
+            { mission: def.id, gems: def.reward, coin: 0 });
           return def.reward;
         };
         let gems = 0, coin = 0;
@@ -6904,7 +6937,7 @@ export async function onRequest(context) {
           await db.prepare(`INSERT INTO mission_progress
             (user_id, day, mission_id, prog, claimed) VALUES (?, ?, '__bonus', 1, 1)`)
             .bind(user.id, day).run();
-          gems = MISSION_BONUS_GEMS; coin = 50;
+          gems = MISSION_BONUS_GEMS; coin = MISSION_BONUS_COIN;
           await adjustBalance(db, user.id, "gems", gems);
           await adjustBalance(db, user.id, "coin", coin);
           await ledger(db, user.id, "mission_bonus", { gems, coin });
@@ -6913,7 +6946,7 @@ export async function onRequest(context) {
           if (!def) return json({ error: "Invalid mission." }, 400);
           gems = await claimOne(def);
           if (!gems) return json({ error: "Mission is not ready or already claimed." }, 400);
-          coin = 10;
+          coin = 0;
         }
         return json({ ok: true, gems, coin, state: await syncMirror(db, user) });
       }
@@ -6933,8 +6966,8 @@ export async function onRequest(context) {
           return json({ error: "Free players stake Gems only." }, 400);
         if (holder && wantCur && wantCur !== "aegis")
           return json({ error: "NFT holders stake $AEGIS." }, 400);
-        if (!holder && (stake < PRED_GEMS_STAKE_MIN || stake > PRED_GEMS_STAKE_MAX))
-          return json({ error: `Gems stake must be ${PRED_GEMS_STAKE_MIN}-${PRED_GEMS_STAKE_MAX}.` }, 400);
+        if (!holder && (stake < PRED_GEMS_STAKE_MIN || stake > PRED_AI_GEMS_STAKE_MAX))
+          return json({ error: `AI Duel Gems stake must be ${PRED_GEMS_STAKE_MIN}-${PRED_AI_GEMS_STAKE_MAX}.` }, 400);
         let eventIdx = 0, pick = "", chance = 50, mult = 1, settleAfter = 0;
         if (kind === "market") {
           eventIdx = clampInt(body.eventIdx, 0, PRED_EVENTS_DEF.length - 1);
@@ -7066,8 +7099,8 @@ export async function onRequest(context) {
             payout.coin = bet.stake * bonusMult;
             await adjustBalance(db, user.id, "coin", payout.coin);
           } else {
-            payout.gems = bet.stake * bonusMult;
-            await adjustBalance(db, user.id, "gems", payout.gems);
+            payout.gems = await holderBonusGemsCapped(db, user.id, bet.stake * bonusMult);
+            if (payout.gems) await adjustBalance(db, user.id, "gems", payout.gems);
           }
         } else if (won) {
           const grossProfit = Math.round(bet.stake * (bet.mult - 1));

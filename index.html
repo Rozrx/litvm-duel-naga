@@ -5896,7 +5896,7 @@ function toast(m,ms){const t=$("#toast");if(!t)return;const dur=Math.min(ms||240
  t.classList.add("on","t-"+kind);t.onclick=()=>toastClear();
  clearTimeout(t._h);t._h=setTimeout(()=>{if(t._tok===tok)toastClear()},dur)}
 function getGems(){
- go("missions");toast("◆ Gems are free — duel rewards: win ◆+300 Gems · Coin +15, lose ◆+100 · Coin +5. RP is Ranked-only (win +40 · lose +10).",4500);
+ go("missions");toast("◆ Gems are free — duel rewards: win ◆+100 Gems · Coin +3, lose ◆+30 · Coin +1. RP is Ranked-only (win +40 · lose +10).",4500);
 }
 function toastClear(){const t=$("#toast");if(t){clearTimeout(t._h);t._tok=(t._tok||0)+1;t._until=0;t.classList.remove("on");t.innerHTML=""}}
 /* In-game confirm modal. Native confirm() is silently blocked in some
@@ -6435,14 +6435,14 @@ function uploadAvatar(input){
 }
 /* ---- daily missions ---- */
 const MISSIONS=[
- {id:"win",ic:"★",name:"First Victory",desc:"Win 1 duel in any mode",goal:1,reward:100},
- {id:"duel",ic:"⚔",name:"Arena Regular",desc:"Finish 3 duels in any mode",goal:3,reward:150},
- {id:"summon",ic:"✦",name:"Summoner",desc:"Summon or Set 8 monsters",goal:8,reward:100},
- {id:"attack",ic:"➤",name:"Battle Fury",desc:"Declare 10 attacks",goal:10,reward:100},
- {id:"spell",ic:"✧",name:"Spellweaver",desc:"Activate 3 Spell Cards",goal:3,reward:100},
- {id:"pack",ic:'<span class="dia">◆</span>',name:"Pack Hunter",desc:"Open 2 booster packs in the Shop",goal:2,reward:100}
+ {id:"win",ic:"★",name:"First Victory",desc:"Win 1 duel in any mode",goal:1,reward:30},
+ {id:"duel",ic:"⚔",name:"Arena Regular",desc:"Finish 3 duels in any mode",goal:3,reward:40},
+ {id:"summon",ic:"✦",name:"Summoner",desc:"Summon or Set 8 monsters",goal:8,reward:30},
+ {id:"attack",ic:"➤",name:"Battle Fury",desc:"Declare 10 attacks",goal:10,reward:30},
+ {id:"spell",ic:"✧",name:"Spellweaver",desc:"Activate 3 Spell Cards",goal:3,reward:30},
+ {id:"pack",ic:'<span class="dia">◆</span>',name:"Pack Hunter",desc:"Open 2 booster packs in the Shop",goal:2,reward:40}
 ];
-const MISSION_BONUS=300;
+const MISSION_BONUS=100;const MISSION_BONUS_COIN=10;
 function todayKey(){return new Date(Date.now()+7*3600000).toISOString().slice(0,10)} /* UTC, sama dengan serverDay() server — tanggal lokal WIB membuat progres server ter-reset tampilan tiap pagi */
 function initMissions(){
  if(!S.missions||S.missions.date!==todayKey())
@@ -6462,7 +6462,7 @@ function missionTrack(id,n){
       d.missions.prog[k]=Math.max(d.missions.prog[k]||0,cur.prog[k]||0);
      S.missions=d.missions}updateHomeBadges()}).catch(()=>{});
  if(before<def.goal&&m.prog[id]>=def.goal&&!m.claimed[id]){
-  sfx("pack");toast("Mission complete: "+def.name+" — claim ◆ "+def.reward+" Gems + 10 Coin in Missions");
+  sfx("pack");toast("Mission complete: "+def.name+" — claim ◆ "+def.reward+" Gems in Missions");
  }
  updateHomeBadges();
 }
@@ -6471,13 +6471,13 @@ async function claimMission(id){
  const def=MISSIONS.find(x=>x.id===id);if(!def)return;
  try{await lfEcon("/api/econ/mission-claim",{id})}catch(e){toast(e.message);sfx("error");return}
  sfx("coin");syncGems();renderMissions();updateHomeBadges();
- toast("◆ +"+def.reward+" Gems · Coin +10 claimed");
+ toast("◆ +"+def.reward+" Gems claimed");
 }
 async function claimMissionBonus(){
  try{await lfEcon("/api/econ/mission-claim",{id:"bonus"})}
  catch(e){toast(e.message);sfx("error");return}
  sfx("coin");setTimeout(()=>sfx("gacha"),260);syncGems();renderMissions();updateHomeBadges();
- toast("Daily bonus ◆ +"+MISSION_BONUS+" Gems · Coin +50!");
+ toast("Daily bonus ◆ +"+MISSION_BONUS+" Gems · Coin +"+MISSION_BONUS_COIN+"!");
 }
 let lfMissionRefreshAt=0;
 function renderMissions(){
@@ -6502,21 +6502,21 @@ function renderMissions(){
  $("#missionwrap").innerHTML=`
   <div class="sumbar"><div class="srow"><h3><span class="dia">◆</span> Daily Bonus Chest</h3>
    ${m.bonus?`<button class="claimbtn" disabled>CLAIMED ✓</button>`
-    :bonusReady?`<button class="claimbtn" onclick="claimMissionBonus()">CLAIM <span class="dia">◆</span> ${MISSION_BONUS} + <span class="coinic">C</span> 50 COIN</button>`
+    :bonusReady?`<button class="claimbtn" onclick="claimMissionBonus()">CLAIM <span class="dia">◆</span> ${MISSION_BONUS} + <span class="coinic">C</span> ${MISSION_BONUS_COIN} COIN</button>`
     :ready?`<span class="mreward">${ready} mission${ready>1?"s":""} ready — tap CLAIM on each mission below</span>`:""}
   </div>
-  <p>Claim each of the ${MISSIONS.length} missions today to open the chest: <span class="mreward"><span class="dia">◆</span> ${MISSION_BONUS} Gems + <span class="coinic">C</span> 50 Coin</span> · ${claimed}/${MISSIONS.length} claimed</p>
+  <p>Claim each of the ${MISSIONS.length} missions today to open the chest: <span class="mreward"><span class="dia">◆</span> ${MISSION_BONUS} Gems + <span class="coinic">C</span> ${MISSION_BONUS_COIN} Coin</span> · ${claimed}/${MISSIONS.length} claimed</p>
   <div class="mbar"><i style="width:${claimed/MISSIONS.length*100}%"></i></div></div>`
  +MISSIONS.map((x,i)=>{
    const prog=m.prog[x.id]||0,done=!!m.claimed[x.id],can=prog>=x.goal&&!done;
    return `<div class="mrow ${can?"ready":""} ${done?"done":""}" style="${window._misAnimDone?"animation:none;":"animation-delay:"+(i*.06).toFixed(2)+"s"}">
     <div class="mic">${done?"✓":x.ic}</div>
-    <div class="mbody"><b>${x.name}</b><small>${x.desc} · <span class="mreward"><span class="dia">◆</span> ${x.reward} Gems + <span class="coinic">C</span> 10 Coin</span></small>
+    <div class="mbody"><b>${x.name}</b><small>${x.desc} · <span class="mreward"><span class="dia">◆</span> ${x.reward} Gems</span></small>
      <div class="mbar blue"><i style="width:${prog/x.goal*100}%"></i></div></div>
     <div class="mside"><span class="mprog">${prog}/${x.goal}</span>
      ${done?`<button class="claimbtn" disabled>DONE ✓</button>`
       :can?`<button class="claimbtn" onclick="claimMission('${x.id}')">CLAIM</button>`
-      :`<button class="claimbtn" disabled><span class="dia">◆</span> ${x.reward} + <span class="coinic">C</span>10</button>`}</div></div>`;
+      :`<button class="claimbtn" disabled><span class="dia">◆</span> ${x.reward}</button>`}</div></div>`;
   }).join("");
  window._misAnimDone=true;
 }
@@ -7717,7 +7717,7 @@ function walletInGameHTML(){
   <b>zkLTC</b> — LiteForge testnet gas + NFT Gacha payments (in your wallet, not here). ·
   <img class="aegisic" src="assets/aegis-token.svg" alt="AEGIS"> <b>$AEGIS</b> — game token: NFT holders stake it in Predictions, withdrawable to your wallet.<br>
   New account welcome (server, one time): <b><span class="dia">◆</span> 1,000 Gems + <span class="coinic">C</span> 50 Coin</b> + 24-card starter deck.
-  A Casual/Ranked duel win adds <b>+15 Coin</b> (server BOT win +8 Coin) — so 50 welcome + 15 win = 65 Coin is normal, not a bug.</p></div>`;
+  A Casual/Ranked duel win adds <b>+3 Coin</b> (server BOT win +2 Coin) — so 50 welcome + 3 win = 53 Coin is normal, not a bug.</p></div>`;
 }
 function renderWallet(){
  const el=document.getElementById("walletbody");if(!el)return;
@@ -8148,10 +8148,10 @@ function renderShop(){
  }else if(S.shopTab==="resource"){
   body=`<div class="shopsec2"><span class="secic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="9" cy="6.5" rx="5.5" ry="2.8"/><path d="M3.5 6.5v4c0 1.6 2.5 2.8 5.5 2.8s5.5-1.2 5.5-2.8v-4"/><path d="M3.5 10.5v4c0 1.6 2.5 2.8 5.5 2.8 1.2 0 2.3-.2 3.2-.5"/><path d="m17.8 13.2 2.7 2.8-2.7 5-2.7-5Z"/><path d="M15.1 16h5.4"/></svg></span><div><div class="secname">Resource</div><div class="secsub"><span class="dia">◆</span> Gems free · Coin premium · $AEGIS token · zkLTC testnet gas/NFT Gacha</div></div></div>
    <div class="panel premium"><h3><span class="dia">◆</span> Gems — <span class="gemnum">${S.gems.toLocaleString()}</span></h3>
-   <p>Free currency. Duel win <b><span class="dia">◆</span>+300 Gems · Coin +15</b> · lose <b><span class="dia">◆</span>+100 · Coin +5</b> · missions. RP is Ranked-only. Stake Gems in Predictions, or exchange to Coin below.</p>
+   <p>Free currency. Duel win <b><span class="dia">◆</span>+100 Gems · Coin +3</b> · lose <b><span class="dia">◆</span>+30 · Coin +1</b> · missions. RP is Ranked-only. Stake Gems in Predictions, or exchange to Coin below.</p>
    <button class="bigbtn" style="margin:12px 0 0;width:100%" onclick="startDuel()">DUEL NOW · EARN GEMS + COIN</button></div>
    <div class="panel premium"><h3><span class="coinic">C</span> Coin — <span class="coinnum">${S.coin.toLocaleString()}</span></h3>
-   <p>Premium currency. Duel <b>+15</b> win · <b>+5</b> lose · missions <b>+10</b>. Buys booster packs/boxes (17 / 150 Coin), Premium Gacha, Combine fee, playmat themes.</p>
+   <p>Premium currency. Duel <b>+3</b> win · <b>+1</b> lose · daily mission chest <b>+10</b>. Buys booster packs/boxes (17 / 150 Coin), Premium Gacha, Combine fee, playmat themes.</p>
    <p style="margin-top:10px"><b><span class="dia">◆</span> 100 Gems = <span class="coinic">C</span> 5 Coin</b> · fee 10 Gems is taken from those 100 (burned, no extra charge) · max <span class="dia">◆</span>1,000/day</p>
    <button class="bigbtn" style="margin:10px 0 0;width:100%" ${S.gems<100?"disabled":""} onclick="exchangeGemsCoin()">EXCHANGE <span class="dia">◆</span> 100 GEMS → <span class="coinic">C</span> 5 COIN</button>
    <button class="bigbtn" style="margin:10px 0 0;width:100%" onclick="shopTab('shop')">OPEN PREMIUM GACHA</button></div>
@@ -8296,7 +8296,7 @@ async function buyPack(pack,n,premium){
  if(buyPackBusy){toast("Purchase in progress — please wait");return}
  const cost=premium?(n===1?30:250):(n===1?17:150);
  if(S.coin<cost){
-  toast("Not enough Coin: need "+cost+", you have "+S.coin+". Win Casual/Ranked duels (+15 Coin; BOT +8), claim missions, or exchange Gems in Shop > Resource.",6000);
+  toast("Not enough Coin: need "+cost+", you have "+S.coin+". Win Casual/Ranked duels (+3 Coin; BOT +2), claim the daily mission chest, or exchange Gems in Shop > Resource.",6000);
   sfx("error");return}
  const pityDue=S.gachaPity&&S.gachaPity.due;
  if(!(await lfConfirm("Buy "+(premium?"Premium ":"")+(n===10?"Booster Box ("+(premium?"30":"15")+" cards)":"Single Pack (3 cards)")+" — "+PACKS[pack].name+" — for "+cost+" Coin?\nBalance after: "+(S.coin-cost)+" Coin."+(pityDue?"\n★ UR PITY: this opening guarantees a UR!":""),"BUY · "+cost+" COIN")))return;
@@ -12394,7 +12394,7 @@ async function placeDuelBet(side){
  const d=PRED.duel;
  if(d.phase!=="open"){toast("A simulation is already running — wait for the next one");return}
  if(PRED.duelBet){toast("Your AI Duel prediction is already placed");return}
- const holder=predIsHolder(),stake=predStakeAmt();
+ const holder=predIsHolder(),stake=holder?predStakeAmt():Math.min(predStakeAmt(),100);
  if(holder?S.token<stake:S.gems<stake){
   toast(holder?"Not enough $AEGIS — win predictions to earn more token":"Not enough Gems — win duels or claim missions");
   sfx("error");return}
@@ -12469,9 +12469,9 @@ function nextPredDuel(){
  PRED.duel={a,b,hpA:100,hpB:100,phase:"open",log:"Pick the winner of this AI simulation, then place your prediction."};
  PRED.lastDuel=null;sfx("click");renderPredict();
 }
-function stakeRowHTML(){
+function stakeRowHTML(ai){
  const holder=predIsHolder(),cur=predStakeAmt(),bal=holder?S.token:S.gems;
- return `<div class="pm-chips">${(holder?[25,50,100,250,500]:[50,100,250,500]).map(v=>
+ return `<div class="pm-chips">${(holder?[25,50,100,250,500]:ai?[50,100]:[50,100,250,500]).map(v=>
   `<button class="${cur===v?"on":""}" ${v>bal?"disabled":""} onclick="predStake(${v})">${holder?AEGIS_IC:GEMS_IC} ${v}</button>`).join("")}</div>`;
 }
 function pmChanceRing(pct,color){
@@ -12493,7 +12493,7 @@ function pmBookHTML(yesC){
 }
 function pmTradeHTML(o){
  /* o: {yesLabel,noLabel,yesC,noC,sel,selFn,mult,cta,ctaFn,disabled,position} */
- const holder=predIsHolder(),stake=predStakeAmt();
+ const holder=predIsHolder(),stake=(!holder&&o.ai)?Math.min(predStakeAmt(),100):predStakeAmt();
  const profit=predProfit(stake,o.mult);
  const pay=holder?`${curAmt("aegis",stake+profit)} + ${curAmt("gems",stake*predBonusMult())}`:`${curAmt("gems",stake+profit)}`;
  return `<aside class="pm-trade">
@@ -12502,9 +12502,9 @@ function pmTradeHTML(o){
    <button class="yes ${o.sel==="yes"?"sel":""}" onclick="${o.selFn}('yes')">${o.yesLabel} <span id="pm-yes-c">${o.yesC}¢</span></button>
    <button class="no ${o.sel==="no"?"sel":""}" onclick="${o.selFn}('no')">${o.noLabel} <span id="pm-no-c">${o.noC}¢</span></button>
   </div>
-  <div class="pm-amtlab"><span>Amount ${holder?"· stake $AEGIS":"· stake Gems (50–500)"}</span><span>Balance <b>${holder?curAmt("aegis",S.token):curAmt("gems",S.gems)}</b></span></div>
+  <div class="pm-amtlab"><span>Amount ${holder?"· stake $AEGIS":o.ai?"· stake Gems (50–100)":"· stake Gems (50–500)"}</span><span>Balance <b>${holder?curAmt("aegis",S.token):curAmt("gems",S.gems)}</b></span></div>
   <div class="pm-amt">${holder?AEGIS_IC:GEMS_IC}${stake.toLocaleString()}<small>${holder?"$AEGIS":"GEMS"}</small></div>
-  ${stakeRowHTML()}
+  ${stakeRowHTML(o.ai)}
   <div class="pm-sum">
    <div><span>Avg. price</span><b id="pm-avg">${o.sel==="yes"?o.yesC:o.noC}¢</b></div>
    <div><span>Odds</span><b id="pm-odds">${o.mult.toFixed(2)}×</b></div>
@@ -12515,7 +12515,7 @@ function pmTradeHTML(o){
   ${o.position||""}
   <p class="pm-terms">${holder
     ?"NFT holder: you stake $AEGIS token. Win = token back + profit, plus a Gems bonus of "+predBonusMult()+"x your stake."
-    :"Free player: stake Gems (50–500), wins pay Gems. Exchange Gems to Coin for premium cards. UR NFT holders stake $AEGIS and win token + Gems 2x (Fusion NFT 4x)."}</p>
+    :o.ai?"Free player: AI Duel stake Gems (50–100), wins pay Gems. Holder Gems bonus is capped at 500 Gems/day.":"Free player: stake Gems (50–500), wins pay Gems. Exchange Gems to Coin for premium cards. UR NFT holders stake $AEGIS and win token + Gems 2x (Fusion NFT 4x)."}</p>
  </aside>`;
 }
 function predSelM(s){PRED.selM=s;sfx("click");renderPredict()}
@@ -12872,7 +12872,7 @@ function renderPredict(){
   ${pmTradeHTML({yesLabel:"Yes · "+A.name,noLabel:"Yes · "+B.name,yesC:chanceA,noC:100-chanceA,
     sel:PRED.selD==="a"?"yes":"no",selFn:"predSelD2",mult:selF.odds,
     cta:d.phase==="fighting"?"Simulation running — wait for the result":d.phase==="done"?"Simulation finished — tap Next simulation":bal<(holder?10:50)?(holder?"Not enough $AEGIS":"Not enough Gems — win duels or claim missions"):"Place prediction · "+selF.name,
-    ctaFn:"placeDuelBet(PRED.selD)",disabled:d.phase!=="open"||!!PRED.duelBet||bal<(holder?10:50),position:pos})}
+    ctaFn:"placeDuelBet(PRED.selD)",disabled:d.phase!=="open"||!!PRED.duelBet||bal<(holder?10:50),position:pos,ai:true})}
   </div>`;
  }
  const featIdx=PRED.eventIdx%PRED_EVENTS.length;
@@ -12903,7 +12903,7 @@ function renderPredict(){
   <div><div class="rh">${GEMS_IC} Free player — stake Gems, win Gems</div>
    <p>Stake <b>Gems</b> 50–500. Wins pay Gems — exchange Gems to Coin for premium cards.</p></div>
   <div class="token"><div class="rh"><span class="pm-coin"><img src="assets/aegis-token.svg" alt="AEGIS"></span> Holder NFT — stake $AEGIS, win token + Gems 2x (Fusion NFT 4x)</div>
-   <p>Stake <b>$AEGIS</b>. Win = token + profit + <b>Gems bonus 2x</b> (Fusion NFT <b>4x</b>).</p>
+   <p>Stake <b>$AEGIS</b>. Win = token + profit + <b>Gems bonus 2x</b> (Fusion NFT <b>4x</b>, bonus capped at 500 Gems/day).</p>
    ${holder?"":`<button class="pm-getnft" onclick="openNftShop()">${AEGIS_IC} Get a UR NFT — stake $AEGIS, win token + Gems 2x (Fusion NFT 4x)</button>`}</div>
  </div>`;
  const hist=S.predHist.length?`<div class="pm-sec"><h4>Activity</h4><div class="pm-card pm-act">
@@ -13052,7 +13052,7 @@ function renderProfile(){
   <p>${S.story>=CHAPTERS.length?"The Shattered Pantheon is whole again.":"Next: Chapter "+(S.story+1)+" · "+CHAPTERS[S.story].title+" vs "+CHAPTERS[S.story].foe+"."}</p>
   <button class="bigbtn blue" style="margin:12px 0 0;width:100%" onclick="go('story')">Play Story</button></div>
  <div class="panel"><h3><span class="dia">◆</span> Gems — ${S.gems.toLocaleString()} · Coin — ${S.coin.toLocaleString()} · ${AEGIS_IC} $AEGIS — <span class="tokennum">${S.token.toLocaleString()}</span></h3>
-  <p>Duel rewards: win <span class="dia">◆</span>+300 Gems · <span class="coinic">C</span> Coin +15 — lose <span class="dia">◆</span>+100 · <span class="coinic">C</span> Coin +5. RP is Ranked-only (win +40 · lose +10). NFT holders stake $AEGIS in Market &amp; Duel Predictions — win token + Gems 2x (Fusion NFT 4x). Free players stake Gems.</p>
+  <p>Duel rewards: win <span class="dia">◆</span>+100 Gems · <span class="coinic">C</span> Coin +3 — lose <span class="dia">◆</span>+30 · <span class="coinic">C</span> Coin +1. RP is Ranked-only (win +40 · lose +10). NFT holders stake $AEGIS in Market &amp; Duel Predictions — win token + Gems 2x (Fusion NFT 4x). Free players stake Gems.</p>
   <button class="bigbtn" style="margin:12px 0 0;width:100%" onclick="go('predict')">Open Predictions</button></div>
  <div class="panel"><h3>Duel Pass</h3><p>Season 1 Pass unlocks exclusive card sleeves, a golden arena and bonus Gems. Coming with the LiteForge Testnet launch.</p></div>`;
  }else if(S.profTab==="settings"){

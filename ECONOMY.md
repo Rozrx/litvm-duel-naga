@@ -56,18 +56,22 @@ ignores every economy field.
   packs opened without a UR (Single = 1, Box = 10). At 30, the next
   Coin pack/box guarantees a UR; any UR resets the counter to 0.
   NFT (zkLTC) gacha does not count and is unchanged.
-- Duel: win +300 Gems/+15 Coin/+40 RP, lose +100/+5/+10, 30s cooldown,
-  30 rewarded duels/day cap (duel gameplay is client-side until PvP
-  server exists — bounded, not fully provable).
+- Duel (cut by owner 2026-12-19, Gems/Coin were too easy): Casual/Story
+  win +100 Gems/+3 Coin, lose +30/+1, no RP, 30s cooldown, 15 rewarded
+  duels/day cap. Ranked PvP same Gems/Coin + RP win +40/lose +10,
+  15 rewarded matches/day; server BOT win +50/+2, lose +15/+0, no RP.
 - Story: sequential first-clear only, rewards 200/250/300/400/500/800.
-- Daily missions: server progress/claims, bonus chest once/day.
-- Predictions (owner decision 2026-12-17 19:40 WIB): non-holder stake
-  is **Coin 10-250** (not Gems); NFT holders stake $AEGIS 10-500 and
-  win token back + pool profit + **Coin bonus 2x stake**. Live
-  Polymarket-style markets + duel prediction, server escrow +
-  pari-mutuel settlement, 5% fee never re-issued, one position per
-  market. Positions placed before this change settle in Gems exactly
-  as placed (`currency`/`bonus_currency` recorded per position).
+- Daily missions (cut 2026-12-19): six missions pay 30/40/30/30/30/40
+  = 200 Gems, all-claimed chest +100 Gems/+10 Coin — total max
+  300 Gems + 10 Coin/day. Server progress/claims.
+- Predictions: free players stake **Gems 50-500** on live markets and
+  player duels, **Gems 50-100 on AI Duel** (cut 2026-12-19); NFT
+  holders stake $AEGIS 10-500 and win token back + pool profit +
+  **Gems bonus 2x stake (Fusion NFT 4x), capped at 500 bonus
+  Gems/day/account** across all prediction types (cut 2026-12-19).
+  Live markets + player duels are pari-mutuel server escrow, 5% fee
+  on profit only, one position per market. Legacy positions settle
+  exactly as placed (`currency`/`bonus_currency` recorded).
 - Marketplace: server escrow listings (UR 350 / SR 140 / R 50 Gems).
   Public MQTT market removed.
 - NFT Marketplace LIVE (2026-12-17, testnet escrow — custodial, NOT
