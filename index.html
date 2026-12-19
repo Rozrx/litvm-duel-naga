@@ -6723,7 +6723,7 @@ function updateHomeBadges(){try{syncHomeBorder()}catch(e){}try{heroStart()}catch
  const set=(id,txt)=>{const e=document.getElementById(id);if(e)e.textContent=txt};
  const owned=BASE_CARD_IDS.filter(id=>S.owned[id]>0).length;
  set("sub-collection",owned+" / "+BASE_CARD_IDS.length+" OWNED");const cb=document.getElementById("colbarfill");if(cb)cb.style.width=Math.round(owned/BASE_CARD_IDS.length*100)+"%";
- set("sub-deck","("+deckTotal()+"/30)");
+ set("sub-deck",deckTotal()+"/30");
  set("sub-story","▶ STORY · "+(S.story>=CHAPTERS.length?"DONE ✓":"ACT "+(S.story+1)+"/"+CHAPTERS.length));
  const m=initMissions(),claimed=MISSIONS.filter(x=>m.claimed[x.id]).length,ready=claimableMissions().length;
  set("sub-missions",ready?ready+" ready!":claimed+"/"+MISSIONS.length+" CLAIMED");const ms=document.getElementById("missionsegs");if(ms)ms.innerHTML=MISSIONS.map(x=>`<i class="${m.claimed[x.id]?"done":(m.prog[x.id]||0)>=x.goal?"ready":""}"></i>`).join("");
@@ -6734,9 +6734,34 @@ function updateHomeBadges(){try{syncHomeBorder()}catch(e){}try{heroStart()}catch
  set("homelevel","Level "+playerLevel());
  const xp=document.getElementById("homexp");
  if(xp)xp.style.width=Math.round(playerXPInLevel()/10)+"%";set("homexptext","XP "+playerXPInLevel()+" / 1000");
+ const pid=document.getElementById("homeplayerid");
+ if(pid)pid.textContent="ID "+((typeof AUTH!=="undefined"&&AUTH.user)?AUTH.user:(typeof AUTH!=="undefined"&&AUTH.guest?"Guest":S.name));
+ const inboxCount=ready+(S.story<CHAPTERS.length?1:0)+((typeof AUTH!=="undefined"&&AUTH.guest)?1:0);
+ const ib=document.getElementById("badge-inbox");
+ if(ib){ib.style.display=inboxCount?"grid":"none";ib.textContent=inboxCount||""}
 }
 let homePlayMode="duel";
-function homeMode(btn,mode){homePlayMode=mode;sfx("click");btn.parentElement.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b===btn));const a=document.getElementById('ea-sub1'),b=document.getElementById('ea-sub2');if(a)a.textContent=mode==='pvp'?'Ranked · real duelist':'Casual · AI opponent [BOT]';if(b)b.textContent=mode==='pvp'?'REAL DUELIST · +40 RP':'DUEL AI [BOT]'}
+function homeMode(btn,mode){homePlayMode=mode;sfx("click");btn.parentElement.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b===btn));const a=document.getElementById('ea-sub1');if(a)a.textContent=mode==='pvp'?'Ranked · real duelist':'Challenge players in the Arena!'}
+let homeInboxActions=[];
+function openHomeInbox(){
+ sfx("click");
+ const ready=claimableMissions().length,t=tierOf(S.rp),items=[];
+ if(ready)items.push({title:ready+" mission reward"+(ready>1?"s":"")+" ready",body:"Claim your Gems in Daily Missions.",action:()=>go("missions")});
+ if(S.story<CHAPTERS.length)items.push({title:"Story Act "+(S.story+1)+" / "+CHAPTERS.length,body:"Continue the Pantheon story and earn first-clear rewards.",action:()=>go("story")});
+ if(typeof AUTH!=="undefined"&&AUTH.guest)items.push({title:"Guest account",body:"Register to save your progress on the server and unlock NFT features.",action:()=>showAuth("register",true)});
+ items.push({title:"Season 1 · "+t.name+" · #"+myRankPos(),body:"Ranked wins give +40 RP. Tournament opens when enough duelists join.",action:()=>go("rank")});
+ homeInboxActions=items.map(x=>x.action);
+ let ov=document.getElementById("homeinbox");
+ if(!ov){ov=document.createElement("div");ov.id="homeinbox";ov.className="overlay homeinbox-ov";document.body.appendChild(ov)}
+ ov.innerHTML='<div class="homeinboxbox" role="dialog" aria-modal="true" aria-label="Inbox">'
+  +'<div class="homeinboxhead"><b>INBOX</b><button onclick="closeHomeInbox()" aria-label="Close inbox">✕</button></div>'
+  +items.map((x,i)=>'<button class="homeinboxitem" onclick="homeInboxOpen('+i+')"><span><b>'+esc(x.title)+'</b><small>'+esc(x.body)+'</small></span><i>›</i></button>').join("")
+  +'</div>';
+ ov.onclick=e=>{if(e.target===ov)closeHomeInbox()};
+ ov.classList.remove("on");void ov.offsetWidth;ov.classList.add("on");
+}
+function closeHomeInbox(){const ov=document.getElementById("homeinbox");if(ov)ov.classList.remove("on");sfx("click")}
+function homeInboxOpen(i){const fn=homeInboxActions[i];const ov=document.getElementById("homeinbox");if(ov)ov.classList.remove("on");if(fn)fn()}
 function playHome(){if(homePlayMode==="pvp")go("pvp");else startDuel()}
 const HERO_CARDS=[...FUSION_IDS,"zeus","hydra","aurelion","aegisprime","fenrir","voidragon","voidreaper","cerberus"]; /* Home: Fusion NFT premium tampil pertama (Bos 19 Des), total tetap 12 slide anti lag */
 let heroIdx=0,heroTimer=null,heroTouchX=null,heroSwiped=false;
@@ -6789,60 +6814,75 @@ function buildScreens(){
  app.innerHTML=`
  <section class="screen on" id="scr-home"><div id="home" style="position:absolute;inset:0;display:flex;flex-direction:column">
    <div class="hometop">
-    <button class="homeava${activeProfileBorder()?" hasborder":""}" onclick="S.profTab='overview';go('profile',true)" aria-label="Profile"><img class="pava" src="${S.avatar}" alt="">${profileBorderHTML()}</button>
+    <button class="homeprofile" onclick="S.profTab='overview';go('profile',true)" aria-label="Profile">
+     <span class="homeava${activeProfileBorder()?" hasborder":""}"><img class="pava" src="${S.avatar}" alt="">${profileBorderHTML()}</span>
+     <span class="homeid"><span class="homeidrow"><b class="pname">${esc(S.name)}</b><em class="lvlnum">Lv. ${playerLevel()}</em></span>
+      <small id="homeplayerid">ID ${esc(S.name)}</small>
+      <span class="xptrack"><i id="homexp"></i></span></span>
+    </button>
     <span class="homecurr"><span class="homecoin" title="Coin — premium gacha & combine"><span class="coinic">C</span><b class="coinnum">${S.coin.toLocaleString()}</b></span>
     <span class="homegem" style="margin-left:0"><span class="dia">◆</span><b class="gemnum">${S.gems.toLocaleString()}</b><button class="gemplus" onclick="getGems()" aria-label="Get Gems">+</button></span></span>
-    <span class="homeright"><button class="iconbtn soundbtn homesound" onclick="toggleSound(this)" aria-label="Sound on/off" title="Sound on/off">${S.sound?"♪":"—"}</button>
-    <button class="iconbtn homegear" onclick="S.profTab='settings';go('profile',true)" aria-label="Settings">⚙</button></span>
+    <span class="homeright">
+     <button class="iconbtn homeinboxbtn" onclick="openHomeInbox()" aria-label="Inbox" title="Inbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/></svg><i class="inboxbadge" id="badge-inbox" style="display:none"></i></button>
+     <button class="iconbtn soundbtn homesound" onclick="toggleSound(this)" aria-label="Sound on/off" title="Sound on/off">${S.sound?"♪":"—"}</button>
+     <button class="iconbtn homegear" onclick="S.profTab='settings';go('profile',true)" aria-label="Settings">⚙</button></span>
    </div>
    <div class="hometitle">
-    <h1>LiteForge Duel Arena</h1>
-    <div class="homemeta"><span>Season 1</span><b id="sub-rank"></b><span class="litvmlabel">LitVM Testnet</span></div>
+    <div class="homebrand"><h1>LiteForge</h1><span>Duel Arena</span></div>
+    <button class="seasonpanel" onclick="go('rank')" aria-label="Season ranking">
+     <small>SEASON 1</small><b id="sub-rank"></b><span class="litvmlabel">LitVM Testnet</span>
+    </button>
    </div>
    <div class="homehero">
-    <div class="herocard" id="herocard" role="button" aria-label="View featured NFT detail" tabindex="0"></div>
+    <div class="herowrap">
+     <div class="herocard" id="herocard" role="button" aria-label="View featured NFT detail" tabindex="0"></div>
+     <div class="herodots" id="herodots" aria-hidden="true"></div>
+    </div>
+    <div class="enterarena">
+     <button class="eabattle" onclick="playHome()"><span class="easwords" aria-hidden="true"><span class="lfic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 4.5L16 16M19.5 4.5L8 16"/><path d="M4.5 19.5l-1-4 4 1M19.5 19.5l1-4-4 1M14.5 14.5l3 3M9.5 14.5l-3 3"/></svg></span></span><span class="eaduel"><b>DUEL</b><small id="ea-sub1">Challenge players in the Arena!</small></span><span class="eachevron" aria-hidden="true">»</span></button>
+     <div class="eamodes" role="tablist" aria-label="Duel mode">
+      <button class="on" onclick="homeMode(this,'duel')"><span class="modeic" aria-hidden="true">⚔</span><span class="modetxt"><b>CASUAL</b><small>Play Offline · AI</small></span><i>›</i></button>
+      <button onclick="homeMode(this,'pvp')"><span class="modeic rankic" aria-hidden="true">III</span><span class="modetxt"><b>RANKED</b><small>Compete for Glory</small></span><i>›</i></button>
+      <button class="tourney-locked" onclick="toast('Tournament coming soon — opens when enough duelists join.')" aria-label="Tournament, locked, coming soon"><span class="modeic" aria-hidden="true">♜</span><span class="modetxt"><b>TOURNAMENT</b><small>Coming Soon</small></span><i>🔒</i></button>
+     </div>
+    </div>
+   </div>
+   <div class="homepanels">
     <div class="deckpanel fusionpanel">
+     <b>NFT FUSION</b>
      <div class="deckstack" aria-hidden="true">
       <img src="assets/fusion-frame-typhon.webp" alt=""><img src="assets/fusion-frame-eclipsedragon.webp" alt=""><img src="assets/fusion-frame-omegaforge.webp" alt="">
      </div>
-     <b>NFT FUSION</b>
      <small class="fusionpanel-sub">1,000 AEGIS · 100% · 4x Gems</small>
-     <button class="fusionhomebtn" onclick="S.colTab='fusion';go('collection',true)">FUSION</button>
-     <button class="deckbuilder" onclick="go('deck')"><span class="lfic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg></span>DECK BUILDER</button>
+     <button class="fusionhomebtn" onclick="S.colTab='fusion';go('collection',true)">VIEW DETAILS ›</button>
     </div>
-   </div>
-   <div class="herodots" id="herodots" aria-hidden="true"></div>
-   <div class="enterarena">
-    <div class="eatitle">ENTER ARENA</div>
-    <div class="eamodes" role="tablist" aria-label="Duel mode">
-     <button class="on" onclick="homeMode(this,'duel')">CASUAL · AI</button>
-     <button onclick="homeMode(this,'pvp')"><span class="rankic">III</span> RANKED</button>
-     <button class="tourney-locked" onclick="toast('Tournament coming soon — opens when enough duelists join.')" aria-label="Tournament, locked, coming soon">🔒 TOURNAMENT</button>
-    </div>
-    <button class="eabattle" onclick="playHome()"><span class="easwords" aria-hidden="true"><span class="lfic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 4.5L16 16M19.5 4.5L8 16"/><path d="M4.5 19.5l-1-4 4 1M19.5 19.5l1-4-4 1M14.5 14.5l3 3M9.5 14.5l-3 3"/></svg></span></span><span class="eaduel"><b>DUEL</b><small id="ea-sub1">Casual · find opponent</small></span></button>
-   </div>
-   <div class="homepanels">
-    <div class="hpanel hcol" onclick="go('collection')" role="button" tabindex="0" aria-label="My Collection">
-     <div class="colthumbs" aria-hidden="true"><img src="assets/hydra.webp" alt=""><img src="assets/fenrir.webp" alt=""><img src="assets/zeus.webp" alt=""><img src="assets/poseidon.webp" alt=""><img src="assets/cerberus.webp" alt=""><img src="assets/odin.webp" alt=""><img src="assets/aurelion.webp" alt=""><img src="assets/voidragon.webp" alt=""></div>
-     <b>COLLECTION</b><small id="sub-collection"></small>
+    <div class="hpanel hdeckcol">
+     <b>DECKS &amp; COLLECTION</b><small id="sub-collection"></small>
+     <div class="colthumbs" aria-hidden="true"><img src="assets/hydra.webp" alt=""><img src="assets/zeus.webp" alt=""><img src="assets/aurelion.webp" alt=""><img src="assets/voidragon.webp" alt=""></div>
      <span class="colbar"><i id="colbarfill"></i></span>
+     <span class="deckcolbtns">
+      <button onclick="go('collection')">COLLECT</button>
+      <button class="deckbuilder" onclick="go('deck')">DECK <span id="sub-deck"></span></button>
+     </span>
     </div>
     <div class="hpanel hshop" onclick="go('shop')" role="button" tabindex="0" aria-label="Booster Shop">
+     <b>BOOSTER SHOP</b><small>Open Packs</small>
      <div class="packthumbs" aria-hidden="true"><img src="assets/fenrir.webp" alt=""><img src="assets/zeus.webp" alt=""><img src="assets/aurelion.webp" alt=""></div>
-     <b>BOOSTER SHOP</b>
      <button class="hmarket" onclick="event.stopPropagation();go('market')"><span class="lfic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/><path d="M3 4h2l2.4 11.2a1.5 1.5 0 0 0 1.5 1.2h7.9a1.5 1.5 0 0 0 1.5-1.2L20 8H6"/></svg></span>MARKETPLACE</button>
     </div>
-    <div class="hright">
-     <div class="hpanel hmissions" onclick="go('missions')" role="button" tabindex="0" aria-label="Daily Missions">
-      <span class="lfic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></span><b>MISSIONS</b><small id="sub-missions"></small>
-      <span class="missionsegs" id="missionsegs" aria-hidden="true"></span>
-      <button class="hstory" id="sub-story" onclick="event.stopPropagation();go('story')" aria-label="Play Story"></button>
-      <span class="nbadge" id="badge-missions" style="display:none"></span>
-     </div>
-     <div class="hpanel hpredict" onclick="go('predict')" role="button" tabindex="0" aria-label="Prediction Arena">
-      <span class="predtop" aria-hidden="true"><span class="predlogos"><i class="plogo btc">₿</i><i class="plogo eth">Ξ</i></span><svg class="predchart" viewBox="0 0 64 24" preserveAspectRatio="none"><polyline points="1,19 10,15 18,17 27,10 36,13 45,6 54,9 63,3" fill="none" stroke="#3ee6a8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><polyline points="1,21 10,18 18,20 27,14 36,16 45,11 54,13 63,8" fill="none" stroke="rgba(120,200,255,.55)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="63" cy="3" r="2.4" fill="#3ee6a8"/></svg></span>
-      <b>PREDICTION</b><small>BTC · ETH · live markets</small>
-     </div>
+   </div>
+   <div class="homebottom">
+    <div class="hpanel hmissions" onclick="go('missions')" role="button" tabindex="0" aria-label="Daily Missions">
+     <span class="lfic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></span>
+     <span class="homebottomtxt"><b>MISSIONS</b><small id="sub-missions"></small></span><i class="homebottomchev">›</i>
+     <span class="missionsegs" id="missionsegs" aria-hidden="true"></span>
+     <button class="hstory" id="sub-story" onclick="event.stopPropagation();go('story')" aria-label="Play Story"></button>
+     <span class="nbadge" id="badge-missions" style="display:none"></span>
+    </div>
+    <div class="hpanel hpredict" onclick="go('predict')" role="button" tabindex="0" aria-label="Prediction Arena">
+     <span class="predlogos" aria-hidden="true"><i class="plogo btc">₿</i><i class="plogo eth">Ξ</i></span>
+     <span class="homebottomtxt"><b>PREDICTION</b><small>Make your pick!</small></span><i class="homebottomchev">›</i>
+     <svg class="predchart" viewBox="0 0 64 24" preserveAspectRatio="none" aria-hidden="true"><polyline points="1,19 10,15 18,17 27,10 36,13 45,6 54,9 63,3" fill="none" stroke="#3ee6a8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><polyline points="1,21 10,18 18,20 27,14 36,16 45,11 54,13 63,8" fill="none" stroke="rgba(120,200,255,.55)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="63" cy="3" r="2.4" fill="#3ee6a8"/></svg>
     </div>
    </div>
    <nav class="bottomnav">
@@ -18426,6 +18466,352 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
  #scr-shop .shopback,#scr-market .topbar .iconbtn{
   width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important}
 }
+</style>
+<style id="lf-home-posisi-preview">
+/* lf-home-posisi-preview (Bos 19 Des 20:49): posisi Home mengikuti
+   preview, UI/ikon/panel tetap punya LiteForge. Kartu NFT utuh kiri,
+   DUEL + Casual/Ranked/Tournament lebih kecil di kanan. */
+#scr-home #home{width:min(100%,880px)!important;margin:0 auto!important;
+ padding:6px 10px calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))!important;
+ box-sizing:border-box!important;gap:8px!important;overflow:hidden!important}
+#scr-home .hometop{display:grid!important;grid-template-columns:minmax(112px,1fr) auto auto!important;
+ align-items:center!important;gap:6px!important;padding:0!important;height:52px!important;flex:none!important}
+#scr-home .homeprofile{display:flex!important;align-items:center!important;gap:7px!important;
+ min-width:0!important;max-width:none!important;height:50px!important;padding:3px 8px 3px 3px!important;
+ text-align:left!important;color:#fff!important}
+#scr-home .homeava{position:relative!important;flex:0 0 40px!important;width:40px!important;
+ min-width:40px!important;max-width:40px!important;height:40px!important;margin:0!important;
+ padding:0!important;border-radius:50%!important;background:none!important;overflow:visible!important}
+#scr-home .homeava>img:first-child{width:100%!important;height:100%!important;display:block!important;
+ border-radius:50%!important;object-fit:cover!important;object-position:70% 18%!important;
+ border:2px solid rgba(255,196,86,.9)!important;box-shadow:0 5px 16px rgba(0,0,0,.5)!important}
+#scr-home .homeava.hasborder>img:first-child{border-color:transparent!important}
+#scr-home .homeid{display:flex!important;flex-direction:column!important;min-width:0!important;line-height:1.12!important}
+#scr-home .homeidrow{display:flex!important;align-items:baseline!important;gap:5px!important;min-width:0!important}
+#scr-home .homeid .pname{display:block!important;max-width:74px!important;overflow:hidden!important;
+ text-overflow:ellipsis!important;white-space:nowrap!important;font-size:13px!important;font-weight:900!important}
+#scr-home .homeid .lvlnum{font-style:normal!important;font-size:11px!important;font-weight:800!important;color:#ffe9a8!important;white-space:nowrap!important}
+#scr-home #homeplayerid{display:block!important;max-width:104px!important;overflow:hidden!important;
+ text-overflow:ellipsis!important;white-space:nowrap!important;font-size:10px!important;color:#9fd8ff!important;font-weight:700!important}
+#scr-home .homeid .xptrack{display:block!important;width:72px!important;max-width:100%!important;height:4px!important;margin-top:3px!important}
+#scr-home .homecurr{display:flex!important;align-items:center!important;gap:5px!important;min-width:0!important}
+#scr-home .homecoin,#scr-home .homegem{height:34px!important;box-sizing:border-box!important;
+ display:inline-flex!important;align-items:center!important;gap:4px!important;padding:3px 8px 3px 5px!important;
+ font-size:12.5px!important;white-space:nowrap!important}
+#scr-home .homeright{display:flex!important;align-items:center!important;gap:4px!important}
+#scr-home .homeright .iconbtn{position:relative!important;width:32px!important;height:32px!important;
+ min-width:32px!important;min-height:32px!important;padding:0!important;display:grid!important;place-items:center!important}
+#scr-home .homeinboxbtn svg{width:19px!important;height:19px!important}
+#scr-home .inboxbadge{position:absolute!important;top:-5px!important;right:-5px!important;z-index:2!important;
+ min-width:17px!important;height:17px!important;padding:0 4px!important;box-sizing:border-box!important;
+ place-items:center!important;border-radius:999px!important;background:#f5c542!important;color:#2a1a00!important;
+ border:1px solid #fff0bd!important;font-size:10px!important;font-style:normal!important;font-weight:900!important;line-height:1!important}
+#scr-home .hometitle{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr)!important;
+ align-items:stretch!important;gap:10px!important;padding:0!important;margin:0!important;height:62px!important;flex:none!important;text-align:left!important}
+#scr-home .homebrand{display:flex!important;flex-direction:column!important;justify-content:center!important;min-width:0!important;padding-left:2px!important}
+#scr-home .homebrand h1{margin:0!important;font-size:27px!important;line-height:1!important;letter-spacing:.04em!important;
+ text-transform:uppercase!important;white-space:nowrap!important}
+#scr-home .homebrand span{display:block!important;margin-top:4px!important;font-family:Cinzel,serif!important;
+ font-size:12px!important;font-weight:800!important;letter-spacing:.34em!important;text-transform:uppercase!important;color:#ffe9a8!important;white-space:nowrap!important}
+#scr-home .seasonpanel{display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;
+ gap:2px!important;min-width:0!important;padding:7px 12px!important;text-align:left!important;color:#fff!important;
+ background:var(--hd-panel)!important;border:1px solid var(--hd-line)!important;border-radius:14px!important;box-shadow:var(--hd-shadow)!important}
+#scr-home .seasonpanel small{font-size:9px!important;font-weight:900!important;letter-spacing:.18em!important;color:#7ee0ff!important}
+#scr-home .seasonpanel b{display:flex!important;align-items:center!important;gap:5px!important;max-width:100%!important;
+ overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;font-size:19px!important;line-height:1.05!important}
+#scr-home .seasonpanel .litvmlabel{font-size:9.5px!important;line-height:1.2!important}
+#scr-home .homehero{display:grid!important;grid-template-columns:minmax(0,42%) minmax(0,58%)!important;
+ gap:10px!important;flex:1 1 auto!important;min-height:300px!important;height:auto!important;padding:0!important;margin:0!important;align-items:stretch!important}
+#scr-home .herowrap{display:flex!important;flex-direction:column!important;min-width:0!important;min-height:0!important}
+#scr-home .herocard{flex:1 1 auto!important;width:100%!important;min-height:0!important;margin:0!important;align-self:stretch!important}
+#scr-home .herodots{flex:none!important;height:12px!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;margin:0!important}
+#scr-home .enterarena{display:flex!important;flex-direction:column!important;justify-content:center!important;
+ gap:8px!important;min-width:0!important;margin:0!important;padding:0!important;width:auto!important;
+ background:none!important;border:0!important;box-shadow:none!important}
+#scr-home .enterarena::before{display:none!important;content:none!important}
+#scr-home .eabattle{flex:none!important;min-height:78px!important;margin:0!important;padding:10px 12px!important;
+ display:flex!important;align-items:center!important;gap:9px!important;text-align:left!important;border-radius:16px!important}
+#scr-home .eabattle .eaduel{display:flex!important;flex-direction:column!important;align-items:flex-start!important;min-width:0!important;flex:1 1 auto!important}
+#scr-home .eabattle b{font-size:34px!important;line-height:.95!important;letter-spacing:.06em!important;white-space:nowrap!important}
+#scr-home .eabattle small{max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;font-size:10.5px!important}
+#scr-home .eachevron{font-size:28px!important;font-weight:900!important;color:#bdefff!important;line-height:1!important}
+#scr-home .eamodes{display:flex!important;flex-direction:column!important;gap:7px!important;width:100%!important;max-width:none!important;
+ margin:0!important;padding:0!important;background:none!important;border:0!important;border-radius:0!important}
+#scr-home .eamodes button{flex:none!important;width:100%!important;min-height:50px!important;margin:0!important;
+ padding:7px 10px!important;display:flex!important;align-items:center!important;gap:9px!important;text-align:left!important;
+ border-radius:13px!important;clip-path:none!important;white-space:normal!important;overflow:hidden!important}
+#scr-home .eamodes .modeic{flex:0 0 28px!important;width:28px!important;text-align:center!important;font-size:19px!important;line-height:1!important}
+#scr-home .eamodes .modetxt{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;min-width:0!important;line-height:1.12!important}
+#scr-home .eamodes .modetxt b{font-size:15px!important;letter-spacing:.04em!important;white-space:nowrap!important}
+#scr-home .eamodes .modetxt small{font-size:10px!important;font-weight:700!important;opacity:.88!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+#scr-home .eamodes button>i{flex:none!important;font-style:normal!important;font-size:18px!important;font-weight:900!important}
+#scr-home .homepanels{display:grid!important;grid-template-columns:minmax(0,1.28fr) minmax(0,1fr) minmax(0,1fr)!important;
+ gap:8px!important;flex:none!important;height:168px!important;min-height:168px!important;margin:0!important;width:auto!important;align-items:stretch!important}
+#scr-home .homepanels>.deckpanel,#scr-home .homepanels>.hpanel{position:relative!important;min-width:0!important;min-height:0!important;
+ margin:0!important;padding:10px!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;
+ justify-content:flex-start!important;gap:5px!important;overflow:hidden!important;text-align:left!important}
+#scr-home .homepanels b{font-size:12px!important;line-height:1.18!important;letter-spacing:.03em!important;white-space:normal!important}
+#scr-home .homepanels small{font-size:9.5px!important;line-height:1.25!important;white-space:normal!important}
+#scr-home .fusionpanel{align-items:center!important;text-align:center!important}
+#scr-home .fusionpanel .deckstack{flex:1 1 auto!important;min-height:0!important;width:100%!important}
+#scr-home .fusionpanel .fusionhomebtn{flex:none!important;min-height:34px!important;padding:7px 8px!important;font-size:11px!important}
+#scr-home .hdeckcol .colthumbs,#scr-home .hshop .packthumbs{flex:1 1 auto!important;min-height:0!important;width:100%!important}
+#scr-home .deckcolbtns{display:grid!important;grid-template-columns:1fr 1fr!important;gap:5px!important;flex:none!important}
+#scr-home .deckcolbtns button{min-width:0!important;min-height:32px!important;padding:5px 2px!important;
+ font-size:9.5px!important;font-weight:900!important;letter-spacing:0!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+#scr-home .hshop .hmarket{flex:none!important;min-height:32px!important;padding:5px 3px!important;font-size:9.5px!important;white-space:nowrap!important}
+#scr-home .homebottom{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important;flex:none!important;height:78px!important}
+#scr-home .homebottom>.hpanel{position:relative!important;display:flex!important;align-items:center!important;gap:9px!important;
+ min-width:0!important;margin:0!important;padding:10px 12px!important;overflow:hidden!important;text-align:left!important}
+#scr-home .homebottom .lfic,#scr-home .homebottom .predlogos{flex:none!important}
+#scr-home .homebottomtxt{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;min-width:0!important;line-height:1.15!important}
+#scr-home .homebottomtxt b{font-size:14px!important;letter-spacing:.04em!important;white-space:nowrap!important}
+#scr-home .homebottomtxt small{font-size:10px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+#scr-home .homebottomchev{flex:none!important;font-style:normal!important;font-size:20px!important;font-weight:900!important}
+#scr-home .hmissions .missionsegs{position:absolute!important;left:12px!important;right:12px!important;bottom:7px!important}
+#scr-home .hmissions .hstory{position:absolute!important;right:34px!important;bottom:16px!important;max-width:46%!important}
+#scr-home .hpredict .predchart{position:absolute!important;right:34px!important;bottom:8px!important;width:58px!important;height:20px!important;opacity:.9!important}
+#scr-home .bottomnav{flex:none!important;margin:0!important;width:auto!important}
+.homeinbox-ov{z-index:120!important}
+.homeinboxbox{width:min(92vw,420px)!important;max-height:min(82dvh,620px)!important;overflow:auto!important;
+ padding:14px!important;box-sizing:border-box!important;border-radius:18px!important;color:#fff!important;
+ background:linear-gradient(165deg,rgba(16,28,64,.97),rgba(5,10,28,.98))!important;
+ border:1px solid rgba(232,194,104,.65)!important;box-shadow:0 18px 48px rgba(0,0,0,.65)!important}
+.homeinboxhead{display:flex!important;align-items:center!important;justify-content:space-between!important;margin-bottom:10px!important}
+.homeinboxhead b{font-family:Cinzel,serif!important;letter-spacing:.18em!important;color:#ffe9a8!important}
+.homeinboxhead button{width:32px!important;height:32px!important;border-radius:50%!important}
+.homeinboxitem{width:100%!important;display:flex!important;align-items:center!important;gap:10px!important;
+ margin-top:8px!important;padding:12px!important;text-align:left!important;color:#fff!important;border-radius:13px!important;
+ background:rgba(24,42,88,.72)!important;border:1px solid rgba(126,224,255,.35)!important}
+.homeinboxitem span{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;gap:3px!important;min-width:0!important}
+.homeinboxitem b{font-size:14px!important}.homeinboxitem small{font-size:11.5px!important;line-height:1.35!important;color:#bdefff!important}
+.homeinboxitem i{font-style:normal!important;font-size:20px!important;font-weight:900!important}
+
+#scr-home #home{top:0!important;bottom:0!important;height:100%!important;justify-content:flex-start!important}
+#scr-home .homeprofile{width:100%!important}
+#scr-home .homeid{flex:1 1 auto!important}
+#scr-home .homeid .pname{flex:0 1 auto!important}
+#scr-home .homeid .lvlnum{flex:none!important}
+#scr-home .herocard{max-width:100%!important;transform:none!important;animation:none!important}
+#scr-home .herocard .heroslide{max-width:100%!important}
+#scr-home .herocard .lfslab{max-width:100%!important}
+#scr-home .eabattle small{white-space:normal!important;line-height:1.12!important}
+#scr-home .homepanels>.deckpanel,#scr-home .homepanels>.hpanel{height:100%!important;align-self:stretch!important}
+#scr-home .fusionpanel-sub{font-size:8.5px!important;white-space:nowrap!important}
+#scr-home .fusionpanel .deckstack{position:relative!important;flex:none!important;width:124px!important;height:86px!important;margin:0 auto!important}
+#scr-home .fusionpanel .deckstack img{position:absolute!important;top:2px!important;width:58px!important;height:82px!important;object-fit:cover!important}
+#scr-home .fusionpanel .deckstack img:nth-child(1){left:0!important;transform:rotate(-8deg)!important}
+#scr-home .fusionpanel .deckstack img:nth-child(2){left:33px!important;transform:none!important;z-index:2!important}
+#scr-home .fusionpanel .deckstack img:nth-child(3){left:66px!important;transform:rotate(8deg)!important}
+#scr-home .hdeckcol .colthumbs{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:3px!important;align-items:center!important;flex:none!important;height:62px!important}
+#scr-home .hdeckcol .colthumbs img{width:100%!important;height:58px!important;max-height:58px!important;object-fit:cover!important;border-radius:5px!important}
+#scr-home .hshop .packthumbs{display:flex!important;align-items:center!important;justify-content:center!important;flex:none!important;height:72px!important}
+#scr-home .hshop .packthumbs img{width:42px!important;height:62px!important;max-height:62px!important;margin:0 -5px!important;object-fit:cover!important;border-radius:5px!important}
+#scr-home .deckcolbtns button{font-size:8.5px!important}
+#scr-home .homebottom>.hpanel{padding-bottom:22px!important}
+#scr-home .hmissions .missionsegs{left:12px!important;right:126px!important;bottom:9px!important;margin:0!important}
+#scr-home .hmissions .hstory{right:30px!important;bottom:7px!important;width:88px!important;max-width:88px!important;
+ margin:0!important;padding:4px 2px!important;font-size:8.5px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+#scr-home .hpredict .predchart{right:34px!important;bottom:5px!important;width:54px!important;height:17px!important}
+#scr-home .bottomnav{width:100%!important;max-width:none!important}
+
+#scr-home .hometop{grid-template-columns:minmax(118px,1fr) auto auto!important}
+#scr-home .homecurr{gap:4px!important}
+#scr-home .homecoin,#scr-home .homegem{padding-left:4px!important;padding-right:5px!important;font-size:11px!important}
+#scr-home .gemplus{width:16px!important;min-width:16px!important;padding:0!important}
+#scr-home .homeright .iconbtn{width:29px!important;height:29px!important;min-width:29px!important;min-height:29px!important}
+#scr-home .enterarena{justify-content:center!important}
+#scr-home .eabattle{min-height:86px!important}
+#scr-home .eamodes{gap:9px!important}
+#scr-home .eamodes button{min-height:56px!important}
+#scr-home .homepanels{height:186px!important;min-height:186px!important}
+#scr-home .homebottom{height:84px!important}
+#scr-home .fusionpanel-sub{font-size:7.8px!important}
+#scr-home .hdeckcol .colthumbs{height:56px!important}
+#scr-home .hdeckcol .colthumbs img{height:52px!important;max-height:52px!important}
+#scr-home .hshop .packthumbs{height:64px!important}
+#scr-home .hshop .packthumbs img{height:58px!important;max-height:58px!important}
+#scr-home .homebottom>.hpanel{align-items:center!important;padding-bottom:26px!important}
+#scr-home .homebottomtxt{align-items:flex-start!important;text-align:left!important}
+#scr-home .hmissions .hstory{bottom:6px!important}
+#scr-home .hpredict .predchart{bottom:4px!important;height:14px!important}
+@media(max-width:430px){
+ #scr-home .homepanels{height:178px!important;min-height:178px!important}
+ #scr-home .homebottom{height:80px!important}
+ #scr-home .eabattle{min-height:80px!important}
+ #scr-home .eamodes button{min-height:52px!important}
+}
+@media(max-height:760px){
+ #scr-home .homepanels{height:146px!important;min-height:146px!important}
+ #scr-home .homebottom{height:68px!important}
+ #scr-home .eabattle{min-height:64px!important}
+ #scr-home .eamodes button{min-height:44px!important}
+ #scr-home .fusionpanel .deckstack{height:66px!important;width:104px!important}
+ #scr-home .fusionpanel .deckstack img{width:48px!important;height:62px!important}
+ #scr-home .fusionpanel .deckstack img:nth-child(2){left:28px!important}
+ #scr-home .fusionpanel .deckstack img:nth-child(3){left:56px!important}
+ #scr-home .hdeckcol .colthumbs{height:42px!important}
+ #scr-home .hdeckcol .colthumbs img{height:38px!important;max-height:38px!important}
+ #scr-home .hshop .packthumbs{height:48px!important}
+ #scr-home .hshop .packthumbs img{height:44px!important;max-height:44px!important}
+}
+@media(max-height:660px){
+ #scr-home .homepanels{height:124px!important;min-height:124px!important}
+ #scr-home .homebottom{height:60px!important}
+ #scr-home .eabattle{min-height:56px!important}
+ #scr-home .eamodes button{min-height:39px!important}
+}
+@media(max-width:430px){
+ #scr-home #home{padding-left:8px!important;padding-right:8px!important;gap:7px!important}
+ #scr-home .hometop{grid-template-columns:minmax(104px,1fr) auto auto!important;gap:4px!important}
+ #scr-home .homeprofile{gap:5px!important;padding-right:5px!important}
+ #scr-home .homeava{flex-basis:36px!important;width:36px!important;min-width:36px!important;max-width:36px!important;height:36px!important}
+ #scr-home .homeid .pname{max-width:58px!important;font-size:12px!important}
+ #scr-home .homeid .lvlnum{font-size:10px!important}
+ #scr-home #homeplayerid{max-width:82px!important;font-size:9px!important}
+ #scr-home .homeid .xptrack{width:58px!important}
+ #scr-home .homecoin,#scr-home .homegem{height:32px!important;padding:2px 6px 2px 4px!important;font-size:11.5px!important;gap:3px!important}
+ #scr-home .homeright{gap:3px!important}
+ #scr-home .homeright .iconbtn{width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important}
+ #scr-home .homebrand h1{font-size:23px!important}
+ #scr-home .homebrand span{font-size:10px!important;letter-spacing:.28em!important}
+ #scr-home .seasonpanel{padding:6px 9px!important}
+ #scr-home .seasonpanel b{font-size:16px!important}
+ #scr-home .eabattle{min-height:80px!important;padding:8px 9px!important}
+ #scr-home .eabattle b{font-size:29px!important}
+ #scr-home .eamodes button{min-height:52px!important;padding:6px 8px!important;gap:7px!important}
+ #scr-home .eamodes .modeic{flex-basis:24px!important;width:24px!important;font-size:16px!important}
+ #scr-home .eamodes .modetxt b{font-size:13.5px!important}
+ #scr-home .homepanels{height:178px!important;min-height:178px!important;gap:7px!important}
+ #scr-home .homepanels>.deckpanel,#scr-home .homepanels>.hpanel{padding:8px!important}
+ #scr-home .homebottom{height:80px!important;gap:7px!important}
+ #scr-home .homebottom>.hpanel{padding:9px!important;gap:7px!important}
+}
+@media(max-height:760px){
+ #scr-home #home{gap:6px!important}
+ #scr-home .hometitle{height:52px!important}
+ #scr-home .homehero{min-height:238px!important}
+ #scr-home .eabattle{min-height:62px!important}
+ #scr-home .eamodes button{min-height:43px!important}
+ #scr-home .homepanels{height:136px!important;min-height:136px!important}
+ #scr-home .homebottom{height:64px!important}
+}
+@media(max-height:660px){
+ #scr-home .hometop{height:46px!important}
+ #scr-home .homeprofile{height:44px!important}
+ #scr-home .hometitle{height:46px!important}
+ #scr-home .homehero{min-height:202px!important}
+ #scr-home .eabattle{min-height:54px!important}
+ #scr-home .eabattle b{font-size:25px!important}
+ #scr-home .eamodes{gap:5px!important}
+ #scr-home .eamodes button{min-height:38px!important}
+ #scr-home .homepanels{height:116px!important;min-height:116px!important}
+ #scr-home .homebottom{height:56px!important}
+}
+@media(min-width:768px){
+ #scr-home #home{padding-left:18px!important;padding-right:18px!important;gap:10px!important}
+ #scr-home .homehero{grid-template-columns:minmax(0,38%) minmax(0,62%)!important;gap:16px!important}
+ #scr-home .homepanels{height:184px!important;min-height:184px!important;gap:12px!important}
+ #scr-home .homebottom{height:86px!important;gap:12px!important}
+ #scr-home .eamodes button{min-height:56px!important}
+}
+
+#scr-home .enterarena{justify-content:flex-start!important;padding-top:18px!important}
+#scr-home .eamodes{flex:1 1 auto!important}
+#scr-home .eamodes button{flex:1 1 0!important}
+#scr-home .hdeckcol>b,#scr-home .hshop>b{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+#scr-home .hdeckcol>b{font-size:10.5px!important}
+#scr-home .hshop>b{font-size:11.5px!important}
+#scr-home .homebottomtxt{width:100%!important}
+#scr-home .homebottomtxt b,#scr-home .homebottomtxt small{margin:0!important;text-align:left!important}
+
+#scr-home .hdeckcol>b,#scr-home .hshop>b{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;min-height:28px!important}
+#scr-home .hdeckcol>b{font-size:11px!important}
+#scr-home .hshop>b{font-size:12px!important}
+#scr-home .hdeckcol .colthumbs{height:48px!important}
+#scr-home .hdeckcol .colthumbs img{height:44px!important;max-height:44px!important}
+#scr-home .deckcolbtns button{font-size:7.8px!important;letter-spacing:-.2px!important}
+#scr-home .fusionpanel-sub{font-size:7.2px!important}
+
+#scr-home .seasonpanel b{line-height:1.22!important;min-height:23px!important}
+#scr-home .deckcolbtns,#scr-home .hshop .hmarket,#scr-home .fusionpanel .fusionhomebtn{margin-top:auto!important}
+@media(max-width:370px){
+ #scr-home .hometop{grid-template-columns:minmax(112px,1fr) auto auto!important;gap:3px!important}
+ #scr-home .homeprofile{padding-right:4px!important}
+ #scr-home .homeid .pname{max-width:52px!important;font-size:11.5px!important}
+ #scr-home .homecoin,#scr-home .homegem{font-size:10.5px!important;padding-left:3px!important;padding-right:4px!important}
+ #scr-home .homeright .iconbtn{width:27px!important;height:27px!important;min-width:27px!important;min-height:27px!important}
+ #scr-home .seasonpanel small{font-size:8px!important}
+ #scr-home .seasonpanel b{font-size:14px!important;min-height:19px!important}
+ #scr-home .seasonpanel .litvmlabel{font-size:8.5px!important}
+}
+@media(max-height:840px){
+ #scr-home .homehero{min-height:242px!important}
+ #scr-home .homepanels{height:150px!important;min-height:150px!important}
+ #scr-home .homebottom{height:70px!important}
+ #scr-home .eabattle{min-height:66px!important}
+ #scr-home .eamodes button{min-height:45px!important}
+}
+@media(max-height:760px){
+ #scr-home .hometitle{height:52px!important}
+ #scr-home .homehero{min-height:224px!important}
+ #scr-home .homepanels{height:146px!important;min-height:146px!important}
+ #scr-home .homepanels>.deckpanel,#scr-home .homepanels>.hpanel{padding:7px!important;gap:3px!important}
+ #scr-home .hdeckcol>b,#scr-home .hshop>b{min-height:24px!important;font-size:10.5px!important}
+ #scr-home .fusionpanel .deckstack{height:58px!important;width:96px!important}
+ #scr-home .fusionpanel .deckstack img{width:44px!important;height:56px!important}
+ #scr-home .fusionpanel .deckstack img:nth-child(2){left:26px!important}
+ #scr-home .fusionpanel .deckstack img:nth-child(3){left:52px!important}
+ #scr-home .fusionpanel .fusionhomebtn{min-height:29px!important;padding:5px!important}
+ #scr-home .hdeckcol .colthumbs{height:36px!important}
+ #scr-home .hdeckcol .colthumbs img{height:33px!important;max-height:33px!important}
+ #scr-home .deckcolbtns button{min-height:28px!important}
+ #scr-home .hshop .packthumbs{height:44px!important}
+ #scr-home .hshop .packthumbs img{height:41px!important;max-height:41px!important}
+ #scr-home .hshop .hmarket{min-height:28px!important}
+ #scr-home .homebottom{height:66px!important}
+ #scr-home .hmissions .hstory{width:78px!important;max-width:78px!important}
+}
+@media(max-height:660px){
+ #scr-home .homehero{min-height:196px!important}
+ #scr-home .homepanels{height:124px!important;min-height:124px!important}
+ #scr-home .homebottom{height:58px!important}
+}
+@media(min-width:768px){
+ #scr-home .hometop{grid-template-columns:230px 1fr auto!important}
+ #scr-home .homecurr{justify-content:flex-end!important}
+ #scr-home .hdeckcol .colthumbs{height:72px!important}
+ #scr-home .hdeckcol .colthumbs img{height:68px!important;max-height:68px!important}
+ #scr-home .hshop .packthumbs{height:88px!important}
+ #scr-home .hshop .packthumbs img{width:58px!important;height:82px!important;max-height:82px!important}
+}
+
+@media(max-width:370px){
+ #scr-home .hometop{grid-template-columns:minmax(118px,1fr) auto auto!important}
+ #scr-home .homeava{flex-basis:32px!important;width:32px!important;min-width:32px!important;max-width:32px!important;height:32px!important}
+ #scr-home .homeid .pname{max-width:42px!important;font-size:11px!important}
+ #scr-home .homeid .lvlnum{font-size:9.5px!important}
+ #scr-home .deckcolbtns button{font-size:7.2px!important}
+ #scr-home .hmissions .hstory{font-size:7.8px!important}
+}
+@media(max-height:840px){
+ #scr-home .fusionpanel .deckstack{height:62px!important;width:104px!important}
+ #scr-home .fusionpanel .deckstack img{width:48px!important;height:60px!important}
+ #scr-home .fusionpanel .deckstack img:nth-child(2){left:28px!important}
+ #scr-home .fusionpanel .deckstack img:nth-child(3){left:56px!important}
+ #scr-home .hdeckcol>b,#scr-home .hshop>b{min-height:20px!important}
+ #scr-home .hdeckcol .colthumbs{height:48px!important}
+ #scr-home .hdeckcol .colthumbs img{height:44px!important;max-height:44px!important}
+ #scr-home .hshop .packthumbs{height:56px!important}
+ #scr-home .hshop .packthumbs img{height:52px!important;max-height:52px!important}
+ #scr-home .homebottom>.hpanel{padding-bottom:18px!important}
+}
+
+#scr-home .deckcolbtns button{padding-left:2px!important;padding-right:2px!important}
+#scr-home .homebottom>.hpanel{flex-direction:row!important;flex-wrap:nowrap!important}
+#scr-home .hpredict .predlogos{order:0!important}
+#scr-home .hpredict .homebottomtxt{order:1!important}
+#scr-home .hpredict .homebottomchev{order:2!important}
 </style>
 </body>
 </html>
