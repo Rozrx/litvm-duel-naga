@@ -1847,16 +1847,16 @@ async function syncMirror(db, user) {
   // Net $AEGIS P/L from Predictions only (Sam: Profile source was wrong).
   try {
     const tx = await db.prepare(
-      `SELECT kind, detail FROM transactions WHERE user_id = ?
-       AND kind IN ('pred_settle','pred_live_settle')`).bind(user.id).all();
-    let earned = 0;
-    for (const r of tx.results || []) {
-      let d = {}; try { d = JSON.parse(r.detail || "{}"); } catch (e) {}
-      if (!d.holder && d.currency !== "aegis") continue;
-      const payout = r.kind === "pred_settle" ? ((d.payout || {}).token || 0)
-        : (d.payoutToken || 0);
-      earned += payout - (d.stake || 0);
-    }
+      `SELECT COALESCE(SUM(
+         (CASE WHEN kind = 'pred_settle'
+               THEN COALESCE(json_extract(detail, '$.payout.token'), 0)
+               ELSE COALESCE(json_extract(detail, '$.payoutToken'), 0) END)
+         - COALESCE(json_extract(detail, '$.stake'), 0)), 0) AS earned
+       FROM transactions WHERE user_id = ?
+       AND kind IN ('pred_settle','pred_live_settle')
+       AND (json_extract(detail, '$.holder') = 1
+            OR json_extract(detail, '$.currency') = 'aegis')`).bind(user.id).first();
+    const earned = tx ? tx.earned : 0;
     state.predAegisEarned = Math.round(earned * 10) / 10;
   } catch (e) { state.predAegisEarned = state.predAegisEarned || 0; }
   // Backfill old Activity rows that said "Fighter A/B" (Sam).
@@ -1944,7 +1944,7 @@ async function syncMirror(db, user) {
       `SELECT kind, detail, created_at FROM transactions
        WHERE user_id = ? AND kind IN ('pack_open','nft_gacha_fulfilled',
          'exchange','buy_aegis','playmat_buy','dupe_burn')
-       ORDER BY id DESC LIMIT 60`).bind(user.id).all();
+       ORDER BY id DESC LIMIT 30`).bind(user.id).all();
     const hist = [];
     for (const r of txRows.results || []) {
       let d = {}; try { d = JSON.parse(r.detail || "{}"); } catch (e) {}
@@ -2283,8 +2283,11 @@ async function settleMarketPositions(db, market) {
         bonusMult: p.bonus_mult || PRED_BONUS_MULT, feePct: PRED_FEE_PCT });
   }
 }
+let _resolveSweepAt = 0;
 async function resolveExpiredMarkets(db) {
   const now = Date.now();
+  if (now - _resolveSweepAt < 10000) return; /* hemat D1: sapu maks 10 dtk/isolate */
+  _resolveSweepAt = now;
   /* Sapu market yang sudah resolved tapi posisinya masih open
      (settle pernah gagal di tengah) — payout tidak boleh nyangkut. */
   try {
@@ -3901,7 +3904,7 @@ async function pvpTryMatch(db, user, myRp) {
     myRp = econ ? econ.rp : 0;
   }
   const rows = await db.prepare(
-    "SELECT * FROM pvp_queue WHERE user_id != ? AND last_seen > ? ORDER BY joined_at ASC LIMIT 20")
+    "SELECT * FROM pvp_queue WHERE user_id != ? AND last_seen > ? ORDER BY joined_at ASC LIMIT 5")
     .bind(user.id, now - PVP_QUEUE_FRESH_MS).all();
   const candidates = (rows.results || [])
     .sort((a, b) => Math.abs(a.rp - myRp) - Math.abs(b.rp - myRp));
@@ -4319,7 +4322,7 @@ async function pvpRoute(db, request, route, method) {
       match = await pvpTryMatch(db, user, myRp);
       if (match) return json({ ok: true, status: "matched", view: pvpView(match, user.id) });
       if (Date.now() >= deadline) break;
-      await pvpSleep(500);
+      await pvpSleep(1000);
     }
     const row = await db.prepare("SELECT joined_at FROM pvp_queue WHERE user_id = ?")
       .bind(user.id).first();
@@ -4351,14 +4354,24 @@ async function pvpRoute(db, request, route, method) {
       parseInt(params.get("wait") || "0", 10) || 0));
     const deadline = Date.now() + waitMs;
     for (;;) {
-      let match = await db.prepare("SELECT * FROM pvp_matches WHERE id = ?").bind(matchId).first();
-      if (!match || (match.p1 !== user.id && match.p2 !== user.id))
+      /* hemat D1: cek ringan version/status/deadline saja; baris penuh
+         (state blob besar) hanya dibaca bila berubah / timeout / bot. */
+      const lite = await db.prepare(
+        "SELECT version, status, p1, p2, turn_user, turn_deadline FROM pvp_matches WHERE id = ?")
+        .bind(matchId).first();
+      if (!lite || (lite.p1 !== user.id && lite.p2 !== user.id))
         return json({ error: "Match not found." }, 404);
-      match = await pvpApplyTimeout(db, match);
-      if (match.version !== since || match.status !== "active" ||
-          Date.now() >= deadline)
-        return json({ ok: true, view: pvpView(match, user.id) });
-      await pvpSleep(500);
+      const needFull = lite.version !== since || lite.status !== "active" ||
+        lite.turn_user === PVP_BOT_ID || Date.now() >= (lite.turn_deadline || 0) ||
+        Date.now() >= deadline;
+      if (needFull) {
+        let match = await db.prepare("SELECT * FROM pvp_matches WHERE id = ?").bind(matchId).first();
+        match = await pvpApplyTimeout(db, match);
+        if (match.version !== since || match.status !== "active" ||
+            Date.now() >= deadline)
+          return json({ ok: true, view: pvpView(match, user.id) });
+      }
+      await pvpSleep(1000);
     }
   }
   if (route === "pvp/action" && method === "POST") {
@@ -5766,7 +5779,7 @@ export async function onRequest(context) {
       const rows = await db.prepare(
         `SELECT u.username AS name, e.rp, e.wins, e.losses
          FROM economy e JOIN users u ON u.id = e.user_id
-         ORDER BY e.rp DESC, e.wins DESC LIMIT 50`).all();
+         ORDER BY e.rp DESC, e.wins DESC LIMIT 25`).all();
       return json({ players: rows.results || [] });
     }
 
@@ -5812,12 +5825,17 @@ export async function onRequest(context) {
         for (const r of rows.results || []) if (!myPos[r.market_id]) myPos[r.market_id] = r;
       }
       const poolsByMarket = await marketPoolsBatch(db, all.map((m) => m.id));
+      const liveByAsset = {};
       const out = [];
       for (const m of all) {
         const pool = poolsByMarket[m.id];
         let live = null;
         if (m.kind === "price" && m.status === "open") {
-          try { live = await livePrice(db, m.asset); } catch (e) { live = null; }
+          if (!(m.asset in liveByAsset)) {
+            try { liveByAsset[m.asset] = await livePrice(db, m.asset); }
+            catch (e) { liveByAsset[m.asset] = null; }
+          }
+          live = liveByAsset[m.asset];
         }
         const yesPool = pool.gemsYes + pool.coinYes + pool.aegisYes * 10;
         const noPool = pool.gemsNo + pool.coinNo + pool.aegisNo * 10;

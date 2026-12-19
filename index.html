@@ -6355,7 +6355,7 @@ function go(name,keepTab){
 let lfStateRefreshAt=0;
 function refreshServerState(screen){
  if(typeof lfAuthed==="undefined"||!lfAuthed)return;
- if(Date.now()-lfStateRefreshAt<4000)return;
+ if(Date.now()-lfStateRefreshAt<30000)return; /* hemat D1: refresh state maks 30 dtk */
  lfStateRefreshAt=Date.now();
  fetch("/api/me").then(r=>r.ok?r.json():null).then(d=>{
   if(!d||!d.state)return;
@@ -6475,7 +6475,7 @@ async function claimMissionBonus(){
 }
 let lfMissionRefreshAt=0;
 function renderMissions(){
- if(typeof lfAuthed!=="undefined"&&lfAuthed&&Date.now()-lfMissionRefreshAt>4000){
+ if(typeof lfAuthed!=="undefined"&&lfAuthed&&Date.now()-lfMissionRefreshAt>30000){
   lfMissionRefreshAt=Date.now();
   fetch("/api/me").then(r=>r.ok?r.json():null).then(d=>{
    if(d&&d.state&&d.state.missions){
@@ -11652,7 +11652,7 @@ async function pvpInviteCreate(){
   toast("Invite code "+d.code+" ready — copy the link below");
   const box=$("#invitebox");if(box)box.scrollIntoView({behavior:"smooth",block:"center"});
   if(PVP.inviteTimer)clearInterval(PVP.inviteTimer);
-  PVP.inviteTimer=setInterval(pvpInvitePoll,1500);
+  PVP.inviteTimer=setInterval(pvpInvitePoll,4000);
  }catch(e){pvpStatus(e.message,"err");toast(e.message,5000);sfx("error")}
  finally{const b=$("#invitecreate");if(b){b.disabled=false;b.textContent="CREATE INVITE CODE"}}
 }
@@ -11742,7 +11742,7 @@ async function pvpPollLoop(){
    if(d.view&&d.view.version>PVP.version)await pvpApplyView(d.view,true);
    if(d.view&&d.view.status==="finished")return;
   }catch(e){await new Promise(r=>setTimeout(r,800))}
-  if(myTurn)await new Promise(r=>setTimeout(r,2000));
+  if(myTurn)await new Promise(r=>setTimeout(r,4000));
  }
 }
 function pvpTick(){
@@ -12362,7 +12362,7 @@ function lmLogo(m){
 function lmUsd(n){return n==null?"—":"$"+Number(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}
 async function lmFetch(force){
  if(PRED.live.loading){if(force)PRED.live.needForce=true;return}
- if(!force&&Date.now()-PRED.live.at<5000)return; /* lf-d1-hemat: cache polling 5 dtk */
+ if(!force&&Date.now()-PRED.live.at<10000)return; /* lf-d1-hemat: cache polling 5 dtk */
  PRED.live.loading=true;
  try{
   const r=await fetch("/api/pred/markets",{headers:{"accept":"application/json"},signal:AbortSignal.timeout(8000)});
@@ -12514,7 +12514,7 @@ function lmMainHTML(){
 PRED.player={duels:[],recent:[],queueCount:0,at:0,loading:false,err:"",sel:{},stake:50,holder:false};
 async function pdFetch(force){
  if(PRED.player.loading){if(force)PRED.player.needForce=true;return}
- if(!force&&Date.now()-PRED.player.at<6000)return; /* lf-d1-hemat: cache polling 6 dtk */
+ if(!force&&Date.now()-PRED.player.at<12000)return; /* lf-d1-hemat: cache polling 6 dtk */
  PRED.player.loading=true;
  try{
   const r=await fetch("/api/pred/player-duels",{headers:{"accept":"application/json"},signal:AbortSignal.timeout(8000)});
@@ -13890,7 +13890,7 @@ async function lfSaveInner(force,retry){
   else if(!retry){await sleep(900);return lfSaveInner(true,true)}
   else markSaveError();
  }catch(e){if(!retry){await sleep(900);return lfSaveInner(true,true)}markSaveError()}}
-setInterval(()=>{const d=document.getElementById("scr-duel");if(d&&d.classList.contains("on"))return;lfSave(false)},8000); /* lf-d1-hemat */
+setInterval(()=>{const d=document.getElementById("scr-duel");if(d&&d.classList.contains("on"))return;lfSave(false)},20000); /* lf-d1-hemat */
 document.addEventListener("visibilitychange",()=>{if(document.hidden)lfSave(true)});
 window.addEventListener("pagehide",()=>lfSave(true));
 document.getElementById("lf-pass").addEventListener("keydown",e=>{if(e.key==="Enter")lfSubmit()});
