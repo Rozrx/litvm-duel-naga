@@ -5737,13 +5737,13 @@ body.fx-low .lfslab .artfx{display:none!important}
  .overlay .resultbox,.overlay .modal{max-width:min(92vw,560px)}
 }
 .nameplate{width:calc(100% + 4px)!important;max-width:calc(100% + 4px)}
-/* HP: ukuran hologram lama yang disukai Bos (125/112) — lebar visual
+/* HP: hologram HP dibesarkan sedikit (131/117, dari 125/112) — lebar visual
    monster dinormalkan HOLO_FIT di dalam kotaknya, jadi tidak menutupi
    zona sebelah. Pad/layar lebar tetap 112/104 (laporan Kun: sprite
    menutupi zona spell/trap lawan). */
 @media(max-width:767px){
- #scr-duel .zone .holo{width:min(125cqw,97cqh)!important}
- #scr-duel .zone.defpos .holo{width:min(112cqw,88cqh)!important}
+ #scr-duel .zone .holo{width:min(131cqw,101cqh)!important}
+ #scr-duel .zone.defpos .holo{width:min(117cqw,91cqh)!important}
 }
 @media(min-width:768px){
  #scr-duel .zone .holo{width:min(112cqw,87cqh)!important}
@@ -10029,10 +10029,10 @@ function renderDuel(){
   D.logHist.push(D.log);if(D.logHist.length>80)D.logHist.shift()}
  const phaseLabel=D.phase==="main"?"Main Phase":"Battle Phase";
  const canBattle=D.myTurn&&!D.busy&&D.phase==="main"&&(D.pvpServer?!D.firstTurn:D.turn>1);
- const phaseBtn=D.over?"":!D.myTurn?`<button class="phasebtn" disabled>OPPONENT TURN</button>`
+ const phaseBtn=D.over?"":!D.myTurn?`<button class="phasebtn oppbtn" disabled>OPPONENT TURN</button>`
   :D.phase==="main"?((D.pvpServer?D.firstTurn:D.turn===1)?`<button class="phasebtn endturn" onclick="endMyTurn()">END TURN ›</button>`:`<button class="phasebtn battle" onclick="toBattle()">BATTLE ›</button><button class="phasebtn endturn" onclick="endMyTurn()">END TURN</button>`)
   :`<button class="phasebtn endturn" onclick="endMyTurn()">END TURN ›</button>`;
- const cancelBtn=(D.pending&&!D.over?`<button class="phasebtn cancelbtn" onclick="cancelSpell()">CANCEL SPELL</button>`:"");
+ const cancelBtn=(D.pending&&D.myTurn&&!D.over?`<button class="phasebtn cancelbtn" onclick="cancelSpell()">CANCEL SPELL</button>`:"");
  const logBtn=`<button class="phasebtn logbtn" onclick="duelLogOpen()" aria-label="Duel log" title="Duel log"><svg class="logicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.5h10.5A1.5 1.5 0 0 1 19 5v14a1.5 1.5 0 0 1-1.5 1.5H7z"/><path d="M7 3.5A1.5 1.5 0 0 0 5.5 5v14A1.5 1.5 0 0 0 7 20.5"/><path d="M9.5 8h6M9.5 12h6M9.5 16h4"/></svg></button>`;
  const _shortMon=n=>{const b=n.split(",")[0].split(" of ")[0].trim();return b.length>16?b.split(" ")[0]:b};
  const _directBtnHTML=(fn,full)=>`<button class="phasebtn battle directbtn" onclick="${fn}" aria-label="Direct attack with ${esc(full)}"><span class="db1">DIRECT ATTACK</span><span class="db2">⚔ ${esc(_shortMon(full))}</span></button>`;
@@ -10079,7 +10079,7 @@ function renderDuel(){
   ${hudHTML("me")}
   <div class="handrow" style="--n:${Math.max(1,D.me.hand.length)}">${D.me.hand.map((h,i)=>`<div class="handcard" style="--r:${((i-(D.me.hand.length-1)/2)*2.4).toFixed(1)}deg" onclick="handTap(${i})">${cardHTML(h.id)}</div>`).join("")}</div>
   <div class="actionbar"><button class="quitbtn" onclick="quitDuel()" aria-label="Quit duel">✕</button>
-   <div class="hint"><span class="hintline">${D.over?"Duel finished.":D.myTurn?hint:esc(foeName())+" is making a move…"}${D.pvpServer?' <span id="pvptimer" class="pvptimer"></span>':""}</span></div>${logBtn}${cancelBtn}${directBtn}${directBtn2}${phaseBtn}</div>
+   <div class="hint"><span class="hintline">${D.over?"Duel finished.":(D.myTurn||D.pending)?hint:esc(foeName())+" is making a move…"}${D.pvpServer?' <span id="pvptimer" class="pvptimer"></span>':""}</span></div>${logBtn}${cancelBtn}${directBtn}${directBtn2}${phaseBtn}</div>
  </div>`;
  const _lfSetAvatars=()=>{document.querySelectorAll("#scr-duel img[data-lf-av]").forEach(im=>{
    const src=im.dataset.lfAv==="me"?S.avatar:(pvpCleanAvatar(D.foe.avatar)||A+(D.foe.img||"hades")+".webp");
@@ -10565,7 +10565,7 @@ async function activateSetSpell(z){
  D.log=c.fx==="boost"?`${c.name}: tap YOUR monster — +700 ATK.`:c.fx==="destroy"?`${c.name}: tap an ENEMY monster to destroy it.`:`${c.name}: tap an enemy Set card or the Field Spell to destroy it.`;
  renderDuel();
 }
-function cancelSpell(){if(!D||D.busy)return;if(D.pending&&D.pending.card)D.me.hand.push(D.pending.card);if(D.pending&&D.pending.setZone!==undefined&&D.me.st[D.pending.setZone]===null)D.me.st[D.pending.setZone]={id:D.pending.id,setTurn:D.pending.setTurn};D.pending=null;D.log="Spell cancelled — card returned.";sfx("click");renderDuel()}
+function cancelSpell(){if(!D||D.busy||!D.myTurn)return;if(D.pending&&D.pending.card)D.me.hand.push(D.pending.card);if(D.pending&&D.pending.setZone!==undefined&&D.me.st[D.pending.setZone]===null)D.me.st[D.pending.setZone]={id:D.pending.id,setTurn:D.pending.setTurn};D.pending=null;D.log="Spell cancelled — card returned.";sfx("click");renderDuel()}
 function canSwitchPos(m){
  return !!(D&&!D.over&&D.myTurn&&D.phase==="main"&&!D.pending&&m&&!m.attacked
   &&(m.posTurn===undefined||m.posTurn<D.turn));
@@ -15800,8 +15800,8 @@ body.fx-low #scr-shop .pricebtn .coin{animation-duration:7s}
  /* kotak 125cqw/97cqh (sebelumnya 120/92): badan ~110% lebar zona,
     pusat antar-zona ~81px di 390px jadi badan terlebar tetap
     berjarak, tidak dempetan; kaki naik sedikit di atas plat */
- #scr-duel .holo{bottom:27%;width:min(125cqw,97cqh)}
- #scr-duel .zone.defpos .holo{bottom:27%;width:min(112cqw,88cqh)}
+ #scr-duel .holo{bottom:27%;width:min(131cqw,101cqh)}
+ #scr-duel .zone.defpos .holo{bottom:27%;width:min(117cqw,91cqh)}
  /* blur backdrop = repaint layar penuh tiap frame di HP: matikan */
  .overlay,.trapprompt,.lfmodal,.overlay .panel,.storybox,.resultbox,.matchbox,
  #toast{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -15847,8 +15847,8 @@ body.fx-low .magiccircle i{animation-duration:9s}
    dulu bikin kedap-kedip. Node hologram tetap dipakai ulang antar-render
    (anti restart animasi) dan float sine halus dari lf-duel-smooth. */
 @media(max-width:767px){
- #scr-duel .holo{bottom:31%;width:min(154cqw,120cqh)}
- #scr-duel .zone.defpos .holo{bottom:31%;width:min(138cqw,108cqh)}
+ #scr-duel .holo{bottom:31%;width:min(131cqw,101cqh)}
+ #scr-duel .zone.defpos .holo{bottom:31%;width:min(117cqw,91cqh)}
  #scr-duel .holo::before{display:block;inset:-6% -14% -2%;filter:none;
   opacity:.9;will-change:opacity,transform;
   background:
@@ -16059,7 +16059,8 @@ body.fx-low #scr-duel::after{animation-duration:36s;opacity:.6}
   font-size:clamp(11px,3.4vw,13.5px);letter-spacing:0}
  #scr-duel .actionbar .directbtn{flex:1.5 1 0;padding:5px 2px}
  #scr-duel .actionbar .logbtn{flex:0 0 80px;width:80px;opacity:.96}
- #scr-duel .actionbar .cancelbtn{flex:1.35 1 0}
+ #scr-duel .actionbar .cancelbtn{flex:1.35 1 0;font-size:clamp(10px,3vw,12px)}
+ #scr-duel .actionbar .oppbtn{flex:1.6 1 0;font-size:clamp(11px,3.2vw,13px);letter-spacing:0}
  #scr-duel .directbtn .db1{font-size:clamp(10px,3.05vw,12px)}
  #scr-duel .directbtn .db2{font-size:clamp(9.5px,2.8vw,10.5px)}
 }
