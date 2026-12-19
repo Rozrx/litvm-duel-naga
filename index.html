@@ -6131,7 +6131,7 @@ function sfxPremium(kind,big){
 const SFX_FILES={click:["click-soft",.5],confirm:["confirm-soft",.6],bong:["bong-soft",.55],error:["error-soft",.55],
  coin:["coin-soft",.75],trap:["spell-soft",.8],
  summon:["summon-soft",.85],spell:["spell-soft",.8],heal:["heal-soft",.8],shield:["shield-soft",.8],
- lightning:["lightning-soft",.72],attack:["slash-soft",.8],pack:["sparkle-soft",.75],sparkle:["sparkle-soft",.75],
+ lightning:["lightning-soft",.72],divine:["divine-smoke-bos-soft",.85],attack:["slash-soft",.8],pack:["sparkle-soft",.75],sparkle:["sparkle-soft",.75],
  gacha:["gacha-soft",.8],fireball:["fireball-soft",.72],tear:["tear-soft",.85],draw:["flip-soft",.85],flip:["flip-soft",.85],
  win:["gacha-soft",.8]};
 const sfxCache={};
@@ -10455,7 +10455,7 @@ function fxRuneRing(el,color){
 }
 async function divineSmokeFx(el){
  if(!el){await sleep(200);return}
- sfx("lightning");
+ sfx("divine"); /* upload ketiga Bos = SFX asap Divine */
  const phone=LF_PHONE();
  if(!reducedMotion()){
   /* Bos 19 Des 19:24-19:30: Divine Strike = asap hitam SEDANG
@@ -13259,7 +13259,7 @@ function renderProfile(){
   </div></div>
  <div class="panel"><h3>Audio Credits</h3>
   <p>Music: Home and duel themes — selected for LiteForge, merged, softened and looped.
-  Skill, sparkle and gacha effects — Mixkit Sound Effects Free License, trimmed short. Attack slash, summon, spell, card flip, shield and heal effects — selected for LiteForge. Other battle effects — forged in the LiteForge arena.
+  Skill, sparkle and gacha effects — Mixkit Sound Effects Free License, trimmed short. Attack slash, summon, spell, card flip, shield, heal and Divine Strike effects — selected for LiteForge. Other battle effects — forged in the LiteForge arena.
   Click, coin and UI sounds — Kenney (kenney.nl), CC0.
   Pack tear by freemaster2 and card flip by Splashdust — Freesound, CC0.</p></div>`;
  }else{
