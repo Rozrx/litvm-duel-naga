@@ -15895,10 +15895,12 @@ body.fx-low .magiccircle i{animation-duration:9s}
 @media(max-width:767px){
  /* Bos 19 Des: besarkan sedikit lagi, posisi dikunci pas tengah zona */
  #scr-duel .holo{left:50%;bottom:31%;width:min(162cqw,126cqh)}
- #scr-duel .zone.defpos .holo{left:50%;bottom:31%;width:min(146cqw,114cqh)}
+ /* Trap ubah DEF (Bos 19 Des): hologram tetap posisi+ukuran awal
+    persis seperti Attack, tidak terlempar depan/belakang. */
+ #scr-duel .zone.defpos .holo{left:50%;bottom:31%;width:min(162cqw,126cqh)}
  /* Emberwhelp saja lebih besar (Bos 19 Des), monster lain tetap */
  #scr-duel .holo.holo-emberwhelp{width:min(192cqw,150cqh)}
- #scr-duel .zone.defpos .holo.holo-emberwhelp{width:min(174cqw,136cqh)}
+ #scr-duel .zone.defpos .holo.holo-emberwhelp{width:min(192cqw,150cqh)}
  #scr-duel .holo::before{display:block;inset:-6% -14% -2%;filter:none;
   opacity:.9;will-change:opacity,transform;
   background:
@@ -17502,6 +17504,13 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
 @media(min-width:768px){
 #scr-duel .zone .holo{width:min(138cqw,108cqh)}
 #scr-duel .zone.urzone .holo{width:min(150cqw,117cqh)}
+/* Pad Mat: kartu lawan kebalik 180deg dengan transform-origin bawah
+   membuatnya jatuh keluar zona dan menimpa hologram. Kunci origin
+   tengah khusus pad/laptop; hologram selalu di atas kartu mini. */
+#scr-duel .zone.opp .mini,#scr-duel .zone.opp .setcard{transform-origin:50% 50%}
+#scr-duel .zone.opp .mini{transform:rotate(180deg) scale(.84)}
+#scr-duel .zone.opp.defpos .mini,#scr-duel .zone.opp.defpos .setcard{transform:rotate(-90deg) scale(.58)}
+#scr-duel .zone .holo{z-index:6}
 }
 #scr-duel .defbadge{background:linear-gradient(180deg,#1d4ed8,#123a8f);color:#dbeafe}
 .overlay .resultbox{background:linear-gradient(165deg,#101d42,#070f28);border:1.5px solid rgba(255,210,122,.75);
