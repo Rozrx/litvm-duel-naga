@@ -5790,6 +5790,9 @@ export async function onRequest(context) {
 
     /* ---------- LIVE PREDICTION MARKETS ---------- */
     if (route === "pred/markets" && method === "GET") {
+      // Guest lock (Bos 19 Des 2026): Prediction wajib akun.
+      const predUser = await currentUser(db, request);
+      if (!predUser) return json({ error: "Not logged in." }, 401);
       await resolveExpiredMarkets(db);
       const markets = [];
       const specs = [
@@ -5811,7 +5814,7 @@ export async function onRequest(context) {
       const resolved = await db.prepare(`SELECT * FROM pred_markets
         WHERE status = 'resolved' AND kind != 'pvp_duel'
         ORDER BY resolved_at DESC LIMIT 6`).all();
-      const user = await currentUser(db, request);
+      const user = predUser;
       let mineMarkets = [];
       if (user) {
         const mine = await db.prepare(
