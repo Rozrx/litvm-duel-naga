@@ -9852,6 +9852,9 @@ function fxParticles(el,color,n,power){
 }
 function fxImpact(el,color){
  if(!el||reducedMotion())return;
+ /* HP (Bos 19 Des): kilatan trap/impact dihapus total — hanya
+    pecahan cahaya kecil, tanpa flash/ring/slash yang bikin lag. */
+ if(LF_PHONE()){fxParticles(el,color||"#ffd28a",10,52);return}
  const flash=document.createElement("span");flash.className="fx-flash";el.appendChild(flash);
  lfFxRemove(flash,flash.animate([{opacity:.8,transform:"scale(.78)"},{opacity:0,transform:"scale(1.14)"}],{duration:520,easing:"cubic-bezier(.22,1,.36,1)"}),520);
  const ring=document.createElement("span");ring.className="fx-ring";ring.style.borderColor=color||"#ffd28a";el.appendChild(ring);
@@ -10304,10 +10307,12 @@ async function fieldActivateFx(id,side){
 }
 async function spellCastFx(id,ms){
  const c=CARDS[id];
+ /* HP trap: tanpa lingkaran sihir/kilatan, kartu+nama+efek saja. */
+ const trapPhone=c.kind==="trap"&&LF_PHONE();
  $("#spellstage").innerHTML=`
-  <div class="magiccircle${c.kind==="trap"?" trapcircle":""}"><i></i><i></i><i></i><b>${c.kind==="trap"?"⚠":"✦"}</b></div>
+  ${trapPhone?"":`<div class="magiccircle${c.kind==="trap"?" trapcircle":""}"><i></i><i></i><i></i><b>${c.kind==="trap"?"⚠":"✦"}</b></div>`}
   <div class="spellcard${c.kind==="trap"?" trapcard":""}">${cardHTML(id)}</div>
-  <div class="spelllabel${c.kind==='trap'?' traplabel':''}"><div class="sk">${c.kind==="trap"?"⚡ TRAP ACTIVATED ⚡":"✦ SPELL ACTIVATED ✦"}</div><div class="sn">${c.name}</div><div class="sd">${c.desc||""}</div></div>`;
+  <div class="spelllabel${c.kind==='trap'?' traplabel':''}"><div class="sk">${c.kind==="trap"?(trapPhone?"TRAP ACTIVATED":"⚡ TRAP ACTIVATED ⚡"):"✦ SPELL ACTIVATED ✦"}</div><div class="sn">${c.name}</div><div class="sd">${c.desc||""}</div></div>`;
  const stage=$("#spellstage");const tok=stage._lfTok=(stage._lfTok||0)+1;
  $("#spellfx").classList.add("on");sfx("spell");
  try{await sleep(reducedMotion()?220:Math.max(420,(ms||1180)-160))}
@@ -10896,9 +10901,12 @@ async function attackFx(o){
   if(!fxLow&&!o.half){trail=document.createElement("div");trail.className="atkfx-trail";
    trail.style.cssText=`left:${ax}px;top:${ay}px;width:${Math.hypot(dx,dy)*reach}px`}}
  const FS=S*(direct?1.15:1.3);
- const flash=document.createElement("div");flash.className="atkfx-flash";
- flash.style.cssText=`left:${tx-FS/2}px;top:${ty-FS/2}px;width:${FS}px;height:${FS}px;opacity:0`;
- const slashes=(phone?[-32]:[-32,24]).map(deg=>{
+ /* hasil trap di HP: nol kilatan/slash, monster+pecahan+label saja */
+ const noFlash=phone&&o.noFlash;
+ const flash=noFlash?null:document.createElement("div");
+ if(flash){flash.className="atkfx-flash";
+  flash.style.cssText=`left:${tx-FS/2}px;top:${ty-FS/2}px;width:${FS}px;height:${FS}px;opacity:0`}
+ const slashes=(noFlash?[]:(phone?[-32]:[-32,24])).map(deg=>{
   const sl=document.createElement("div");sl.className="atkfx-slash";
   const W=tr.width*(direct?0.9:1.3);
   sl.style.cssText=`left:${tx-W/2}px;top:${ty}px;width:${W}px;opacity:0`;
@@ -10929,7 +10937,7 @@ async function attackFx(o){
  /* satu kali insert: overlay + semua anak */
  if(trail)ov.appendChild(trail);
  if(aura)ov.appendChild(aura);
- ov.appendChild(ghost);ov.appendChild(flash);
+ ov.appendChild(ghost);if(flash)ov.appendChild(flash);
  slashes.forEach(({sl})=>ov.appendChild(sl));
  if(ring)ov.appendChild(ring);
  deadNodes.forEach(({dg,shards})=>{ov.appendChild(dg);shards.forEach(sh=>ov.appendChild(sh))});
@@ -10986,7 +10994,7 @@ async function attackFx(o){
   ],{duration:dur*0.34,easing:"cubic-bezier(.45,0,.25,1)",fill:"both"})}
  /* impact: semua WAAPI delay, nol pembuatan elemen di tengah */
  const impDur=Math.round(dur*0.378);
- flash.animate([{transform:"scale(.45)",opacity:.95},{transform:"scale(1.25)",opacity:0}],
+ if(flash)flash.animate([{transform:"scale(.45)",opacity:.95},{transform:"scale(1.25)",opacity:0}],
   {duration:impDur,delay:tImpact,easing:"cubic-bezier(.22,1,.36,1)",fill:"both"});
  slashes.forEach(({sl,deg},i)=>sl.animate([
    {transform:`rotate(${deg}deg) scaleX(.2)`,opacity:0},
@@ -11033,7 +11041,7 @@ async function attackFx(o){
  /* flash target tanpa gerak zona: kelas dipasang sekarang,
     animasi CSS-nya di-delay sampai hantaman */
  const hitCls=direct?"lphit":"hit";
- tgtEl.style.animationDelay=tImpact+"ms";tgtEl.classList.add(hitCls);
+ if(!noFlash){tgtEl.style.animationDelay=tImpact+"ms";tgtEl.classList.add(hitCls)}
  sfx("attack");
  /* satu-satunya JS di tengah animasi: suara impact + angka LP */
  const impactTimer=setTimeout(()=>{
@@ -11235,12 +11243,12 @@ async function resolveAttack(attSide,attIdx,defIdx){
    D.log=`${CARDS[trap.id].name} is negated — the attack continues!`;renderDuel();await sleep(380);
   }  else if(CARDS[trap.id].fx==="destroy"){
    if(omegaProtect(attSide,attIdx)){renderDuel();
-    await attackFx({attSide,attIdx,attId:att.id,defSide,defIdx,destroyed:[],label:"PROTECTED"});
+    await attackFx({attSide,attIdx,attId:att.id,defSide,defIdx,destroyed:[],label:"PROTECTED",noFlash:true});
     busyDone();checkEnd();return}
    D.log=`${CARDS[trap.id].name} destroys the attacker ${CARDS[att.id].name}!`;
    A.monsters[attIdx]=null;A.grave++;renderDuel();
    await attackFx({attSide,attIdx,attId:att.id,defSide,defIdx,
-    destroyed:[{side:attSide,i:attIdx,id:att.id}],label:"DESTROYED"});
+    destroyed:[{side:attSide,i:attIdx,id:att.id}],label:"DESTROYED",noFlash:true});
    busyDone();checkEnd();return}
   else if(CARDS[trap.id].fx==="boost"&&defIdx!==null&&B.monsters[defIdx]){
    B.monsters[defIdx].atkMod=(B.monsters[defIdx].atkMod||0)+700;
@@ -11248,16 +11256,16 @@ async function resolveAttack(attSide,attIdx,defIdx){
    fxParticles(zoneEl(defSide,defIdx),"#7dffce",12,54);await sleep(460)}
   else if(CARDS[trap.id].fx==="mirror"){
    if(omegaProtect(attSide,attIdx)){renderDuel();
-    await attackFx({attSide,attIdx,attId:att.id,defSide,defIdx,destroyed:[],label:"PROTECTED"});
+    await attackFx({attSide,attIdx,attId:att.id,defSide,defIdx,destroyed:[],label:"PROTECTED",noFlash:true});
     busyDone();checkEnd();return}
    D.log=`${CARDS[trap.id].name} destroys the attacker ${CARDS[att.id].name}!`;
    A.monsters[attIdx]=null;A.grave++;renderDuel();
    await attackFx({attSide,attIdx,attId:att.id,defSide,defIdx,
-    destroyed:[{side:attSide,i:attIdx,id:att.id}],label:"DESTROYED"});
+    destroyed:[{side:attSide,i:attIdx,id:att.id}],label:"DESTROYED",noFlash:true});
    busyDone();checkEnd();return}
   else if(CARDS[trap.id].fx==="weaken"){const _before=atkOf(att);att.atkMod=(att.atkMod||0)-800;D.log=`${CARDS[trap.id].name}: ${CARDS[att.id].name} loses 800 ATK (${_before} → ${atkOf(att)})!`;renderDuel();fxParticles(zoneEl(attSide,attIdx),"#d9a6ff",12,54);await sleep(460)}
   else{att.pos="def";drawCard(B);D.log=`${CARDS[trap.id].name} negates the attack, switches ${CARDS[att.id].name} to Defense Position, and ${defSide==="me"?"you draw":"opponent draws"} 1 card!`;renderDuel();
-   await attackFx({attSide,attIdx,attId:att.id,defSide,defIdx,half:true,label:"NEGATED"});
+   await attackFx({attSide,attIdx,attId:att.id,defSide,defIdx,half:true,label:"NEGATED",noFlash:true});
    busyDone();checkEnd();return}
  }
  if(A.monsters[attIdx]!==att||!att.faceup||att.pos!=="atk"){
@@ -12030,11 +12038,11 @@ async function pvpTrapFx(ev,next,sim,view){
  if(!attId)return;
  if(trap.fx==="mirror"){
   await attackFx({attSide,attIdx,attId,defSide,defIdx:defIdx<0?null:defIdx,
-   destroyed:[{side:attSide,i:attIdx,id:attId}],label:"DESTROYED"});
+   destroyed:[{side:attSide,i:attIdx,id:attId}],label:"DESTROYED",noFlash:true});
   sim[attSide].monsters[attIdx]=null;
  }else{ /* snare */
   await attackFx({attSide,attIdx,attId,defSide,defIdx:defIdx<0?null:defIdx,
-   half:true,label:"NEGATED"});
+   half:true,label:"NEGATED",noFlash:true});
   const am=sim[attSide].monsters[attIdx];
   if(am){am.pos="def";am.attacked=true}
  }
@@ -17690,16 +17698,6 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
 #spellfx .magiccircle.trapcircle i:nth-child(3){border-color:rgba(255,90,60,.9);
  box-shadow:0 0 24px rgba(255,90,40,.7)}
 #spellfx .magiccircle.trapcircle b{color:#ffd28a;text-shadow:0 0 16px #ff5a00}
-#spellfx .trapslash{position:absolute;left:50%;top:43%;width:min(120vw,560px);height:5px;
- border-radius:99px;pointer-events:none;z-index:1;
- background:linear-gradient(90deg,transparent,#fff 30%,#ffb340 55%,#ff5a00 75%,transparent);
- box-shadow:0 0 22px rgba(255,120,40,.95);opacity:0}
-#spellfx .trapslash.a{animation:trapslasha .8s cubic-bezier(.22,1,.36,1) .12s both}
-#spellfx .trapslash.b{animation:trapslashb .8s cubic-bezier(.22,1,.36,1) .22s both}
-@keyframes trapslasha{0%{opacity:0;transform:translate(-50%,-50%) rotate(-32deg) scaleX(.2)}
- 35%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) rotate(-32deg) scaleX(1.05)}}
-@keyframes trapslashb{0%{opacity:0;transform:translate(-50%,-50%) rotate(28deg) scaleX(.2)}
- 35%{opacity:.9}100%{opacity:0;transform:translate(-50%,-50%) rotate(28deg) scaleX(1.05)}}
 #spellfx .spellcard.trapcard{width:min(60vw,248px);z-index:2}
 #spellfx .spellcard.trapcard .card{box-shadow:0 0 0 2px #ffb340,0 10px 24px rgba(0,0,0,.65)}
 #spellfx .spelllabel.traplabel .sk{color:#ffb340;letter-spacing:6px;
@@ -17709,8 +17707,13 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
  color:#ffe9d2;border-radius:10px}
 
 @media (max-width:767px){
- #spellfx .magiccircle.trapcircle i{animation:none;box-shadow:none}
- #spellfx .spellcard.trapcard .card{filter:none}
+ /* HP: kilatan/glow trap dihapus total, ringan (Bos 19 Des) */
+ #spellfx .magiccircle.trapcircle{display:none}
+ #spellfx .spellcard.trapcard .card{filter:none;box-shadow:0 0 0 2px #ffb340}
+ #spellfx .spelllabel.traplabel .sk,
+ #spellfx .spelllabel.traplabel .sn{text-shadow:none}
+ .zone.st.traptrigger{box-shadow:none}
+ .fx-flash,.fx-ring,.fx-slash{display:none!important}
 }
 
 /* Bug Mat 19 Des: misi tidak pudar, modal PvP solid, prompt jelas */
