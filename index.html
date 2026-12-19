@@ -10503,7 +10503,7 @@ function fxRuneRing(el,color){
  ],{duration:940,easing:"cubic-bezier(.22,1,.36,1)"});lfFxRemove(ring,ringAnim,940);
 }
 
-async function blackSmokeFx(el,label,cls){
+async function blackSmokeFx(el,label,cls,dense){
  if(!el){await sleep(200);return}
  /* Bos 19 Des 19:57-19:59: rantai DIBUANG, ganti asap hitam
     SEDANG muncul dari BAWAH lalu NAIK, hanya di sekitar kartu,
@@ -10514,7 +10514,7 @@ async function blackSmokeFx(el,label,cls){
  const phone=LF_PHONE();
  sfx("smoke"); /* Bos 19 Des 20:01: desis asap pilihan Bos, halus */
  if(!reducedMotion()){
-  const smoke=document.createElement("span");smoke.className="fx-black-smoke";
+  const smoke=document.createElement("span");smoke.className="fx-black-smoke"+(dense?" dense":""); /* Bos 19 Des 21:30: asap trap lebih pekat */
   const puffs=[[18,8,72],[50,2,84],[82,10,68],[24,34,80],[58,30,90],[86,38,66],[34,62,82],[68,66,78]];
   const count=phone?7:puffs.length;
   for(let k=0;k<count;k++){
@@ -10524,8 +10524,8 @@ async function blackSmokeFx(el,label,cls){
    const drift=k%2?7:-7;
    lfFxRemove(puff,puff.animate([
     {opacity:0,transform:"translate(-50%,135%) scale(.7)"},
-    {opacity:.58,transform:`translate(calc(-50% + ${drift}px),48%) scale(.94)`,offset:.36},
-    {opacity:.8,transform:`translate(calc(-50% - ${drift}px),-8%) scale(1.08)`,offset:.74},
+    {opacity:dense?.88:.58,transform:`translate(calc(-50% + ${drift}px),48%) scale(${dense?1.02:.94})`,offset:.36},
+    {opacity:dense?.98:.8,transform:`translate(calc(-50% - ${drift}px),-8%) scale(${dense?1.16:1.08})`,offset:.74},
     {opacity:0,transform:"translate(-50%,-42%) scale(1.18)"}
    ],{duration:940,easing:"cubic-bezier(.22,1,.36,1)",delay:k*55}),940+k*55);
   }
@@ -10537,7 +10537,7 @@ async function blackSmokeFx(el,label,cls){
  await sleep(reducedMotion()?200:980);
 }
 async function trapSmokeFx(el){
- await blackSmokeFx(el,"TRAP ACTIVATED","trapsmoke");
+ await blackSmokeFx(el,"TRAP ACTIVATED","trapsmoke",true);
 }
 async function divineFx(el){
  if(!el){await sleep(200);return}
@@ -18463,6 +18463,14 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
   rgba(20,20,27,.68) 46%,rgba(6,6,10,.36) 68%,transparent 74%)}
 .fx-black-smoke i:nth-child(2n){background:radial-gradient(circle at 58% 42%,
   rgba(62,62,74,.72),rgba(14,14,20,.68) 48%,rgba(4,4,8,.34) 69%,transparent 75%)}
+/* lf-black-smoke-dense (Bos 19 Des 21:30): khusus trap, inti asap
+   jauh lebih pekat/hitam supaya monster benar-benar tertutup;
+   Divine tetap sedang seperti sebelumnya. */
+.fx-black-smoke.dense{width:158%}
+.fx-black-smoke.dense i{background:radial-gradient(circle at 42% 38%,rgba(38,38,48,.96),
+  rgba(8,8,12,.94) 46%,rgba(2,2,5,.62) 68%,transparent 75%)}
+.fx-black-smoke.dense i:nth-child(2n){background:radial-gradient(circle at 58% 42%,
+  rgba(30,30,40,.95),rgba(5,5,9,.93) 48%,rgba(1,1,4,.6) 69%,transparent 76%)}
 @media(max-width:767px){
  .spellpop.divine{font-size:15px;letter-spacing:.7px;top:-20%;
   text-shadow:0 0 4px rgba(255,190,40,.32),0 1px 2px rgba(40,20,0,.6);
