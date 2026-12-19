@@ -4000,6 +4000,12 @@ function pvpApplyAction(state, userId, action) {
     if (action.cardId && action.cardId !== h.id) return "Card mismatch.";
     const c = pvpCard(h.id);
     if (c.fx !== "field") return "That is not a Field Spell.";
+    // Same Field Spell already active (either owner): its effect
+    // already applies to both sides, so re-activating would only
+    // waste the card and swap the zone owner (Bos 19 Des). A
+    // different Field Spell still replaces the active one below.
+    if (state.field && state.field.id === h.id)
+      return `${c.name} is already active — its effect already applies to both sides.`;
     if (pvpAllfatherGate(state, userId, h.id, action)) return null;
     me.hand = me.hand.filter((x) => x.uid !== h.uid);
     const ctrIdx = foe.st.findIndex((x) => x && pvpCard(x.id).fx === "fieldcounter" &&
