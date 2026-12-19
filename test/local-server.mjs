@@ -9,6 +9,7 @@ import { onRequest } from "../functions/api/[[route]].js";
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const sqlite = new DatabaseSync(":memory:");
 const wrap = (sql, args) => ({
+  _sql: sql, _args: args,
   bind(...a) { return wrap(sql, a); },
   async first() { return sqlite.prepare(sql).get(...args) || null; },
   async all() { return { results: sqlite.prepare(sql).all(...args) }; },
@@ -17,7 +18,16 @@ const wrap = (sql, args) => ({
     return { meta: { last_row_id: Number(info.lastInsertRowid), changes: Number(info.changes) } };
   },
 });
-const db = { prepare: (sql) => wrap(sql, []) };
+const batch = async (stmts) => {
+  sqlite.exec("BEGIN");
+  try {
+    const out = [];
+    for (const st of stmts) out.push(await st.run());
+    sqlite.exec("COMMIT");
+    return out;
+  } catch (e) { sqlite.exec("ROLLBACK"); throw e; }
+};
+const db = { prepare: (sql) => wrap(sql, []), batch };
 const MIME = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css",
   ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml",
   ".mp3": "audio/mpeg", ".json": "application/json", ".ico": "image/x-icon" };

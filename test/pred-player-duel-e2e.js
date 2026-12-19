@@ -14,6 +14,7 @@ const ck = (n, c) => { console.log((c ? "PASS " : "FAIL ") + n); c ? pass++ : fa
 function makeDb() {
   const sqlite = new DatabaseSync(":memory:");
   const wrap = (sql, args) => ({
+    _sql: sql, _args: args,
     bind(...a) { return wrap(sql, a); },
     async first() { return sqlite.prepare(sql).get(...args) || null; },
     async all() { return { results: sqlite.prepare(sql).all(...args) }; },
@@ -22,7 +23,16 @@ function makeDb() {
       return { meta: { last_row_id: Number(i.lastInsertRowid), changes: Number(i.changes) } };
     },
   });
-  return { prepare: (sql) => wrap(sql, []), _sqlite: sqlite };
+  const batch = async (stmts) => {
+    sqlite.exec("BEGIN");
+    try {
+      const out = [];
+      for (const st of stmts) out.push(await st.run());
+      sqlite.exec("COMMIT");
+      return out;
+    } catch (e) { sqlite.exec("ROLLBACK"); throw e; }
+  };
+  return { prepare: (sql) => wrap(sql, []), batch, _sqlite: sqlite };
 }
 
 async function main() {

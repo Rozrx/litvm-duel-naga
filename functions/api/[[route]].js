@@ -1238,6 +1238,21 @@ const MIGRATIONS = [
     `ALTER TABLE fusion_combine_orders ADD COLUMN aegis_cost_tenths INTEGER NOT NULL DEFAULT 0`,
     `ALTER TABLE fusion_combine_orders ADD COLUMN aegis_settled INTEGER NOT NULL DEFAULT 0`,
   ]},
+  { version: 17, statements: [
+    // PVP REWARD ATOMIC (Bos 19 Des): one payment row per (match, player)
+    // inserted in the SAME D1 batch as the match-finish update, balances,
+    // RP, missions, free-Coin cap and ledger. Crash mid-batch rolls back
+    // everything; retry can never double-pay (PK) or half-pay.
+    `CREATE TABLE IF NOT EXISTS pvp_reward_payments (
+      match_id TEXT NOT NULL, user_id INTEGER NOT NULL,
+      batch_id TEXT NOT NULL,
+      gems INTEGER NOT NULL CHECK (gems >= 0),
+      coin INTEGER NOT NULL CHECK (coin >= 0),
+      rp INTEGER NOT NULL CHECK (rp >= 0),
+      win INTEGER NOT NULL, mode TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      PRIMARY KEY (match_id, user_id))`,
+  ]},
 ];
 
 let schemaReady = null;
@@ -3281,30 +3296,139 @@ function pvpEndTurn(state) {
 }
 async function pvpPersist(db, match, state) {
   const finished = !!state.winner;
-  // Reward dihitung SEBELUM write finished pertama dan ikut tersimpan
-  // di state yang sama: poll lawan tidak pernah melihat finished
-  // dengan myReward null (modal VICTORY +0 padahal reward masuk).
-  if (finished && !state.rewards) await pvpComputeRewards(db, match, state);
-  const upd = await db.prepare(`UPDATE pvp_matches SET state = ?, version = version + 1,
-      status = ?, turn_user = ?, turn_deadline = ?, winner = ?, updated_at = ?,
-      finished_at = ?, rewarded = ?
-    WHERE id = ? AND version = ? AND status = 'active'`)
-    .bind(JSON.stringify(state), finished ? "finished" : "active",
-      state.turnUser, state.deadline, state.winner, Date.now(),
-      finished ? Date.now() : null, finished ? 1 : 0,
-      match.id, match.version).run();
-  if (!upd.meta || upd.meta.changes !== 1) return false;
-  match.version += 1;
-  match.state = JSON.stringify(state);
-  match.status = finished ? "finished" : "active";
-  match.winner = state.winner;
-  if (finished) {
-    await pvpPayRewards(db, match, state);
-    // Player-duel prediction market settles from this same server
-    // state the moment the duel ends (never a client claim).
-    await settlePvpDuelMarket(db, match).catch(() => {});
+  if (!finished) {
+    const upd = await db.prepare(`UPDATE pvp_matches SET state = ?, version = version + 1,
+        status = ?, turn_user = ?, turn_deadline = ?, winner = ?, updated_at = ?,
+        finished_at = ?, rewarded = ?
+      WHERE id = ? AND version = ? AND status = 'active'`)
+      .bind(JSON.stringify(state), "active",
+        state.turnUser, state.deadline, state.winner, Date.now(),
+        null, 0, match.id, match.version).run();
+    if (!upd.meta || upd.meta.changes !== 1) return false;
+    match.version += 1;
+    match.state = JSON.stringify(state);
+    match.status = "active";
+    match.winner = state.winner;
+    return true;
   }
-  return true;
+  /* FINISHED = satu batch D1 atomik (Bos 19 Des): update match +
+     baris pembayaran unik + saldo/RP/misi/cap Coin gratis/ledger.
+     Crash di tengah batch = rollback semua (match tetap active,
+     retry membayar sekali); crash sesudah batch = sudah terbayar
+     semua, poll berikutnya hanya membaca hasil. Tidak ada lagi
+     jendela "finished tapi reward hilang separuh / dobel". */
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (!state.rewards) await pvpComputeRewards(db, match, state);
+    let results;
+    try {
+      results = await db.batch(pvpRewardStatements(db, match, state));
+    } catch (e) {
+      const fresh = await db.prepare("SELECT * FROM pvp_matches WHERE id = ?")
+        .bind(match.id).first().catch(() => null);
+      if (!fresh || fresh.status === "finished" || fresh.version !== match.version)
+        return false; // sudah terbayar / state berubah: jangan bayar lagi
+      /* Batch rollback (mis. cap Coin gratis keburu dipakai sumber
+         lain sehingga CHECK coin gagal): hitung ulang reward dengan
+         cap terbaru supaya tampilan = yang terkredit, lalu coba lagi. */
+      state.rewards = null;
+      if (attempt === 2) throw e;
+      continue;
+    }
+    if (!results[0].meta || results[0].meta.changes !== 1) return false;
+    match.version += 1;
+    match.state = JSON.stringify(state);
+    match.status = "finished";
+    match.winner = state.winner;
+    match.finished_at = Date.now();
+    // Player-duel prediction market settles from this same server
+    // state the moment the duel ends (never a client claim). Its own
+    // retry path (prediction settle sweep) covers a crash here.
+    await settlePvpDuelMarket(db, match).catch(() => {});
+    return true;
+  }
+  return false;
+}
+/* Semua statement pembayaran reward. Setiap statement sesudah update
+   match ter-gate baris pembayaran batch ini (batch_id acak): bila CAS
+   match gagal (versi berubah), pembayaran tidak jalan sama sekali;
+   bila pembayaran sudah ada (retry sesudah sukses), INSERT menabrak
+   PK dan seluruh batch rollback. Coin di-CHECK terhadap cap gratis
+   harian di dalam batch yang sama: cap keburu penuh = batch gagal,
+   pvpPersist menghitung ulang, tampilan tidak pernah bohong. */
+function pvpRewardStatements(db, match, state) {
+  const now = Date.now();
+  const token = randomHex(8);
+  const winner = state.winner;
+  const loser = state.order.find((id) => id !== winner);
+  const { capped, instantSurrender, mode } = state.rewards;
+  const day = serverDay();
+  const coinKey = `free_coin|${day}`;
+  const stmts = [db.prepare(`UPDATE pvp_matches SET state = ?, version = version + 1,
+      status = 'finished', turn_user = ?, turn_deadline = ?, winner = ?,
+      updated_at = ?, finished_at = ?, rewarded = 1
+    WHERE id = ? AND version = ? AND status = 'active'`)
+    .bind(JSON.stringify(state), state.turnUser, state.deadline,
+      state.winner, now, now, match.id, match.version)];
+  const gate = `EXISTS (SELECT 1 FROM pvp_reward_payments
+    WHERE match_id = ? AND user_id = ? AND batch_id = ?)`;
+  for (const [uid, reward, isWin] of
+       [[winner, state.rewards[winner], true], [loser, state.rewards[loser], false]]) {
+    if (uid <= 0) continue; // the BOT has no account, balance or ledger
+    stmts.push(db.prepare(`INSERT INTO pvp_reward_payments
+        (match_id, user_id, batch_id, gems, coin, rp, win, mode, created_at)
+      SELECT ?, ?, ?, ?,
+        CASE WHEN COALESCE((SELECT created_at FROM claims
+                WHERE user_id = ? AND claim_key = ?), 0) + ? <= ${FREE_COIN_DAILY_CAP}
+             THEN ? ELSE -1 END,
+        ?, ?, ?, ?
+      WHERE EXISTS (SELECT 1 FROM pvp_matches
+        WHERE id = ? AND status = 'finished' AND version = ?)`)
+      .bind(match.id, uid, token, reward.gems,
+        uid, coinKey, reward.coin, reward.coin,
+        reward.rp, isWin ? 1 : 0, mode, now,
+        match.id, match.version + 1));
+    stmts.push(db.prepare(`INSERT OR IGNORE INTO economy
+        (user_id, gems, coin, token_tenths, wins, losses, rp, story,
+         snapshot_at, updated_at)
+      SELECT ?, 0, 0, 0, 0, 0, 0, 0, ?, ? WHERE ${gate}`)
+      .bind(uid, now, now, match.id, uid, token));
+    stmts.push(db.prepare(`INSERT OR IGNORE INTO claims
+        (user_id, claim_key, created_at)
+      SELECT ?, ?, 0 WHERE ${gate}`)
+      .bind(uid, coinKey, match.id, uid, token));
+    stmts.push(db.prepare(`UPDATE claims SET created_at = created_at + ?
+      WHERE user_id = ? AND claim_key = ? AND ${gate}`)
+      .bind(reward.coin, uid, coinKey, match.id, uid, token));
+    stmts.push(db.prepare(`UPDATE economy SET gems = gems + ?, coin = coin + ?,
+        wins = wins + ?, losses = losses + ?, rp = rp + ?, updated_at = ?
+      WHERE user_id = ? AND ${gate}`)
+      .bind(reward.gems, reward.coin,
+        mode === "bot" ? 0 : isWin ? 1 : 0,
+        mode === "bot" ? 0 : isWin ? 0 : 1,
+        reward.rp, now, uid, match.id, uid, token));
+    for (const missionId of isWin ? ["duel", "win"] : ["duel"]) {
+      const def = MISSIONS_DEF.find((m) => m.id === missionId);
+      if (!def) continue;
+      stmts.push(db.prepare(`INSERT INTO mission_progress
+          (user_id, day, mission_id, prog, claimed)
+        SELECT ?, ?, ?, ?, 0 WHERE ${gate}
+        ON CONFLICT(user_id, day, mission_id)
+        DO UPDATE SET prog = MIN(?, prog + ?)`)
+        .bind(uid, day, missionId, Math.min(def.goal, 1),
+          match.id, uid, token, def.goal, 1));
+    }
+    stmts.push(db.prepare(`INSERT INTO transactions
+        (user_id, kind, detail, created_at)
+      SELECT ?, 'pvp_reward', ?, ? WHERE ${gate}`)
+      .bind(uid, JSON.stringify({
+        matchId: match.id,
+        opponent: state.names[uid === winner ? loser : winner],
+        win: isWin, gems: reward.gems, coin: reward.coin, rp: reward.rp,
+        capped, instantSurrender, mode, endReason: state.endReason,
+        turns: state.turnCount,
+      }), now, match.id, uid, token));
+  }
+  return stmts;
 }
 async function pvpComputeRewards(db, match, state) {
   const winner = state.winner;
@@ -3362,29 +3486,6 @@ async function pvpComputeRewards(db, match, state) {
   }
   state.rewards = { [winner]: winReward, [loser]: loseReward, capped, instantSurrender, mode };
 }
-async function pvpPayRewards(db, match, state) {
-  const winner = state.winner;
-  const loser = state.order.find((id) => id !== winner);
-  const { capped, instantSurrender, mode } = state.rewards;
-  const winReward = state.rewards[winner], loseReward = state.rewards[loser];
-  for (const [uid, reward, isWin] of [[winner, winReward, true], [loser, loseReward, false]]) {
-    if (uid <= 0) continue; // the BOT has no account, balance or ledger
-    if (reward.gems) await adjustBalance(db, uid, "gems", reward.gems);
-    reward.coin = await freeCoinCapped(db, uid, reward.coin);
-    if (reward.coin) await adjustBalance(db, uid, "coin", reward.coin);
-    await db.prepare(`UPDATE economy SET wins = wins + ?, losses = losses + ?,
-        rp = rp + ?, updated_at = ? WHERE user_id = ?`)
-      .bind(mode === "bot" ? 0 : isWin ? 1 : 0, mode === "bot" ? 0 : isWin ? 0 : 1, reward.rp, Date.now(), uid).run();
-    await missionProgress(db, uid, "duel", 1);
-    if (isWin) await missionProgress(db, uid, "win", 1);
-    await ledger(db, uid, "pvp_reward", {
-      matchId: match.id, opponent: state.names[uid === winner ? loser : winner],
-      win: isWin, gems: reward.gems, coin: reward.coin, rp: reward.rp,
-      capped, instantSurrender, mode, endReason: state.endReason,
-      turns: state.turnCount,
-    });
-  }
-}
 /* Turn timer: expiry auto-passes; PVP_MAX_TIMEOUTS timeouts = forfeit.
    Runs on every poll/action so a disconnected player cannot stall a
    duel forever, and a reconnecting player finds the state intact. */
@@ -3393,7 +3494,14 @@ async function pvpApplyTimeout(db, match) {
   const state = JSON.parse(match.state);
   if (state.winner) return match;
   if (state.pending) {
-    if (Date.now() <= state.pending.deadline) return match;
+    /* Deadline respons baru jalan sesudah prompt benar-benar tampil
+       dan di-ack klien; sebelum ack yang berlaku batas ack (antrean
+       animasi bot tidak memakan waktu jawab). Pend lama tanpa field
+       ack memakai deadline aslinya. */
+    const pend = state.pending;
+    const expiry = pend.ackedAt ? pend.deadline
+      : (pend.ackDeadline || pend.deadline);
+    if (Date.now() <= expiry) return match;
     pvpResolvePending(state, false); // response window expired = pass
     await pvpPersist(db, match, state);
     if (!state.winner && !state.pending && state.turnUser === PVP_BOT_ID)
@@ -3439,14 +3547,19 @@ function pvpView(match, userId) {
     pending: match.status === "active" && state.pending ? {
       id: state.pending.id, stage: state.pending.stage,
       mine: state.pending.responderId === userId,
-      deadline: state.pending.deadline,
+      deadline: state.pending.deadline || null,
+      ackDeadline: state.pending.ackDeadline || null,
+      acked: !!state.pending.ackedAt,
+      responseMs: PVP_RESPONSE_MS,
       trapId: state.pending.responderId === userId ? state.pending.trapId : null,
       options: state.pending.responderId === userId
         ? (state.pending.stage === "allfather"
             ? [{ id: "allfather", zone: -2 }]
-            : [...((state.pending.stage === "counter" || state.pending.stage === "trapcounter") && pvpAllfather(state, userId)
+            : [...((state.pending.stage === "counter" || state.pending.stage === "trapcounter" ||
+                    state.pending.stage === "countercounter") && pvpAllfather(state, userId)
                 ? [{ id: "allfather", zone: -2 }] : []),
-               ...state.players[userId].st.map((x, i) => x && (state.pending.stage === "counter" || state.pending.stage === "trapcounter"
+               ...state.players[userId].st.map((x, i) => x && (state.pending.stage === "counter" || state.pending.stage === "trapcounter" ||
+                    state.pending.stage === "countercounter"
             ? pvpCard(x.id).fx === "counter" &&
               (x.setTurn === undefined || x.setTurn < state.turnCount)
             : state.pending.stage === "fieldcounter"
@@ -3545,6 +3658,19 @@ function pvpRitualPlan(p, excludeUids, lv) {
   return best;
 }
 const PVP_RESPONSE_MS = 30000;
+/* Batas ack prompt: antrean animasi bot/lawan boleh jalan dulu,
+   jam 30 detik baru mulai saat prompt tampil + di-ack. Total
+   penantian lawan terikat ack+respons (75 dtk), tidak tanpa batas. */
+const PVP_ACK_MS = 45000;
+function pvpPendingFields(state, turnRemaining) {
+  const now = Date.now();
+  const ackDeadline = now + PVP_ACK_MS;
+  const prevDeadline = state.deadline || now;
+  state.deadline = ackDeadline;
+  return { createdAt: now, ackDeadline, ackedAt: null, deadline: null,
+    turnRemaining: turnRemaining !== undefined ? turnRemaining
+      : Math.max(5000, prevDeadline - now) };
+}
 /* Resolve attack damage after any Trap/Counter window. Attacker
    identity is re-validated: if it left the field, the attack is
    cancelled with no damage (Sam bug: destroyed attacker still hit). */
@@ -3710,16 +3836,51 @@ function pvpAllfatherGate(state, activatorId, cardId, action) {
     id: (state.eventSeq || 0) + 1, stage: "allfather",
     activatorId, responderId: foeId, defenderId: foeId,
     cardId, spellAction: checked, attackerZone: null, target: null,
-    deadline: Date.now() + PVP_RESPONSE_MS,
-    turnRemaining: Math.max(5000, state.deadline - Date.now()),
+    ...pvpPendingFields(state),
   };
-  state.deadline = state.pending.deadline;
   pvpEvent(state, "spell", activatorId, cardId,
     `${state.names[activatorId]} activates ${pvpCard(cardId).name}! ${state.names[foeId]} may negate with Allfather Storm King…`);
   return true;
 }
+/* Chain lapis 3 (Bos 19 Des): Counter Trap PENYERANG bisa dibalas
+   defender dengan Allfather / Counter Trap legal. Return true bila
+   chain ditangani di sini (bot defender otomatis / prompt manusia);
+   false = tidak ada balasan, Counter penyerang resolve seperti biasa.
+   Counter defender yang baru di-Set giliran ini tidak legal. */
+function pvpCounterCounterGate(state, pend, attackerCounterZone) {
+  const defenderId = pend.defenderId, attackerId = pend.attackerId;
+  const def = state.players[defenderId], att = state.players[attackerId];
+  const atkCtr = att.st[attackerCounterZone];
+  if (!atkCtr || pvpCard(atkCtr.id).fx !== "counter") return false;
+  const af = pvpAllfather(state, defenderId);
+  const ctrIdx = def.st.findIndex((x) => x && pvpCard(x.id).fx === "counter" &&
+    (x.setTurn === undefined || x.setTurn < state.turnCount));
+  if (!af && ctrIdx < 0) return false;
+  if (defenderId === PVP_BOT_ID) {
+    att.st[attackerCounterZone] = null; att.grave++;
+    if (af) {
+      af.m.effTurn = state.turnCount;
+      pvpEvent(state, "trap", defenderId, "allfather",
+        `Allfather Storm King negates ${pvpCard(atkCtr.id).name}! ${pvpCard(pend.trapId).name} resolves!`);
+    } else {
+      const ctr = def.st[ctrIdx]; def.st[ctrIdx] = null; def.grave++;
+      pvpEvent(state, "trap", defenderId, ctr.id,
+        `Counter Trap ${pvpCard(ctr.id).name} negates ${pvpCard(atkCtr.id).name}! ${pvpCard(pend.trapId).name} resolves!`);
+    }
+    pvpApplyTrapEffect(state, pend);
+    return true;
+  }
+  state.pending = { ...pend, stage: "countercounter",
+    responderId: defenderId, counterZone: ctrIdx,
+    attackerCounterZone, cardId: atkCtr.id,
+    ...pvpPendingFields(state, pend.turnRemaining) };
+  pvpEvent(state, "trap", attackerId, atkCtr.id,
+    `Counter Trap ${pvpCard(atkCtr.id).name} springs! ${state.names[defenderId]} may Counter…`);
+  return true;
+}
 /* Continue a pending attack after the responder chose (or timed out
-   = pass). Trap stage -> maybe Counter stage -> damage. */
+   = pass). Trap stage -> maybe Counter stage -> maybe
+   Counter-Counter stage -> trap effect / damage. */
 function pvpResolvePending(state, activate) {
   const pend = state.pending;
   if (!pend) return;
@@ -3792,6 +3953,42 @@ function pvpResolvePending(state, activate) {
     return;
   }
   const me = state.players[pend.attackerId], foe = state.players[pend.defenderId];
+  if (pend.stage === "countercounter") {
+    const atkCtr = me.st[pend.attackerCounterZone];
+    const consumeAttackerCounter = () => {
+      if (atkCtr && atkCtr.id === pend.cardId) {
+        me.st[pend.attackerCounterZone] = null; me.grave++;
+      }
+    };
+    if (activate && pend.counterZone === -2) {
+      const af = pvpAllfather(state, pend.defenderId);
+      if (af) {
+        af.m.effTurn = state.turnCount;
+        consumeAttackerCounter();
+        pvpEvent(state, "trap", pend.defenderId, "allfather",
+          `Allfather Storm King negates ${pvpCard(pend.cardId).name}! ${pvpCard(pend.trapId).name} resolves!`);
+        pvpApplyTrapEffect(state, pend);
+        return;
+      }
+    }
+    if (activate) {
+      const ctr = foe.st[pend.counterZone];
+      if (ctr && pvpCard(ctr.id).fx === "counter" &&
+          (ctr.setTurn === undefined || ctr.setTurn < state.turnCount)) {
+        foe.st[pend.counterZone] = null; foe.grave++;
+        consumeAttackerCounter();
+        pvpEvent(state, "trap", pend.defenderId, ctr.id,
+          `Counter Trap ${pvpCard(ctr.id).name} negates ${pvpCard(pend.cardId).name}! ${pvpCard(pend.trapId).name} resolves!`);
+        pvpApplyTrapEffect(state, pend);
+        return;
+      }
+    }
+    consumeAttackerCounter();
+    pvpEvent(state, "trap", pend.attackerId, pend.cardId,
+      `Counter Trap ${pvpCard(pend.cardId).name} negates ${pvpCard(pend.trapId).name}! The attack continues!`);
+    pvpResolveAttackDamage(state, pend.attackerId, pend.attackerZone, pend.target);
+    return;
+  }
   if (pend.stage === "trap") {
     if (!activate) {
       pvpEvent(state, "trap", pend.defenderId, null,
@@ -3811,9 +4008,7 @@ function pvpResolvePending(state, activate) {
     const af = pvpAllfather(state, pend.attackerId);
     if ((ctrIdx >= 0 || af) && pend.attackerId !== PVP_BOT_ID) {
       state.pending = { ...pend, stage: "counter", responderId: pend.attackerId,
-        counterZone: ctrIdx, deadline: Date.now() + PVP_RESPONSE_MS,
-        turnRemaining: Math.max(5000, state.deadline - Date.now()) };
-      state.deadline = state.pending.deadline;
+        counterZone: ctrIdx, ...pvpPendingFields(state, pend.turnRemaining) };
       pvpEvent(state, "trap", pend.defenderId, pend.trapId,
         `${pvpCard(pend.trapId).name} springs! ${state.names[pend.attackerId]} may Counter…`);
       return;
@@ -3826,6 +4021,7 @@ function pvpResolvePending(state, activate) {
       return;
     }
     if (ctrIdx >= 0) { // bot attacker counters automatically
+      if (pvpCounterCounterGate(state, pend, ctrIdx)) return;
       const ctr = me.st[ctrIdx]; me.st[ctrIdx] = null; me.grave++;
       pvpEvent(state, "trap", pend.defenderId, pend.trapId,
         `${pvpCard(pend.trapId).name} springs — but Counter Trap ${pvpCard(ctr.id).name} negates it! The attack continues!`);
@@ -3848,7 +4044,9 @@ function pvpResolvePending(state, activate) {
   }
   if (activate) {
     const ctr = me.st[pend.counterZone];
-    if (ctr && pvpCard(ctr.id).fx === "counter") {
+    if (ctr && pvpCard(ctr.id).fx === "counter" &&
+        (ctr.setTurn === undefined || ctr.setTurn < state.turnCount)) {
+      if (pvpCounterCounterGate(state, pend, pend.counterZone)) return;
       me.st[pend.counterZone] = null; me.grave++;
       pvpEvent(state, "trap", pend.attackerId, ctr.id,
         `Counter Trap ${pvpCard(ctr.id).name} negates ${pvpCard(pend.trapId).name}! The attack continues!`);
@@ -3875,12 +4073,14 @@ function pvpApplyAction(state, userId, action) {
     if (!pend) return "No Trap response is pending.";
     if (pend.responderId !== userId) return "Waiting for the other player's Trap response.";
     if (action.activate && action.zone === -2 &&
-        (pend.stage === "allfather" || pend.stage === "counter" || pend.stage === "trapcounter")) {
+        (pend.stage === "allfather" || pend.stage === "counter" ||
+         pend.stage === "trapcounter" || pend.stage === "countercounter")) {
       if (!pvpAllfather(state, userId)) return "Allfather Storm King is not available.";
-      if (pend.stage === "counter" || pend.stage === "trapcounter") pend.counterZone = -2;
+      if (pend.stage !== "allfather") pend.counterZone = -2;
     } else if (action.activate && Number.isInteger(action.zone)) {
       const mine = state.players[userId].st[action.zone];
-      const wantCounter = pend.stage === "counter" || pend.stage === "trapcounter";
+      const wantCounter = pend.stage === "counter" || pend.stage === "trapcounter" ||
+        pend.stage === "countercounter";
       const wantFieldCounter = pend.stage === "fieldcounter";
       if (!mine || (wantCounter ? pvpCard(mine.id).fx !== "counter" ||
           (mine.setTurn !== undefined && mine.setTurn >= state.turnCount)
@@ -3931,10 +4131,8 @@ function pvpApplyAction(state, userId, action) {
           activatorId: userId, responderId: foeId, defenderId: foeId,
           cardId: s.id, trapId: s.id, spellAction: checked,
           counterZone: ctrIdx, attackerZone: null, target: null,
-          deadline: Date.now() + PVP_RESPONSE_MS,
-          turnRemaining: Math.max(5000, state.deadline - Date.now()),
+          ...pvpPendingFields(state),
         };
-        state.deadline = state.pending.deadline;
         pvpEvent(state, "trap", userId, s.id,
           `${myName} activates ${pvpCard(s.id).name}! ${state.names[foeId]} may Counter…`);
         return null;
@@ -3967,8 +4165,23 @@ function pvpApplyAction(state, userId, action) {
     if (!me.monsters.some((m) => !m) && need === 0) return "Monster Zones are full.";
     const pos = action.pos === "def" ? "def" : "atk";
     if (need) {
-      own.sort((a, b) => pvpAtk(state, me.monsters[a]) - pvpAtk(state, me.monsters[b]));
-      own.slice(0, need).forEach((j) => { me.monsters[j] = null; me.grave++; });
+      /* Tribute DIPILIH pemain (Bos 19 Des), server memvalidasi dari
+         state sendiri: jumlah persis, zona unik 0-2, terisi monster
+         milik pengirim. Bot tetap otomatis terlemah. */
+      let chosen;
+      if (action.tributes !== undefined) {
+        if (!Array.isArray(action.tributes) ||
+            action.tributes.length !== need ||
+            new Set(action.tributes).size !== need ||
+            action.tributes.some((j) => !Number.isInteger(j) || j < 0 || j > 2 ||
+              !me.monsters[j]))
+          return `Choose exactly ${need} Tribute${need > 1 ? "s" : ""} from your field.`;
+        chosen = action.tributes;
+      } else if (userId === PVP_BOT_ID) {
+        own.sort((a, b) => pvpAtk(state, me.monsters[a]) - pvpAtk(state, me.monsters[b]));
+        chosen = own.slice(0, need);
+      } else return `Choose exactly ${need} Tribute${need > 1 ? "s" : ""} from your field.`;
+      chosen.forEach((j) => { me.monsters[j] = null; me.grave++; });
     }
     me.hand = me.hand.filter((x) => x.uid !== h.uid);
     state.summonUsed = true;
@@ -3992,8 +4205,47 @@ function pvpApplyAction(state, userId, action) {
     if (CARD_INFO[spell.id] && CARD_INFO[target.id] &&
         CARD_INFO[spell.id].pack !== CARD_INFO[target.id].pack)
       return `${tc.name} can only be Ritual Summoned with its own series' Ritual Spell.`;
-    const plan = pvpRitualPlan(me, [spell.uid, target.uid], tc.lv);
-    if (!plan) return "Not enough tribute Levels for the ritual.";
+    /* Bahan Ritual DIPILIH pemain (Bos 19 Des): server memvalidasi
+       kepemilikan (uid tangan / zona field sendiri), unik, bukan
+       spell/target itu sendiri, monster, total Level cukup, dan
+       ada zona bebas sesudah bahan field pergi. Bot otomatis. */
+    let plan;
+    if (action.materials !== undefined) {
+      if (!Array.isArray(action.materials) || !action.materials.length)
+        return "Choose Ritual materials totaling Level " + tc.lv + " or more.";
+      const seen = new Set(), sel = [];
+      for (const m of action.materials) {
+        if (!m || (m.src !== "hand" && m.src !== "field"))
+          return "Invalid Ritual material.";
+        const key = m.src === "hand" ? "hand:" + m.uid : "field:" + m.zone;
+        if (seen.has(key)) return "Ritual materials must be different cards.";
+        seen.add(key);
+        if (m.src === "hand") {
+          if (m.uid === spell.uid || m.uid === target.uid)
+            return "The Ritual Spell and Ritual Monster cannot be materials.";
+          const h = handCard(m.uid);
+          if (!h || pvpCard(h.id).kind !== "monster")
+            return "That Ritual material is not a monster in your hand.";
+          sel.push({ src: "hand", uid: h.uid, id: h.id, lv: pvpCard(h.id).lv });
+        } else {
+          if (!Number.isInteger(m.zone) || m.zone < 0 || m.zone > 2 ||
+              !me.monsters[m.zone])
+            return "That Ritual material is not on your field.";
+          const fm = me.monsters[m.zone];
+          sel.push({ src: "field", i: m.zone, id: fm.id, lv: pvpCard(fm.id).lv });
+        }
+      }
+      const sum = sel.reduce((a, m) => a + m.lv, 0);
+      if (sum < tc.lv)
+        return "Ritual materials total Level " + sum + " — need " + tc.lv + " or more.";
+      if (!me.monsters.some((m) => !m) && !sel.some((m) => m.src === "field"))
+        return "Monster Zones are full — include a field monster as material.";
+      plan = { sel, sum,
+        names: sel.map((m) => pvpCard(m.id).name.split(",")[0] + ` Lv.${m.lv}`) };
+    } else if (userId === PVP_BOT_ID) {
+      plan = pvpRitualPlan(me, [spell.uid, target.uid], tc.lv);
+      if (!plan) return "Not enough tribute Levels for the ritual.";
+    } else return "Choose Ritual materials totaling Level " + tc.lv + " or more.";
     if (pvpAllfatherGate(state, userId, spell.id, action)) return null;
     plan.sel.filter((m) => m.src === "field").forEach((m) => { me.monsters[m.i] = null; });
     const gone = new Set([spell.uid, target.uid, ...plan.sel.filter((m) => m.src === "hand").map((m) => m.uid)]);
@@ -4071,10 +4323,8 @@ function pvpApplyAction(state, userId, action) {
         activatorId: userId, responderId: foeId, defenderId: foeId,
         fieldId: h.id, counterZone: ctrIdx, trapZone: ctrIdx,
         trapId: foe.st[ctrIdx].id, attackerZone: null, target: null,
-        deadline: Date.now() + PVP_RESPONSE_MS,
-        turnRemaining: Math.max(5000, state.deadline - Date.now()),
+        ...pvpPendingFields(state),
       };
-      state.deadline = state.pending.deadline;
       pvpEvent(state, "spell", userId, h.id,
         `${myName} activates the Field Spell ${c.name}! ${state.names[foeId]} may Counter…`);
       return null;
@@ -4221,11 +4471,9 @@ function pvpApplyAction(state, userId, action) {
         attackerId: userId, defenderId: foeId, responderId: foeId,
         attackerZone: ai2, target: direct ? null : di,
         trapZone: trapIdx, trapId: foe.st[trapIdx].id,
-        deadline: Date.now() + PVP_RESPONSE_MS,
-        turnRemaining: Math.max(5000, state.deadline - Date.now()),
+        ...pvpPendingFields(state),
       };
       state.pending = pend;
-      state.deadline = pend.deadline;
       pvpEvent(state, "attackDeclare", userId, att.id,
         `${attName} attacks! ${state.names[foeId]} may respond…`);
       if (foeId === PVP_BOT_ID) pvpResolvePending(state, true);
@@ -4728,6 +4976,46 @@ async function pvpRoute(db, request, route, method) {
       }
       await pvpSleep(1000);
     }
+  }
+  if (route === "pvp/pending/ack" && method === "POST") {
+    /* Prompt respons baru tampil di klien (sesudah antrean animasi):
+       jam 30 detik dimulai SEKARANG, terikat batas ack+respons.
+       Hanya responder, id+stage persis, sekali saja (idempoten). */
+    let match = await db.prepare("SELECT * FROM pvp_matches WHERE id = ?")
+      .bind(String(body.matchId || "")).first();
+    if (!match || (match.p1 !== user.id && match.p2 !== user.id))
+      return json({ error: "Match not found." }, 404);
+    match = await pvpApplyTimeout(db, match);
+    if (match.status !== "active")
+      return json({ error: "This duel is already finished.",
+                    view: pvpView(match, user.id) }, 409);
+    const state = JSON.parse(match.state);
+    const pend = state.pending;
+    if (!pend || pend.responderId !== user.id ||
+        pend.id !== body.pendingId || pend.stage !== body.stage)
+      return json({ error: "That response window is no longer open.",
+                    view: pvpView(match, user.id) }, 409);
+    if (pend.ackedAt)
+      return json({ ok: true, deadline: pend.deadline,
+                    serverNow: Date.now(), version: match.version });
+    const now = Date.now();
+    pend.ackedAt = now;
+    pend.deadline = Math.min(now + PVP_RESPONSE_MS,
+      (pend.ackDeadline || now) + PVP_RESPONSE_MS);
+    state.deadline = pend.deadline;
+    if (!(await pvpPersist(db, match, state))) {
+      const fresh = await db.prepare("SELECT * FROM pvp_matches WHERE id = ?")
+        .bind(match.id).first();
+      const fp = fresh && fresh.status === "active"
+        ? JSON.parse(fresh.state).pending : null;
+      if (fp && fp.id === pend.id && fp.stage === pend.stage && fp.ackedAt)
+        return json({ ok: true, deadline: fp.deadline,
+                      serverNow: Date.now(), version: fresh.version });
+      return json({ error: "The duel state changed — refreshed.",
+                    view: fresh ? pvpView(fresh, user.id) : null }, 409);
+    }
+    return json({ ok: true, deadline: pend.deadline,
+                  serverNow: Date.now(), version: match.version });
   }
   if (route === "pvp/action" && method === "POST") {
     let match = await db.prepare("SELECT * FROM pvp_matches WHERE id = ?")

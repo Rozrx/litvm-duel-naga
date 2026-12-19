@@ -23,6 +23,7 @@ const CARDS = eval("(" + idx.slice(cs + 12, idx.indexOf("\n};", cs) + 2) + ")");
 function makeDb() {
   const sqlite = new DatabaseSync(":memory:");
   const wrap = (sql, args) => ({
+    _sql: sql, _args: args,
     bind(...a) { return wrap(sql, a); },
     async first() { return sqlite.prepare(sql).get(...args) || null; },
     async all() { return { results: sqlite.prepare(sql).all(...args) }; },
@@ -31,7 +32,16 @@ function makeDb() {
       return { meta: { last_row_id: Number(info.lastInsertRowid), changes: Number(info.changes) } };
     },
   });
-  return { prepare: (sql) => wrap(sql, []), _sqlite: sqlite };
+  const batch = async (stmts) => {
+    sqlite.exec("BEGIN");
+    try {
+      const out = [];
+      for (const st of stmts) out.push(await st.run());
+      sqlite.exec("COMMIT");
+      return out;
+    } catch (e) { sqlite.exec("ROLLBACK"); throw e; }
+  };
+  return { prepare: (sql) => wrap(sql, []), batch, _sqlite: sqlite };
 }
 
 async function main() {
@@ -144,20 +154,43 @@ async function main() {
       if (!tc.ritual || tc.kind !== "monster") continue;
       const mats = [
         ...v.me.hand.filter((h) => h.uid !== spell.uid && h.uid !== t.uid &&
-          CARDS[h.id].kind === "monster").map((h) => CARDS[h.id].lv),
-        ...v.me.monsters.filter(Boolean).map((m) => CARDS[m.id].lv),
+          CARDS[h.id].kind === "monster")
+          .map((h) => ({ src: "hand", uid: h.uid, lv: CARDS[h.id].lv })),
+        ...v.me.monsters.map((m, i) => m ? { src: "field", zone: i, lv: CARDS[m.id].lv } : null)
+          .filter(Boolean),
       ];
-      // subset-sum >= lv (small n)
+      // subset-sum >= lv (small n); bahan dipilih klien seperti picker
       for (let mask = 1; mask < (1 << mats.length); mask++) {
-        let sum = 0;
-        for (let j = 0; j < mats.length; j++) if (mask & (1 << j)) sum += mats[j];
-        if (sum >= tc.lv) return { spellUid: spell.uid, targetUid: t.uid };
+        let sum = 0; const sel = [];
+        for (let j = 0; j < mats.length; j++)
+          if (mask & (1 << j)) { sum += mats[j].lv; sel.push(mats[j]); }
+        if (sum >= tc.lv) return { spellUid: spell.uid, targetUid: t.uid,
+          materials: sel.map((m) => m.src === "hand"
+            ? { src: "hand", uid: m.uid } : { src: "field", zone: m.zone }) };
       }
     }
     return null;
   }
+  async function resolvePending(call, v) {
+    // Klien asli: responder ack lalu menjawab prompt; chain bisa
+    // bolak-balik (trap -> counter -> countercounter).
+    for (let i = 0; i < 8 && v.status === "active" && v.pending; i++) {
+      const responder = v.pending.mine ? call : (call === A ? B : A);
+      let rv = await viewOf(responder);
+      if (!rv.pending) break;
+      await responder("pvp/pending/ack", "POST",
+        { matchId, pendingId: rv.pending.id, stage: rv.pending.stage });
+      rv = await viewOf(responder);
+      const opt = rv.pending && rv.pending.options && rv.pending.options[0];
+      await act(responder, rv, { type: "trapResponse",
+        activate: !!opt, zone: opt ? opt.zone : -1 });
+      v = await viewOf(call);
+    }
+    return v;
+  }
   async function playTurn(call, v) {
     stats.turns++;
+    v = await resolvePending(call, v);
     // main phase loop
     for (let guard = 0; guard < 12 && v.status === "active" && v.myTurn; guard++) {
       const rit = ritualPossible(v);
@@ -173,8 +206,12 @@ async function main() {
           .filter((x) => v.me.monsters.some((m) => !m) || (x.c.lv >= 5))
           .sort((a, b) => b.c.atk - a.c.atk);
         if (cands.length) {
+          const need = cands[0].c.lv >= 7 ? 2 : cands[0].c.lv >= 5 ? 1 : 0;
+          const tributes = v.me.monsters.map((m, i) => m ? i : -1).filter((i) => i >= 0)
+            .sort((a, b) => CARDS[v.me.monsters[a].id].atk - CARDS[v.me.monsters[b].id].atk)
+            .slice(0, need);
           v = await act(call, v, { type: "summon", handUid: cands[0].h.uid,
-            cardId: cands[0].h.id, pos: "atk" });
+            cardId: cands[0].h.id, pos: "atk", ...(need ? { tributes } : {}) });
           continue;
         }
       }
@@ -223,6 +260,7 @@ async function main() {
         const targets = v.foe.monsters.map((t, j) => (t ? j : -1)).filter((j) => j >= 0);
         if (!targets.length) {
           v = await act(call, v, { type: "attack", attacker: i, target: null });
+          v = await resolvePending(call, v);
           continue;
         }
         const win = targets.filter((j) => {
@@ -234,6 +272,7 @@ async function main() {
                           (v.foe.monsters[a].faceup ? CARDS[v.foe.monsters[a].id].atk : 0))[0];
         if (win !== undefined) {
           v = await act(call, v, { type: "attack", attacker: i, target: win });
+          v = await resolvePending(call, v);
         } else if (atk >= 1600) {
           // trade into the weakest target rather than stall forever
           const weakest = targets.sort((a, b) => {
@@ -243,9 +282,11 @@ async function main() {
             return sa - sb;
           })[0];
           v = await act(call, v, { type: "attack", attacker: i, target: weakest });
+          v = await resolvePending(call, v);
         }
       }
     }
+    v = await resolvePending(call, v);
     if (v.status === "active" && v.myTurn) v = await act(call, v, { type: "endTurn" });
     return v;
   }

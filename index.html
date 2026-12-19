@@ -312,7 +312,28 @@ h2.screentitle{font-family:Cinzel,serif;font-size:26px;letter-spacing:2px;margin
 #summoncard{width:min(70vw,290px);animation:summonin .8s cubic-bezier(.2,1.35,.35,1)}
 #summoncard .card{width:100%;filter:drop-shadow(0 0 36px rgba(255,200,80,.85))}
 @keyframes summonin{from{transform:translateY(70px) rotateY(88deg) scale(.7);opacity:0}to{transform:none;opacity:1}}
-.resultbox{text-align:center;width:min(92vw,420px)} .trapprompt{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:400;width:min(92vw,380px);background:linear-gradient(165deg,rgba(46,20,74,.97),rgba(18,10,40,.97));border:1.5px solid #d9a6ff;border-radius:16px;padding:14px 16px;text-align:center;box-shadow:0 12px 44px rgba(0,0,0,.65),0 0 26px rgba(190,120,255,.45);animation:trapin .3s cubic-bezier(.2,1.35,.35,1)} @keyframes trapin{from{transform:translateX(-50%) translateY(26px) scale(.94);opacity:0}to{transform:translateX(-50%);opacity:1}} .trapprompt h3{margin:0 0 4px;font-size:17px;color:#f0dcff} .trapprompt p{margin:0 0 10px;font-size:13.5px;color:#d8c8f5} .trapprompt .tpbar{height:5px;border-radius:3px;background:rgba(255,255,255,.16);overflow:hidden;margin-bottom:12px} .trapprompt .tpbar i{display:block;height:100%;background:#d9a6ff;border-radius:3px} .trapprompt .tprow{display:flex;gap:10px} .trapprompt button{flex:1;padding:12px 8px;border-radius:12px;border:0;font-weight:800;font-size:15px;cursor:pointer} .trapprompt .tpact{background:linear-gradient(180deg,#b45cff,#7c2be0);color:#fff} .trapprompt .tpskip{background:rgba(255,255,255,.13);color:#e6dcff}
+.resultbox{text-align:center;width:min(92vw,420px)} /* lf-material-picker: pilihan Tribute / bahan Ritual oleh pemain */
+.matpickwrap{position:fixed;inset:0;z-index:420;display:flex;align-items:center;justify-content:center;background:rgba(3,8,24,.72);padding:14px;box-sizing:border-box}
+.matpick{width:min(94vw,430px);max-height:92dvh;overflow:auto;background:linear-gradient(168deg,rgba(30,54,116,.96),rgba(8,18,48,.97));border:1.5px solid rgba(255,210,122,.75);border-radius:20px;padding:16px;box-sizing:border-box;text-align:center;box-shadow:0 18px 52px rgba(0,0,0,.66)}
+.matpick h3{margin:0 0 4px;font-size:18px;color:#ffe9b0;letter-spacing:.04em}
+.matpick .mpsub{margin:0 0 12px;font-size:13px;color:#cfe2ff}
+.matgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.matcand{min-width:0;position:relative;background:rgba(255,255,255,.06);border:1.5px solid rgba(160,190,255,.35);border-radius:12px;padding:6px;color:#eaf2ff;cursor:pointer;font:inherit;text-align:center}
+.matcand img{width:100%;height:auto;aspect-ratio:.72;object-fit:cover;border-radius:8px;display:block}
+.matcand .mpname{display:block;font-size:11px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:5px}
+.matcand .mpmeta{display:block;font-size:10.5px;color:#a9c4ee;margin-top:1px}
+.matcand .mpcheck{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;background:linear-gradient(180deg,#ffd75e,#e8a91c);color:#241a02;font-weight:900;line-height:22px;display:none}
+.matcand.sel{border-color:#ffd75e;box-shadow:0 0 0 1px #ffd75e,0 0 16px rgba(255,205,80,.45)}
+.matcand.sel .mpcheck{display:block}
+.mpstatus{margin:12px 0 10px;font-size:13.5px;font-weight:800;color:#ffd28a;min-height:18px}
+.mpstatus.ok{color:#8fe3a8}
+.mprow{display:flex;gap:10px}
+.mprow button{flex:1;padding:12px 8px;border-radius:12px;border:0;font-weight:900;font-size:14.5px;cursor:pointer}
+.mpgo{background:linear-gradient(180deg,#ffd75e,#e8a91c);color:#241a02}
+.mpgo:disabled{opacity:.45;cursor:default}
+.mpcancel{background:rgba(255,255,255,.13);color:#e6dcff}
+@media(min-width:768px){.matpick{width:min(92vw,540px)}.matgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.trapprompt{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:400;width:min(92vw,380px);background:linear-gradient(165deg,rgba(46,20,74,.97),rgba(18,10,40,.97));border:1.5px solid #d9a6ff;border-radius:16px;padding:14px 16px;text-align:center;box-shadow:0 12px 44px rgba(0,0,0,.65),0 0 26px rgba(190,120,255,.45);animation:trapin .3s cubic-bezier(.2,1.35,.35,1)} @keyframes trapin{from{transform:translateX(-50%) translateY(26px) scale(.94);opacity:0}to{transform:translateX(-50%);opacity:1}} .trapprompt h3{margin:0 0 4px;font-size:17px;color:#f0dcff} .trapprompt p{margin:0 0 10px;font-size:13.5px;color:#d8c8f5} .trapprompt .tpbar{height:5px;border-radius:3px;background:rgba(255,255,255,.16);overflow:hidden;margin-bottom:12px} .trapprompt .tpbar i{display:block;height:100%;background:#d9a6ff;border-radius:3px} .trapprompt .tprow{display:flex;gap:10px} .trapprompt button{flex:1;padding:12px 8px;border-radius:12px;border:0;font-weight:800;font-size:15px;cursor:pointer} .trapprompt .tpact{background:linear-gradient(180deg,#b45cff,#7c2be0);color:#fff} .trapprompt .tpskip{background:rgba(255,255,255,.13);color:#e6dcff}
 .resultbox .rt{font-family:Cinzel,serif;font-weight:900;font-style:italic;font-size:56px;letter-spacing:3px;color:#ffe27a;text-shadow:0 0 36px rgba(255,170,40,.9),0 4px 0 rgba(120,60,0,.8)}
 .resultbox.lose .rt{color:#c9d8f5;text-shadow:0 0 30px rgba(120,160,255,.8),0 4px 0 rgba(20,40,90,.8)}
 .resultbox p{font-weight:700;font-size:18px;color:#dff0ff}
@@ -10338,7 +10359,7 @@ function handTap(i){
   if(c.kind==="monster"&&c.ritual){
    const rite=D.me.hand.find(h=>CARDS[h.id].fx==="ritual"&&CARDS[h.id].pack===c.pack);
    const plan=rite?ritualPlan(D.me,[rite.uid,h.uid],c.lv):null;
-   acts=plan?`<span style="font-weight:800;color:#8fd8ff">Ritual Monster Lv.${c.lv} — tap “${CARDS[rite.id].name}” in your hand to Ritual Summon it (tributes: ${plan.names.join(" + ")})</span>`
+   acts=plan?`<span style="font-weight:800;color:#8fd8ff">Ritual Monster Lv.${c.lv} — tap “${CARDS[rite.id].name}” in your hand, then choose your Ritual materials (total Lv.${c.lv}+)</span>`
     :`<span style="font-weight:800;color:#ffd28a">Ritual Monster — needs a Ritual Spell plus tributes totaling Lv.${c.lv}+ from hand/field</span>`;
   }else if(c.kind==="monster"){
    const need=tributeNeeded(c),own=D.me.monsters.filter(Boolean).length,free=D.me.monsters.some(m=>!m);
@@ -10587,6 +10608,47 @@ function applySummonFx(side,id){
   const got=D[side].hand.length>before?D[side].hand[D[side].hand.length-1]:null;
   D.log=(D.log?D.log+" ":"")+(D.deckOut?`${c.name} — ${side==="me"?"your deck is":"opponent deck is"} empty, cannot draw!`:side==="me"&&got?`${c.name} draws 1 card: ${CARDS[got.id].name}.`:`${c.name} draws 1 card.`)}
 }
+/* Pilihan bahan oleh pemain (Bos 19 Des): Tribute + Ritual material
+   tidak lagi otomatis terlemah. Picker tidak mengubah state apa pun
+   sebelum CONFIRM — batal/refresh di tengah pilihan aman, kartu
+   tetap utuh. Preselect = pilihan otomatis lama, pemain bebas ganti. */
+let _matPickFinish=null;
+function materialPicker(o){
+ return new Promise(resolve=>{
+  if(_matPickFinish)_matPickFinish(null);
+  const sel=new Set((o.preselect||[]).filter(k=>o.candidates.some(c=>c.key===k)));
+  const wrap=document.createElement("div");wrap.className="matpickwrap";
+  wrap.innerHTML=`<div class="matpick" role="dialog" aria-label="${esc(o.title)}">
+   <h3>${esc(o.title)}</h3><p class="mpsub">${esc(o.sub)}</p>
+   <div class="matgrid">${o.candidates.map(c=>{const card=CARDS[c.id];
+    return `<button type="button" class="matcand${sel.has(c.key)?" sel":""}" data-key="${esc(c.key)}">
+     <span class="mpcheck">✓</span><img src="${A}${card.img}.webp" alt=""
+      onerror="this.onerror=null;this.src='assets/hero.webp'">
+     <span class="mpname">${esc(card.name.split(",")[0])}</span>
+     <span class="mpmeta">Lv.${card.lv} · ${esc(c.meta)}</span></button>`}).join("")}</div>
+   <div class="mpstatus"></div>
+   <div class="mprow"><button type="button" class="mpcancel">CANCEL</button>
+   <button type="button" class="mpgo">${esc(o.confirmLabel)}</button></div></div>`;
+  document.body.appendChild(wrap);sfx("click");
+  const status=wrap.querySelector(".mpstatus"),go=wrap.querySelector(".mpgo");
+  const chosen=()=>o.candidates.filter(c=>sel.has(c.key));
+  const paint=()=>{const v=o.validate(chosen());
+   status.textContent=v.text;status.classList.toggle("ok",!!v.ok);go.disabled=!v.ok};
+  let done=false;
+  const finish=v=>{if(done)return;done=true;_matPickFinish=null;wrap.remove();resolve(v)};
+  _matPickFinish=finish;
+  wrap.querySelectorAll(".matcand").forEach(b=>b.onclick=()=>{
+   const k=b.dataset.key;
+   if(sel.has(k))sel.delete(k);
+   else{if(o.max&&sel.size>=o.max)sel.delete(sel.values().next().value);sel.add(k)}
+   b.classList.toggle("sel",sel.has(k));
+   wrap.querySelectorAll(".matcand").forEach(x=>x.classList.toggle("sel",sel.has(x.dataset.key)));
+   sfx("click");paint()});
+  wrap.querySelector(".mpcancel").onclick=()=>finish(null);
+  go.onclick=()=>{if(o.validate(chosen()).ok)finish(chosen())};
+  paint();
+ });
+}
 async function summonFromHand(uid,pos){
  if(!D||D.busy||D.over||!D.myTurn||D.phase!=="main"||D.pending||D.summonUsed)return;
  const h=D.me.hand.find(x=>x.uid===uid);if(!h)return;
@@ -10594,15 +10656,31 @@ async function summonFromHand(uid,pos){
  const need=tributeNeeded(c),own=D.me.monsters.filter(Boolean).length;
  if(need>own||(!need&&!D.me.monsters.some(m=>!m)))return;
  closeDetail();
- if(D.pvpServer){pvpAction({type:"summon",handUid:h.uid,cardId:h.id,pos});return}
+ let tributeZones=null;
+ if(need){
+  const cands=D.me.monsters.map((m,j)=>m?{key:"field:"+j,zone:j,id:m.id,
+   meta:(m.faceup?(m.pos==="atk"?"ATK ":"DEF ")+atkOf(m):"Face-down")+" · Field"}:null).filter(Boolean);
+  const weakest=[...cands].sort((a,b)=>atkOf(D.me.monsters[a.zone])-atkOf(D.me.monsters[b.zone]))
+   .slice(0,need).map(x=>x.key);
+  const pick=await materialPicker({title:"Choose Tribute"+(need>1?"s":""),
+   sub:c.name+" (Lv."+c.lv+") needs "+need+" Tribute"+(need>1?"s":"")+" from your field.",
+   candidates:cands,preselect:weakest,max:need,confirmLabel:"TRIBUTE SUMMON",
+   validate:sel=>({ok:sel.length===need,
+    text:sel.length===need?"✓ "+need+" Tribute"+(need>1?"s":"")+" chosen — ready"
+     :"Choose "+need+" Tribute"+(need>1?"s":"")+" ("+sel.length+"/"+need+")"})});
+  if(!pick||!D||D.over)return;
+  tributeZones=pick.map(x=>x.zone);
+ }
+ if(D.pvpServer){pvpAction({type:"summon",handUid:h.uid,cardId:h.id,pos,
+  ...(tributeZones?{tributes:tributeZones}:{})});return}
  D.busy=true;
  /* Commit summon ke state + snapshot SEBELUM animasi (Bos 19 Des):
     tribute, kartu tangan, dan monster (summoning, zona disembunyikan
     selama animasi) berpindah dalam satu blok sinkron. Refresh di
     tengah animasi resume dengan monster utuh, bukan kartu hilang. */
  const hi=D.me.hand.findIndex(x=>x.uid===uid);if(hi<0){D.busy=false;renderDuel();return}
- if(need){const idx=D.me.monsters.map((m,j)=>m?j:-1).filter(j=>j>=0).sort((a,b)=>atkOf(D.me.monsters[a])-atkOf(D.me.monsters[b])).slice(0,need);
-  idx.forEach(j=>{D.me.monsters[j]=null;D.me.grave++});D.log=`Tributed ${need} monster${need>1?"s":""}…`}
+ if(need){tributeZones.forEach(j=>{D.me.monsters[j]=null;D.me.grave++});
+  D.log=`Tributed ${need} monster${need>1?"s":""}…`}
  D.me.hand.splice(hi,1);D.summonUsed=true;missionTrack("summon");
  const zi=placeMonster(D.me,h.id,pos,pos==="atk");
  if(pos==="atk")D._summonFx={side:"me",id:h.id,zone:zi};
@@ -10634,13 +10712,40 @@ function ritualPlan(p,excludeUids,lv){
 async function ritualSummon(side,spellUid,targetUid){
  if(!D||D.busy||D.over)return;
  if(side==="me"&&(!D.myTurn||D.phase!=="main"||D.pending))return;
- if(D.pvpServer){pvpAction({type:"ritual",spellUid,targetUid});return}
  const p=D[side],spell=p.hand.find(h=>h.uid===spellUid),target=p.hand.find(h=>h.uid===targetUid);
  if(!spell||!target)return;
  const tc=CARDS[target.id];
  if(CARDS[spell.id].pack!==tc.pack){if(side==="me")toast(tc.name+" needs its own series' Ritual Spell");return}
- const plan=ritualPlan(p,[spellUid,targetUid],tc.lv);
+ let plan=ritualPlan(p,[spellUid,targetUid],tc.lv);
  if(!plan){if(side==="me")toast("Not enough tribute Levels for the ritual");return}
+ if(side==="me"){
+  closeDetail();
+  const cands=[
+   ...p.hand.filter(h=>CARDS[h.id].kind==="monster"&&h.uid!==spellUid&&h.uid!==targetUid)
+    .map(h=>({key:"hand:"+h.uid,src:"hand",uid:h.uid,id:h.id,lv:CARDS[h.id].lv,meta:"Hand"})),
+   ...p.monsters.map((m,i)=>m?{key:"field:"+i,src:"field",zone:i,id:m.id,
+    lv:CARDS[m.id].lv,meta:(m.faceup?(m.pos==="atk"?"ATK ":"DEF ")+atkOf(m):"Face-down")+" · Field"}:null)
+    .filter(Boolean)];
+  const preselect=plan.sel.map(m=>m.src==="hand"?"hand:"+m.uid:"field:"+m.i);
+  const freeZone=p.monsters.some(m=>!m);
+  const pick=await materialPicker({title:"Choose Ritual Materials",
+   sub:tc.name+" needs materials totaling Lv."+tc.lv+" or more (hand and/or field).",
+   candidates:cands,preselect,confirmLabel:"RITUAL SUMMON",
+   validate:sel=>{const sum=sel.reduce((a,x)=>a+x.lv,0);
+    const zoneOk=freeZone||sel.some(x=>x.src==="field");
+    return {ok:sum>=tc.lv&&zoneOk,
+     text:sum<tc.lv?"Total Lv."+sum+" / "+tc.lv+" — choose more materials"
+      :!zoneOk?"Total Lv."+sum+" ✓ — Monster Zones full: include a field monster"
+      :"✓ Total Lv."+sum+" / "+tc.lv+" — ready"}}});
+  if(!pick||!D||D.over)return;
+  const sel=pick.map(x=>x.src==="hand"
+   ?{src:"hand",uid:x.uid,id:x.id,lv:x.lv}
+   :{src:"field",i:x.zone,id:x.id,lv:x.lv});
+  plan={sel,sum:sel.reduce((a,m)=>a+m.lv,0),
+   names:sel.map(m=>CARDS[m.id].name.split(",")[0]+` Lv.${m.lv}`)};
+  if(D.pvpServer){pvpAction({type:"ritual",spellUid,targetUid,
+   materials:sel.map(m=>m.src==="hand"?{src:"hand",uid:m.uid}:{src:"field",zone:m.i})});return}
+ }
  closeDetail();D.busy=true;D.attacker=null;renderDuel();
  if(await allfatherNegateCheck(side,spell.id)){
   p.hand=p.hand.filter(h=>h.uid!==spellUid);p.grave++;D.busy=false;renderDuel();return}
@@ -11342,6 +11447,7 @@ function trapPromptCloseAll(){[..._trapPromptFinishers].forEach(f=>f(null));
 function clearDuelPrompts(){
  _duelGen++;
  trapPromptCloseAll();
+ try{if(_matPickFinish)_matPickFinish(null)}catch(e){}
  try{closeDetail()}catch(e){}
  document.querySelectorAll(".banner").forEach(e=>e.remove());
  const lg=document.getElementById("duellogov");if(lg)lg.classList.remove("on");
@@ -11497,12 +11603,49 @@ async function resolveAttack(attSide,attIdx,defIdx){
    D.log=`${CARDS[trap.id].name} is negated — the attack continues!`;renderDuel();await sleep(380);
   }else if(ctrIdx>=0){
    const ctr=A.st[ctrIdx];
-   D.trapFx={side:attSide,i:ctrIdx};D.log=`Counter Trap! ${CARDS[ctr.id].name} negates ${CARDS[trap.id].name}!`;
+   D.trapFx={side:attSide,i:ctrIdx};D.log=`Counter Trap! ${CARDS[ctr.id].name} springs!`;
    renderDuel();sfx("spell");
    fxImpact(document.querySelector(`[data-st="${attSide}-${ctrIdx}"]`),"#7dffce");fxShake(false);await sleep(520);
-   D.trapFx=null;A.st[ctrIdx]=null;A.grave++;renderDuel();
+   D.trapFx=null;renderDuel();
    await spellCastFx(ctr.id,1050);
-   D.log=`${CARDS[trap.id].name} is negated — the attack continues!`;renderDuel();await sleep(380);
+   /* Chain lapis 3 (Bos 19 Des): defender boleh membalas Counter
+      penyerang dengan Allfather / Counter Trap legal. Bila dibalas,
+      Counter penyerang gugur dan trap asli tetap resolve di bawah. */
+   const _counterNegated=await trapNegateCheck(attSide,ctr.id);
+   A.st[ctrIdx]=null;A.grave++;renderDuel();
+   if(!_counterNegated){
+    D.log=`${CARDS[trap.id].name} is negated — the attack continues!`;renderDuel();await sleep(380);
+   }else{
+    D.log=`${CARDS[ctr.id].name} is negated — ${CARDS[trap.id].name} resolves!`;renderDuel();await sleep(380);
+    if(CARDS[trap.id].fx==="destroy"){
+     if(omegaProtect(attSide,attIdx)){D.log=`${CARDS[trap.id].name} strikes ${CARDS[att.id].name}, but it survives by its effect — the attack continues!`;renderDuel();await sleep(520)}
+     else{D.log=`${CARDS[trap.id].name} destroys the attacker ${CARDS[att.id].name}!`;
+     A.monsters[attIdx]=null;A.grave++;renderDuel();
+     await attackFx({attSide,attIdx,attId:att.id,defSide,defIdx,stay:true,fast:true,
+      destroyed:[{side:attSide,i:attIdx,id:att.id}],label:"DESTROYED",noFlash:true});
+     busyDone();checkEnd();return}}
+    else if(CARDS[trap.id].fx==="boost"&&defIdx!==null&&B.monsters[defIdx]){
+     B.monsters[defIdx].atkMod=(B.monsters[defIdx].atkMod||0)+700;
+     D.log=`${CARDS[trap.id].name}: ${CARDS[B.monsters[defIdx].id].name} gains 700 ATK!`;renderDuel();
+     fxParticles(zoneEl(defSide,defIdx),"#7dffce",12,54);await sleep(460)}
+    else if(CARDS[trap.id].fx==="mirror"){
+     if(omegaProtect(attSide,attIdx)){D.log=`${CARDS[trap.id].name} strikes ${CARDS[att.id].name}, but it survives by its effect — the attack continues!`;renderDuel();await sleep(520)}
+     else{D.log=`${CARDS[trap.id].name} destroys the attacker ${CARDS[att.id].name}!`;
+     A.monsters[attIdx]=null;A.grave++;renderDuel();
+     await attackFx({attSide,attIdx,attId:att.id,defSide,defIdx,stay:true,fast:true,
+      destroyed:[{side:attSide,i:attIdx,id:att.id}],label:"DESTROYED",noFlash:true});
+     busyDone();checkEnd();return}}
+    else if(CARDS[trap.id].fx==="stkill"){
+     if(D.field&&D.field.side===attSide){const dead=D.field;D.field=null;A.grave++;
+      D.log=`${CARDS[trap.id].name} destroys the Field Spell ${CARDS[dead.id].name}! The attack continues!`}
+     else{const zi=A.st.findIndex(Boolean);if(zi>=0){A.st[zi]=null;A.grave++}
+      D.log=`${CARDS[trap.id].name} destroys a Set card! The attack continues!`}
+     renderDuel();fxShake(false);sfx("destroy");await sleep(520)}
+    else if(CARDS[trap.id].fx==="weaken"){const _before=atkOf(att);att.atkMod=(att.atkMod||0)-800;D.log=`${CARDS[trap.id].name}: ${CARDS[att.id].name} loses 800 ATK (${_before} → ${atkOf(att)})!`;renderDuel();fxParticles(zoneEl(attSide,attIdx),"#d9a6ff",12,54);await sleep(460)}
+    else if(CARDS[trap.id].fx==="snare"){await trapSmokeFx(zoneEl(attSide,attIdx));att.pos="def";drawCard(B);D.log=D.deckOut?`${CARDS[trap.id].name} negates the attack — ${defSide==="me"?"your deck is":"opponent deck is"} empty, cannot draw!`:`${CARDS[trap.id].name} negates the attack, switches ${CARDS[att.id].name} to Defense Position, and ${defSide==="me"?"you draw":"opponent draws"} 1 card!`;renderDuel();
+     await attackFx({attSide,attIdx,attId:att.id,defSide,defIdx,stay:true,fast:true,label:"NEGATED",noFlash:true});
+     busyDone();checkEnd();return}
+   }
   }  else if(CARDS[trap.id].fx==="destroy"){
    if(omegaProtect(attSide,attIdx)){D.log=`${CARDS[trap.id].name} strikes ${CARDS[att.id].name}, but it survives by its effect — the attack continues!`;renderDuel();await sleep(520)}
    else{D.log=`${CARDS[trap.id].name} destroys the attacker ${CARDS[att.id].name}!`;
@@ -12237,7 +12380,9 @@ function pvpTick(){
  if(!el||!D||!D.pvpServer)return;
  if(D.over){el.textContent="Duel finished";el.classList.remove("low");return}
  const left=Math.max(0,Math.round((D.deadline-(Date.now()+PVP.clockOffset))/1000));
- el.textContent=(D.pendingTrap?(D.pendingTrap.mine?"⚡ Trap response · ":"⚡ Waiting Trap response · ")
+ el.textContent=D.pendingTrap&&D.pendingTrap.mine&&!D.pendingTrap.acked
+  ?"⚡ Trap response incoming…"
+  :(D.pendingTrap?(D.pendingTrap.mine?"⚡ Trap response · ":"⚡ Waiting Trap response · ")
   :(D.myTurn?"⏱ Your turn · ":"⏱ Opponent turn · "))+left+"s";
  el.classList.toggle("low",left<=10);
  if(left<=0&&!PVP.busy)pvpPoll();
@@ -12409,7 +12554,7 @@ async function pvpTrapFx(ev,next,sim,view){
  const defIdx=sim[defSide].monsters.findIndex(Boolean);
  await chargeFx(attSide,attIdx);
  await spellCastFx(ev.cardId,820);
- if(mayCounter)return; /* trap baru springs, belum resolve — penyerang masih memilih Counter/Allfather */
+ if(mayCounter||trap.fx==="counter")return; /* chain belum resolve / Counter tampil saja — hasil di event berikutnya */
  if(countered||trap.fx==="weaken"||trap.fx==="boost"||trap.fx==="stkill"){
   if(trap.fx==="weaken"&&sim[attSide].monsters[attIdx])
    sim[attSide].monsters[attIdx].atkMod=(sim[attSide].monsters[attIdx].atkMod||0)-800;
@@ -12434,6 +12579,23 @@ async function pvpPendingPrompt(view){
  if(!pend||view.status!=="active"||!document.querySelector("#scr-duel.on"))return;
  if(_pvpPromptId===view.matchId+":"+pend.id+":"+pend.stage)return;
  _pvpPromptId=view.matchId+":"+pend.id+":"+pend.stage;
+ /* Ack: prompt baru tampil sesudah antrean animasi selesai — jam
+    30 detik server dimulai sekarang, bukan saat pending dibuat. */
+ if(pend.acked===false){
+  try{
+   const ack=await pvpApi("/api/pvp/pending/ack","POST",
+    {matchId:view.matchId,pendingId:pend.id,stage:pend.stage});
+   PVP.version=ack.version;
+   PVP.clockOffset=(ack.serverNow||Date.now())-Date.now();
+   pend.deadline=ack.deadline;pend.acked=true;
+   if(D&&D.pvpServer&&D.matchId===view.matchId){
+    D.deadline=ack.deadline;
+    if(D.pendingTrap){D.pendingTrap.deadline=ack.deadline;D.pendingTrap.acked=true}}
+  }catch(e){
+   if(e.data&&e.data.view){await pvpApplyView(e.data.view,false);return}
+   pend.deadline=pend.ackDeadline||pend.deadline; /* fallback: jawab sebelum batas ack */
+  }
+ }
  const attMon=pend.stage==="trap"
   ?(view.foe.monsters[pend.attackerZone]||{}):(view.me.monsters[pend.attackerZone]||{});
  const attName=attMon.id&&CARDS[attMon.id]?CARDS[attMon.id].name:"The attacker";
@@ -12442,7 +12604,7 @@ async function pvpPendingPrompt(view){
   pend.stage==="fieldcounter"&&pend.fieldId&&CARDS[pend.fieldId]?CARDS[pend.fieldId].name:null,
   pend.stage==="allfather"&&pend.cardId&&CARDS[pend.cardId]
    ?"Negate <b>"+esc(CARDS[pend.cardId].name)+"</b> with Allfather Storm King?"
-   :pend.stage==="trapcounter"&&pend.cardId&&CARDS[pend.cardId]
+   :(pend.stage==="trapcounter"||pend.stage==="countercounter")&&pend.cardId&&CARDS[pend.cardId]
    ?"Negate <b>"+esc(CARDS[pend.cardId].name)+"</b>?":null,
   pend.deadline?pend.deadline-(PVP.clockOffset||0):null);
  if(PVP.matchId===view.matchId&&D&&D.pvpServer&&!D.over)
