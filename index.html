@@ -2275,8 +2275,8 @@ img{image-rendering:auto}
   0 2px 0 rgba(122,30,0,.72),2px 2px 0 rgba(60,10,0,.6),-2px 2px 0 rgba(60,10,0,.6),
   0 6px 16px rgba(0,0,0,.55);will-change:transform,opacity}
 .atkfx-shard{width:9px;height:9px;background:var(--atk)}
-.zone.atkfx-dim .holo{opacity:0!important;transition:none!important;animation-play-state:paused!important}
-.zone.atkfx-show .holo{transition:none!important;animation-play-state:paused!important}
+.zone.atkfx-dim .holo{opacity:0!important;transition:none!important}
+.zone.atkfx-show .holo{transition:none!important}
 #spellfx:not(.on) .magiccircle i,#summonfx:not(.on)::before,
 #spellfx:not(.on)::before,.overlay:not(.on) .foil{animation:none!important}
 body.fx-low .cine .cine-rays{animation:none;opacity:.28}
@@ -5737,14 +5737,10 @@ body.fx-low .lfslab .artfx{display:none!important}
  .overlay .resultbox,.overlay .modal{max-width:min(92vw,560px)}
 }
 .nameplate{width:calc(100% + 4px)!important;max-width:calc(100% + 4px)}
-/* HP: hologram HP dibesarkan sedikit (131/117, dari 125/112) — lebar visual
-   monster dinormalkan HOLO_FIT di dalam kotaknya, jadi tidak menutupi
-   zona sebelah. Pad/layar lebar tetap 112/104 (laporan Kun: sprite
-   menutupi zona spell/trap lawan). */
-@media(max-width:767px){
- #scr-duel .zone .holo{width:min(131cqw,101cqh)!important}
- #scr-duel .zone.defpos .holo{width:min(117cqw,91cqh)!important}
-}
+/* HP: animasi/ukuran hologram versi enak sebelum laporan Mat
+   (154/138, UR 176/158 di lf-holo-detail + lf-ur-holo-premium).
+   Pad/layar lebar tetap 112/104 (laporan Kun: sprite menutupi
+   zona spell/trap lawan). */
 @media(min-width:768px){
  #scr-duel .zone .holo{width:min(112cqw,87cqh)!important}
  #scr-duel .zone.defpos .holo{width:min(104cqw,81cqh)!important}
@@ -10105,7 +10101,7 @@ function renderDuel(){
       style/layout penuh tiap renderDuel (869ms -> 9,8ms di VM tanpa
       itu) = lag tiap aksi di HP. Fase float dijaga animation-delay
       negatif dari jam monotonic, tanpa baca layout sama sekali. */
-   rec.h.style.animationDelay="";h.replaceWith(rec.h);
+   rec.h.style.animationDelay=(-((performance.now()/1000)%5.6)).toFixed(3)+"s";h.replaceWith(rec.h);
    if(rec.t!=null)try{rec.h.getAnimations().forEach(a=>{a.currentTime=rec.t})}catch(e){}}});
  document.querySelectorAll("#scr-duel .zone[data-zone] .mini").forEach(mn=>{
   const z=mn.closest(".zone"),img=mn.querySelector("img");
@@ -10901,10 +10897,9 @@ async function attackFx(o){
  if(reducedMotion()){
   await Promise.race([sleep(340),skipP]);
   document.removeEventListener("pointerdown",onSkip);
-  finishLp();attEl.classList.add("atkfx-show");attEl.classList.remove("atkfx-dim");
+  finishLp();ov.remove();dmgNodes.forEach(({d})=>d.remove());
+  attEl.classList.add("atkfx-show");attEl.classList.remove("atkfx-dim");
   await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
-  ov.remove();dmgNodes.forEach(({d})=>d.remove());
-  await new Promise(r=>requestAnimationFrame(r));
   attEl.classList.remove("atkfx-show");
   document.body.classList.remove("lf-fx-busy");return;
  }
@@ -11013,11 +11008,14 @@ async function attackFx(o){
     ghost yang masih persis di posisi rumah, tunggu 2 frame sampai
     terlukis, baru ghost dicabut; atkfx-show dilepas sesudah paint
     berikutnya. Nol frame kosong, nol fade, tanpa render tambahan. */
+ /* Dobel saat kembali (Bos 19 Des): hologram JANGAN ditampilkan
+    selagi ghost masih ada. Ghost dicabut dan hologram ditampilkan
+    di paint yang sama (nol frame kosong, nol dobel), atkfx-show
+    ditahan 2 frame supaya transition opacity tidak memudar. */
+ ov.remove();dmgNodes.forEach(({d})=>d.remove());
  if(!attDestroyed){attEl.classList.add("atkfx-show");
   attEl.classList.remove("atkfx-dim")}
  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
- ov.remove();dmgNodes.forEach(({d})=>d.remove());
- await new Promise(r=>requestAnimationFrame(r));
  attEl.classList.remove("atkfx-show");
  document.body.classList.remove("lf-fx-busy");
 }
@@ -15870,8 +15868,8 @@ body.fx-low .magiccircle i{animation-duration:9s}
    dulu bikin kedap-kedip. Node hologram tetap dipakai ulang antar-render
    (anti restart animasi) dan float sine halus dari lf-duel-smooth. */
 @media(max-width:767px){
- #scr-duel .holo{bottom:31%;width:min(131cqw,101cqh)}
- #scr-duel .zone.defpos .holo{bottom:31%;width:min(117cqw,91cqh)}
+ #scr-duel .holo{bottom:31%;width:min(154cqw,120cqh)}
+ #scr-duel .zone.defpos .holo{bottom:31%;width:min(138cqw,108cqh)}
  #scr-duel .holo::before{display:block;inset:-6% -14% -2%;filter:none;
   opacity:.9;will-change:opacity,transform;
   background:
@@ -17470,9 +17468,12 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
 #scr-duel .zone.opp.defpos .mini,
 #scr-duel .zone.opp.defpos .setcard{transform:rotate(-90deg) scale(.68)}
 
-/* Bug Sam+Mat 19 Des: hologram tidak raksasa, modal solid, Home rapi */
+/* Bug Sam+Mat 19 Des: hologram pad/laptop tidak raksasa, modal solid,
+   Home rapi. HP Bos tetap ukuran enak sebelum laporan Mat. */
+@media(min-width:768px){
 #scr-duel .zone .holo{width:min(138cqw,108cqh)}
 #scr-duel .zone.urzone .holo{width:min(150cqw,117cqh)}
+}
 #scr-duel .defbadge{background:linear-gradient(180deg,#1d4ed8,#123a8f);color:#dbeafe}
 .overlay .resultbox{background:linear-gradient(165deg,#101d42,#070f28);border:1.5px solid rgba(255,210,122,.75);
  border-radius:18px;padding:20px 16px;box-shadow:0 18px 50px rgba(0,0,0,.7);max-height:88vh;overflow:auto}
