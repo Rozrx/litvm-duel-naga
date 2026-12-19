@@ -5931,9 +5931,9 @@ function lfConfirm(msg,okLabel){
    +'<div class="lfmodal-row"><button class="lfmodal-ok" id="lfconfirm-ok"></button>'
    +'<button class="lfmodal-no" id="lfconfirm-no">Cancel</button></div></div>';
   const curHtml=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;")
-   .replace(/([\d][\d,.]*)\s+(\$?AEGIS)\b/g,'<img class="lfcur-logo" src="assets/aegis-token.svg" alt="AEGIS"> $1 $2')
-   .replace(/([\d][\d,.]*)\s+(Coin)\b/g,'<img class="lfcur-logo" src="assets/coin-logo.webp" alt="Coin"> $1 $2')
-   .replace(/([\d][\d,.]*)\s+(Gems)\b/g,'<img class="lfcur-logo" src="assets/gems-logo.webp" alt="Gems"> $1 $2');
+   .replace(/([\d][\d,.]*)\s+(\$?AEGIS)\b/g,'<span class="lfcur-amt"><img class="lfcur-logo" src="assets/aegis-token.svg" alt="AEGIS"> $1 $2</span>')
+   .replace(/([\d][\d,.]*)\s+(Coin)\b/g,'<span class="lfcur-amt"><img class="lfcur-logo" src="assets/coin-logo.webp" alt="Coin"> $1 $2</span>')
+   .replace(/([\d][\d,.]*)\s+(Gems)\b/g,'<span class="lfcur-amt"><img class="lfcur-logo" src="assets/gems-logo.webp" alt="Gems"> $1 $2</span>');
   ov.querySelector(".lfmodal-msg").innerHTML=curHtml(body);
   if(detail.length)ov.querySelector(".lfmodal-detail").innerHTML=curHtml(detail.join(" · "));
   const okEl=ov.querySelector("#lfconfirm-ok"),okTxt=okLabel||"CONFIRM";
@@ -17839,7 +17839,9 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
  display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;
  font-size:13px;font-weight:800;color:#bfe9ff;background:rgba(255,255,255,.06);
  border:1px solid rgba(125,211,252,.4);box-shadow:none}
-.lfcur-logo{width:22px;height:22px;object-fit:contain;vertical-align:-5px}
+.lfcur-logo{display:inline-block;width:20px;height:20px;object-fit:contain;vertical-align:-5px}
+.lfcur-amt{white-space:nowrap}
+.lfmodal-ok .lfcur-logo{width:19px;height:19px;flex:none}
 .lfmodal-row{display:grid;grid-template-columns:1.35fr 1fr;gap:10px;margin-top:18px}
 .lfmodal-ok,.lfmodal-no{min-height:50px;padding:10px 12px;border-radius:12px;cursor:pointer;
  font-size:14.5px;font-weight:900;letter-spacing:.3px;display:flex;align-items:center;
