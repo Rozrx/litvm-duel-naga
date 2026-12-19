@@ -5922,7 +5922,6 @@ function lfConfirm(msg,okLabel){
   const body=lines.filter(x=>!/^balance after/i.test(x)).join("\n");
   ov.innerHTML='<div class="lfmodal" role="dialog" aria-modal="true" aria-label="'+title+'">'
    +'<span class="lfmodal-corner tl"></span><span class="lfmodal-corner tr"></span><span class="lfmodal-corner bl"></span><span class="lfmodal-corner br"></span>'
-   +'<img class="lfmodal-brand" src="assets/logo-icon.webp" alt="LiteForge Duel Arena">'
    +'<div class="lfmodal-ic k-'+kind+'">'+LF_ICONS[kind]+'</div>'
    +'<h3 class="lfmodal-title">'+title+'</h3>'
    +'<p class="lfmodal-msg"></p>'
@@ -11721,11 +11720,9 @@ function resultHTML(o){
  return `<div class="resultbox ${o.win?"win":"lose"}">${resultConfetti(o.win)}
   <div class="resrays" aria-hidden="true"></div>
   <div class="reshero" aria-hidden="true">
-   <img class="resbrand" src="assets/logo-icon.webp" alt="">
    <div class="resstage"><span class="resring r1"></span><span class="resring r2"></span>
     <img class="resmonster" src="${hero}" alt="${heroName}">
     <span class="respodium"></span></div>
-   <span class="resemblem">${o.win?"VICTORY":"DEFEAT"}</span>
   </div>
   <div class="rt">${o.title}</div>
   <p class="ressub">${o.sub}</p>
@@ -17900,14 +17897,8 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
  .resultbox .rt{font-size:44px!important}
 }
 
-/* Bos 19 Des: Victory/Defeat model monster 3D + logo lengkap */
+/* Bos 19 Des: Victory/Defeat model monster 3D, tanpa logo */
 .reshero{position:relative;height:176px;margin:-4px 0 2px;perspective:700px}
-.resbrand{position:absolute;left:0;top:0;width:58px;height:58px;object-fit:contain;border-radius:14px;
- mix-blend-mode:screen;filter:drop-shadow(0 4px 12px rgba(0,0,0,.6))}
-.resemblem{position:absolute;right:0;top:8px;padding:6px 10px;border-radius:999px;font-size:10px;
- font-weight:900;letter-spacing:2px;color:#ffe9a8;background:rgba(8,24,62,.72);
- border:1px solid rgba(255,210,122,.8);box-shadow:0 0 16px rgba(255,190,80,.25)}
-.resultbox.lose .resemblem{color:#cfe6ff;border-color:rgba(125,211,252,.8);box-shadow:0 0 16px rgba(56,189,248,.25)}
 .resstage{position:absolute;inset:0;display:grid;place-items:center;transform-style:preserve-3d}
 .resmonster{width:168px;height:168px;object-fit:contain;z-index:2;-webkit-mask-image:radial-gradient(ellipse 60% 60% at 50% 50%,#000 50%,transparent 70%);mask-image:radial-gradient(ellipse 60% 60% at 50% 50%,#000 50%,transparent 70%);
  filter:drop-shadow(0 18px 22px rgba(0,0,0,.65)) drop-shadow(0 0 24px rgba(255,190,80,.35));
@@ -17923,10 +17914,8 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
 .resultbox.lose .respodium{background:radial-gradient(50% 50% at 50% 50%,rgba(165,225,255,.7),rgba(56,189,248,.3) 55%,transparent 75%);
  box-shadow:0 0 34px rgba(56,189,248,.4)}
 .reslogo{width:26px;height:26px;object-fit:contain;filter:drop-shadow(0 2px 6px rgba(0,0,0,.55))}
-.lfmodal-brand{position:absolute;left:14px;top:12px;width:46px;height:46px;object-fit:contain;
- border-radius:12px;mix-blend-mode:screen;filter:drop-shadow(0 4px 10px rgba(0,0,0,.6))}
 @media(max-width:360px){.reshero{height:156px}.resmonster{width:148px;height:148px}
- .resbrand{width:50px;height:50px}.resring.r1{width:172px;height:172px}.resring.r2{width:132px;height:132px}}
+.resring.r1{width:172px;height:172px}.resring.r2{width:132px;height:132px}}
 @media (prefers-reduced-motion:reduce){.resmonster{animation:none}}
 </style>
 </body>
