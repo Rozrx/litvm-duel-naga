@@ -17842,10 +17842,11 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
 .lfcur-logo{display:inline-block;width:20px;height:20px;object-fit:contain;vertical-align:-5px}
 .lfcur-amt{white-space:nowrap}
 .lfmodal-ok .lfcur-logo{width:19px;height:19px;flex:none}
-.lfmodal-row{display:grid;grid-template-columns:1.35fr 1fr;gap:10px;margin-top:18px}
+.lfmodal-row{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:10px;margin-top:18px}
 .lfmodal-ok,.lfmodal-no{min-height:50px;padding:10px 12px;border-radius:12px;cursor:pointer;
  font-size:14.5px;font-weight:900;letter-spacing:.3px;display:flex;align-items:center;
- justify-content:center;gap:6px;line-height:1.2;white-space:nowrap}
+ justify-content:center;gap:6px;line-height:1.2;white-space:normal;flex-wrap:wrap;
+ min-width:0;width:100%;box-sizing:border-box;text-align:center;overflow-wrap:anywhere}
 .lfmodal-ok{background:linear-gradient(180deg,#ffc95e,#ff8a1e 55%,#f25400);color:#fff;
  border:1px solid #ffd28a;box-shadow:0 8px 20px rgba(242,84,0,.32)}
 .lfmodal-ok::after{display:none}
@@ -17877,9 +17878,9 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
  padding:10px 14px;border-radius:12px;background:rgba(255,205,90,.1);
  border:1px solid rgba(255,205,90,.5);font-weight:900}
 .resrankup small{display:block;font-size:12px;color:#dbe9ff}
-.resultbox .actrow{position:sticky;bottom:-18px;display:grid;grid-template-columns:1fr 1fr;gap:10px;
+.resultbox .actrow{position:sticky;bottom:-18px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;
  margin-top:18px;padding:12px 0 2px;background:linear-gradient(180deg,transparent,rgba(7,20,52,.92) 34%)}
-.resultbox .actbtn{min-width:0;min-height:50px;padding:10px;border-radius:12px;
+.resultbox .actbtn{min-width:0;width:100%;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;text-align:center;min-height:50px;padding:10px;border-radius:12px;
  font-size:14px;font-weight:900;letter-spacing:.3px;line-height:1.2;display:grid;place-items:center;
  background:linear-gradient(180deg,#ffc95e,#ff8a1e 55%,#f25400);color:#fff;
  border:1px solid #ffd28a;box-shadow:0 8px 20px rgba(242,84,0,.3)}
@@ -17888,6 +17889,8 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
 .resultbox .actbtn.ghost{background:rgba(10,23,54,.75);border:1px solid rgba(125,211,252,.5);
  color:#cfe6ff;box-shadow:none}
 .resultbox .actbtn:nth-child(3){grid-column:1/-1}
+.storybox button,.matchbox button,.overlay .panel button{min-width:0;max-width:100%;
+ box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;text-align:center}
 /* Trap prompt TIDAK ikut gaya popup ini (Bos 19 Des) — tetap gaya lama
    ringkas glass navy emas-cyan di #lf-trap-prompt-compact. */
 .overlay .panel h3,.storybox h3,.matchbox h3{color:#ffe9a8}
