@@ -3427,7 +3427,7 @@ function pvpApplyTrapEffect(state, pend) {
     att.pos = "def";
     pvpDraw(state, foe);
     pvpEvent(state, "trap", pend.defenderId, pend.trapId,
-      `${trapName} negates the attack and switches ${attName} to Defense Position!`);
+      `${trapName} negates the attack, switches ${attName} to Defense Position, and ${state.names[pend.defenderId]} draws 1 card!`);
   }
 }
 function pvpConsumeActivation(state, activatorId, action) {
