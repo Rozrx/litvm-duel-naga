@@ -45,14 +45,17 @@ async function main() {
     ["myth","gods","dragon","mecha"].every((p) => pool.filter((x) => x[3] === p).length === 22));
   ck("tanpa UR baru (tetap 12 UR)", pool.filter((x) => x[2] === "UR").length === 12);
   for (const id of [...core, "embertoken"]) {
-    const artVer = ["veilfallenstar", "callancestors", "sealedtome", "moonlitshackles", "gravelanternwisp", "mirrorbackgolem", "piercingwarhorn"].includes(id) ? "-v4" : "-v3";
+    const artVer = "-v4"; /* 8 kartu inti + Ember Token semua artwork redo v4 */
     ck("artwork " + id, fs.existsSync(path.join(__dirname, "..", "assets", id + artVer + ".webp")) &&
       fs.existsSync(path.join(__dirname, "..", "assets", "card-sm", id + artVer + ".webp")));
   }
-  for (const id of ["gravelanternwisp","mirrorbackgolem","embertoken"]) {
+  for (const id of ["gravelanternwisp","mirrorbackgolem"]) {
     ck("hologram " + id, fs.existsSync(path.join(__dirname, "..", "assets", "holo", id + "-v3.webp")) &&
       fs.existsSync(path.join(__dirname, "..", "assets", "holo-sm", id + "-v3.webp")));
   }
+  ck("hologram embertoken v4 konsisten Twin Ember",
+    fs.existsSync(path.join(__dirname, "..", "assets", "holo", "embertoken-v4.webp")) &&
+    fs.existsSync(path.join(__dirname, "..", "assets", "holo-sm", "embertoken-v4.webp")));
 
   const tmp = path.join(os.tmpdir(), "lf-route-core8-test.mjs");
   fs.writeFileSync(tmp, route);
