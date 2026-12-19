@@ -11157,7 +11157,7 @@ async function attackFx(o){
     animasi CSS-nya di-delay sampai hantaman */
  const hitCls=direct?"lphit":"hit";
  if(!noFlash){tgtEl.style.animationDelay=tImpact+"ms";tgtEl.classList.add(hitCls)}
- sfx("attack");
+ /* Bos: efek suara serangan dihapus, damage/destroy tetap */
  /* satu-satunya JS di tengah animasi: suara impact + angka LP */
  const impactTimer=setTimeout(()=>{
   if(skipped)return;
