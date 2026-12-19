@@ -9811,7 +9811,7 @@ function cancelMatch(){if(typeof PVP!=="undefined"&&PVP.searching){pvpLeave();re
 function beginDuel(cfg){toastClear();if(typeof _duelGen!=="undefined")_duelGen++;if(typeof clearDuelPrompts==="function")clearDuelPrompts();
  cfg=cfg||{};
  const myDeck=(deckTotal()>=20&&deckTotal()<=30)?S.deck:STARTER;
- D={field:null,me:newPlayer(myDeck),ai:newPlayer(cfg.deck||AI_DECK,cfg.lp),turn:1,turnSeq:1,phase:"main",myTurn:true,summonUsed:false,attacker:null,pending:null,busy:false,over:false,justSet:null,trapFx:null,log:"Your move, Duelist.",
+ D={field:null,me:newPlayer(myDeck),ai:newPlayer(cfg.deck||AI_DECK,cfg.lp),turn:1,turnSeq:1,phase:"main",myTurn:true,summonUsed:false,attacker:null,pending:null,busy:false,over:false,justSet:null,trapFx:null,aiStage:0,aiStageTurn:0,aiSetsDone:0,aiSummoned:false,aiSafe:true,log:"Your move, Duelist.",
     foe:Object.assign({mat:FOE_MATS[(cfg.foe||{}).name||"Veyra"]||"forge"},cfg.foe||{name:"Veyra",title:"Testnet AI",img:"hades"}),story:(cfg.story===undefined?null:cfg.story),
     pvp:!!cfg.pvp,pvpHost:!!cfg.pvpHost,mode:cfg.mode||(cfg.story!==undefined&&cfg.story!==null?"story":"casual")};
  for(let i=0;i<4;i++){drawCard(D.me);drawCard(D.ai)}
@@ -10134,7 +10134,7 @@ function duelHint(){
 }
 function lfDuelLive(on){try{on?sessionStorage.setItem("lf_duel_live","1"):sessionStorage.removeItem("lf_duel_live")}catch(e){}}
 let _lfSnapT=0,_lfSnapKey="";
-function lfFlushDuelSnapshot(){try{if(D&&!D.over&&D.me.lp>0&&D.ai.lp>0&&!D.pvpServer&&_lfSnapKey)localStorage.setItem(_lfSnapKey,JSON.stringify(D))}catch(e){}}
+function lfFlushDuelSnapshot(){try{if(D&&!D.over&&D.me.lp>0&&D.ai.lp>0&&!D.pvpServer&&(D.myTurn||D.aiSafe!==false)&&_lfSnapKey)localStorage.setItem(_lfSnapKey,JSON.stringify(D))}catch(e){}}
 addEventListener("pagehide",lfFlushDuelSnapshot);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)lfFlushDuelSnapshot()});
 function renderDuel(){
@@ -11447,7 +11447,7 @@ async function endMyTurn(){
    .sort((a,b)=>a.v-b.v)[0].i;
   const gone=D.me.hand.splice(wi,1)[0];D.me.grave++;
   toast("Hand limit 6 — discarded "+CARDS[gone.id].name)}
- D.myTurn=false;D.phase="main";D.ai.extraUsed=false;D.turnSeq=(D.turnSeq||1)+1;
+ D.myTurn=false;D.phase="main";D.ai.extraUsed=false;D.turnSeq=(D.turnSeq||1)+1;D.aiStage=0;D.aiStageTurn=D.turnSeq;D.aiSetsDone=0;D.aiSummoned=false;D.aiSafe=true;
  D.me.monsters.forEach(m=>{if(m)m.atkMod=0});D.ai.monsters.forEach(m=>{if(m)m.atkMod=0});
  renderDuel();banner("OPPONENT TURN",true);await sleep(1100);
  await aiTurn();
@@ -11459,11 +11459,29 @@ async function aiTurn(){
 }
 async function aiTurnInner(){
  if(!D||D.over)return;
- D.busy=true;drawCard(D.ai);
- if(D.deckOut){D.log=foeName()+" cannot draw — deck is empty!";renderDuel();checkEnd();return}
- D.log=foeName()+" draws a card.";sfx("draw");
- renderDuel();await sleep(750);
+ /* Checkpoint fase AI (Bos 19 Des): snapshot menyimpan aiStage,
+    resume sesudah refresh melanjutkan fase berikutnya — draw,
+    summon, dan spell yang sudah jalan tidak diulang. Snapshot
+    hanya ditulis di titik aman (_go / aksi tuntas); refresh di
+    tengah aksi kembali ke checkpoint terakhir, jadi kartu tidak
+    hilang dan tidak dobel. */
+ const _ts=D.turnSeq||1;
+ if(D.aiStageTurn!==_ts){ /* snapshot lama sebelum checkpoint ada */
+  D.aiStageTurn=_ts;
+  D.aiSetsDone=Math.min(2,D.ai.st.filter(x=>x&&x.setTurn===_ts).length);
+  D.aiSummoned=D.ai.monsters.some(m=>m&&m.posTurn===D.turn);
+  D.aiStage=D.phase==="battle"?15:((/draws a card/.test(D.log||"")||D.aiSetsDone||D.aiSummoned)?1:0)}
+ const _st=()=>D.aiStage||0;
+ const _go=n=>{D.aiStage=n;D.aiSafe=true;lfFlushDuelSnapshot()};
+ let si=-1;
+ D.busy=true;
+ if(_st()<=0){D.aiSafe=false;drawCard(D.ai);
+  if(D.deckOut){D.aiSafe=true;D.log=foeName()+" cannot draw — deck is empty!";renderDuel();checkEnd();return}
+  D.log=foeName()+" draws a card.";sfx("draw");
+  _go(1);renderDuel();await sleep(750)}
+ else{renderDuel();await sleep(350)}
  /* Field Counter AI: hancurkan Field Spell pemain yang sudah aktif */
+ if(_st()<=1){D.aiSafe=false;
  {const ci=D.ai.st.findIndex(x=>x&&CARDS[x.id].fx==="fieldcounter"&&(x.setTurn===undefined||x.setTurn<(D.turnSeq||1)));
   if(ci>=0&&D.field&&D.field.side==="me"&&await allfatherNegateCheck("ai",D.ai.st[ci].id)){
    D.ai.st[ci]=null;D.ai.grave++;renderDuel();await sleep(400)}
@@ -11471,7 +11489,9 @@ async function aiTurnInner(){
    const dead=D.field;D.field=null;D.me.grave++;D.trapFx={side:"ai",i:ci};sfx("trap");
    D.log=`Counter Trap! ${foeName()}'s ${CARDS[ctr.id].name} destroys your Field Spell ${CARDS[dead.id].name}!`;
    renderDuel();await sleep(650);D.trapFx=null;renderDuel()}}
+ _go(2);renderDuel()}
  /* Field Spell: aktifkan bila belum ada field series yang sama */
+ if(_st()<=2){D.aiSafe=false;
  {const fi=D.ai.hand.findIndex(h=>CARDS[h.id].field);
   if(fi>=0&&!D.field){
    const fh=D.ai.hand[fi];
@@ -11494,14 +11514,18 @@ async function aiTurnInner(){
    D.field={id:fh.id,side:"ai"};
    D.log=`${foeName()} activated the Field Spell ${CARDS[fh.id].name} — ${CARDS[fh.id].desc}`;
    renderDuel();await fieldActivateFx(fh.id,"ai");renderDuel()}}}}
+ _go(3);renderDuel()}
  /* set Trap / Quick-Play (Quick-Play wajib Set dulu untuk giliran lawan) */
- for(let setN=0;setN<2;setN++){
+ if(_st()<=3){D.aiSafe=false;
+ for(let setN=D.aiSetsDone||0;setN<2;setN++){
   let ti=D.ai.hand.findIndex(h=>CARDS[h.id].kind==="trap");
   if(ti<0)ti=D.ai.hand.findIndex(h=>isQuickPlay(CARDS[h.id]));
   if(ti<0||!D.ai.st.some(s=>!s))break;
-  const h=D.ai.hand.splice(ti,1)[0];const z=pickStSlot(D.ai);D.ai.st[z]={id:h.id,setTurn:(D.turnSeq||1)};D.justSet={side:"ai",i:z};D.log=foeName()+" sets a card behind the monsters.";D._logForce=true;renderDuel();fxParticles(document.querySelector(`[data-st="ai-${z}"]`),"#d9a6ff",12,52);await sleep(620);D.justSet=null}
+  const h=D.ai.hand.splice(ti,1)[0];const z=pickStSlot(D.ai);D.ai.st[z]={id:h.id,setTurn:(D.turnSeq||1)};D.justSet={side:"ai",i:z};D.log=foeName()+" sets a card behind the monsters.";D._logForce=true;D.aiSetsDone=setN+1;D.aiSafe=true;lfFlushDuelSnapshot();renderDuel();fxParticles(document.querySelector(`[data-st="ai-${z}"]`),"#d9a6ff",12,52);await sleep(620);D.justSet=null;D.aiSafe=false}
+ _go(4);renderDuel()}
  /* destroy-spell on strong player monster */
- let si=D.ai.hand.findIndex(h=>CARDS[h.id].fx==="destroy");
+ if(_st()<=4){D.aiSafe=false;
+ si=D.ai.hand.findIndex(h=>CARDS[h.id].fx==="destroy");
  const strong=D.me.monsters.map((m,i)=>m&&m.faceup?i:-1).filter(i=>i>=0).sort((a,b)=>atkOf(D.me.monsters[b])-atkOf(D.me.monsters[a]))[0];
  if(si>=0&&strong!==undefined&&atkOf(D.me.monsters[strong])>=1900&&await allfatherNegateCheck("ai",D.ai.hand[si].id)){
   D.ai.hand.splice(si,1);D.ai.grave++;renderDuel();await sleep(400)}
@@ -11509,7 +11533,9 @@ async function aiTurnInner(){
   const sp=D.ai.hand.splice(si,1)[0];D.ai.grave++;renderDuel();await spellCastFx(sp.id);
   await lightningFx(zoneEl("me",strong));
   await destroyMonster("me",strong,`${foeName()}'s ${CARDS[sp.id].name} destroys your monster!`);renderDuel();if(checkEnd())return;await sleep(500)}
+ _go(5);renderDuel()}
  /* trap-breaker spell on player's Set card */
+ if(_st()<=5){D.aiSafe=false;
  si=D.ai.hand.findIndex(h=>CARDS[h.id].fx==="stkill");
  const setIdx=D.me.st.findIndex(s=>s);
  if(si>=0&&D.field&&D.field.side==="me"&&await allfatherNegateCheck("ai",D.ai.hand[si].id)){
@@ -11528,12 +11554,16 @@ async function aiTurnInner(){
   if(el){el.classList.add("dying");fxImpact(el,"#7dffce");const d=document.createElement("div");d.className="dmgpop";d.textContent="TRAP DESTROYED";el.appendChild(d)}
   fxShake(false);sfx("destroy");D.log=`${foeName()}'s ${CARDS[sp.id].name} destroys your Set card!`;
   await sleep(760);D.me.st[setIdx]=null;D.me.grave++;renderDuel();await sleep(350)}
+ _go(6);renderDuel()}
  /* heal spell if hurt */
+ if(_st()<=6){D.aiSafe=false;
  si=D.ai.hand.findIndex(h=>CARDS[h.id].fx==="healspell");
  if(si>=0&&D.ai.lp<=3250&&await allfatherNegateCheck("ai",D.ai.hand[si].id)){
   D.ai.hand.splice(si,1);D.ai.grave++;renderDuel();await sleep(400)}
  else if(si>=0&&D.ai.lp<=3250){const sp=D.ai.hand.splice(si,1)[0];D.ai.grave++;renderDuel();await spellCastFx(sp.id);D.ai.lp+=700;D.log=`${foeName()}'s ${CARDS[sp.id].name}: +700 LP.`;renderDuel();await petalFx("ai");hudPop("ai","+700 LP",true);await sleep(350)}
+ _go(7);renderDuel()}
  /* ritual-search spell: fetch a Ritual Monster */
+ if(_st()<=7){D.aiSafe=false;
  si=D.ai.hand.findIndex(h=>CARDS[h.id].fx==="ritualsearch");
  if(si>=0&&!D.ai.hand.some(h=>CARDS[h.id].ritual&&CARDS[h.id].kind==="monster")){
   const idx=D.ai.deck.findIndex(id=>CARDS[id].ritual&&CARDS[id].kind==="monster");
@@ -11542,14 +11572,18 @@ async function aiTurnInner(){
   else if(idx>=0){const sp=D.ai.hand.splice(si,1)[0];D.ai.grave++;renderDuel();await spellCastFx(sp.id);
    const got=D.ai.deck.splice(idx,1)[0];D.ai.hand.push({uid:uidC++,id:got});
    D.log=`${foeName()}'s ${CARDS[sp.id].name} searches a Ritual Monster.`;renderDuel();await sleep(420)}}
+ _go(8);renderDuel()}
  /* ritual summon if the rite is complete */
+ if(_st()<=8){D.aiSafe=false;
  const rite=D.ai.hand.find(h=>CARDS[h.id].fx==="ritual");
  const rTarget=rite?D.ai.hand.filter(h=>CARDS[h.id].ritual&&CARDS[h.id].kind==="monster"&&ritualPlan(D.ai,[rite.uid,h.uid],CARDS[h.id].lv))
   .sort((a,b)=>CARDS[b.id].atk-CARDS[a.id].atk)[0]:null;
  if(rite&&rTarget){D.busy=false;await ritualSummon("ai",rite.uid,rTarget.uid);D.busy=true;
   if(checkEnd())return;await sleep(600)}
+ _go(9);renderDuel()}
  /* anti-pasif Story/AI: field kosong + tidak ada monster yang bisa
     di-Summon -> buang 1 kartu non-monster, draw 1 (maks 2x), lalu summon */
+ if(_st()<=9){D.aiSafe=false;
  for(let dig=0;dig<1&&!D.ai.monsters.some(Boolean);dig++){
   const can=D.ai.hand.some(h=>{const c=CARDS[h.id];return c.kind==="monster"&&!c.ritual&&tributeNeeded(c)===0});
   if(can||!D.ai.deck.length||!D.ai.hand.length)break;
@@ -11559,10 +11593,12 @@ async function aiTurnInner(){
   if(wi<0)wi=D.ai.hand.map((h,i)=>({i,v:CARDS[h.id].atk||0})).sort((a,b)=>a.v-b.v)[0].i;
   const gone=D.ai.hand.splice(wi,1)[0];D.ai.grave++;drawCard(D.ai);
   D.log=foeName()+" discards "+CARDS[gone.id].name+" and draws — hunting for a monster!";renderDuel();await sleep(520)}
+ _go(10);renderDuel()}
  /* summon best */
+ if(_st()<=10){D.aiSafe=false;
  const mons=D.ai.hand.map((h,i)=>({h,i,c:CARDS[h.id]})).filter(x=>x.c.kind==="monster"&&!x.c.ritual).sort((a,b)=>b.c.atk-a.c.atk);
- let summoned=false;
- for(const x of mons){
+ let summoned=!!D.aiSummoned;
+ for(const x of summoned?[]:mons){
   const need=tributeNeeded(x.c),own=D.ai.monsters.filter(Boolean);
   if(need>own.length)continue;
   if(!D.ai.monsters.some(m=>!m)&&need===0)continue;
@@ -11577,10 +11613,12 @@ async function aiTurnInner(){
   D.justSummoned={side:"ai",i:zi};
   D.log=pos==="atk"?`${foeName()} summoned ${x.c.name}!`:foeName()+" set a monster.";
   if(pos==="atk")applySummonFx("ai",x.h.id);
-  summoned=true;renderDuel();summonLanded("ai",zi,"#ff9ec0");if(checkEnd())return;await sleep(700);break;
+  summoned=true;D.aiSummoned=true;D.aiSafe=true;lfFlushDuelSnapshot();renderDuel();summonLanded("ai",zi,"#ff9ec0");if(checkEnd())return;await sleep(700);break;
  }
  if(!summoned){D.log=foeName()+" passes the Main Phase.";renderDuel();await sleep(550)}
+ _go(11);renderDuel()}
  /* Fusion Summon AI: bahan lengkap di meja -> Fusion terkuat */
+ if(_st()<=11){D.aiSafe=false;
  if(!D.ai.extraUsed&&D.ai.extra&&D.ai.extra.length){
   const cand=D.ai.extra.map(id=>({id,zones:fusionZones(D.ai,id)}))
    .filter(x=>x.zones)
@@ -11597,7 +11635,9 @@ async function aiTurnInner(){
    D.log=`${foeName()} Fusion Summoned ${CARDS[cand.id].name}! It cannot attack this turn.`;
    applySummonFx("ai",cand.id);renderDuel();summonLanded("ai",zi,"#c9a6ff");
    if(checkEnd())return;await sleep(650)}}
+ _go(12);renderDuel()}
  /* boost spell before battle */
+ if(_st()<=12){D.aiSafe=false;
  si=D.ai.hand.findIndex(h=>CARDS[h.id].fx==="boost");
  const myBest=D.ai.monsters.map((m,i)=>m&&m.faceup&&m.pos==="atk"?i:-1).filter(i=>i>=0).sort((a,b)=>atkOf(D.ai.monsters[b])-atkOf(D.ai.monsters[a]))[0];
  if(si>=0&&myBest!==undefined&&await allfatherNegateCheck("ai",D.ai.hand[si].id)){
@@ -11607,24 +11647,31 @@ async function aiTurnInner(){
   await shieldFx(zoneEl("ai",myBest));
   D.ai.monsters[myBest].atkMod+=700;
   D.log=`${CARDS[sp.id].name}: ${CARDS[D.ai.monsters[myBest].id].name} +700 ATK (not LP)!`;renderDuel();dmgPop("ai","+700 ATK");await sleep(500)}
+ _go(13);renderDuel()}
  /* flip Defense monsters that can fight into Attack Position */
+ if(_st()<=13){D.aiSafe=false;
  for(const m of D.ai.monsters){
   if(!m||m.pos!=="def")continue;
   const foeBest=Math.max(0,...D.me.monsters.filter(t=>t&&t.faceup).map(atkOf));
   if(atkOf(m)>=1200&&(atkOf(m)>=1500||atkOf(m)>=foeBest-600)&&(m.posTurn===undefined||m.posTurn<D.turn)){m.pos="atk";m.faceup=true;m.posTurn=D.turn;
-   D.log=`${foeName()} flips ${CARDS[m.id].name} to Attack Position!`;renderDuel();await sleep(480)}}
+   D.log=`${foeName()} flips ${CARDS[m.id].name} to Attack Position!`;D.aiSafe=true;lfFlushDuelSnapshot();renderDuel();await sleep(480);D.aiSafe=false}}
+ _go(14);renderDuel()}
  const _genAi=_duelGen;
+ if(_st()<=14){D.aiSafe=false;
  await opponentQuickPlayWindow();
  if(!duelAlive(_genAi))return;
+ _go(15);renderDuel()}
  /* battle */
+ if(_st()<=15){D.aiSafe=false;
  if(D.turn<1){D.log=foeName()+" cannot enter the Battle Phase on Turn 1.";renderDuel();await sleep(550)}
  else{
  D.phase="battle";D.log=foeName()+" enters the Battle Phase!";renderDuel();await sleep(700);
  for(let i=0;i<3;i++){
   if(!duelAlive(_genAi))return;
+  D.aiSafe=false;
   const m=D.ai.monsters[i];if(!m||!m.faceup||m.pos!=="atk"||m.attacked)continue;
   const targets=D.me.monsters.map((t,j)=>t?j:-1).filter(j=>j>=0);
-  if(!targets.length){D.busy=false;await resolveAttack("ai",i,null);D.busy=true;continue}
+  if(!targets.length){D.busy=false;await resolveAttack("ai",i,null);D.busy=true;D.aiSafe=true;lfFlushDuelSnapshot();continue}
   const win=targets.filter(j=>{const t=D.me.monsters[j];return t.pos==="atk"?atkOf(m)>=atkOf(t):atkOf(m)>defOf(t)})
     .sort((a,b)=>atkOf(D.me.monsters[b])-atkOf(D.me.monsters[a]))[0];
   const facedown=targets.find(j=>!D.me.monsters[j].faceup);
@@ -11632,18 +11679,21 @@ async function aiTurnInner(){
   const pick=win!==undefined?win
     :(facedown!==undefined&&atkOf(m)>=1000?facedown
     :(atkOf(m)>=1400&&atkOf(m)>=atkOf(D.me.monsters[weakest])-500?weakest:undefined));
-  if(pick!==undefined){D.busy=false;await resolveAttack("ai",i,pick);D.busy=true;await sleep(350)}
+  if(pick!==undefined){D.busy=false;await resolveAttack("ai",i,pick);D.busy=true;D.aiSafe=true;lfFlushDuelSnapshot();await sleep(350)}
  }
  }
+ _go(16);renderDuel()}
  if(D.over)return;
+ if(_st()<=16){D.aiSafe=false;
  while(D.ai.hand.length>6){
   const wi=D.ai.hand.map((h,i)=>({i,v:CARDS[h.id].kind==="monster"?CARDS[h.id].atk:900}))
    .sort((a,b)=>a.v-b.v)[0].i;
   const gone=D.ai.hand.splice(wi,1)[0];D.ai.grave++;
-  D.log=foeName()+" discards "+CARDS[gone.id].name+" (hand limit 6).";renderDuel();await sleep(420)}
+  D.log=foeName()+" discards "+CARDS[gone.id].name+" (hand limit 6).";D.aiSafe=true;lfFlushDuelSnapshot();renderDuel();await sleep(420);D.aiSafe=false}
+ _go(17);renderDuel()}
  D.ai.monsters.forEach(m=>{if(m){m.atkMod=0;m.attacked=false}});D.me.monsters.forEach(m=>{if(m)m.atkMod=0});
  D.me.monsters.forEach(m=>{if(m)m.attacked=false});
- D.turn++;D.turnSeq=(D.turnSeq||1)+1;D.phase="main";D.myTurn=true;D.summonUsed=false;D.me.extraUsed=false;D.busy=false;
+ D.turn++;D.turnSeq=(D.turnSeq||1)+1;D.phase="main";D.myTurn=true;D.summonUsed=false;D.me.extraUsed=false;D.busy=false;D.aiStage=0;D.aiStageTurn=0;D.aiSetsDone=0;D.aiSummoned=false;D.aiSafe=true;
  drawCard(D.me);
  if(D.deckOut){D.log="You cannot draw — your deck is empty!";renderDuel();checkEnd();return}
  D.log="Your turn — draw!";
@@ -13805,7 +13855,7 @@ function lfResumeDuel(){
   if(raw&&(!snap||snap.over||!snap.me||!snap.ai||snap.me.lp<=0||snap.ai.lp<=0)){
    localStorage.removeItem(k);localStorage.removeItem(legacy)}
   else if(snap&&!snap.over&&snap.me&&snap.ai&&!snap.pvpServer){
-   D=snap;D.busy=false;D.pending=null;D.attacker=null;D.aiRunning=false;
+   D=snap;D.busy=false;D.pending=null;D.attacker=null;D.aiRunning=false;D.justSet=null;D.trapFx=null;D.justSummoned=null;D.endQueued=false;D.directQueued=false;D.aiSafe=true;
    document.querySelectorAll(".screen").forEach(e=>e.classList.remove("on"));
    const ds=$("#scr-duel");if(ds)ds.classList.add("on");renderDuel();setBgm("duel");
    toast("Duel resumed — vs "+((snap.foe&&snap.foe.name)||"opponent")+".");
