@@ -66,6 +66,7 @@ try {
     if(_a){_a.classList.remove("on");_a.style.display="none"}
     document.querySelectorAll(".screen").forEach(e=>e.classList.remove("on"));
     document.querySelector("#scr-duel").classList.add("on");
+    S.fusionOwned={};S.fusionUnlocked=["typhon","allfather","eclipsedragon","omegaforge"];S.nfts=[];
     let uid=500;
     const mon=id=>id?{id,faceup:true,pos:"atk",attacked:false,atkMod:0,posTurn:1,effTurn:-1}:null;
     D={myTurn:true,busy:false,over:false,phase:"main",turn:3,turnSeq:5,turnCount:5,

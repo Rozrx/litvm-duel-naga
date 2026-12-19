@@ -5435,7 +5435,12 @@ html.gyro-on .lfslab .glitter{animation:none;opacity:.7;
 .xcell .xreq{display:block;font-size:10.5px;color:#9fb2d8;margin-top:2px}
 .xcell.ready{border-color:#3ddc84;box-shadow:0 0 0 1px rgba(61,220,132,.5),0 0 16px rgba(61,220,132,.45)}
 .xcell.ready .xreq{color:#3ddc84;font-weight:800}
+.xcell.owned{border-color:rgba(255,201,77,.9);background:rgba(255,201,77,.1);box-shadow:0 0 0 1px rgba(255,201,77,.35),0 0 14px rgba(255,201,77,.28)}
+.xcell.owned .xreq{color:#ffd28a;font-weight:800}
+.xcell.owned img{filter:none}
 .xcell:disabled{opacity:.45;filter:grayscale(.55);cursor:default}
+.xcell.owned:disabled{opacity:1;filter:none;cursor:default}
+.xcell.used:disabled{opacity:.38;filter:grayscale(.35)}
 .xcell.locked{opacity:.72;border-style:dashed}
 .xcell.locked img{filter:grayscale(.9) brightness(.55)}
 .xcell.locked .xreq{color:#ffd28a;font-weight:800}
@@ -5770,6 +5775,7 @@ body.fx-low .lfslab .artfx{display:none!important}
 #scr-duel .extrazone .cardback{position:absolute;inset:0;width:auto;height:auto;opacity:.95;border-radius:6px}
 #scr-duel .extrazone .exlab{position:absolute;z-index:4;left:50%;transform:translateX(-50%);top:-7px;background:rgba(3,12,36,.92);border:1px solid rgba(140,200,255,.65);border-radius:6px;padding:0 5px;font-size:8px;font-weight:900;letter-spacing:.06em;text-align:center;line-height:1.35;white-space:nowrap;text-shadow:0 1px 6px #000}
 #scr-duel .extrazone .excount{position:absolute;z-index:4;right:-5px;bottom:-6px;background:#0b3f9e;border:1.5px solid #6fc3ff;border-radius:999px;padding:0 7px;font-size:11.5px;font-weight:900;color:#fff;box-shadow:0 3px 9px rgba(0,0,0,.55)}
+#scr-duel .extrazone.owned{border-color:rgba(255,201,77,.85);box-shadow:0 0 12px rgba(255,201,77,.4)}
 #scr-duel .extrazone.ready{border-color:#7dffc4;box-shadow:0 0 14px rgba(61,220,132,.65);cursor:pointer}
 #scr-duel .extrazone.used{filter:grayscale(.7) brightness(.7)}
 /* Sisi musuh utuh di layar (Bos 19 Des): Extra Deck sama geometri
@@ -5947,7 +5953,7 @@ function fusionUnlocked(id){
  /* Server state is the truth for logged-in accounts: fusionOwned is
     the pack copy, fusionUnlocked also includes Fusion NFT unlocks.
     A forged local save cannot mint a server Extra Deck. */
- return fusionOrdinaryQty(id)>0||(Array.isArray(S.fusionUnlocked)&&S.fusionUnlocked.includes(id));
+ return fusionOrdinaryQty(id)>0||(Array.isArray(S.fusionUnlocked)&&S.fusionUnlocked.includes(id))||fusionNftMine(id).length>0;
 }
 function fusionUnlockedIds(){return FUSION_IDS.filter(fusionUnlocked)}
 function fusionPackName(id){return PACKS[CARDS[id].pack].name}
@@ -6417,8 +6423,11 @@ function artFxHTML(id){
 }
 function fusionFrameSrc(id){return A+"fusion-frame-"+id+".webp"}
 function cardHTML(id,opt){
- const c=CARDS[id],nft=!!(opt&&opt.nft);
- if(c.fusion)return `<div class="card monster fusion fusionframe${nft?" nft":""}"${nft?` style="--nftacc:${c.ac}"`:""}><img class="ffimg" src="${fusionFrameSrc(id)}" alt="${c.name} — Fusion" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${A}${c.img}.webp'"><div class="foil"></div>${nft?'<div class="nftaction" aria-hidden="true"></div><div class="foilshine"></div><div class="glitter"></div>'+artFxHTML(id):""}</div>`;
+ const c=CARDS[id],nft=!!(opt&&opt.nft),small=!!(opt&&opt.small);
+ /* lf-duel-perf2: kartu kecil di arena (mini/tangan/Field) memakai
+    thumbnail 192px, bukan art 576px/frame Fusion 800px — decode dan
+    tekstur GPU HP jauh lebih ringan, tampilan ukuran arena sama. */
+ if(c.fusion)return `<div class="card monster fusion fusionframe${nft?" nft":""}"${nft?` style="--nftacc:${c.ac}"`:""}><img class="ffimg" src="${small?"assets/card-sm/fusion-frame-"+id+".webp":fusionFrameSrc(id)}" alt="${c.name} — Fusion" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${fusionFrameSrc(id)}'"><div class="foil"></div>${nft?'<div class="nftaction" aria-hidden="true"></div><div class="foilshine"></div><div class="glitter"></div>'+artFxHTML(id):""}</div>`;
  const stars=c.kind==="monster"?Array.from({length:c.lv},()=>"<i>★</i>").join(""):`<span class="kind">${c.field?"FIELD SPELL":c.ritual?"RITUAL":c.kind==="spell"?"SPELL":(c.fx==="counter"||c.fx==="fieldcounter")?"COUNTER TRAP":"TRAP"}</span>`;
  const stats=c.kind==="monster"?`<div class="cstats"><span>ATK/${c.atk}</span><span>DEF/${c.def}</span></div>`:"";
  const foot=nft?`<span>◈ NFT #${String(opt.token||0).padStart(4,"0")}</span><span class="crest">LF</span><span>LitVM · Full Art</span>`
@@ -6426,7 +6435,7 @@ function cardHTML(id,opt){
  return `<div class="card ${c.kind} ${c.ritual?"ritual":""} ${c.rar.toLowerCase()}${nft?" nft":""}"${nft?` style="--nftacc:${c.ac}"`:""}><div class="foil"></div>${nft?'<div class="nftaction" aria-hidden="true"></div><div class="foilshine"></div><div class="glitter"></div><span class="nftbadge">◈ NFT · FULL ART</span>':""}<i class="cnr tl"></i><i class="cnr tr"></i><i class="cnr bl"></i><i class="cnr br"></i>
  <div class="cname"><span class="nm ${c.name.length>26?"nlong":""}">${c.name}</span><span class="attr" style="background:${c.ac}" title="${c.attr}">${ATTR_ICON[c.attr]}</span></div>
  <div class="stars">${stars}</div>
- <div class="cart"><div class="cartin"><img src="${A}${c.img}.webp" alt="${c.name}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='assets/hero.webp'">${nft?artFxHTML(id):""}</div><span class="rar">${c.rar}</span></div>
+ <div class="cart"><div class="cartin"><img src="${small?A+"card-sm/"+c.img+".webp":A+c.img+".webp"}" alt="${c.name}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${A}${c.img}.webp'">${nft?artFxHTML(id):""}</div><span class="rar">${c.rar}</span></div>
  <div class="cbox"><div class="ctype">[${c.type}]</div><div class="cdesc ${c.desc.length>105?"dxl":c.desc.length>82?"dlong":""}">${c.desc}</div>${stats}</div>
  <div class="cserial">${foot}</div></div>`;
 }
@@ -9994,7 +10003,7 @@ function fusionForDeck(deckObj){
 }
 function newPlayer(deckObj,lp,extra){lp=lp||START_LP;
  const ex=[...new Set((extra||[]).filter(id=>FUSION_IDS.includes(id)))];
- return{lp,maxLp:lp,deck:expandDeck(deckObj),hand:[],grave:0,monsters:[null,null,null],st:[null,null,null],extra:[...ex],extraOwned:[...ex],extraUsed:false}}
+ return{lp,maxLp:lp,deck:expandDeck(deckObj),hand:[],grave:0,monsters:[null,null,null],st:[null,null,null],extra:[...ex],extraOwned:[...ex],extraSummoned:[],extraUsed:false}}
 let matchTimers=[];
 function startDuel(){
  closeDetail();$("#result").classList.remove("on");
@@ -10113,7 +10122,9 @@ function lfPreloadDeckHolos(ids,decodeNow){
  /* bertahap per idle chunk: preload tidak mencuri CPU animasi */
  const imgs=[...new Set((ids||[]).map(id=>CARDS[id])
   .filter(c=>c&&c.kind==="monster").map(c=>c.img))]
-  .filter(img=>!LF_HOLO_CACHE.has(img));
+  /* lf-duel-perf2: kunci cache HP "img@sm" — filter lama selalu lolos
+     di HP sehingga preload diulang tiap update PvP */
+  .filter(img=>!LF_HOLO_CACHE.has(LF_PHONE()?img+"@sm":img));
  let i=0;
  const step=()=>{
   if(document.body.classList.contains("lf-fx-busy")){setTimeout(step,400);return}
@@ -10246,7 +10257,7 @@ function zoneHTML(side,i){
  if(!m.faceup){const flipOk=side==="me"&&canSwitchPos(m);
   return `<div class="zone occupied facedown ${side==="ai"?"opp":""} defpos ${flipOk?"posswitch":""} ${pendingTarget?"spelltgt":targetable?"targetable":""}${pickCls}" data-zone="${side}-${i}" onclick="zoneTap('${side}',${i})">${backHTML("setcard")}<div class="fdplate">${side==="me"?(flipOk?"⇪ FLIP ATK":"SET · VIEW"):"FACE-DOWN"}</div>${pickLabel}</div>`}
  return `<div class="zone occupied ${c.rar==="UR"?"urzone":""} ${side==="ai"?"opp":""} ${m.pos==="def"?"defpos":""} ${pendingTarget?"spelltgt":targetable?"targetable":""} ${side==="me"&&D.attacker===i?"attacker":""} ${D.justSummoned&&D.justSummoned.side===side&&D.justSummoned.i===i?"justsummoned":""} ${m.atkMod>0?"boosted":""}${pickCls}" data-zone="${side}-${i}" onclick="zoneTap('${side}',${i})">
-  <div class="mini">${cardHTML(m.id)}</div>
+  <div class="mini">${cardHTML(m.id,{small:true})}</div>
   <div class="holo${m.id==="emberwhelp"?" holo-emberwhelp":""}"><i class="beam"></i><img src="${A}${LF_PHONE()?"holo-sm/":"holo/"}${c.img}.webp" alt="" decoding="async" onerror="this.onerror=null;this.src='assets/${c.img}.webp'"${holoFit(c.img)}><i class="spark s1"></i><i class="spark s2"></i><i class="spark s3"></i><i class="spark s4"></i></div>
   ${m.pos==="def"?`<div class="posbadge defbadge">${side==="me"&&canSwitchPos(m)?"DEF · ⇪ TO ATK":"DEF"}</div>`:""}
   <div class="nameplate"><span class="npstars">${"★".repeat(c.lv)}</span><span class="npname">${c.name.split(",")[0]}</span><span class="npstats"><span class="a">ATK/${atkOf(m)}</span> <span class="d">DEF/${defOf(m)}</span></span></div>${pickLabel}</div>`;
@@ -10274,11 +10285,11 @@ function fieldHTML(side){
  const tgt=f&&side==="ai"&&D.pending&&D.pending.fx==="stkill";
  if(!f)return `<div class="fieldzone" data-field="${side}"><span>FIELD<br>SPELL</span></div>`;
  const c=CARDS[f.id];
- return `<div class="fieldzone active${tgt?" spelltgt":""}" data-field="${side}" onclick="${tgt?"stTap(3)":`showDetail('${f.id}')`}" aria-label="Field Spell ${c.name}"><i class="fzglow" aria-hidden="true"></i><div class="fzcard">${cardHTML(f.id)}</div><i class="fzpart"></i><i class="fzpart"></i><i class="fzpart"></i><i class="fzpart"></i><i class="fzpart"></i><i class="fzpart"></i></div>`}
+ return `<div class="fieldzone active${tgt?" spelltgt":""}" data-field="${side}" onclick="${tgt?"stTap(3)":`showDetail('${f.id}')`}" aria-label="Field Spell ${c.name}"><i class="fzglow" aria-hidden="true"></i><div class="fzcard">${cardHTML(f.id,{small:true})}</div><i class="fzpart"></i><i class="fzpart"></i><i class="fzpart"></i><i class="fzpart"></i><i class="fzpart"></i><i class="fzpart"></i></div>`}
 function extraHTML(side){
  const p=D[side],n=(p.extra||[]).length;
  const ready=side==="me"&&D.myTurn&&D.phase==="main"&&!D.busy&&!D.over&&!p.extraUsed&&(p.extra||[]).some(id=>fusionZones(p,id));
- return `<div class="extrazone ${ready?"ready":""} ${p.extraUsed?"used":""}" data-extra="${side}" ${side==="me"?`onclick="extraTap()"`:""} aria-label="Extra Deck ${n} owned Fusion cards">${n?backHTML():""}<span class="exlab">EXTRA DECK</span><span class="excount">×${n}</span></div>`}
+ return `<div class="extrazone ${n?"owned":""} ${ready?"ready":""} ${p.extraUsed?"used":""}" data-extra="${side}" ${side==="me"?`onclick="extraTap()"`:""} aria-label="Extra Deck ${n} owned Fusion cards">${n?backHTML():""}<span class="exlab">EXTRA DECK</span><span class="excount">×${n}</span></div>`}
 function hudHTML(side){
  const p=D[side],me=side==="me";
  const mid=me?`<span style="flex:1"></span><div class="phases" aria-label="Turn ${D.turn}, ${D.phase} phase"><span>DP</span><span class="${D.phase==="main"?"on":""}">MP</span><span class="${D.phase==="battle"?"on":""}">BP</span><span>EP</span></div>`
@@ -10394,7 +10405,7 @@ function renderDuel(){
      z.querySelectorAll(".setcard,.stplate,.dmgpop").forEach(e=>e.remove());
      z.classList.remove("dying","occupied");_dirty=true}});
   }
-  if(_dirty)renderDuel._last=null;
+  if(_dirty){renderDuel._last=null;renderDuel._sec=null}
  }catch(e){}
  if(D.log&&(D._logSeen!==D.log||D._logForce)){D._logSeen=D.log;D._logForce=false;D.logHist=D.logHist||[];
   D.logHist.push(D.log);if(D.logHist.length>80)D.logHist.shift()}
@@ -10420,71 +10431,103 @@ function renderDuel(){
  /* anti glitch: simpan node hologram lama per zona+kartu, pasang lagi
     sesudah render — animasi float tidak restart dari nol dan gambar
     tidak decode ulang tiap renderDuel (penyebab kedap-kedip/kejang) */
- const _duelHtml=`<div class="duelwrap">
-  ${hudHTML("ai")}
-  <div class="board">
-   ${matHalfHTML("ai")}${matHalfHTML("me")}
-   <div class="mat-divider" aria-hidden="true"></div>
-   <div class="zrow st opp">${extraHTML("ai")}${[0,1,2].map(i=>stHTML("ai",i)).join("")}${pileHTML("GRAVE",D.ai.grave,true)}</div>
-   <div class="zrow opp">${fieldHTML("ai")}${[0,1,2].map(i=>zoneHTML("ai",i)).join("")}${pileHTML("DECK",D.ai.deck.length)}</div>
-   <div class="zrow">${fieldHTML("me")}${[0,1,2].map(i=>zoneHTML("me",i)).join("")}${pileHTML("DECK",D.me.deck.length)}</div>
-   <div class="zrow st">${extraHTML("me")}${[0,1,2].map(i=>stHTML("me",i)).join("")}${pileHTML("GRAVE",D.me.grave,true)}</div>
-  </div>
-  ${hudHTML("me")}
-  <div class="handrow" style="--n:${Math.max(1,D.me.hand.length)}">${D.me.hand.map((h,i)=>`<div class="handcard" style="--r:${((i-(D.me.hand.length-1)/2)*2.4).toFixed(1)}deg" onclick="handTap(${i})">${cardHTML(h.id)}</div>`).join("")}</div>
-  <div class="actionbar"><button class="quitbtn" onclick="quitDuel()" aria-label="Quit duel">✕</button>
-   <div class="hint"><span class="hintline">${D.over?"Duel finished.":(D.myTurn||D.pending)?hint:esc(foeName())+" is making a move…"}${D.pvpServer?' <span id="pvptimer" class="pvptimer"></span>':""}</span></div>${logBtn}${cancelBtn}${directBtn}${directBtn2}${phaseBtn}</div>
- </div>`;
+ /* lf-duel-perf2 (Bos 19 Des 22:42: duel masih lag di HP): render
+    per-bagian. Dulu tiap perubahan kecil (LP, hint, satu zona)
+    menggambar ulang 592 node papan penuh + layout ulang semuanya.
+    Sekarang papan dipecah 9 bagian (HUD, mat, 4 baris zona, HUD,
+    tangan, actionbar); hanya bagian yang HTML-nya berubah yang
+    diganti node-nya. Node hologram/mini/tangan/mat lama tetap
+    dipakai ulang di dalam bagian yang diganti, jadi float tidak
+    restart dan gambar tidak decode ulang. Tampilan sama persis. */
+ const _secs=[
+  ["hudai",hudHTML("ai")],
+  ["mat",`<div class="matwrap">${matHalfHTML("ai")}${matHalfHTML("me")}<div class="mat-divider" aria-hidden="true"></div></div>`],
+  ["stai",`<div class="zrow st opp">${extraHTML("ai")}${[0,1,2].map(i=>stHTML("ai",i)).join("")}${pileHTML("GRAVE",D.ai.grave,true)}</div>`],
+  ["monai",`<div class="zrow opp">${fieldHTML("ai")}${[0,1,2].map(i=>zoneHTML("ai",i)).join("")}${pileHTML("DECK",D.ai.deck.length)}</div>`],
+  ["monme",`<div class="zrow">${fieldHTML("me")}${[0,1,2].map(i=>zoneHTML("me",i)).join("")}${pileHTML("DECK",D.me.deck.length)}</div>`],
+  ["stme",`<div class="zrow st">${extraHTML("me")}${[0,1,2].map(i=>stHTML("me",i)).join("")}${pileHTML("GRAVE",D.me.grave,true)}</div>`],
+  ["hudme",hudHTML("me")],
+  ["hand",`<div class="handrow" style="--n:${Math.max(1,D.me.hand.length)}">${D.me.hand.map((h,i)=>`<div class="handcard" style="--r:${((i-(D.me.hand.length-1)/2)*2.4).toFixed(1)}deg" onclick="handTap(${i})">${cardHTML(h.id,{small:true})}</div>`).join("")}</div>`],
+  ["action",`<div class="actionbar"><button class="quitbtn" onclick="quitDuel()" aria-label="Quit duel">✕</button>
+   <div class="hint"><span class="hintline">${D.over?"Duel finished.":(D.myTurn||D.pending)?hint:esc(foeName())+" is making a move…"}${D.pvpServer?' <span id="pvptimer" class="pvptimer"></span>':""}</span></div>${logBtn}${cancelBtn}${directBtn}${directBtn2}${phaseBtn}</div>`]];
+ const _duelHtml=`<div class="duelwrap">${_secs[0][1]}<div class="board">${_secs.slice(1,6).map(x=>x[1]).join("")}</div>${_secs.slice(6).map(x=>x[1]).join("")}</div>`;
  const _lfSetAvatars=()=>{document.querySelectorAll("#scr-duel img[data-lf-av]").forEach(im=>{
    const src=im.dataset.lfAv==="me"?S.avatar:(pvpCleanAvatar(D.foe.avatar)||A+(D.foe.img||"hades")+".webp");
    if(src&&im.getAttribute("src")!==src)im.src=src})};
- if(_duelHtml===renderDuel._last&&$("#scr-duel").firstChild){_lfSetAvatars();return} /* papan sama: jangan gambar ulang */
+ const _wrap=$("#scr-duel").firstElementChild;
+ const _board=_wrap&&_wrap.children[1];
+ const _secNodes=_wrap&&_board&&_wrap.children.length===5&&_board.children.length===5
+  ?[_wrap.children[0],_board.children[0],_board.children[1],_board.children[2],
+    _board.children[3],_board.children[4],_wrap.children[2],_wrap.children[3],_wrap.children[4]]
+  :null;
+ if(_secNodes&&renderDuel._sec&&_secs.every((x,i)=>renderDuel._sec[i]===x[1])){
+  _lfSetAvatars();
+  if(D.pendingPops&&D.pendingPops.length){const pops=D.pendingPops;D.pendingPops=[];
+   requestAnimationFrame(()=>pops.forEach(p=>hudPop(p.side,p.txt,p.heal)))}
+  return} /* papan sama: jangan gambar ulang */
  renderDuel._last=_duelHtml;
  const _oldLp={};
  document.querySelectorAll("#scr-duel .hud").forEach(h=>{
   const b=h.querySelector(".lp b");if(!b)return;
   _oldLp[h.classList.contains("me")?"me":"ai"]=parseInt(b.textContent,10)});
- const _oldHand={},_handSeen={};
- document.querySelectorAll("#scr-duel .handcard").forEach(hc=>{
-  const img=hc.querySelector("img");if(!img)return;
-  const src=img.getAttribute("src");_handSeen[src]=(_handSeen[src]||0)+1;
-  _oldHand[src+"|"+_handSeen[src]]=hc});
- const _oldHolo={},_oldMini={},_oldMat={};
- document.querySelectorAll("#scr-duel .zone[data-zone] .holo").forEach(h=>{
-  const z=h.closest(".zone"),img=h.querySelector("img");
-  if(z&&img)_oldHolo[z.dataset.zone+"|"+img.getAttribute("src")]={h}});
- document.querySelectorAll("#scr-duel .zone[data-zone] .mini").forEach(mn=>{
-  const z=mn.closest(".zone"),img=mn.querySelector("img");
-  if(z&&img)_oldMini[z.dataset.zone+"|"+img.getAttribute("src")]=mn});
- document.querySelectorAll("#scr-duel .mat-half").forEach(mh=>{
-  _oldMat[mh.className+"|"+mh.style.backgroundImage]=mh});
- $("#scr-duel").innerHTML=_duelHtml;_lfSetAvatars();
- document.querySelectorAll("#scr-duel .zone[data-zone] .holo").forEach(h=>{
-  const z=h.closest(".zone"),img=h.querySelector("img");
-  const rec=z&&img&&_oldHolo[z.dataset.zone+"|"+img.getAttribute("src")];
-  if(rec&&rec.h!==h){
-   /* JANGAN getAnimations() di sini: terukur 19 Des memaksa
-      style/layout penuh tiap renderDuel (869ms -> 9,8ms di VM tanpa
-      itu) = lag tiap aksi di HP. Fase float dijaga animation-delay
-      negatif dari jam monotonic, tanpa baca layout sama sekali. */
-   if(!rec.h._lfFloatStart)rec.h._lfFloatStart=performance.now();
-   rec.h.style.animationDelay=(-(((performance.now()-rec.h._lfFloatStart)/1000)%4.8)).toFixed(3)+"s";h.replaceWith(rec.h)}});
- document.querySelectorAll("#scr-duel .zone[data-zone] .mini").forEach(mn=>{
-  const z=mn.closest(".zone"),img=mn.querySelector("img");
-  const old=z&&img&&_oldMini[z.dataset.zone+"|"+img.getAttribute("src")];
-  if(old&&old!==mn)mn.replaceWith(old)});
- document.querySelectorAll("#scr-duel .mat-half").forEach(mh=>{
-  const old=_oldMat[mh.className+"|"+mh.style.backgroundImage];
-  if(old&&old!==mh)mh.replaceWith(old)});
- /* pakai lagi node kartu tangan lama: gambar tidak decode ulang /
-    berkedip tiap renderDuel (penyebab patah-patah di HP) */
- const _handSeen2={};
- document.querySelectorAll("#scr-duel .handcard").forEach(hc=>{
-  const img=hc.querySelector("img");if(!img)return;
-  const src=img.getAttribute("src");_handSeen2[src]=(_handSeen2[src]||0)+1;
-  const old=_oldHand[src+"|"+_handSeen2[src]];
-  if(old&&old!==hc){old.setAttribute("onclick",hc.getAttribute("onclick")||"");
-   old.style.cssText=hc.style.cssText;hc.replaceWith(old)}});
+ /* kumpulkan node lama yang dipakai ulang, terbatas per bagian */
+ const _collect=root=>{
+  const hand={},holo={},mini={},mat={};let seen={};
+  root.querySelectorAll(".handcard").forEach(hc=>{
+   const img=hc.querySelector("img");if(!img)return;
+   const src=img.getAttribute("src");seen[src]=(seen[src]||0)+1;
+   hand[src+"|"+seen[src]]=hc});
+  root.querySelectorAll(".zone[data-zone] .holo").forEach(h=>{
+   const z=h.closest(".zone"),img=h.querySelector("img");
+   if(z&&img)holo[z.dataset.zone+"|"+img.getAttribute("src")]=h});
+  root.querySelectorAll(".zone[data-zone] .mini").forEach(mn=>{
+   const z=mn.closest(".zone"),img=mn.querySelector("img");
+   if(z&&img)mini[z.dataset.zone+"|"+img.getAttribute("src")]=mn});
+  root.querySelectorAll(".mat-half").forEach(mh=>{
+   mat[mh.className+"|"+mh.style.backgroundImage]=mh});
+  return{hand,holo,mini,mat}};
+ const _reuse=(root,old)=>{
+  root.querySelectorAll(".zone[data-zone] .holo").forEach(h=>{
+   const z=h.closest(".zone"),img=h.querySelector("img");
+   const rec=z&&img&&old.holo[z.dataset.zone+"|"+img.getAttribute("src")];
+   if(rec&&rec!==h){
+    /* JANGAN getAnimations() di sini: memaksa style/layout penuh
+       tiap renderDuel = lag tiap aksi di HP. Fase float dijaga
+       animation-delay negatif dari jam monotonic. */
+    if(!rec._lfFloatStart)rec._lfFloatStart=performance.now();
+    rec.style.animationDelay=(-(((performance.now()-rec._lfFloatStart)/1000)%4.8)).toFixed(3)+"s";
+    h.replaceWith(rec)}});
+  root.querySelectorAll(".zone[data-zone] .mini").forEach(mn=>{
+   const z=mn.closest(".zone"),img=mn.querySelector("img");
+   const o=z&&img&&old.mini[z.dataset.zone+"|"+img.getAttribute("src")];
+   if(o&&o!==mn)mn.replaceWith(o)});
+  root.querySelectorAll(".mat-half").forEach(mh=>{
+   const o=old.mat[mh.className+"|"+mh.style.backgroundImage];
+   if(o&&o!==mh)mh.replaceWith(o)});
+  const seen={};
+  root.querySelectorAll(".handcard").forEach(hc=>{
+   const img=hc.querySelector("img");if(!img)return;
+   const src=img.getAttribute("src");seen[src]=(seen[src]||0)+1;
+   const o=old.hand[src+"|"+seen[src]];
+   if(o&&o!==hc){o.setAttribute("onclick",hc.getAttribute("onclick")||"");
+    o.style.cssText=hc.style.cssText;hc.replaceWith(o)}})};
+ if(!_secNodes||!renderDuel._sec){
+  const old=_collect($("#scr-duel"));
+  $("#scr-duel").innerHTML=_duelHtml;
+  _reuse($("#scr-duel"),old);
+ }else{
+  const tpl=document.createElement("template");
+  _secs.forEach((x,i)=>{
+   if(renderDuel._sec[i]===x[1])return;
+   const oldNode=_secNodes[i],old=_collect(oldNode);
+   tpl.innerHTML=x[1];
+   const newNode=tpl.content.firstElementChild;
+   oldNode.replaceWith(newNode);
+   _reuse(newNode,old);
+  });
+ }
+ renderDuel._sec=_secs.map(x=>x[1]);
+ _lfSetAvatars();
  for(const side of["me","ai"])if(_oldLp[side]!=null&&D[side])
   lfAnimateLp(side,_oldLp[side],Math.max(0,D[side].lp));
  if(D.pendingPops&&D.pendingPops.length){const pops=D.pendingPops;D.pendingPops=[];
@@ -11106,12 +11149,16 @@ function extraTap(){
  const p=D.me;
  const canAct=D.myTurn&&D.phase==="main"&&!D.busy&&!D.pending&&!p.extraUsed;
  const ownedIds=D.pvpServer?(p.extraOwned||p.extra||[]):fusionUnlockedIds();
+ if(!D.pvpServer){p.extraOwned=[...ownedIds];p.extra=p.extra||[];
+  for(const id of ownedIds)
+   if(!p.extra.includes(id)&&!(p.extraSummoned||[]).includes(id)&&
+      !p.monsters.some(m=>m&&m.id===id))p.extra.push(id)}
  const cells=FUSION_IDS.map(id=>{
    const c=CARDS[id],owned=ownedIds.includes(id),inExtra=(p.extra||[]).includes(id),mats=!!fusionZones(p,id),ok=canAct&&owned&&inExtra&&mats;
    const short=c.name.split(",")[0];
    const label=!owned?"🔒 LOCKED · "+fusionPackName(id).toUpperCase()+" PACKS"
-     :!inExtra?"SUMMONED":ok?"★ FUSION SUMMON":mats?"READY NEXT TURN":"NEEDS "+fusionMatNames(id).toUpperCase();
-   return `<button class="xcell${ok?" ready":""}${owned?"":" locked"}${owned&&!inExtra?" used":""}" ${ok?"":"disabled"} onclick="extraSummon('${id}')" title="${c.name} — ${fusionMatNames(id)} · ${FUSION_EFF[id]}" aria-label="${c.name}, ${owned?"owned":"locked, find it in "+fusionPackName(id)+" Coin packs"}, Fusion of ${fusionMatNames(id)}"><img class="fusionframe" src="${fusionFrameSrc(id)}" alt="${short}" decoding="async"><span class="xname">${short}</span><span class="xreq">${label}</span></button>`;
+     :!inExtra?"SUMMONED":ok?"★ FUSION SUMMON":mats?"✓ OWNED · READY NEXT TURN":"✓ OWNED · NEEDS "+fusionMatNames(id).toUpperCase();
+   return `<button class="xcell${ok?" ready":""}${owned?" owned":" locked"}${owned&&!inExtra?" used":""}" ${ok?"":"disabled"} onclick="extraSummon('${id}')" title="${c.name} — ${fusionMatNames(id)} · ${FUSION_EFF[id]}" aria-label="${c.name}, ${owned?"owned":"locked, find it in "+fusionPackName(id)+" Coin packs"}, Fusion of ${fusionMatNames(id)}"><img class="fusionframe" src="${fusionFrameSrc(id)}" alt="${short}" decoding="async"><span class="xname">${short}</span><span class="xreq">${label}</span></button>`;
  }).join("");
  $("#detailcard").innerHTML=`<div class="xpanel"><h3>FUSION EXTRA DECK</h3><div class="xsub">${ownedIds.length} / 4 owned · Locked Fusion cards are visible but cannot be summoned. Pull them from their series Coin packs in the Shop, or unlock them with the matching Fusion NFT. Both materials on your field → Fusion Summon. Once per turn · cannot attack the turn it is summoned</div><div class="xgrid">${cells}</div></div>`;
  $("#detailacts").innerHTML=`<button class="actbtn ghost" onclick="closeDetail()">Close</button>`;
@@ -11132,6 +11179,7 @@ async function extraSummon(id){
   cardName:c.name.split(",")[0]});
  if(pickZone===null||!D||D.over||D.busy||!D.myTurn||D.phase!=="main"||p.extraUsed)return;
  if(!fusionZones(p,id))return;
+ p.extraSummoned=[...new Set([...(p.extraSummoned||[]),id])];
  if(D.pvpServer){pvpAction({type:"fusionSummon",cardId:id,materials:zones,zone:pickZone});return}
  D.busy=true;
  const matNames=zones.map(z=>CARDS[p.monsters[z].id].name);
@@ -16975,7 +17023,25 @@ body:has(#scr-duel.on) .lf-amb .aur{animation-play-state:paused}
  /* rays summon lebih kecil di HP: raster conic tidak selayar penuh */
  .cine .cine-rays{width:76vmin;height:76vmin;will-change:auto}
  .cine.rise .cine-rays{will-change:transform,opacity}
+ /* lf-duel-perf2 (Bos 19 Des 22:42: duel masih lag di HP):
+    fx-low sekarang permanen, jadi sisa animasi tak terlihat gunanya
+    dimatikan di HP — spark hologram (dulu dinyalakan lagi oleh CSS
+    sesudah blok ini), partikel+glow Field Spell berdenyut, dan denyut
+    tombol BATTLE. Detail statis aura/beam/glow tetap tampil, float
+    hologram tetap jalan, ukuran meja/hologram tidak berubah. */
+ body.fx-low #scr-duel .holo .spark{display:none!important}
+ body.fx-low #scr-duel .fieldzone .fzpart{display:none!important}
+ body.fx-low #scr-duel .fieldzone .fzglow{animation:none!important;opacity:.8}
+ body.fx-low #scr-duel .phasebtn.battle{animation:none!important}
+ /* isolasi layout/paint per zona+baris: render satu bagian tidak
+    memaksa hitung ulang seluruh papan di HP */
+ #scr-duel .zrow{contain:layout paint}
+ #scr-duel .hud,#scr-duel .handrow,#scr-duel .actionbar{contain:layout paint}
+ #scr-duel .handcard{contain:layout paint}
 }
+/* pembungkus bagian mat untuk render per-bagian: tanpa kotak sendiri
+   di semua ukuran (board grid 4 baris tidak boleh bergeser) */
+#scr-duel .matwrap{display:contents}
 </style>
 <script>
 /* Duel perf adaptif: tab tersembunyi = pause animasi arena; bila frame
