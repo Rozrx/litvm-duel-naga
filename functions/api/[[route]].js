@@ -6982,7 +6982,7 @@ export async function onRequest(context) {
               isFirstClear ? nowMs : nowMs - DUEL_REWARD_MIN_INTERVAL_MS).run();
           if (!isFirstClear && !(slot.meta && slot.meta.changes === 1))
             return json({ ok: true, cooldown: true,
-              capNote: "Reward cooldown — this duel finished too soon after the last one, so no Gems/Coin this time. Wait a few seconds between duels.",
+              capNote: "Reward cooldown — wait a few seconds between duels.",
               reward: { gems: 0, coin: 0, rp: 0 }, storyBonus: 0, storyCard: null,
               firstClear: false, state: await syncMirror(db, user) });
           const reserved = await claimCounterReserve(db, user.id, countKey, 1,
