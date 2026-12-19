@@ -2145,6 +2145,30 @@ async function freeCoinRelease(db, userId, amount) {
     WHERE user_id = ? AND claim_key = ?`)
     .bind(amount, userId, `free_coin|${serverDay()}`).run();
 }
+/* Reservasi counter harian atomik (CAS): request bersamaan tidak bisa
+   menembus cap. Mengembalikan total sesudah reservasi, atau -1 bila
+   cap penuh / kalah CAS terus (fail closed). */
+async function claimCounterReserve(db, userId, key, amount, cap) {
+  await db.prepare(`INSERT OR IGNORE INTO claims (user_id, claim_key, created_at)
+    VALUES (?, ?, 0)`).bind(userId, key).run();
+  for (let i = 0; i < 5; i++) {
+    const row = await db.prepare(
+      "SELECT created_at FROM claims WHERE user_id = ? AND claim_key = ?")
+      .bind(userId, key).first();
+    const used = row ? Number(row.created_at) || 0 : 0;
+    if (used + amount > cap) return -1;
+    const upd = await db.prepare(`UPDATE claims SET created_at = created_at + ?
+      WHERE user_id = ? AND claim_key = ? AND created_at = ?`)
+      .bind(amount, userId, key, used).run();
+    if (upd.meta && upd.meta.changes === 1) return used + amount;
+  }
+  return -1;
+}
+async function claimCounterRelease(db, userId, key, amount) {
+  if (!(amount > 0)) return;
+  await db.prepare(`UPDATE claims SET created_at = MAX(0, created_at - ?)
+    WHERE user_id = ? AND claim_key = ?`).bind(amount, userId, key).run();
+}
 // New positions: free = Gems, NFT holder = $AEGIS + Gems bonus 2x.
 // Currency/bonus_currency are recorded per position, so older Coin
 // positions and Coin-bonus holder positions settle exactly as placed.
@@ -6813,30 +6837,26 @@ export async function onRequest(context) {
         if (body.kind === "gems") {
           const day = serverDay();
           const capKey = `exchange_gems|${day}`;
-          const usedRow = await db.prepare(
-            "SELECT created_at FROM claims WHERE user_id = ? AND claim_key = ?")
-            .bind(user.id, capKey).first();
-          const usedToday = usedRow ? Number(usedRow.created_at) : 0;
-          if (usedToday + EXCHANGE_GEMS_COST > EXCHANGE_GEMS_DAILY_CAP)
+          const usedToday = await claimCounterReserve(db, user.id, capKey,
+            EXCHANGE_GEMS_COST, EXCHANGE_GEMS_DAILY_CAP);
+          if (usedToday < 0)
             return json({ error: `Daily exchange cap reached (${EXCHANGE_GEMS_DAILY_CAP} Gems/day).` }, 429);
           const coinAllowed = await freeCoinCapped(db, user.id, EXCHANGE_GEMS_COIN);
           if (coinAllowed < EXCHANGE_GEMS_COIN) {
             await freeCoinRelease(db, user.id, coinAllowed);
+            await claimCounterRelease(db, user.id, capKey, EXCHANGE_GEMS_COST);
             return json({ error: `Daily free Coin cap reached (${FREE_COIN_DAILY_CAP} Coin/day from all free sources). Exchange again tomorrow.` }, 429);
           }
           if (!(await adjustBalance(db, user.id, "gems", -EXCHANGE_GEMS_COST))) {
             await freeCoinRelease(db, user.id, coinAllowed);
+            await claimCounterRelease(db, user.id, capKey, EXCHANGE_GEMS_COST);
             return json({ error: `Need ${EXCHANGE_GEMS_COST} Gems to exchange.` }, 400);
           }
-          await db.prepare(`INSERT INTO claims (user_id, claim_key, created_at)
-            VALUES (?, ?, ?) ON CONFLICT(user_id, claim_key) DO UPDATE SET created_at = ?`)
-            .bind(user.id, capKey, usedToday + EXCHANGE_GEMS_COST,
-              usedToday + EXCHANGE_GEMS_COST).run();
           await adjustBalance(db, user.id, "coin", EXCHANGE_GEMS_COIN);
           await ledger(db, user.id, "exchange", { from: "gems",
             amount: EXCHANGE_GEMS_COST, coin: EXCHANGE_GEMS_COIN,
             feeBurned: EXCHANGE_GEMS_COST * EXCHANGE_GEMS_FEE_PCT / 100,
-            usedToday: usedToday + EXCHANGE_GEMS_COST });
+            usedToday });
         } else if (body.kind === "aegis") {
           if (!(await adjustBalance(db, user.id, "token_tenths", -EXCHANGE_AEGIS_COST_TENTHS)))
             return json({ error: "Need 10 $AEGIS to exchange." }, 400);
@@ -6847,27 +6867,24 @@ export async function onRequest(context) {
         } else if (body.kind === "buy-aegis") {
           const day = serverDay();
           const capKey = `buy_aegis|${day}`;
-          const usedRow = await db.prepare(
-            "SELECT created_at FROM claims WHERE user_id = ? AND claim_key = ?")
-            .bind(user.id, capKey).first();
-          const usedToday = usedRow ? Number(usedRow.created_at) : 0;
-          if (usedToday + BUY_AEGIS_TENTHS > BUY_AEGIS_DAILY_CAP_TENTHS)
+          const usedToday = await claimCounterReserve(db, user.id, capKey,
+            BUY_AEGIS_TENTHS, BUY_AEGIS_DAILY_CAP_TENTHS);
+          if (usedToday < 0)
             return json({ error: `Daily AEGIS buy cap reached (${BUY_AEGIS_DAILY_CAP_TENTHS / 10} $AEGIS/day).` }, 429);
-          if (!(await adjustBalance(db, user.id, "coin", -BUY_AEGIS_COIN_COST)))
+          if (!(await adjustBalance(db, user.id, "coin", -BUY_AEGIS_COIN_COST))) {
+            await claimCounterRelease(db, user.id, capKey, BUY_AEGIS_TENTHS);
             return json({ error: `Need ${BUY_AEGIS_COIN_COST} Coin to buy $AEGIS.` }, 400);
+          }
           if (!(await aegisIssue(db, BUY_AEGIS_TENTHS))) {
             await adjustBalance(db, user.id, "coin", BUY_AEGIS_COIN_COST);
+            await claimCounterRelease(db, user.id, capKey, BUY_AEGIS_TENTHS);
             return json({ error: "AEGIS ecosystem pool cannot cover this buy." }, 409);
           }
           await adjustBalance(db, user.id, "token_tenths", BUY_AEGIS_TENTHS);
-          await db.prepare(`INSERT INTO claims (user_id, claim_key, created_at)
-            VALUES (?, ?, ?) ON CONFLICT(user_id, claim_key) DO UPDATE SET created_at = ?`)
-            .bind(user.id, capKey, usedToday + BUY_AEGIS_TENTHS,
-              usedToday + BUY_AEGIS_TENTHS).run();
           await ledger(db, user.id, "buy_aegis",
             { coin: BUY_AEGIS_COIN_COST, aegis: BUY_AEGIS_TENTHS / 10,
               source: "ecosystem_pool",
-              usedToday: (usedToday + BUY_AEGIS_TENTHS) / 10 });
+              usedToday: usedToday / 10 });
         } else return json({ error: "Invalid exchange." }, 400);
         return json({ ok: true, state: await syncMirror(db, user) });
       }
@@ -6884,9 +6901,6 @@ export async function onRequest(context) {
           Number(storyRow && storyRow.story || 0) >= CHAPTER_REWARDS.length;
         const day = serverDay();
         const lastKey = `duel_last|${day}`;
-        const last = await db.prepare(
-          "SELECT created_at FROM claims WHERE user_id = ? AND claim_key = ?")
-          .bind(user.id, lastKey).first();
         // First-clear claim is atomic: exactly one request may advance
         // story past this chapter, so replay/double/concurrent claims
         // can never grant the chapter bonus + reward card twice.
@@ -6897,25 +6911,28 @@ export async function onRequest(context) {
             .bind(Date.now(), user.id, storyIdx).run();
           isFirstClear = !!(adv.meta && adv.meta.changes === 1);
         }
-        if (!isFirstClear && !storyCompleteReplay && last && Date.now() - last.created_at < DUEL_REWARD_MIN_INTERVAL_MS)
-          return json({ ok: true, cooldown: true,
-            capNote: "Reward cooldown — this duel finished too soon after the last one, so no Gems/Coin this time. Wait a few seconds between duels.",
-            reward: { gems: 0, coin: 0, rp: 0 }, storyBonus: 0, storyCard: null,
-            firstClear: false, state: await syncMirror(db, user) });
+        /* Cooldown + cap harian atomik: klaim slot cooldown hanya bila
+           slot lama sudah lewat interval (CAS), lalu reservasi counter
+           cap 15 — request bersamaan tidak bisa panen Gems dobel. */
         const countKey = `duel_count|${day}`;
-        const counted = await db.prepare(
-          "SELECT created_at FROM claims WHERE user_id = ? AND claim_key = ?")
-          .bind(user.id, countKey).first();
-        const todayCount = counted ? Number(counted.created_at) : 0;
-        const capped = !isFirstClear && !storyCompleteReplay &&
-          todayCount >= DUEL_REWARD_DAILY_CAP;
+        let capped = false, todayCount = 0;
         if (!storyCompleteReplay) {
-          await db.prepare(`INSERT INTO claims (user_id, claim_key, created_at)
-            VALUES (?, ?, ?) ON CONFLICT(user_id, claim_key) DO UPDATE SET created_at = ?`)
-            .bind(user.id, lastKey, Date.now(), Date.now()).run();
-          await db.prepare(`INSERT INTO claims (user_id, claim_key, created_at)
-            VALUES (?, ?, ?) ON CONFLICT(user_id, claim_key) DO UPDATE SET created_at = ?`)
-            .bind(user.id, countKey, todayCount + 1, todayCount + 1).run();
+          const nowMs = Date.now();
+          await db.prepare(`INSERT OR IGNORE INTO claims (user_id, claim_key, created_at)
+            VALUES (?, ?, 0)`).bind(user.id, lastKey).run();
+          const slot = await db.prepare(`UPDATE claims SET created_at = ?
+            WHERE user_id = ? AND claim_key = ? AND created_at <= ?`)
+            .bind(nowMs, user.id, lastKey,
+              isFirstClear ? nowMs : nowMs - DUEL_REWARD_MIN_INTERVAL_MS).run();
+          if (!isFirstClear && !(slot.meta && slot.meta.changes === 1))
+            return json({ ok: true, cooldown: true,
+              capNote: "Reward cooldown — this duel finished too soon after the last one, so no Gems/Coin this time. Wait a few seconds between duels.",
+              reward: { gems: 0, coin: 0, rp: 0 }, storyBonus: 0, storyCard: null,
+              firstClear: false, state: await syncMirror(db, user) });
+          const reserved = await claimCounterReserve(db, user.id, countKey, 1,
+            isFirstClear ? Number.MAX_SAFE_INTEGER : DUEL_REWARD_DAILY_CAP);
+          if (reserved < 0) { capped = true; todayCount = DUEL_REWARD_DAILY_CAP; }
+          else todayCount = reserved - 1;
         }
         const base = win ? DUEL_REWARD.win : DUEL_REWARD.lose;
         const reward = capped || storyCompleteReplay
@@ -6990,9 +7007,11 @@ export async function onRequest(context) {
             .filter((r) => r.claimed).map((r) => r.mission_id));
           if (!MISSIONS_DEF.every((d) => claimedIds.has(d.id)) || claimedIds.has("__bonus"))
             return json({ error: "Daily bonus is not ready yet." }, 400);
-          await db.prepare(`INSERT INTO mission_progress
+          const bonusIns = await db.prepare(`INSERT OR IGNORE INTO mission_progress
             (user_id, day, mission_id, prog, claimed) VALUES (?, ?, '__bonus', 1, 1)`)
             .bind(user.id, day).run();
+          if (!bonusIns.meta || bonusIns.meta.changes !== 1)
+            return json({ error: "Daily bonus is not ready yet." }, 400);
           gems = MISSION_BONUS_GEMS;
           coin = await freeCoinCapped(db, user.id, MISSION_BONUS_COIN);
           await adjustBalance(db, user.id, "gems", gems);

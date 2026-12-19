@@ -131,5 +131,38 @@ ck("client guest replay is zero and guest duel rates match server cut",
   html.includes("reward=storyCompleteReplay?0:(win?100:30)") &&
   html.includes("coinReward=storyCompleteReplay?0:(win?3:1)"));
 
+// Concurrency: 10 simultaneous Casual wins — cooldown slot is atomic,
+// exactly one pays 100 Gems/3 Coin, the rest are cooldown zeroes.
+sqlite.prepare(`DELETE FROM claims WHERE user_id = ? AND
+  (claim_key LIKE 'duel_last|%' OR claim_key LIKE 'duel_count|%')`).run(userId);
+sqlite.prepare("UPDATE economy SET gems = 0, coin = 0 WHERE user_id = ?").run(userId);
+const parallel = await Promise.all(Array.from({ length: 10 }, () =>
+  api("econ/duel-result", "POST", { win: true, storyIdx: null })));
+const paid = parallel.filter((x) => x.data.reward && x.data.reward.gems === 100);
+const econAfter = sqlite.prepare(
+  "SELECT gems, coin FROM economy WHERE user_id = ?").get(userId);
+ck("10 simultaneous duel claims pay exactly once (atomic cooldown/cap)",
+  paid.length === 1 && econAfter.gems === 100 && econAfter.coin === 3,
+  JSON.stringify({ paid: paid.length, econAfter }));
+
+// Concurrency: exchange cap 1,000 Gems/day is atomic — at 900 used,
+// 5 simultaneous exchanges let exactly one through (100 Gems = 5 Coin).
+sqlite.prepare("UPDATE economy SET gems = 5000, coin = 0 WHERE user_id = ?").run(userId);
+sqlite.prepare(`DELETE FROM claims WHERE user_id = ? AND
+  (claim_key LIKE 'exchange_gems|%' OR claim_key LIKE 'free_coin|%')`).run(userId);
+const dayKey = "exchange_gems|" +
+  new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
+sqlite.prepare(`INSERT INTO claims (user_id, claim_key, created_at)
+  VALUES (?, ?, 900)`).run(userId, dayKey);
+const exParallel = await Promise.all(Array.from({ length: 5 }, () =>
+  api("econ/exchange", "POST", { kind: "gems" })));
+const exOk = exParallel.filter((x) => x.status === 200);
+const econEx = sqlite.prepare(
+  "SELECT gems, coin FROM economy WHERE user_id = ?").get(userId);
+ck("5 simultaneous exchanges at cap boundary: exactly one 100->5",
+  exOk.length === 1 && econEx.gems === 4900 && econEx.coin === 5,
+  JSON.stringify({ ok: exOk.length, econEx,
+    statuses: exParallel.map((x) => x.status) }));
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
