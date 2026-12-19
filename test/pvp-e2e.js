@@ -195,7 +195,8 @@ async function main() {
     for (let guard = 0; guard < 12 && v.status === "active" && v.myTurn; guard++) {
       const rit = ritualPossible(v);
       if (rit && v.me.monsters.some((m) => !m)) {
-        v = await act(call, v, { type: "ritual", ...rit }); continue;
+        v = await act(call, v, { type: "ritual", ...rit,
+          zone: v.me.monsters.findIndex((m) => !m) }); continue;
       }
       if (!v.summonUsed) {
         const own = v.me.monsters.filter(Boolean).length;
@@ -210,8 +211,10 @@ async function main() {
           const tributes = v.me.monsters.map((m, i) => m ? i : -1).filter((i) => i >= 0)
             .sort((a, b) => CARDS[v.me.monsters[a].id].atk - CARDS[v.me.monsters[b].id].atk)
             .slice(0, need);
+          const zone = v.me.monsters.findIndex((m) => !m);
           v = await act(call, v, { type: "summon", handUid: cands[0].h.uid,
-            cardId: cands[0].h.id, pos: "atk", ...(need ? { tributes } : {}) });
+            cardId: cands[0].h.id, pos: "atk", zone: zone >= 0 ? zone : tributes[0],
+            ...(need ? { tributes } : {}) });
           continue;
         }
       }

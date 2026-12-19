@@ -3229,8 +3229,9 @@ async function pvpActiveMatch(db, userId) {
   if (!b) return a;
   return a.created_at >= b.created_at ? a : b;
 }
-function pvpEvent(state, type, by, cardId, msg) {
-  state.events.push({ seq: ++state.eventSeq, type, by, cardId: cardId || null, msg });
+function pvpEvent(state, type, by, cardId, msg, extra) {
+  state.events.push({ seq: ++state.eventSeq, type, by, cardId: cardId || null, msg,
+    ...(extra || {}) });
   if (state.events.length > 40) state.events = state.events.slice(-40);
   state.log = msg;
 }
@@ -3704,11 +3705,34 @@ function pvpAtk(state, m) {
 function pvpDef(state, m) {
   return Math.max(0, pvpCard(m.id).def + pvpFieldMod(state, m)[1]);
 }
-function pvpPlaceMonster(p, id, pos, turnCount) {
-  const i = p.monsters.findIndex((m) => !m);
-  if (i < 0) return -1;
+function pvpPlaceMonster(p, id, pos, turnCount, zone) {
+  /* Kolom DIPILIH pemain (Bos 19 Des): zona pilihan dipakai persis;
+     tanpa zona (bot) kolom kosong pertama. Zona terisi tidak pernah
+     ditimpa — pemanggil memvalidasi sebelum mutasi apa pun. */
+  const i = Number.isInteger(zone) ? zone : p.monsters.findIndex((m) => !m);
+  if (i < 0 || i > 2 || p.monsters[i]) return -1;
   p.monsters[i] = { id, pos, faceup: pos === "atk", atkMod: 0, attacked: false, posTurn: turnCount ?? 0, effTurn: -1 };
   return i;
+}
+/* Validasi kolom summon pilihan pemain dari state server sendiri.
+   willFree = zona yang akan kosong karena bahan/Tribute pergi, jadi
+   pemain boleh summon ke kolom bekas bahannya sendiri. Manusia wajib
+   mengirim zone; bot otomatis kolom kosong/bekas bahan pertama.
+   Mengembalikan {zone} atau {error} — belum ada mutasi saat error. */
+function pvpSummonZone(userId, action, me, willFree) {
+  const free = (willFree || []).filter((j) => Number.isInteger(j) && j >= 0 && j <= 2);
+  const legal = (j) => Number.isInteger(j) && j >= 0 && j <= 2 &&
+    (!me.monsters[j] || free.includes(j));
+  if (action.zone !== undefined) {
+    if (!legal(action.zone))
+      return { error: "Choose an empty Monster Zone on your field." };
+    return { zone: action.zone };
+  }
+  if (userId === PVP_BOT_ID) {
+    const z = [0, 1, 2].find((j) => legal(j));
+    return z === undefined ? { error: "Monster Zones are full." } : { zone: z };
+  }
+  return { error: "Choose an empty Monster Zone on your field." };
 }
 function pvpSummonFx(state, sideId, cardId) {
   const c = pvpCard(cardId);
@@ -4253,11 +4277,11 @@ function pvpApplyAction(state, userId, action) {
     if (need > own.length) return `Needs ${need} Tribute${need > 1 ? "s" : ""}.`;
     if (!me.monsters.some((m) => !m) && need === 0) return "Monster Zones are full.";
     const pos = action.pos === "def" ? "def" : "atk";
+    let chosen = [];
     if (need) {
       /* Tribute DIPILIH pemain (Bos 19 Des), server memvalidasi dari
          state sendiri: jumlah persis, zona unik 0-2, terisi monster
          milik pengirim. Bot tetap otomatis terlemah. */
-      let chosen;
       if (action.tributes !== undefined) {
         if (!Array.isArray(action.tributes) ||
             action.tributes.length !== need ||
@@ -4270,16 +4294,21 @@ function pvpApplyAction(state, userId, action) {
         own.sort((a, b) => pvpAtk(state, me.monsters[a]) - pvpAtk(state, me.monsters[b]));
         chosen = own.slice(0, need);
       } else return `Choose exactly ${need} Tribute${need > 1 ? "s" : ""} from your field.`;
-      chosen.forEach((j) => { me.monsters[j] = null; me.grave++; });
     }
+    /* Kolom dipilih pemain sesudah tekan Summon (Bos 19 Des):
+       divalidasi SEBELUM Tribute/kartu tangan berubah, jadi zona
+       ilegal = tidak ada perubahan state sama sekali. */
+    const zr = pvpSummonZone(userId, action, me, chosen);
+    if (zr.error) return zr.error;
+    chosen.forEach((j) => { me.monsters[j] = null; me.grave++; });
     me.hand = me.hand.filter((x) => x.uid !== h.uid);
     state.summonUsed = true;
-    pvpPlaceMonster(me, h.id, pos, state.turnCount);
+    pvpPlaceMonster(me, h.id, pos, state.turnCount, zr.zone);
     if (pos === "atk") {
       const fxMsg = pvpSummonFx(state, userId, h.id);
-      pvpEvent(state, "summon", userId, h.id, `${myName} summoned ${c.name}!${fxMsg ? " " + fxMsg : ""}`);
+      pvpEvent(state, "summon", userId, h.id, `${myName} summoned ${c.name}!${fxMsg ? " " + fxMsg : ""}`, { zone: zr.zone });
     } else {
-      pvpEvent(state, "set", userId, null, `${myName} set a monster face-down.`);
+      pvpEvent(state, "set", userId, null, `${myName} set a monster face-down.`, { zone: zr.zone });
     }
     pvpCheckEnd(state, userId);
     return null;
@@ -4335,15 +4364,22 @@ function pvpApplyAction(state, userId, action) {
       plan = pvpRitualPlan(me, [spell.uid, target.uid], tc.lv);
       if (!plan) return "Not enough tribute Levels for the ritual.";
     } else return "Choose Ritual materials totaling Level " + tc.lv + " or more.";
+    /* Kolom Ritual dipilih pemain; boleh kolom bekas bahan field.
+       Divalidasi sebelum Allfather gate/mutasi: zona ilegal tidak
+       mengubah state dan tidak memicu prompt negasi. */
+    const zr = pvpSummonZone(userId, action, me,
+      plan.sel.filter((m) => m.src === "field").map((m) => m.i));
+    if (zr.error) return zr.error;
     if (pvpAllfatherGate(state, userId, spell.id, action)) return null;
     plan.sel.filter((m) => m.src === "field").forEach((m) => { me.monsters[m.i] = null; });
     const gone = new Set([spell.uid, target.uid, ...plan.sel.filter((m) => m.src === "hand").map((m) => m.uid)]);
     me.hand = me.hand.filter((h) => !gone.has(h.uid));
     me.grave += 1 + plan.sel.length;
-    pvpPlaceMonster(me, target.id, "atk", state.turnCount);
+    pvpPlaceMonster(me, target.id, "atk", state.turnCount, zr.zone);
     const fxMsg = pvpSummonFx(state, userId, target.id);
     pvpEvent(state, "summon", userId, target.id,
-      `Ritual Summon! ${myName} tributes ${plan.names.join(" + ")} — ${tc.name} descends!${fxMsg ? " " + fxMsg : ""}`);
+      `Ritual Summon! ${myName} tributes ${plan.names.join(" + ")} — ${tc.name} descends!${fxMsg ? " " + fxMsg : ""}`,
+      { zone: zr.zone });
     pvpCheckEnd(state, userId);
     return null;
   }
@@ -4442,16 +4478,20 @@ function pvpApplyAction(state, userId, action) {
       if (given.length !== 2 || given[0] !== want[0] || given[1] !== want[1])
         return "Fusion materials do not match the field.";
     }
+    /* Kolom Fusion dipilih pemain; boleh kolom bekas bahannya. */
+    const zr = pvpSummonZone(userId, action, me, zones);
+    if (zr.error) return zr.error;
     const c = pvpCard(id);
     const matNames = zones.map((z) => pvpCard(me.monsters[z].id).name);
     zones.forEach((z) => { me.monsters[z] = null; me.grave++; });
     me.extra = me.extra.filter((x) => x !== id);
     me.extraUsed = true;
-    const zi = pvpPlaceMonster(me, id, "atk", state.turnCount);
+    const zi = pvpPlaceMonster(me, id, "atk", state.turnCount, zr.zone);
     if (zi >= 0) me.monsters[zi].attacked = true; // cannot attack the turn it is Fusion Summoned
     const fxMsg = pvpSummonFx(state, userId, id);
     pvpEvent(state, "summon", userId, id,
-      `Fusion Summon! ${myName} fuses ${matNames.join(" + ")} — ${c.name} descends! It cannot attack this turn.${fxMsg ? " " + fxMsg : ""}`);
+      `Fusion Summon! ${myName} fuses ${matNames.join(" + ")} — ${c.name} descends! It cannot attack this turn.${fxMsg ? " " + fxMsg : ""}`,
+      { zone: zr.zone });
     pvpCheckEnd(state, userId);
     return null;
   }

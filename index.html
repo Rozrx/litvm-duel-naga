@@ -9806,6 +9806,11 @@ window.addEventListener("beforeunload",()=>{
 /* profile */
 /* ================= DUEL ENGINE ================= */
 let D=null,uidC=1;
+/* Pilihan kolom Monster Zone sesudah tekan Summon (Bos 19 Des):
+   state pilihan di luar D supaya snapshot/refresh di tengah pilihan
+   tidak menyimpan promise — kartu tetap di tangan, summon belum
+   terpakai, pemain tinggal tekan Summon lagi. */
+let _zonePick=null;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function expandDeck(obj){const a=[];Object.entries(obj).forEach(([id,n])=>{for(let i=0;i<n;i++)a.push(id)});return shuffle(a)}
@@ -10092,15 +10097,20 @@ function zoneHTML(side,i){
  const p=D[side],m=p.monsters[i];
  const targetable=D.myTurn&&D.phase==="battle"&&D.attacker!==null&&side==="ai"&&m;
  const pendingTarget=D.pending&&((D.pending.fx==="destroy"&&side==="ai"&&m)||(D.pending.fx==="boost"&&side==="me"&&m&&m.faceup));
- if(!m||m.summoning)return `<div class="zone ${side==="ai"?"opp":""}" data-zone="${side}-${i}"><span class="diamond">✦</span><span class="zonelabel">MONSTER<br>ZONE</span></div>`;
+ /* lf-summon-zone-pick: kolom legal menyala + bisa diketuk; kolom
+    terisi yang bukan bekas bahan tidak menyala dan ditolak zoneTap */
+ const pickable=side==="me"&&_zonePick&&_zonePick.legal.includes(i);
+ const pickCls=pickable?" zonepick":"";
+ const pickLabel=pickable?`<span class="zonepicklabel">TAP TO<br>SUMMON HERE</span>`:"";
+ if(!m||m.summoning)return `<div class="zone ${side==="ai"?"opp":""}${pickCls}" data-zone="${side}-${i}"${pickable?` role="button" aria-label="Summon to Monster Zone ${i+1}" onclick="zoneTap('${side}',${i})"`:""}><span class="diamond">✦</span><span class="zonelabel">MONSTER<br>ZONE</span>${pickLabel}</div>`;
  const c=CARDS[m.id];
  if(!m.faceup){const flipOk=side==="me"&&canSwitchPos(m);
-  return `<div class="zone occupied facedown ${side==="ai"?"opp":""} defpos ${flipOk?"posswitch":""} ${pendingTarget?"spelltgt":targetable?"targetable":""}" data-zone="${side}-${i}" onclick="zoneTap('${side}',${i})">${backHTML("setcard")}<div class="fdplate">${side==="me"?(flipOk?"⇪ FLIP ATK":"SET · VIEW"):"FACE-DOWN"}</div></div>`}
- return `<div class="zone occupied ${c.rar==="UR"?"urzone":""} ${side==="ai"?"opp":""} ${m.pos==="def"?"defpos":""} ${pendingTarget?"spelltgt":targetable?"targetable":""} ${side==="me"&&D.attacker===i?"attacker":""} ${D.justSummoned&&D.justSummoned.side===side&&D.justSummoned.i===i?"justsummoned":""} ${m.atkMod>0?"boosted":""}" data-zone="${side}-${i}" onclick="zoneTap('${side}',${i})">
+  return `<div class="zone occupied facedown ${side==="ai"?"opp":""} defpos ${flipOk?"posswitch":""} ${pendingTarget?"spelltgt":targetable?"targetable":""}${pickCls}" data-zone="${side}-${i}" onclick="zoneTap('${side}',${i})">${backHTML("setcard")}<div class="fdplate">${side==="me"?(flipOk?"⇪ FLIP ATK":"SET · VIEW"):"FACE-DOWN"}</div>${pickLabel}</div>`}
+ return `<div class="zone occupied ${c.rar==="UR"?"urzone":""} ${side==="ai"?"opp":""} ${m.pos==="def"?"defpos":""} ${pendingTarget?"spelltgt":targetable?"targetable":""} ${side==="me"&&D.attacker===i?"attacker":""} ${D.justSummoned&&D.justSummoned.side===side&&D.justSummoned.i===i?"justsummoned":""} ${m.atkMod>0?"boosted":""}${pickCls}" data-zone="${side}-${i}" onclick="zoneTap('${side}',${i})">
   <div class="mini">${cardHTML(m.id)}</div>
   <div class="holo${m.id==="emberwhelp"?" holo-emberwhelp":""}"><i class="beam"></i><img src="${A}${LF_PHONE()?"holo-sm/":"holo/"}${c.img}.webp" alt="" decoding="async" onerror="this.onerror=null;this.src='assets/${c.img}.webp'"${holoFit(c.img)}><i class="spark s1"></i><i class="spark s2"></i><i class="spark s3"></i><i class="spark s4"></i></div>
   ${m.pos==="def"?`<div class="posbadge defbadge">${side==="me"&&canSwitchPos(m)?"DEF · ⇪ TO ATK":"DEF"}</div>`:""}
-  <div class="nameplate"><span class="npstars">${"★".repeat(c.lv)}</span><span class="npname">${c.name.split(",")[0]}</span><span class="npstats"><span class="a">ATK/${atkOf(m)}</span> <span class="d">DEF/${defOf(m)}</span></span></div></div>`;
+  <div class="nameplate"><span class="npstars">${"★".repeat(c.lv)}</span><span class="npname">${c.name.split(",")[0]}</span><span class="npstats"><span class="a">ATK/${atkOf(m)}</span> <span class="d">DEF/${defOf(m)}</span></span></div>${pickLabel}</div>`;
 }
 function stHTML(side,i){
  const s=D[side].st[i];
@@ -10158,6 +10168,7 @@ function duelLogOpen(){
 function duelHint(){
  if(!D)return "";
  if(D.over)return "Duel finished.";
+ if(_zonePick)return "Tap a glowing zone to summon "+_zonePick.cardName.split(" of ")[0]+" — or CANCEL.";
  if(D.busy)return "Attack resolving…";
  if(D.pending)return D.pending.fx==="stkill"?"Tap a glowing enemy Set card or Field Spell to destroy it."
   :D.pending.fx==="boost"?"Tap YOUR glowing monster — it gains +700 ATK."
@@ -10250,10 +10261,11 @@ function renderDuel(){
   D.logHist.push(D.log);if(D.logHist.length>80)D.logHist.shift()}
  const phaseLabel=D.phase==="main"?"Main Phase":"Battle Phase";
  const canBattle=D.myTurn&&!D.busy&&D.phase==="main"&&(D.pvpServer?!D.firstTurn:D.turn>1);
- const phaseBtn=D.over?"":!D.myTurn?`<button class="phasebtn oppbtn" disabled>OPPONENT TURN</button>`
+ const phaseBtn=D.over||_zonePick?"":!D.myTurn?`<button class="phasebtn oppbtn" disabled>OPPONENT TURN</button>`
   :D.phase==="main"?((D.pvpServer?D.firstTurn:D.turn===1)?`<button class="phasebtn endturn" onclick="endMyTurn()">END TURN ›</button>`:`<button class="phasebtn battle" onclick="toBattle()">BATTLE ›</button><button class="phasebtn endturn" onclick="endMyTurn()">END TURN</button>`)
   :`<button class="phasebtn endturn" onclick="endMyTurn()">END TURN ›</button>`;
- const cancelBtn=(D.pending&&!D.over?`<button class="phasebtn cancelbtn" onclick="cancelSpell()">CANCEL SPELL</button>`:"");
+ const cancelBtn=(_zonePick&&!D.over?`<button class="phasebtn cancelbtn" onclick="cancelZonePick()">CANCEL SUMMON</button>`
+  :D.pending&&!D.over?`<button class="phasebtn cancelbtn" onclick="cancelSpell()">CANCEL SPELL</button>`:"");
  const logBtn=`<button class="phasebtn logbtn" onclick="duelLogOpen()" aria-label="Duel log" title="Duel log"><svg class="logicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.5h10.5A1.5 1.5 0 0 1 19 5v14a1.5 1.5 0 0 1-1.5 1.5H7z"/><path d="M7 3.5A1.5 1.5 0 0 0 5.5 5v14A1.5 1.5 0 0 0 7 20.5"/><path d="M9.5 8h6M9.5 12h6M9.5 16h4"/></svg></button>`;
  const _shortMon=n=>{const b=n.split(",")[0].split(" of ")[0].trim();return b.length>16?b.split(" ")[0]:b};
  const _directBtnHTML=(fn,full)=>`<button class="phasebtn battle directbtn" onclick="${fn}" aria-label="Direct attack with ${esc(full)}"><span class="db1">DIRECT ATTACK</span><span class="db2">⚔ ${esc(_shortMon(full))}</span></button>`;
@@ -10353,6 +10365,7 @@ function confirmQuit(){if(quitArmed){quitArmed=false;return true}quitArmed=true;
 function tributeNeeded(c){return c.lv>=7?2:c.lv>=5?1:0}
 function handTap(i){
  if(!D||D.busy||D.over)return;
+ if(_zonePick){toast("Choose a glowing Monster Zone first — or CANCEL SUMMON.");return}
  if(D.pending){toast("Choose a spell target or cancel the spell first");return}
  if(!D.myTurn)return;
  const h=D.me.hand[i],c=CARDS[h.id];sfx("click");
@@ -10678,11 +10691,38 @@ async function petalFx(side){
  }
  await sleep(reducedMotion()?200:760);
 }
-function placeMonster(p,id,pos,summoning){
- const i=p.monsters.findIndex(m=>!m);if(i<0)return -1;
+function placeMonster(p,id,pos,summoning,zone){
+ /* Kolom DIPILIH pemain (Bos 19 Des): zona pilihan dipakai persis;
+    tanpa zona (AI/bot) kolom kosong pertama. Zona terisi tidak
+    pernah ditimpa. */
+ const i=Number.isInteger(zone)?zone:p.monsters.findIndex(m=>!m);
+ if(i<0||i>2||p.monsters[i])return -1;
  p.monsters[i]={id,pos,faceup:pos==="atk",atkMod:0,attacked:false,posTurn:D?D.turn:0,effTurn:-1};
  if(summoning)p.monsters[i].summoning=true;
  return i;
+}
+/* Alur Bos: pilih kartu di tangan -> tekan Summon -> pilih kolom
+   di meja. legal = kolom kosong + kolom bekas bahan/Tribute yang
+   akan pergi. Belum ada state yang berubah sebelum kolom diketuk:
+   CANCEL/refresh aman, kartu tetap di tangan, summon belum terpakai.
+   Trap/Spell tidak memakai ini — alur zonanya tidak diubah. */
+function zonePicker(o){
+ return new Promise(resolve=>{
+  if(_zonePick)_zonePick.finish(null);
+  const legal=[...new Set(o.legal||[])].filter(j=>Number.isInteger(j)&&j>=0&&j<=2);
+  if(!legal.length||!D||D.over){resolve(null);return}
+  let done=false;
+  const finish=v=>{if(done)return;done=true;_zonePick=null;resolve(v);
+   if(D&&!D.over)renderDuel()};
+  _zonePick={legal,cardName:o.cardName||"your monster",duel:D,finish};
+  D.log="Choose a Monster Zone for "+_zonePick.cardName+".";
+  sfx("click");renderDuel();
+ });
+}
+function cancelZonePick(){if(_zonePick){sfx("click");_zonePick.finish(null)}}
+function legalSummonZones(willFree){
+ const free=willFree||[];
+ return [0,1,2].filter(j=>!D.me.monsters[j]||free.includes(j));
 }
 function applySummonFx(side,id){
  const c=CARDS[id],me=D.me,ai=D.ai;
@@ -10757,7 +10797,12 @@ async function summonFromHand(uid,pos){
   if(!pick||!D||D.over)return;
   tributeZones=pick.map(x=>x.zone);
  }
- if(D.pvpServer){pvpAction({type:"summon",handUid:h.uid,cardId:h.id,pos,
+ /* Tekan Summon -> pilih kolom di meja (Bos 19 Des). */
+ const zone=await zonePicker({legal:legalSummonZones(tributeZones||[]),
+  cardName:c.name.split(",")[0]});
+ if(zone===null||!D||D.over||D.busy||!D.myTurn||D.phase!=="main"||D.summonUsed)return;
+ if(!D.me.hand.some(x=>x.uid===uid))return;
+ if(D.pvpServer){pvpAction({type:"summon",handUid:h.uid,cardId:h.id,pos,zone,
   ...(tributeZones?{tributes:tributeZones}:{})});return}
  D.busy=true;
  /* Commit summon ke state + snapshot SEBELUM animasi (Bos 19 Des):
@@ -10768,7 +10813,7 @@ async function summonFromHand(uid,pos){
  if(need){tributeZones.forEach(j=>{D.me.monsters[j]=null;D.me.grave++});
   D.log=`Tributed ${need} monster${need>1?"s":""}…`}
  D.me.hand.splice(hi,1);D.summonUsed=true;missionTrack("summon");
- const zi=placeMonster(D.me,h.id,pos,pos==="atk");
+ const zi=placeMonster(D.me,h.id,pos,pos==="atk",zone);
  if(pos==="atk")D._summonFx={side:"me",id:h.id,zone:zi};
  renderDuel();lfFlushDuelSnapshot();
  if(need)await sleep(450);
@@ -10829,7 +10874,14 @@ async function ritualSummon(side,spellUid,targetUid){
    :{src:"field",i:x.zone,id:x.id,lv:x.lv});
   plan={sel,sum:sel.reduce((a,m)=>a+m.lv,0),
    names:sel.map(m=>CARDS[m.id].name.split(",")[0]+` Lv.${m.lv}`)};
-  if(D.pvpServer){pvpAction({type:"ritual",spellUid,targetUid,
+  /* Bahan dipilih -> pilih kolom di meja (boleh bekas bahan field). */
+  const zone=await zonePicker({
+   legal:legalSummonZones(sel.filter(m=>m.src==="field").map(m=>m.i)),
+   cardName:tc.name.split(",")[0]});
+  if(zone===null||!D||D.over||D.busy||!D.myTurn||D.phase!=="main")return;
+  if(!p.hand.some(x=>x.uid===spellUid)||!p.hand.some(x=>x.uid===targetUid))return;
+  plan.zone=zone;
+  if(D.pvpServer){pvpAction({type:"ritual",spellUid,targetUid,zone,
    materials:sel.map(m=>m.src==="hand"?{src:"hand",uid:m.uid}:{src:"field",zone:m.i})});return}
  }
  closeDetail();D.busy=true;D.attacker=null;renderDuel();
@@ -10845,7 +10897,7 @@ async function ritualSummon(side,spellUid,targetUid){
  /* Commit sebelum animasi: monster Ritual sudah di papan
     (summoning) + snapshot, refresh tengah animasi tidak
     menghilangkan spell/bahan/monster (Bos 19 Des). */
- const zi=placeMonster(p,target.id,"atk",true);
+ const zi=placeMonster(p,target.id,"atk",true,plan.zone);
  D._summonFx={side,id:target.id,zone:zi};
  D.log=`${side==="me"?"You tribute":foeName()+" tributes"} ${plan.names.join(" + ")} (Lv.${plan.sum})…`;
  renderDuel();lfFlushDuelSnapshot();fxShake(false);await sleep(650);
@@ -10931,14 +10983,19 @@ async function extraSummon(id){
  if(!D.myTurn||D.phase!=="main"||D.busy||D.over||D.pending){toast(D.pending?"Choose a spell target or cancel the spell first":"Fusion Summon only during your Main Phase.");return}
  if(p.extraUsed){toast("Fusion Summon already used this turn.");return}
  closeDetail();
- if(D.pvpServer){pvpAction({type:"fusionSummon",cardId:id,materials:zones});return}
+ /* Tekan Fusion Summon -> pilih kolom di meja (boleh bekas bahan). */
+ const pickZone=await zonePicker({legal:legalSummonZones(zones),
+  cardName:c.name.split(",")[0]});
+ if(pickZone===null||!D||D.over||D.busy||!D.myTurn||D.phase!=="main"||p.extraUsed)return;
+ if(!fusionZones(p,id))return;
+ if(D.pvpServer){pvpAction({type:"fusionSummon",cardId:id,materials:zones,zone:pickZone});return}
  D.busy=true;
  const matNames=zones.map(z=>CARDS[p.monsters[z].id].name);
  zones.forEach(z=>{p.monsters[z]=null;p.grave++});
  p.extra=p.extra.filter(x=>x!==id);p.extraUsed=true;
  /* Commit sebelum animasi (Bos 19 Des): bahan + Extra Deck +
     monster Fusion (summoning) + snapshot satu blok sinkron. */
- const zone=placeMonster(p,id,"atk",true);
+ const zone=placeMonster(p,id,"atk",true,pickZone);
  if(zone>=0){p.monsters[zone].attacked=true;p.monsters[zone].noAttackTurn=D.turnSeq}
  D._summonFx={side:"me",id,zone};
  D.log=`★ Fusion Summon! <b>${matNames.join(" + ")}</b> fused into <b>${c.name}</b>! It cannot attack this turn.`;
@@ -11113,6 +11170,11 @@ async function activateFieldCounter(z){
 }
 async function zoneTap(side,i){
  if(!D||D.busy||D.over)return;
+ if(_zonePick){
+  if(side==="me"&&_zonePick.legal.includes(i)){sfx("click");_zonePick.finish(i)}
+  else toast(side!=="me"?"Choose one of YOUR glowing Monster Zones."
+   :"That Monster Zone is occupied — tap a glowing zone, or CANCEL SUMMON.");
+  return}
  if(D.pending){
   if(!D.myTurn&&!isQuickPlay(CARDS[D.pending.id]))return;
   const p=D.pending;
@@ -11536,6 +11598,7 @@ function clearDuelPrompts(){
  _duelGen++;
  trapPromptCloseAll();
  if(typeof activationPopupCloseAll==="function")activationPopupCloseAll();
+ try{if(_zonePick)_zonePick.finish(null)}catch(e){}
  try{if(_matPickFinish)_matPickFinish(null)}catch(e){}
  try{closeDetail()}catch(e){}
  document.querySelectorAll(".banner").forEach(e=>e.remove());
@@ -11814,7 +11877,8 @@ async function resolveAttack(attSide,attIdx,defIdx){
  D.busy=false;renderDuel();checkEnd();
  busyDone(true) /* render sudah sekali di atas, jangan dobel */
 }
-function toBattle(){if(D.pvpServer){if(D.firstTurn){toast("No attacks on the first turn");return}pvpAction({type:"battle"});return}
+function toBattle(){if(_zonePick){toast("Choose a glowing Monster Zone first — or CANCEL SUMMON.");return}
+ if(D.pvpServer){if(D.firstTurn){toast("No attacks on the first turn");return}pvpAction({type:"battle"});return}
  if(D.turn===1){toast("No attacks on the first turn");return}D.phase="battle";D.log="Battle Phase!";banner("BATTLE PHASE");sfx("bong");renderDuel()}
 function busyDone(skipRender){if(!D)return;D.busy=false;D._snapHold=false;if(!skipRender)renderDuel();
  if(D.directQueued){D.directQueued=false;
@@ -11826,6 +11890,7 @@ function flushEndQueued(){
  if(D&&D.endQueued&&!D.busy&&D.myTurn&&!D.over){D.endQueued=false;endMyTurn()}}
 async function endMyTurn(){
  if(!D||D.over||!D.myTurn)return;
+ if(_zonePick){toast("Choose a glowing Monster Zone first — or CANCEL SUMMON.");return}
  if(D.busy){if(D.myTurn&&!D.endQueued){D.endQueued=true;
    toast("Ending turn as soon as the animation finishes…")}return}
  if(D.pvpServer){if(typeof PVP!=="undefined"&&PVP.busy){window._pvpQueuedEnd=PVP.matchId;toast("Ending turn as soon as the animation finishes…");return}D.attacker=null;D.pending=null;pvpAction({type:"endTurn"});return}
@@ -12531,8 +12596,10 @@ async function pvpApplyView(view,animate){
     else if(ev.type==="summon"&&ev.cardId&&CARDS[ev.cardId]){
      await summonFx(ev.cardId,ev.mine?"me":"ai");
      renderDuel();
-     {const sd=ev.mine?"me":"ai";let z=sim?sim[sd].monsters.findIndex(m=>!m):-1;
-      if(z<0||!D[sd].monsters[z]||D[sd].monsters[z].id!==ev.cardId)
+     {const sd=ev.mine?"me":"ai";
+      /* kolom pilihan pemain dari event server (Bos 19 Des) */
+      let z=Number.isInteger(ev.zone)?ev.zone:(sim?sim[sd].monsters.findIndex(m=>!m):-1);
+      if(z<0||z>2||!D[sd].monsters[z]||D[sd].monsters[z].id!==ev.cardId)
        z=D[sd].monsters.findIndex(m=>m&&m.faceup&&m.id===ev.cardId);
       if(z>=0){D.justSummoned={side:sd,i:z};const ze=zoneEl(sd,z);
        if(ze)ze.classList.add("justsummoned");
@@ -19013,3 +19080,25 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
 </style>
 </body>
 </html>
+<style id="lf-summon-zone-pick">
+/* lf-summon-zone-pick (Bos 19 Des 22:44): sesudah tekan Summon,
+   kolom Monster Zone legal menyala jelas dan bisa diketuk di HP.
+   Ukuran meja/zona/hologram tidak diubah; hanya border, glow, label. */
+#scr-duel .zone.zonepick{cursor:pointer;border-color:#7dffce!important;
+ box-shadow:0 0 0 2px rgba(125,255,206,.85),0 0 22px rgba(45,255,190,.75),
+  inset 0 0 22px rgba(45,255,190,.4)!important;
+ animation:lf-zonepick-pulse 1s ease-in-out infinite alternate}
+@keyframes lf-zonepick-pulse{
+ from{box-shadow:0 0 0 2px rgba(125,255,206,.65),0 0 12px rgba(45,255,190,.5),
+  inset 0 0 14px rgba(45,255,190,.3)}
+ to{box-shadow:0 0 0 3px rgba(125,255,206,1),0 0 28px rgba(45,255,190,.95),
+  inset 0 0 28px rgba(45,255,190,.55)}}
+#scr-duel .zonepicklabel{position:absolute;left:50%;bottom:6px;
+ transform:translateX(-50%);z-index:8;pointer-events:none;
+ padding:3px 7px;border-radius:8px;background:rgba(2,32,24,.92);
+ border:1px solid #7dffce;color:#c9ffe9;font-size:9.5px;font-weight:900;
+ line-height:1.25;letter-spacing:.06em;text-align:center;white-space:nowrap}
+#scr-duel .zone.zonepick:active{filter:brightness(1.25)}
+@media(prefers-reduced-motion:reduce){
+ #scr-duel .zone.zonepick{animation:none}}
+</style>

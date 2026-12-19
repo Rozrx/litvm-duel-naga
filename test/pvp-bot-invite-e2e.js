@@ -122,8 +122,16 @@ async function main() {
       .map((x) => ({ ...x, need: x.c.lv >= 7 ? 2 : x.c.lv >= 5 ? 1 : 0 }))
       .filter((x) => x.need <= own && (view.me.monsters.some((m) => !m) || x.need > 0))
       .sort((a, b) => b.c.atk - a.c.atk)[0];
-    if (cand && !view.summonUsed)
-      await act({ type: "summon", handUid: cand.h.uid, cardId: cand.h.id, pos: "atk" });
+    if (cand && !view.summonUsed) {
+      const tributes = view.me.monsters.map((m, i) => m ? i : -1)
+        .filter((i) => i >= 0)
+        .sort((a, b) => CARDS[view.me.monsters[a].id].atk -
+          CARDS[view.me.monsters[b].id].atk).slice(0, cand.need);
+      const zone = view.me.monsters.findIndex((m) => !m);
+      await act({ type: "summon", handUid: cand.h.uid, cardId: cand.h.id,
+        pos: "atk", zone: zone >= 0 ? zone : tributes[0],
+        ...(cand.need ? { tributes } : {}) });
+    }
     if (view.status !== "active") break;
     const trap = view.me.hand.find((h) => CARDS[h.id] && CARDS[h.id].kind === "trap");
     if (trap && view.me.st.some((x) => !x)) await act({ type: "setTrap", handUid: trap.uid });

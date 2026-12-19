@@ -150,7 +150,7 @@ async function main() {
     ck("tribute ilegal ditolak (" + name + ")", r.status === 400 &&
       state().players[aId].hand.length === 1);
   }
-  r = await act(A, { type: "summon", handUid: 101, cardId: "zeus", pos: "atk", tributes: [2, 0] });
+  r = await act(A, { type: "summon", handUid: 101, cardId: "zeus", pos: "atk", tributes: [2, 0], zone: 0 });
   const aMons = state().players[aId].monsters.map(m => m && m.id);
   ck("tribute pilihan pemain yang gugur (Cerberus+Pegasus), Harpy tetap",
     r.status === 200 && aMons.includes("zeus") && aMons.includes("harpy") &&
@@ -173,7 +173,7 @@ async function main() {
     ck("ritual ilegal ditolak (" + name + ")", r.status === 400 &&
       state().players[aId].hand.length === 5);
   }
-  r = await act(A, { type: "ritual", spellUid: 101, targetUid: 102,
+  r = await act(A, { type: "ritual", spellUid: 101, targetUid: 102, zone: 1,
     materials: [{ src: "hand", uid: 103 }, { src: "hand", uid: 105 }] });
   const aMons2 = state().players[aId].monsters.map(m => m && m.id);
   ck("ritual bahan tangan pilihan pemain, Cerberus di field tetap hidup",
