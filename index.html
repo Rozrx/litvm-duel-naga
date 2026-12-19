@@ -10040,8 +10040,12 @@ function duelHint(){
 }
 function renderDuel(){
  try{const _k="lf_duel_snapshot_"+(typeof lfUsername!=="undefined"&&lfUsername?lfUsername.toLowerCase():"guest");
-  if(D&&!D.pvpServer&&!D.over)localStorage.setItem(_k,JSON.stringify(D));
-  else if(D&&D.over)localStorage.removeItem(_k)}catch(e){}
+  /* Snapshot selesai DILARANG tersimpan (Bos 19 Des: buka game
+     langsung DEFEAT lama): LP<=0 berarti duel sudah berakhir walau
+     D.over belum sempat ditandai checkEnd. */
+  if(D&&!D.pvpServer&&!D.over&&D.me.lp>0&&D.ai.lp>0)localStorage.setItem(_k,JSON.stringify(D));
+  else if(D&&(D.over||D.me.lp<=0||D.ai.lp<=0)){localStorage.removeItem(_k);
+   localStorage.removeItem("lf_casual_duel_"+(typeof lfUsername!=="undefined"&&lfUsername?lfUsername.toLowerCase():"guest"))}}catch(e){}
  if(!D)return;
  /* Bekas kartu hancur (Bos 19 Des HP+pad): kartu terbalik/mini/holo
     dari zona yang slotnya sudah kosong dibersihkan paksa, overlay
@@ -11524,7 +11528,10 @@ async function aiTurnInner(){
 function checkEnd(){
  if(!D||D.over||D.pvpServer)return false;
  if(D.ai.lp>0&&D.me.lp>0)return false;
- D.over=true;clearDuelPrompts();renderDuel();
+ D.over=true;clearDuelPrompts();
+ try{const _u=(typeof lfUsername!=="undefined"&&lfUsername?lfUsername.toLowerCase():"guest");
+  localStorage.removeItem("lf_duel_snapshot_"+_u);localStorage.removeItem("lf_casual_duel_"+_u)}catch(e){}
+ renderDuel();
  const win=D.ai.lp<=0,storyIdx=D.story,foe=D.foe,isPvp=!!D.pvp;
  let reward=0,coinReward=0,rpGain=0,storyBonus=0,storyCard=null,firstClear=false,claimErr=null,capNote=null;
  const tierBefore=tierOf(S.rp);let tierAfter=tierBefore;
@@ -13629,7 +13636,12 @@ function lfResumeDuel(){
   const k="lf_duel_snapshot_"+u,legacy="lf_casual_duel_"+u;
   const raw=localStorage.getItem(k)||localStorage.getItem(legacy);
   const snap=raw?JSON.parse(raw):null;
-  if(snap&&!snap.over&&snap.me&&snap.ai&&!snap.pvpServer){
+  /* Snapshot duel yang SUDAH selesai (over / LP habis / rusak)
+     dihapus permanen dan TIDAK dimasuki — dulu snapshot LP 0
+     sebelum D.over ter-resume lalu langsung DEFEAT saat dibuka. */
+  if(raw&&(!snap||snap.over||!snap.me||!snap.ai||snap.me.lp<=0||snap.ai.lp<=0)){
+   localStorage.removeItem(k);localStorage.removeItem(legacy)}
+  else if(snap&&!snap.over&&snap.me&&snap.ai&&!snap.pvpServer){
    D=snap;D.busy=false;D.pending=null;D.attacker=null;D.aiRunning=false;
    document.querySelectorAll(".screen").forEach(e=>e.classList.remove("on"));
    const ds=$("#scr-duel");if(ds)ds.classList.add("on");renderDuel();setBgm("duel");
@@ -13637,7 +13649,7 @@ function lfResumeDuel(){
    if(!D.myTurn&&typeof aiTurn==="function")aiTurn();
   }else if(typeof lfAuthed!=="undefined"&&lfAuthed&&typeof pvpApi==="function"){
    pvpApi("/api/pvp/active").then(d=>{
-    if(!d||!d.view)return;
+    if(!d||!d.view||d.view.status==="finished")return;
     pvpEnter(d.view);toast("Duel resumed — vs "+d.view.foe.name+".");
    }).catch(()=>{});
   }}catch(e){}
