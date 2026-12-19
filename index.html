@@ -10443,23 +10443,37 @@ function fxRuneRing(el,color){
 async function lightningFx(el){
  if(!el){await sleep(200);return}
  sfx("lightning");fxShake(false);
+ const phone=LF_PHONE();
  if(!reducedMotion()){
-  for(let k=0;k<3;k++){
+  /* Bos 19 Des 17:42: petir menyambar kartu, ringan di HP —
+     HP 2 bolt emas-cyan (tanpa pink/ungu), partikel 6, tanpa
+     rune ring/flash; pad/laptop 3 bolt + ring emas. Transform/
+     opacity saja, meja tidak bergerak. */
+  const bolts=phone?2:3;
+  for(let k=0;k<bolts;k++){
    const bolt=document.createElement("span");bolt.className="fx-bolt";
-   bolt.style.left=(41+k*9)+"%";bolt.style.width=(k===1?36:24)+"%";
+   bolt.style.left=(phone?(k?63:47):41+k*9)+"%";
+   bolt.style.width=(phone?(k?19:34):(k===1?36:24))+"%";
    el.appendChild(bolt);
    const boltAnim=bolt.animate([
     {opacity:0,transform:"translateX(-50%) scaleY(.55)"},
-    {opacity:1,transform:"translateX(-50%) scaleY(1)",offset:.18},
-    {opacity:.45,offset:.38},{opacity:.9,offset:.55},
+    {opacity:1,transform:"translateX(-50%) scaleY(1)",offset:.16},
+    {opacity:.35,offset:.34},{opacity:.95,offset:.5},
     {opacity:0,transform:"translateX(-50%) scaleY(1.02)"}
-   ],{duration:640,easing:"ease-out",delay:k*95});lfFxRemove(bolt,boltAnim,640+k*95);
+   ],{duration:560,easing:"ease-out",delay:k*90});lfFxRemove(bolt,boltAnim,560+k*90);
   }
-  fxImpact(el,"#9fd8ff");fxParticles(el,"#b79aff",14,58);fxRuneRing(el,"rgba(150,180,255,.95)");
+  const hit=document.createElement("span");hit.className="fx-bolt-hit";el.appendChild(hit);
+  lfFxRemove(hit,hit.animate([
+   {opacity:0,transform:"translate(-50%,-50%) scale(.45)"},
+   {opacity:.9,transform:"translate(-50%,-50%) scale(1)",offset:.25},
+   {opacity:0,transform:"translate(-50%,-50%) scale(1.18)"}
+  ],{duration:480,easing:"ease-out",delay:70}),550);
+  fxParticles(el,"#ffd24d",phone?6:12,52);
+  if(!phone)fxRuneRing(el,"rgba(255,210,77,.95)");
  }
- const pop=document.createElement("div");pop.className="spellpop";pop.textContent="⚡ DIVINE STRIKE";el.appendChild(pop);
+ const pop=document.createElement("div");pop.className="spellpop divine";pop.textContent="DIVINE STRIKE";el.appendChild(pop);
  setTimeout(()=>pop.remove(),1400);
- await sleep(reducedMotion()?200:720);
+ await sleep(reducedMotion()?200:(phone?640:720));
 }
 async function shieldFx(el){
  if(!el){await sleep(200);return}
@@ -18136,6 +18150,33 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
  #matchfx .mquestion{font-size:54px}#matchfx .matchstatus{font-size:15.5px}
  #matchfx .matchradar{width:36px;height:36px}
 }
+/* Bos 19 Des 17:44 (HP): panel bawah kurang rapi, kurang halus,
+   masih kaku — potongan segi enam tajam di plat nama/status/Cancel
+   diganti sudut membulat lembut, label DUELIST/CHALLENGER utuh
+   tidak kepotong, jarak dan huruf diringkas. Pad/laptop tidak diubah. */
+@media(max-width:767px){
+ #matchfx .matchbox.lf-match-search{gap:10px;padding:22px 16px 16px;border-radius:22px!important}
+ #matchfx .mplate{margin-top:10px}
+ #matchfx .mplate small{font-size:10px;line-height:1.5;letter-spacing:2.2px}
+ #matchfx .mplate span{margin-top:4px;padding:6px 10px;min-height:34px;border-radius:11px;clip-path:none;
+  font-size:17px;line-height:1.2;box-shadow:inset 0 1px 0 rgba(220,242,255,.16),0 6px 16px rgba(0,0,0,.35)}
+ #matchfx .matchstatuswrap{gap:11px;padding:10px 14px;border-radius:15px;clip-path:none;
+  box-shadow:inset 0 1px 0 rgba(220,242,255,.12),0 8px 20px rgba(0,0,0,.30)}
+ #matchfx .matchradar{width:34px;height:34px;border-width:1.5px}
+ #matchfx .matchradar::before{inset:6px}#matchfx .matchradar::after{inset:13px}
+ #matchfx .matchstatus{font-size:15px;line-height:1.32;font-weight:750}
+ #matchfx .matchstatustext small{margin-top:1px;font-size:11px;line-height:1.35}
+ #matchfx .matchbar{height:6px}
+ #matchfx .matchactions{gap:8px}
+ #matchfx .matchcancel{width:min(72%,280px);min-height:47px;padding:11px 24px;border-radius:14px;clip-path:none;
+  font-size:15.5px;letter-spacing:2px;border-color:rgba(255,170,170,.75);
+  background:linear-gradient(180deg,#f43f4e,#c8102e 58%,#96001f);
+  box-shadow:0 10px 24px rgba(200,16,46,.34),inset 0 1px 0 rgba(255,255,255,.38);
+  transition:transform .16s ease,filter .16s ease}
+ #matchfx .matchbot{width:min(72%,280px);min-height:43px;border-radius:14px;clip-path:none;
+  transition:transform .16s ease,filter .16s ease}
+ #matchfx .matchbot:active{transform:scale(.97);filter:brightness(1.12)}
+}
 @media(min-width:700px){
  #matchfx .matchbox.lf-match-search{width:min(92vw,500px);padding:28px 24px 22px}
  #matchfx .vsemblem{height:238px}
@@ -18220,6 +18261,24 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
  -webkit-text-stroke:0;
  text-shadow:0 0 5px rgba(255,46,46,.38),0 1px 2px rgba(40,0,0,.65)}
 .atkfx-dmg:not(.small)::before,.atkfx-dmg:not(.small)::after{content:none;display:none}
+</style>
+<style id="lf-divine-strike">
+/* lf-divine-strike (Bos 19 Des 17:42): tulisan DIVINE STRIKE biasa
+   seperti teks damage tipis rapi — Rajdhani italic 600, emas,
+   satu glow lembut, tanpa emoji/kotak/stroke tebal. Petir emas-
+   cyan menyambar kartu (pink/ungu lama dibuang), ringan di HP. */
+.spellpop.divine{font-family:Rajdhani,system-ui,sans-serif;font-weight:600;
+ font-style:italic;letter-spacing:1.2px;font-size:21px;top:-24%;
+ color:#ffd24d;-webkit-text-stroke:0;
+ text-shadow:0 0 5px rgba(255,190,40,.4),0 1px 2px rgba(40,20,0,.65)}
+.fx-bolt{background:linear-gradient(180deg,#ffffff 0,#fff3c4 30%,#ffd24d 62%,#7ee7ff 100%);
+ clip-path:polygon(56% 0,30% 34%,47% 34%,22% 68%,42% 68%,18% 100%,72% 58%,52% 58%,78% 26%,60% 26%,84% 0);
+ filter:drop-shadow(0 0 7px rgba(255,205,80,.8))}
+.fx-bolt-hit{position:absolute;z-index:27;left:50%;top:52%;width:74%;
+ aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;
+ pointer-events:none;opacity:0;
+ background:radial-gradient(circle,rgba(255,255,255,.85),rgba(255,210,77,.45) 38%,transparent 68%)}
+body.fx-low .fx-bolt{filter:none}
 </style>
 </body>
 </html>
