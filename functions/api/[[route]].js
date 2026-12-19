@@ -3835,7 +3835,11 @@ function pvpApplyAction(state, userId, action) {
     } else if (c.fx === "ritualsearch") {
       const hasRite = me.hand.some((x) => pvpCard(x.id).fx === "ritual");
       const hasMon = me.hand.some((x) => pvpCard(x.id).ritual && pvpCard(x.id).kind === "monster");
-      let idx = hasRite && !hasMon
+      let idx = action.ritualChoice === "monster"
+        ? me.deck.findIndex((id) => pvpCard(id).ritual && pvpCard(id).kind === "monster")
+        : action.ritualChoice === "spell"
+        ? me.deck.findIndex((id) => pvpCard(id).fx === "ritual")
+        : hasRite && !hasMon
         ? me.deck.findIndex((id) => pvpCard(id).ritual && pvpCard(id).kind === "monster")
         : me.deck.findIndex((id) => pvpCard(id).fx === "ritual");
       if (idx < 0) idx = me.deck.findIndex((id) => pvpCard(id).ritual && pvpCard(id).kind === "monster");

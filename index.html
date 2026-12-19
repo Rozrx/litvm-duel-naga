@@ -6357,7 +6357,8 @@ function go(name,keepTab){
 let lfStateRefreshAt=0;
 function refreshServerState(screen){
  if(typeof lfAuthed==="undefined"||!lfAuthed)return;
- if(Date.now()-lfStateRefreshAt<30000)return; /* hemat D1: refresh state maks 30 dtk */
+ const _force=["rank","pvp","missions"].includes(screen);
+ if(Date.now()-lfStateRefreshAt<(_force?5000:30000))return; /* hemat D1; rank/misi/pvp tidak basi (Mat) */
  lfStateRefreshAt=Date.now();
  fetch("/api/me").then(r=>r.ok?r.json():null).then(d=>{
   if(!d||!d.state)return;
@@ -10563,10 +10564,20 @@ async function activateSpell(i){
  if(c.fx==="ritualsearch"){
   D.me.hand.splice(i,1);D.me.grave++;
   const hasRite=D.me.hand.some(x=>CARDS[x.id].fx==="ritual"),hasMon=D.me.hand.some(x=>CARDS[x.id].ritual&&CARDS[x.id].kind==="monster");
+  const _deckMon=D.me.deck.find(id=>CARDS[id].ritual&&CARDS[id].kind==="monster");
+  const _deckRite=D.me.deck.find(id=>CARDS[id].fx==="ritual");
+  let _choice=null;
+  if(_deckMon&&_deckRite&&typeof trapPrompt==="function"){
+   const _pick=await trapPrompt(h.id,c.name,false,
+    [{id:_deckMon,zone:1},{id:_deckRite,zone:2}],null,
+    "Choose 1 card to add to your hand:");
+   if(_pick)_choice=_pick.zone===1?"monster":"spell"}
   /* teks kartu: Ritual Monster ATAU Ritual Spell — ambil potongan
      yang belum ada di tangan; bila dua-duanya ada/belum, Ritual
      Spell dulu (Mat: teks bilang Ritual Spell, efek ambil Odin) */
-  let idx=hasRite&&!hasMon?D.me.deck.findIndex(id=>CARDS[id].ritual&&CARDS[id].kind==="monster")
+  let idx=_choice==="monster"?D.me.deck.findIndex(id=>CARDS[id].ritual&&CARDS[id].kind==="monster")
+    :_choice==="spell"?D.me.deck.findIndex(id=>CARDS[id].fx==="ritual")
+    :hasRite&&!hasMon?D.me.deck.findIndex(id=>CARDS[id].ritual&&CARDS[id].kind==="monster")
     :D.me.deck.findIndex(id=>CARDS[id].fx==="ritual");
   if(idx<0)idx=D.me.deck.findIndex(id=>CARDS[id].ritual&&CARDS[id].kind==="monster");
   const got=D.me.deck.splice(idx,1)[0];
@@ -11119,7 +11130,7 @@ function trapPrompt(cardId,attackerName,counter,options,fieldName,promptText,dea
   if(!document.querySelector("#scr-duel.on")){resolve(null);return}
   const opts=(options&&options.length)?options:[{id:cardId,zone:null}];
   const el=document.createElement("div");el.className="trapprompt";
-  el.innerHTML=`<h3>${counter?"⚡ Negate?":"⚡ Activate a response?"}</h3><p>${promptText||(fieldName?"Negate the Field Spell <b>"+esc(fieldName)+"</b>?":counter?"Negate the Trap that just sprang?":"<b>"+esc(attackerName)+"</b> is attacking")}</p>`
+  el.innerHTML=`<h3>${counter?"⚡ Negate?":"⚡ Activate a response?"}</h3><p>${promptText||(fieldName?"Negate the Field Spell <b>"+esc(fieldName)+"</b>?":counter?"Negate <b>"+esc(attackerName)+"</b>?":"<b>"+esc(attackerName)+"</b> is attacking")}</p>`
    +`<div class="tpopts">`+opts.map((o,i)=>{const c=CARDS[o.id];
      return `<button class="tpopt" data-i="${i}"><img src="${A}${c.img}.webp" alt="" onerror="this.onerror=null;this.src='assets/hero.webp'"><span class="tptx"><b class="tpname">${esc(c.name)}</b><small class="tpeff">${esc(shortFx(c.desc))}</small></span><span class="tpgo">ACTIVATE</span></button>`}).join("")+`</div>`
    +`<div class="tpbar"><i></i></div><div class="tprow"><button class="tpskip">SKIP — HOLD ALL</button></div>`;
@@ -17674,6 +17685,12 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
  #spellfx .magiccircle.trapcircle i{animation:none;box-shadow:none}
  #spellfx .spellcard.trapcard .card{filter:none}
 }
+
+/* Bug Mat 19 Des: misi tidak pudar, modal PvP solid, prompt jelas */
+#scr-missions .misrow,#scr-missions .mission,#scr-missions .misitem{opacity:1!important;filter:none!important}
+#scr-missions .done,#scr-missions .claimed{opacity:.82!important}
+.overlay .resultbox{background:linear-gradient(165deg,#14245c,#0a1430)!important;opacity:1!important}
+.trapprompt .tpopt{min-height:56px}
 </style>
 </body>
 </html>
