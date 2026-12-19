@@ -5913,7 +5913,8 @@ function lfConfirm(msg,okLabel){
   const head=text.split("\n")[0].toLowerCase();
   let kind="info",title="Are you sure?";
   const isPack=/\b(single pack|booster box|premium pack|premium box)\b/.test(head);
-  if(isPack){kind="cart";title=/box/.test(head)?"BUY BOX":"BUY PACK"}
+  if(/nft gacha/.test(head)){kind="gem";title="Confirm NFT Gacha"}
+  else if(isPack){kind="cart";title=/box/.test(head)?"BUY BOX":"BUY PACK"}
   else if(/^buy\b|pay \d|purchase/.test(head)){kind="cart";title="Confirm Purchase"}
   else if(/^burn\b/.test(head)){kind="flame";title=/excess|duplicate/.test(head)?"Burn duplicates?":"Burn this NFT?"}
   else if(/^withdraw\b/.test(head)){kind="wallet";title="Confirm Withdrawal"}
@@ -7218,13 +7219,13 @@ async function burnNft(token,contract){
  const dragon=nftBurnable(n);
  const dead=(LF_CFG.nftBurn&&LF_CFG.nftBurn.deadAddress)||
   "0x000000000000000000000000000000000000dEaD";
- if(!(await lfConfirm("Burn "+CARDS[n.id].name+" NFT #"+token+" ("+nftSeriesLabel(n)+")?\n\n"+
-  (dragon
-   ?"Your wallet will call burn("+token+") on the NFT contract "+cAddr+". The NFT is destroyed permanently."
-   :"This NFT is from the first contract, which has no burn function. Your wallet will transfer it to the dead address "+dead+". It can never come back — that is the burn proof.")
-  +"\n\nYou receive "+(nftIsFusion(n)?"25,000":"10,000")+" AEGIS into your in-game balance (testnet ledger, from the ecosystem pool). This does NOT send AEGIS to your wallet directly — withdraw it from the Wallet page after the burn."
-  +"\n\nThis cannot be undone. The NFT disappears from your collection and holder benefits end if it was your only NFT."
-  +"\n\nIn MetaMask check: recipient = NFT contract "+cAddr+", amount = 0 zkLTC (gas only), function = "+(dragon?"burn":"transferFrom to the dead address")+" — never an approval.")))return;
+ if(!(await lfConfirm("Burn "+CARDS[n.id].name+" NFT #"+token+"?\n\n"+
+  "• NFT destroyed permanently\n"+
+  "• Receive "+(nftIsFusion(n)?"25,000":"10,000")+" AEGIS in-game\n"+
+  "• Withdraw later from Wallet\n\n"+
+  "MetaMask: contract "+shortAddr(cAddr)+" · 0 zkLTC gas only\n"+
+  (dragon?"Function: burn":"Transfer to dead address "+shortAddr(dead))+" · never an approval\n"+
+  "Cannot be undone.","BURN NFT")))return;
  lfBurnBusy=true;
  try{
   if(!window.ethereum)throw new Error("No wallet found here — open the game in your wallet browser");
@@ -7874,10 +7875,13 @@ async function buyNftGacha(kind,series,cardId){
  const what=kind==="direct"?("Direct buy "+CARDS[cardId].name)
    :(kind==="box"?"Booster Box ":"Single Pack ")+PACKS[series].name;
  const treasury=(LF_CFG.nftGacha&&LF_CFG.nftGacha.treasury)||"the game treasury";
- if(!(await lfConfirm(what+"\n\nPay "+price+" zkLTC (LiteForge TESTNET) from your linked wallet?\nNFT rate: "+odds+"%."+
-   (odds<100?"\n\nMiss the rate and the zkLTC is NOT refunded.":"\nNFT guaranteed.")+
-   "\nPayment is verified on-chain before anything is issued."+
-   "\n\nIn MetaMask check 3 things: 1) recipient = game treasury "+treasury+", 2) amount = exactly "+price+" zkLTC, 3) plain transfer — never an approval. A warning about a new network/address is normal on testnet.")))return;
+ if(!(await lfConfirm("NFT Gacha · "+what+"?\n\n"+
+   "• Pay "+price+" zkLTC · LiteForge testnet\n"+
+   "• NFT rate: "+odds+"%"+(odds<100?" · no refund on a miss":" · NFT guaranteed")+"\n"+
+   "• Verified on-chain before issuing\n\n"+
+   "MetaMask: treasury "+(String(treasury).startsWith("0x")?shortAddr(treasury):treasury)+"\n"+
+   "Exact amount · plain transfer · never an approval.",
+   "PAY "+price+" zkLTC")))return;
  lfGachaBusy=true;
  try{
   await loadLfConfig();
@@ -9521,10 +9525,12 @@ async function listNftForSale(token,contract){
  if(!price){toast("Enter a price first");sfx("error");return}
  const n=S.nfts.find(x=>x.token===token);
  const curLabel=sellCur==="aegis"?"AEGIS":"zkLTC";
- if(!(await lfConfirm("List "+CARDS[n.id].name+" NFT #"+token+" for "+price+" "+curLabel+"?\n\n"+
-  "Market fee 5% — you receive 95% when it sells.\n"+
-  "Your wallet will transfer the NFT to the marketplace escrow wallet (testnet escrow, plain transfer, gas only, never an approval). "+
-  "While listed you cannot burn it. Cancel anytime before it sells and the NFT returns to your wallet.")))return;
+ if(!(await lfConfirm("List "+CARDS[n.id].name+" NFT #"+token+"?\n\n"+
+  "• Price: "+price+" "+curLabel+"\n"+
+  "• Market fee 5% · you receive 95%\n"+
+  "• NFT moves to testnet escrow\n\n"+
+  "Wallet: plain transfer · gas only · never an approval\n"+
+  "Cancel anytime before it sells.","LIST NFT")))return;
  if(!(await ensureLinkedWallet()))return;
  NFTMKT.busy=true;
  try{
