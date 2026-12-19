@@ -6730,7 +6730,12 @@ function heroStart(){
  });
  el.addEventListener("click",()=>{
   if(heroSwiped){heroSwiped=false;return}
+  /* Bos 19 Des: ketuk carousel tetap di Home, hanya membuka detail
+     NFT berwadah di atas Home; tutup detail kembali ke Home. */
   showSlabDetail(HERO_CARDS[heroIdx]);
+ });
+ el.addEventListener("keydown",e=>{
+  if(e.key==="Enter"||e.key===" "){e.preventDefault();showSlabDetail(HERO_CARDS[heroIdx])}
  });
  heroRestart();
 }
@@ -6758,7 +6763,7 @@ function buildScreens(){
     <div class="homemeta"><span>Season 1</span><b id="sub-rank"></b><span class="litvmlabel">LitVM Testnet</span></div>
    </div>
    <div class="homehero">
-    <div class="herocard" id="herocard" role="button" aria-label="Featured NFT card" tabindex="0" onclick="S.colTab='fusion';go('collection',true)"></div>
+    <div class="herocard" id="herocard" role="button" aria-label="View featured NFT detail" tabindex="0"></div>
     <div class="deckpanel fusionpanel">
      <div class="deckstack" aria-hidden="true">
       <img src="assets/fusion-frame-typhon.webp" alt=""><img src="assets/fusion-frame-eclipsedragon.webp" alt=""><img src="assets/fusion-frame-omegaforge.webp" alt="">
