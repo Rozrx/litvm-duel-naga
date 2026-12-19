@@ -7226,6 +7226,7 @@ async function finishBurnClaim(contract,tokenId,txHash){
  return d;
 }
 async function burnNft(token,contract){
+ if(lfGuestBlock("burn NFTs"))return;
  if(lfBurnBusy)return;
  const n=S.nfts.find(x=>x.token===token&&(!contract||!x.contract||
   x.contract.toLowerCase()===String(contract).toLowerCase()));
@@ -9761,11 +9762,11 @@ const CASUAL_AI=[
  {name:"Theron",title:"Pantheon AI · BOT",style:"War Rush",img:"zeus",mat:"forge",
   deck:{amaterasu:2,artemis:3,ares:2,fieldgods:1,counterfieldgods:1,athena:1,anubis:1,hades:1,poseidon:1,zeus:1,divinethunderbolt:2,blessingathena:2,nectargods:1,mirroraegis:1,cursetartarus:1,banishomen:1,harpy:2,griffin:2,pyrewing:2,emberwhelp:2}},
  {name:"Kaida",title:"Dragonforge AI · BOT",style:"Dawn Ritual",img:"aurelion",mat:"forge",
-  deck:{emberwhelp:2,pyrewing:2,dunefang:2,fielddragon:1,counterfielddragon:1,counterfielddragon:1,thornwyrm:1,nerion:2,aurorawing:1,voltragon:1,voidragon:1,aurelion:1,riteofdawn:1,dragonfirejudgment:1,scaleancients:1,calldragonwood:1,mirrordragonglass:1,lotussnare:1,fallingstarcurse:1,shatterthechain:1,harpy:2,pegasus:2,amaterasu:2}},
+  deck:{emberwhelp:2,pyrewing:2,dunefang:2,fielddragon:1,counterfielddragon:2,thornwyrm:1,nerion:2,aurorawing:1,voltragon:1,voidragon:1,aurelion:1,riteofdawn:1,dragonfirejudgment:1,scaleancients:1,calldragonwood:1,mirrordragonglass:1,lotussnare:1,fallingstarcurse:1,shatterthechain:1,harpy:2,pegasus:2,amaterasu:2}},
  {name:"Nerys",title:"Dragonforge AI · BOT",style:"Void Control",img:"voidragon",mat:"cosmic",
   deck:{emberwhelp:2,pyrewing:3,dunefang:2,fielddragon:1,thornwyrm:2,nerion:2,aurorawing:2,voltragon:1,voidragon:1,dragonfirejudgment:2,scaleancients:1,mirrordragonglass:1,voidscaledecree:1,lotussnare:2,fallingstarcurse:1,shatterthechain:1,harpy:2,amaterasu:2,pegasus:1}},
  {name:"Rook",title:"Mecha AI · BOT",style:"Forgeheart Ritual",img:"aegisprime",mat:"marble",
-  deck:{emberbot:2,pyrejet:2,fieldmecha:1,counterfieldmecha:1,counterfieldmecha:1,dunestriker:3,thornmech:1,hydrojuggernaut:2,prismara:1,stormtitan:1,voidreaper:1,aegisprime:1,riteofforge:1,orbitaljudgment:1,titanplating:1,callforge:1,mirrormech:1,magnetsnare:1,orbitalcurse:1,shattercircuit:1,harpy:2,amaterasu:2,pegasus:1}},
+  deck:{emberbot:2,pyrejet:2,fieldmecha:1,counterfieldmecha:2,dunestriker:3,thornmech:1,hydrojuggernaut:2,prismara:1,stormtitan:1,voidreaper:1,aegisprime:1,riteofforge:1,orbitaljudgment:1,titanplating:1,callforge:1,mirrormech:1,magnetsnare:1,orbitalcurse:1,shattercircuit:1,harpy:2,amaterasu:2,pegasus:1}},
  {name:"Vex",title:"Mecha AI · BOT",style:"Eclipse Control",img:"voidreaper",mat:"cosmic",
   deck:{emberbot:2,pyrejet:3,dunestriker:2,fieldmecha:1,thornmech:2,hydrojuggernaut:2,prismara:2,stormtitan:1,voidreaper:1,orbitaljudgment:2,titanplating:1,mirrormech:1,voidcircuitdecree:1,magnetsnare:2,orbitalcurse:1,shattercircuit:1,harpy:2,amaterasu:2,pegasus:1}}];
 let lfCasualLast=null;
@@ -9814,7 +9815,7 @@ function startDuel(){
 }
 function cancelMatch(){if(typeof PVP!=="undefined"&&PVP.searching){pvpLeave();return}
  matchTimers.forEach(clearTimeout);matchTimers=[];$("#matchfx").classList.remove("on");sfx("click");toast("Matchmaking cancelled")}
-function beginDuel(cfg){toastClear();
+function beginDuel(cfg){toastClear();if(typeof _duelGen!=="undefined")_duelGen++;if(typeof clearDuelPrompts==="function")clearDuelPrompts();
  cfg=cfg||{};
  const myDeck=(deckTotal()>=20&&deckTotal()<=30)?S.deck:STARTER;
  D={field:null,me:newPlayer(myDeck),ai:newPlayer(cfg.deck||AI_DECK,cfg.lp),turn:1,turnSeq:1,phase:"main",myTurn:true,summonUsed:false,attacker:null,pending:null,busy:false,over:false,justSet:null,trapFx:null,log:"Your move, Duelist.",
@@ -10120,7 +10121,7 @@ function duelHint(){
   return c&&c.kind==="monster"&&c.ritual&&ritualPlan(D.me,[rite.uid,h.uid],c.lv)});
  if(ritualable)return "Tap your Ritual Spell to Ritual Summon.";
  const playable=D.me.hand.some(h=>{const c=CARDS[h.id];if(!c)return false;
-  if(c.field)return true;
+  if(c.field)return !D.field;
   if(c.kind==="trap")return stFree;
   if(c.kind!=="spell")return false;
   if(c.fx==="ritual")return false;
@@ -10580,7 +10581,7 @@ function setTrap(i){
  if(D.pvpServer){closeDetail();pvpAction({type:"setTrap",handUid:h.uid});return}
  const z=pickStSlot(D.me);
  if(z<0||D.me.st[z]){toast("Spell/Trap Zones are full (3/3) — your card stays in hand");sfx("error");return}
- closeDetail();D.me.hand.splice(i,1);D.me.st[z]={id:h.id,setTurn:D.turn};
+ closeDetail();D.me.hand.splice(i,1);D.me.st[z]={id:h.id,setTurn:(D.turnSeq||1)};
  D.justSet={side:"me",i:z};
  D.log=isQuickPlay(CARDS[h.id])?"Quick-Play Set — it can activate from your opponent's next turn.":"Trap set behind your monsters.";D._logForce=true;sfx("draw");renderDuel();
  fxParticles(document.querySelector(`[data-st="me-${z}"]`),"#d9a6ff",12,52);
@@ -10595,7 +10596,7 @@ async function activateField(i){
  D.me.hand.splice(i,1);D.busy=true;renderDuel();
  if(await allfatherNegateCheck("me",id)){D.me.grave++;D.busy=false;renderDuel();return}
  D.busy=false;
- const _ctr=D.ai.st.findIndex(x=>x&&CARDS[x.id].fx==="fieldcounter"&&(x.setTurn===undefined||x.setTurn<D.turn));
+ const _ctr=D.ai.st.findIndex(x=>x&&CARDS[x.id].fx==="fieldcounter"&&(x.setTurn===undefined||x.setTurn<(D.turnSeq||1)));
  if(_ctr>=0){const ctr=D.ai.st[_ctr];D.ai.st[_ctr]=null;D.ai.grave++;D.me.grave++;
   D.trapFx={side:"ai",i:_ctr};sfx("trap");
   D.log=`Counter Trap! ${foeName()}'s ${CARDS[ctr.id].name} negates your Field Spell ${CARDS[id].name}!`;
@@ -10700,10 +10701,11 @@ async function activateSpell(i){
     :hasRite&&!hasMon?D.me.deck.findIndex(id=>CARDS[id].ritual&&CARDS[id].kind==="monster")
     :D.me.deck.findIndex(id=>CARDS[id].fx==="ritual");
   if(idx<0)idx=D.me.deck.findIndex(id=>CARDS[id].ritual&&CARDS[id].kind==="monster");
-  const got=D.me.deck.splice(idx,1)[0];
-  D.me.hand.push({uid:uidC++,id:got});
+  if(idx<0)idx=D.me.deck.findIndex(id=>CARDS[id].fx==="ritual");
+  const got=idx>=0?D.me.deck.splice(idx,1)[0]:null;
+  if(got)D.me.hand.push({uid:uidC++,id:got});
   missionTrack("spell");
-  D.log=`${c.name} reveals the future — ${CARDS[got].name} added to your hand.`;
+  D.log=got?`${c.name} reveals the future — ${CARDS[got].name} added to your hand.`:`${c.name} reveals the future — no Ritual card left in your Deck.`;
   sfx("draw");busyDone();return;
  }
  if(c.fx==="healspell"){
@@ -10724,7 +10726,7 @@ async function activateSetSpell(z){
  if(!D||D.busy||D.over||D.pending)return;
  const s=D.me.st[z];if(!s||!s.id)return;const c=CARDS[s.id];
  if(!isQuickPlay(c))return;
- if(s.setTurn!==undefined&&s.setTurn>=D.turn){toast("A Set Quick-Play cannot activate the turn it was Set.");sfx("error");return}
+ if(s.setTurn!==undefined&&s.setTurn>=(D.turnSeq||1)){toast("A Set Quick-Play cannot activate the turn it was Set.");sfx("error");return}
  if(c.fx==="destroy"&&!D.ai.monsters.some(Boolean)){toast("No enemy monster to destroy");return}
  if(c.fx==="boost"&&!D.me.monsters.some(m=>m&&m.faceup)){toast("You need a face-up monster first");return}
  if(c.fx==="stkill"&&!D.ai.st.some(Boolean)&&!(D.field&&D.field.side==="ai")){toast("Opponent has no Set Spell/Trap or Field Spell to destroy");return}
@@ -11213,7 +11215,7 @@ function quickPlayPrompt(h){
 }
 async function opponentQuickPlayWindow(){
  if(!D||D.over||D.myTurn||D.pvpServer)return;
- const cand=D.me.st.map((x,z)=>x?{x,z}:null).filter(Boolean).filter(({x})=>{const c=CARDS[x.id];return isQuickPlay(c)&&(x.setTurn===undefined||x.setTurn<D.turn)&&
+ const cand=D.me.st.map((x,z)=>x?{x,z}:null).filter(Boolean).filter(({x})=>{const c=CARDS[x.id];return isQuickPlay(c)&&(x.setTurn===undefined||x.setTurn<(D.turnSeq||1))&&
   (c.fx==="destroy"?D.ai.monsters.some(Boolean):c.fx==="stkill"?(D.ai.st.some(Boolean)||(D.field&&D.field.side==="ai")):D.me.monsters.some(m=>m&&m.faceup))});
  if(!cand.length)return;
  D.log="Set Quick-Play window — you may respond!";renderDuel();
@@ -11306,7 +11308,7 @@ async function resolveAttack(attSide,attIdx,defIdx){
     Urutan terbaca: serangan mulai (charge) -> trap aktif -> hasil. */
  const respOk=x=>{if(!x)return false;const c=CARDS[x.id];
   if(c.kind==="trap")return c.fx!=="counter"&&c.fx!=="fieldcounter";
-  return isQuickPlay(c)&&(x.setTurn===undefined||x.setTurn<D.turn)&&
+  return isQuickPlay(c)&&(x.setTurn===undefined||x.setTurn<(D.turnSeq||1))&&
    (c.fx==="destroy"||(c.fx==="boost"&&defIdx!==null&&B.monsters[defIdx]&&B.monsters[defIdx].faceup))};
  const respOpts=B.st.map((x,i)=>respOk(x)?{id:x.id,zone:i}:null).filter(Boolean)
   .sort((a,b)=>{const rank=id=>CARDS[id].fx==="destroy"||CARDS[id].fx==="mirror"?0:CARDS[id].fx==="snare"?1:2;return rank(a.id)-rank(b.id)});
@@ -11330,7 +11332,7 @@ async function resolveAttack(attSide,attIdx,defIdx){
   const af=allfatherOf(attSide);let useAf=false;
   if(attSide==="me"&&(ctrIdx>=0||af)){
    const copts=[...(af?[{id:"allfather",zone:-2}]:[]),
-    ...(ctrIdx>=0?A.st.map((x,i)=>x&&CARDS[x.id].fx==="counter"&&(x.setTurn===undefined||x.setTurn<D.turn)?{id:x.id,zone:i}:null).filter(Boolean):[])];
+    ...(ctrIdx>=0?A.st.map((x,i)=>x&&CARDS[x.id].fx==="counter"&&(x.setTurn===undefined||x.setTurn<(D.turnSeq||1))?{id:x.id,zone:i}:null).filter(Boolean):[])];
    const _gen2=_duelGen;
    const cpick=await trapPrompt(copts[0].id,CARDS[trap.id].name,true,copts);
    if(!duelAlive(_gen2))return;
@@ -11351,9 +11353,7 @@ async function resolveAttack(attSide,attIdx,defIdx){
    await spellCastFx(ctr.id,1050);
    D.log=`${CARDS[trap.id].name} is negated — the attack continues!`;renderDuel();await sleep(380);
   }  else if(CARDS[trap.id].fx==="destroy"){
-   if(omegaProtect(attSide,attIdx)){renderDuel();
-    await attackFx({attSide,attIdx,attId:att.id,defSide,defIdx,destroyed:[],label:"PROTECTED",noFlash:true});
-    busyDone();checkEnd();return}
+   if(omegaProtect(attSide,attIdx)){D.log=`${CARDS[trap.id].name} strikes ${CARDS[att.id].name}, but it survives by its effect — the attack continues!`;renderDuel();await sleep(520)}
    D.log=`${CARDS[trap.id].name} destroys the attacker ${CARDS[att.id].name}!`;
    A.monsters[attIdx]=null;A.grave++;renderDuel();
    await attackFx({attSide,attIdx,attId:att.id,defSide,defIdx,
@@ -11364,9 +11364,7 @@ async function resolveAttack(attSide,attIdx,defIdx){
    D.log=`${CARDS[trap.id].name}: ${CARDS[B.monsters[defIdx].id].name} gains 700 ATK!`;renderDuel();
    fxParticles(zoneEl(defSide,defIdx),"#7dffce",12,54);await sleep(460)}
   else if(CARDS[trap.id].fx==="mirror"){
-   if(omegaProtect(attSide,attIdx)){renderDuel();
-    await attackFx({attSide,attIdx,attId:att.id,defSide,defIdx,destroyed:[],label:"PROTECTED",noFlash:true});
-    busyDone();checkEnd();return}
+   if(omegaProtect(attSide,attIdx)){D.log=`${CARDS[trap.id].name} strikes ${CARDS[att.id].name}, but it survives by its effect — the attack continues!`;renderDuel();await sleep(520)}
    D.log=`${CARDS[trap.id].name} destroys the attacker ${CARDS[att.id].name}!`;
    A.monsters[attIdx]=null;A.grave++;renderDuel();
    await attackFx({attSide,attIdx,attId:att.id,defSide,defIdx,
@@ -11443,14 +11441,17 @@ async function endMyTurn(){
    toast("Ending turn as soon as the animation finishes…")}return}
  if(D.pvpServer){if(typeof PVP!=="undefined"&&PVP.busy){window._pvpQueuedEnd=PVP.matchId;toast("Ending turn as soon as the animation finishes…");return}D.attacker=null;D.pending=null;pvpAction({type:"endTurn"});return}
  D.endQueued=false;closeDetail();D.attacker=null;
+ if(D.pending&&D.pending.card)D.me.hand.push(D.pending.card);
+ if(D.pending&&D.pending.setZone!==undefined&&D.me.st[D.pending.setZone]===null)
+  D.me.st[D.pending.setZone]={id:D.pending.id,setTurn:D.pending.setTurn};
+ D.pending=null;
  while(D.me.hand.length>6){
   const wi=D.me.hand.map((h,i)=>({i,v:CARDS[h.id].kind==="monster"?CARDS[h.id].atk:900}))
    .sort((a,b)=>a.v-b.v)[0].i;
   const gone=D.me.hand.splice(wi,1)[0];D.me.grave++;
   toast("Hand limit 6 — discarded "+CARDS[gone.id].name)}
- if(D.pending&&D.pending.card)D.me.hand.push(D.pending.card);
- D.pending=null;D.myTurn=false;D.phase="main";D.ai.extraUsed=false;D.turnSeq=(D.turnSeq||1)+1;
- D.me.monsters.forEach(m=>{if(m)m.atkMod=0});
+ D.myTurn=false;D.phase="main";D.ai.extraUsed=false;D.turnSeq=(D.turnSeq||1)+1;
+ D.me.monsters.forEach(m=>{if(m)m.atkMod=0});D.ai.monsters.forEach(m=>{if(m)m.atkMod=0});
  renderDuel();banner("OPPONENT TURN",true);await sleep(1100);
  await aiTurn();
 }
@@ -11464,7 +11465,7 @@ async function aiTurnInner(){
  D.busy=true;drawCard(D.ai);D.log=foeName()+" draws a card.";sfx("draw");
  renderDuel();await sleep(750);
  /* Field Counter AI: hancurkan Field Spell pemain yang sudah aktif */
- {const ci=D.ai.st.findIndex(x=>x&&CARDS[x.id].fx==="fieldcounter"&&(x.setTurn===undefined||x.setTurn<D.turn));
+ {const ci=D.ai.st.findIndex(x=>x&&CARDS[x.id].fx==="fieldcounter"&&(x.setTurn===undefined||x.setTurn<(D.turnSeq||1)));
   if(ci>=0&&D.field&&D.field.side==="me"&&await allfatherNegateCheck("ai",D.ai.st[ci].id)){
    D.ai.st[ci]=null;D.ai.grave++;renderDuel();await sleep(400)}
   else if(ci>=0&&D.field&&D.field.side==="me"){const ctr=D.ai.st[ci];D.ai.st[ci]=null;D.ai.grave++;
@@ -11477,7 +11478,7 @@ async function aiTurnInner(){
    const fh=D.ai.hand[fi];
    if(await allfatherNegateCheck("ai",fh.id)){D.ai.hand.splice(fi,1);D.ai.grave++;renderDuel();await sleep(400)}
    else{
-   const copts=D.me.st.map((x,z)=>x&&CARDS[x.id].fx==="fieldcounter"&&(x.setTurn===undefined||x.setTurn<D.turn)?{id:x.id,zone:z}:null).filter(Boolean);
+   const copts=D.me.st.map((x,z)=>x&&CARDS[x.id].fx==="fieldcounter"&&(x.setTurn===undefined||x.setTurn<(D.turnSeq||1))?{id:x.id,zone:z}:null).filter(Boolean);
    let negated=false;
    if(copts.length){D.log=foeName()+" activates "+CARDS[fh.id].name+" — Counter it?";renderDuel();
     const _genF=_duelGen;
@@ -11499,7 +11500,7 @@ async function aiTurnInner(){
   let ti=D.ai.hand.findIndex(h=>CARDS[h.id].kind==="trap");
   if(ti<0)ti=D.ai.hand.findIndex(h=>isQuickPlay(CARDS[h.id]));
   if(ti<0||!D.ai.st.some(s=>!s))break;
-  const h=D.ai.hand.splice(ti,1)[0];const z=pickStSlot(D.ai);D.ai.st[z]={id:h.id,setTurn:D.turn};D.justSet={side:"ai",i:z};D.log=foeName()+" sets a card behind the monsters.";D._logForce=true;renderDuel();fxParticles(document.querySelector(`[data-st="ai-${z}"]`),"#d9a6ff",12,52);await sleep(620);D.justSet=null}
+  const h=D.ai.hand.splice(ti,1)[0];const z=pickStSlot(D.ai);D.ai.st[z]={id:h.id,setTurn:(D.turnSeq||1)};D.justSet={side:"ai",i:z};D.log=foeName()+" sets a card behind the monsters.";D._logForce=true;renderDuel();fxParticles(document.querySelector(`[data-st="ai-${z}"]`),"#d9a6ff",12,52);await sleep(620);D.justSet=null}
  /* destroy-spell on strong player monster */
  let si=D.ai.hand.findIndex(h=>CARDS[h.id].fx==="destroy");
  const strong=D.me.monsters.map((m,i)=>m&&m.faceup?i:-1).filter(i=>i>=0).sort((a,b)=>atkOf(D.me.monsters[b])-atkOf(D.me.monsters[a]))[0];
@@ -11641,7 +11642,7 @@ async function aiTurnInner(){
    .sort((a,b)=>a.v-b.v)[0].i;
   const gone=D.ai.hand.splice(wi,1)[0];D.ai.grave++;
   D.log=foeName()+" discards "+CARDS[gone.id].name+" (hand limit 6).";renderDuel();await sleep(420)}
- D.ai.monsters.forEach(m=>{if(m){m.atkMod=0;m.attacked=false}});
+ D.ai.monsters.forEach(m=>{if(m){m.atkMod=0;m.attacked=false}});D.me.monsters.forEach(m=>{if(m)m.atkMod=0});
  D.me.monsters.forEach(m=>{if(m)m.attacked=false});
  D.turn++;D.turnSeq=(D.turnSeq||1)+1;D.phase="main";D.myTurn=true;D.summonUsed=false;D.me.extraUsed=false;D.busy=false;
  drawCard(D.me);D.log="Your turn — draw!";
