@@ -5986,6 +5986,8 @@ function sfxSynth(kind){if(!S.sound)return;try{AC=AC||new (window.AudioContext||
    supaya terdengar jelas. Summon = file pilihan Bos sendiri (upload pertama,
    1,15 dtk), dipasang apa adanya. Spell = file pilihan Bos sendiri (upload
    kedua; hening ekor dipotong jadi 1,82 dtk dan volume dinaikkan aman).
+   Flip/ambil kartu = file pilihan Bos sendiri (upload ketiga; hening dipotong
+   jadi 0,56 dtk dan volume dinaikkan aman).
    Semuanya file saja, TANPA layer synth dobel supaya
    pendek dan bersih. Lisensi Mixkit Sound Effects Free License +
    Pixabay Content License. Quiet effects (heal, flip)
@@ -6132,13 +6134,13 @@ const SFX_FILES={click:["click",.55],confirm:["confirm",.7],bong:["bong",.6],err
  coin:["coin",.85],trap:["trap-v3",.82],
  summon:["summon-v3",.85],spell:["spell-v2",.9],heal:["heal",.78],shield:["shield-v3",.86],
  lightning:["lightning",.88],attack:["attack-v2",.9],destroy:["destroy-v2",.52],pack:["sparkle",.85],sparkle:["sparkle",.85],
- gacha:["gacha",.9],fireball:["fireball",.85],tear:["tear",1],draw:["flip",.85],flip:["flip",.85],
+ gacha:["gacha",.9],fireball:["fireball",.85],tear:["tear",1],draw:["flip-v2",.9],flip:["flip-v2",.9],
  win:["gacha",.9]};
 const sfxCache={};
 function sfx(kind,big){
  if(!S.sound)return;
  if(["damage","win","lose","battle"].includes(kind)){sfxPremium(kind,big);return}
- if(["draw","heal","lightning","fireball","bong"].includes(kind))sfxPremium(kind,big); /* summon+spell+trap+shield: file saja, pendek bersih */
+ if(["heal","lightning","fireball","bong"].includes(kind))sfxPremium(kind,big); /* summon+spell+trap+shield+flip/draw: file saja, pendek bersih */
  const f=SFX_FILES[kind];if(!f){sfxSynth(kind);return}
  try{
   let base=sfxCache[kind];
