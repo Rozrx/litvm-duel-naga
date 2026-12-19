@@ -5911,7 +5911,9 @@ function lfConfirm(msg,okLabel){
   const text=String(msg||"");
   const head=text.split("\n")[0].toLowerCase();
   let kind="info",title="Are you sure?";
-  if(/^buy\b|pay \d|purchase/.test(head)){kind="cart";title="Confirm Purchase"}
+  const isPack=/\b(single pack|booster box|premium pack|premium box)\b/.test(head);
+  if(isPack){kind="cart";title=/box/.test(head)?"BUY BOX":"BUY PACK"}
+  else if(/^buy\b|pay \d|purchase/.test(head)){kind="cart";title="Confirm Purchase"}
   else if(/^burn\b/.test(head)){kind="flame";title="Burn this NFT?"}
   else if(/^withdraw\b/.test(head)){kind="wallet";title="Confirm Withdrawal"}
   else if(/^clear\b|^delete\b|^remove\b/.test(head)){kind="trash";title="Are you sure?"}
@@ -5920,17 +5922,30 @@ function lfConfirm(msg,okLabel){
   const lines=text.split("\n").map(x=>x.trim()).filter(Boolean);
   const detail=lines.filter(x=>/^balance after/i.test(x));
   const body=lines.filter(x=>!/^balance after/i.test(x)).join("\n");
-  ov.innerHTML='<div class="lfmodal" role="dialog" aria-modal="true" aria-label="'+title+'">'
+  const packImg=isPack?(/premium/.test(head)?"assets/pack-premium.webp"
+   :/dragonforge/.test(head)?"assets/pack-naga.webp"
+   :/mecha/.test(head)?"assets/pack-robot.webp"
+   :/pantheon/.test(head)?"assets/pack-magician.webp":"assets/pack-premium.webp"):"";
+  ov.innerHTML='<div class="lfmodal'+(isPack?" lfmodal-pack":"")+'" role="dialog" aria-modal="true" aria-label="'+title+'">'
    +'<span class="lfmodal-corner tl"></span><span class="lfmodal-corner tr"></span><span class="lfmodal-corner bl"></span><span class="lfmodal-corner br"></span>'
-   +'<div class="lfmodal-ic k-'+kind+'">'+LF_ICONS[kind]+'</div>'
+   +(isPack?'<img class="lfmodal-packimg" src="'+packImg+'" alt="">'
+     :'<div class="lfmodal-ic k-'+kind+'">'+LF_ICONS[kind]+'</div>')
    +'<h3 class="lfmodal-title">'+title+'</h3>'
    +'<p class="lfmodal-msg"></p>'
    +(detail.length?'<div class="lfmodal-detail"></div>':"")
    +'<div class="lfmodal-row"><button class="lfmodal-ok" id="lfconfirm-ok"></button>'
    +'<button class="lfmodal-no" id="lfconfirm-no">Cancel</button></div></div>';
   ov.querySelector(".lfmodal-msg").textContent=body;
-  if(detail.length)ov.querySelector(".lfmodal-detail").textContent=detail.join(" · ");
-  ov.querySelector("#lfconfirm-ok").textContent=okLabel||"CONFIRM";
+  if(detail.length){const dEl=ov.querySelector(".lfmodal-detail");
+   dEl.innerHTML=detail.join(" · ").replace(/&/g,"&amp;").replace(/</g,"&lt;")
+    .replace(/([\d,]+) Coin/g,'<img class="lfcur-logo" src="assets/coin-logo.webp" alt="Coin"> $1 Coin')
+    .replace(/([\d,]+) Gems/g,'<img class="lfcur-logo" src="assets/gems-logo.webp" alt="Gems"> $1 Gems')}
+  const okEl=ov.querySelector("#lfconfirm-ok"),okTxt=okLabel||"CONFIRM";
+  if(/COIN/i.test(okTxt))okEl.innerHTML=okTxt.replace(/&/g,"&amp;").replace(/</g,"&lt;")
+   .replace(/COIN/i,'<img class="lfcur-logo" src="assets/coin-logo.webp" alt="Coin"> COIN');
+  else if(/GEMS/i.test(okTxt))okEl.innerHTML=okTxt.replace(/&/g,"&amp;").replace(/</g,"&lt;")
+   .replace(/GEMS/i,'<img class="lfcur-logo" src="assets/gems-logo.webp" alt="Gems"> GEMS');
+  else okEl.textContent=okTxt;
   ov.classList.remove("on");void ov.offsetWidth;ov.classList.add("on");
   const done=v=>{ov.classList.remove("on");document.removeEventListener("keydown",onKey);resolve(v)};
   const onKey=e=>{if(e.key==="Escape")done(false);if(e.key==="Enter")done(true)};
@@ -11712,19 +11727,39 @@ function resultChips(list){
  const items=list.filter(Boolean);
  if(!items.length)return "";
  return '<div class="reschips">'+items.map(c=>
-  `<span class="reschip ${c.cls||""}">${c.icon||""}<b>${c.val}</b><small>${c.label}</small></span>`).join("")+"</div>";
+  `<span class="reschip ${c.cls||""}">${c.icon||""}<small>${c.label}</small><b>${c.val}</b></span>`).join("")+"</div>";
+}
+function resultEmblem(win){
+ const leaves=(side)=>{let h="";for(let i=0;i<7;i++){const t=i/6,a=(-125+t*105)*side,
+  x=100+Math.sin(a*Math.PI/180)*74,y=84-Math.cos(a*Math.PI/180)*66;
+  h+=`<path d="M0 0 Q14 -10 30 0 Q14 10 0 0Z" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a+90})"/>`}return h};
+ const laurel=`<g class="emb-laurel">${leaves(-1)}${leaves(1)}</g>`;
+ if(win)return `<svg class="resemblem win" viewBox="0 0 200 150" aria-hidden="true"><defs>
+  <linearGradient id="embGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0b8"/><stop offset=".45" stop-color="#f5c542"/><stop offset="1" stop-color="#9a6208"/></linearGradient>
+  <linearGradient id="embGem" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bff3ff"/><stop offset=".5" stop-color="#22c8f5"/><stop offset="1" stop-color="#0369a1"/></linearGradient></defs>
+  ${laurel}
+  <path class="emb-crown" d="M52 96 L42 42 L76 68 L100 28 L124 68 L158 42 L148 96 Q100 110 52 96Z"/>
+  <path class="emb-band" d="M50 96 Q100 112 150 96 L146 112 Q100 126 54 112Z"/>
+  <path class="emb-gem" d="M100 58 L114 78 L100 102 L86 78Z"/>
+  <circle class="emb-dot" cx="42" cy="38" r="6"/><circle class="emb-dot" cx="100" cy="24" r="7"/><circle class="emb-dot" cx="158" cy="38" r="6"/>
+  <path class="emb-spark" d="M100 2v14M34 58h14M152 58h14"/></svg>`;
+ return `<svg class="resemblem lose" viewBox="0 0 200 150" aria-hidden="true"><defs>
+  <linearGradient id="embSteel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7f1d2d"/><stop offset=".42" stop-color="#f3f4f6"/><stop offset=".58" stop-color="#9ca3af"/><stop offset="1" stop-color="#450a12"/></linearGradient>
+  <linearGradient id="embRed" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fca5a5"/><stop offset=".5" stop-color="#dc2626"/><stop offset="1" stop-color="#7f1d1d"/></linearGradient></defs>
+  ${laurel}
+  <path class="emb-blade" d="M100 6 L110 34 L106 104 L100 124 L94 104 L90 34Z"/>
+  <path class="emb-fuller" d="M100 18 V108"/>
+  <path class="emb-guard" d="M58 104 Q100 88 142 104 L136 118 Q100 104 64 118Z"/>
+  <rect class="emb-grip" x="94" y="112" width="12" height="24" rx="5"/>
+  <circle class="emb-pommel" cx="100" cy="142" r="7"/>
+  <path class="emb-crack" d="M96 44 l8 10 -7 8 9 9"/></svg>`;
 }
 function resultHTML(o){
- const hero=o.win?"assets/holo/eclipsedragon.webp":"assets/holo/typhon.webp";
- const heroName=o.win?"Eclipse Dragon":"Typhon, Labyrinth Chimera";
  return `<div class="resultbox ${o.win?"win":"lose"}">${resultConfetti(o.win)}
   <div class="resrays" aria-hidden="true"></div>
-  <div class="reshero" aria-hidden="true">
-   <div class="resstage"><span class="resring r1"></span><span class="resring r2"></span>
-    <img class="resmonster" src="${hero}" alt="${heroName}">
-    <span class="respodium"></span></div>
-  </div>
+  <div class="reshero" aria-hidden="true">${resultEmblem(o.win)}</div>
   <div class="rt">${o.title}</div>
+  <div class="resrule" aria-hidden="true"><i></i></div>
   <p class="ressub">${o.sub}</p>
   ${o.extra||""}
   ${resultChips(o.chips||[])}
@@ -16318,7 +16353,7 @@ body.fx-low #scr-duel::after{animation-duration:36s;opacity:.6}
 .resultbox.win{border-color:rgba(255,205,90,.75)!important;
  box-shadow:0 0 0 1px rgba(255,225,150,.35),0 18px 60px rgba(0,0,0,.6),0 0 64px rgba(255,180,60,.38)}
 .resultbox .rt{position:relative;font-family:Cinzel,serif!important;font-style:italic;letter-spacing:2px}
-.resultbox.win .rt{background:linear-gradient(180deg,#fff7d6,#ffe27a 42%,#ffb84d 72%,#e07f1a);
+.resultbox.win .rt{text-shadow:none;background:linear-gradient(180deg,#fff7d6,#ffe27a 42%,#ffb84d 72%,#e07f1a);
  -webkit-background-clip:text;background-clip:text;color:transparent!important;
  filter:drop-shadow(0 3px 0 rgba(120,60,0,.85)) drop-shadow(0 0 26px rgba(255,180,60,.65))}
 .resultbox .ressub{position:relative;margin:6px 0 2px}
@@ -17849,7 +17884,7 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
 .lfmodal-detail{margin:14px 0 0;width:auto;padding:10px 12px;border-radius:12px;
  font-size:13px;font-weight:800;color:#bfe9ff;background:rgba(8,24,62,.58);
  border:1px solid rgba(125,211,252,.6);box-shadow:inset 0 1px 0 rgba(200,228,255,.3),0 0 16px rgba(56,189,248,.14)}
-.lfmodal-row{display:grid;grid-template-columns:1.25fr 1fr;gap:10px;margin-top:18px}
+.lfmodal-row{display:grid;grid-template-columns:1.45fr 1fr;gap:10px;margin-top:18px}
 .lfmodal-ok,.lfmodal-no{min-height:50px;padding:10px 12px;border-radius:12px;
  font-size:14.5px;font-weight:900;letter-spacing:.3px;display:grid;place-items:center;line-height:1.2}
 .lfmodal-ok{background:linear-gradient(180deg,#ffe3a1,#ffb340 52%,#f25400);color:#3a1c00;
@@ -17917,6 +17952,71 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
 @media(max-width:360px){.reshero{height:156px}.resmonster{width:148px;height:148px}
 .resring.r1{width:172px;height:172px}.resring.r2{width:132px;height:132px}}
 @media (prefers-reduced-motion:reduce){.resmonster{animation:none}}
+
+/* Bos 19 Des: popup gaya referensi pedang/mahkota/pack, logo Coin/Gems in-game */
+.resultbox{border-radius:16px!important;padding-top:16px}
+.resultbox::after,.lfmodal::after{content:"";position:absolute;inset:6px;border:1px solid rgba(255,210,122,.28);
+ border-radius:12px;pointer-events:none}
+.reshero{height:132px;margin:0 auto -6px;display:grid;place-items:center;perspective:none}
+.resemblem{width:196px;height:147px;overflow:visible;animation:resFloat 3.6s ease-in-out infinite}
+.resemblem .emb-laurel path{fill:url(#embGold);stroke:rgba(90,50,0,.55);stroke-width:.7}
+.resemblem.lose .emb-laurel path{fill:#8a6a2f;stroke:rgba(69,10,18,.7)}
+.resemblem .emb-crown{fill:url(#embGold);stroke:#7c4a03;stroke-width:2;filter:drop-shadow(0 0 18px rgba(56,189,248,.55))}
+.resemblem .emb-band{fill:url(#embGold);stroke:#7c4a03;stroke-width:1.6}
+.resemblem .emb-gem{fill:url(#embGem);stroke:#bff3ff;stroke-width:1.4;filter:drop-shadow(0 0 10px rgba(34,200,245,.9))}
+.resemblem .emb-dot{fill:url(#embGold);stroke:#7c4a03}
+.resemblem .emb-spark{stroke:#7dd3fc;stroke-width:2.4;stroke-linecap:round;filter:drop-shadow(0 0 6px rgba(56,189,248,.9))}
+.resemblem .emb-blade{fill:url(#embSteel);stroke:#450a12;stroke-width:1.6;filter:drop-shadow(0 0 16px rgba(220,38,38,.55))}
+.resemblem .emb-fuller{stroke:rgba(69,10,18,.75);stroke-width:2}
+.resemblem .emb-guard{fill:url(#embRed);stroke:#450a12;stroke-width:1.4}
+.resemblem .emb-grip{fill:#2b0a10;stroke:#dc2626}
+.resemblem .emb-pommel{fill:url(#embRed);stroke:#450a12}
+.resemblem .emb-crack{fill:none;stroke:#7f1d1d;stroke-width:2;stroke-linejoin:round}
+.resultbox .rt{font-family:Cinzel,serif;font-weight:900}
+.resultbox.win .rt{text-shadow:none;background:linear-gradient(180deg,#fff6cf,#f5c542 55%,#b97e10);
+ -webkit-background-clip:text;background-clip:text;color:transparent;
+ filter:drop-shadow(0 2px 0 rgba(90,50,0,.8)) drop-shadow(0 0 22px rgba(255,190,80,.45))}
+.resultbox.lose .rt{text-shadow:none;background:linear-gradient(180deg,#fff1f2,#f87171 55%,#991b1b);
+ -webkit-background-clip:text;background-clip:text;color:transparent;
+ filter:drop-shadow(0 2px 0 rgba(69,10,18,.85)) drop-shadow(0 0 22px rgba(220,38,38,.4))}
+.resrule{display:flex;align-items:center;gap:8px;margin:8px 18px 0}
+.resrule::before,.resrule::after{content:"";flex:1;height:1px;
+ background:linear-gradient(90deg,transparent,rgba(255,210,122,.8))}
+.resrule::after{background:linear-gradient(90deg,rgba(255,210,122,.8),transparent)}
+.resrule i{width:9px;height:9px;transform:rotate(45deg);background:#22c8f5;
+ box-shadow:0 0 10px rgba(34,200,245,.9)}
+.resultbox.lose .resrule i{background:#ef4444;box-shadow:0 0 10px rgba(239,68,68,.9)}
+.reschips{grid-template-columns:1fr;gap:0;margin-top:16px;border:1px solid rgba(255,210,122,.45);
+ border-radius:12px;overflow:hidden;background:rgba(4,12,34,.55)}
+.reschip{justify-content:flex-start;min-height:52px;border:0;border-radius:0;background:transparent;box-shadow:none}
+.reschip+.reschip{border-top:1px solid rgba(255,210,122,.22)}
+.reschip small{font-size:14px;letter-spacing:.2px;text-transform:none;color:#eaf2ff;font-weight:700}
+.reschip b{margin-left:auto;font-size:17px;color:#ffe9a8}
+.reschip.gem b{color:#7ee0ff}
+.reslogo{width:30px;height:30px}
+.resultbox .actrow{grid-template-columns:1fr}
+.resultbox .actbtn{min-height:54px;border-radius:10px;font-size:15px;letter-spacing:1px}
+.resultbox .actbtn:first-child{background:linear-gradient(180deg,#38bdf8,#1d4ed8);color:#fff;
+ border:1px solid rgba(165,225,255,.9);box-shadow:0 8px 24px rgba(37,99,235,.5),inset 0 1px 0 rgba(255,255,255,.65)}
+.resultbox .actbtn.blue{background:linear-gradient(180deg,rgba(20,54,120,.85),rgba(8,24,62,.92));color:#cfe6ff}
+.resultbox .actbtn:nth-child(3){grid-column:auto}
+.lfmodal{border-radius:16px!important}
+.lfmodal-pack{margin-top:74px;padding-top:86px;overflow:visible}
+.lfmodal-packimg{position:absolute;left:50%;top:-86px;width:118px;height:177px;object-fit:contain;
+ transform:translateX(-50%) rotate(-2deg);filter:drop-shadow(0 18px 24px rgba(0,0,0,.65)) drop-shadow(0 0 22px rgba(56,189,248,.35));z-index:2}
+.lfmodal-pack .lfmodal-title{font-family:Cinzel,serif;font-size:30px;letter-spacing:2px;color:#eaf6ff;
+ text-shadow:0 2px 0 rgba(8,24,62,.9),0 0 24px rgba(56,189,248,.55)}
+.lfmodal-detail{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap}
+.lfcur-logo{width:22px;height:22px;object-fit:contain;vertical-align:-5px;
+ filter:drop-shadow(0 2px 5px rgba(0,0,0,.55))}
+.lfmodal-ok{display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;font-size:13.5px;
+ background:linear-gradient(180deg,#38bdf8,#1d4ed8);color:#fff;border:1px solid rgba(165,225,255,.9);
+ box-shadow:0 8px 24px rgba(37,99,235,.5),inset 0 1px 0 rgba(255,255,255,.65)}
+.lfmodal-no{border-radius:10px}
+.lfmodal-ok{border-radius:10px}
+@media(max-width:360px){.reshero{height:118px}.resemblem{width:172px;height:129px}
+ .lfmodal-packimg{width:104px;height:156px;top:-76px}.lfmodal-pack{margin-top:66px;padding-top:76px}}
+@media (prefers-reduced-motion:reduce){.resemblem{animation:none}}
 </style>
 </body>
 </html>
