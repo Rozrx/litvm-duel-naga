@@ -6344,11 +6344,25 @@ function playerLevel(){return 1+Math.floor(playerXP()/1000)}
 function playerXPInLevel(){return playerXP()%1000}
 /* ================= SCREENS ================= */
 let _lfNavStack=[],_lfNavBack=false;
-window.addEventListener("popstate",()=>{const prev=_lfNavStack.pop()||"home";_lfNavBack=true;go(prev,true);_lfNavBack=false});
+window.addEventListener("popstate",()=>{let prev=_lfNavStack.pop()||"home";
+ while(prev==="duel")prev=_lfNavStack.pop()||"home"; /* duel lama tidak pernah tujuan tombol kembali HP (Bos 19 Des) */
+ _lfNavBack=true;go(prev,true);_lfNavBack=false});
 function go(name,keepTab){
+ /* Layar duel hanya dimasuki beginDuel/pvpEnter; go('duel') dari
+    riwayat sesudah surrender/duel selesai = duel lama, tolak. */
+ if(name==="duel"&&(!D||D.over))name="home";
  try{sfx("click");setBgm(name==="duel"?"duel":"menu")}catch(e){}
  const _cur=document.querySelector(".screen.on");
- if(!_lfNavBack&&_cur&&_cur.id!=="scr-"+name){_lfNavStack.push(_cur.id.replace("scr-",""));
+ const _leavingDuel=_cur&&_cur.id==="scr-duel"&&name!=="duel";
+ if(_leavingDuel){
+  /* Keluar duel (surrender/selesai): duel TIDAK masuk tumpukan
+     navigasi dan entri riwayatnya diganti, jadi tombol kembali
+     HP tidak menghidupkan duel lama. Papan lama juga dibuang. */
+  _lfNavStack=_lfNavStack.filter(s=>s!=="duel");
+  if(!_lfNavBack){try{history.replaceState({lf:name},"","#"+name)}catch(e){}}
+  const _sd=document.getElementById("scr-duel");
+  if(_sd)_sd.innerHTML="";if(typeof renderDuel!=="undefined")renderDuel._last=null;
+ }else if(!_lfNavBack&&_cur&&_cur.id!=="scr-"+name){_lfNavStack.push(_cur.id.replace("scr-",""));
   try{history.pushState({lf:name},"","#"+name)}catch(e){}}
  if(name!=="duel"&&typeof clearDuelPrompts==="function")clearDuelPrompts(); /* prompt duel tidak ikut ke menu lain (Bos 18 Des) */
  if(name!=="duel"){lfDuelLive(false);
@@ -18139,18 +18153,18 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
 }
 </style>
 <style id="lf-dmg-merah-rapi">
-/* lf-dmg-merah-rapi (Bos 19 Des 17:15): teks damage merah rapi
+/* lf-dmg-merah-rapi (Bos 19 Des 17:15, ditipiskan 17:18): teks damage merah rapi
    ringan seperti preview Bos — Rajdhani italic bersih, merah terang,
    satu glow lembut, tanpa stroke tebal/pseudo bara/pill. Heal tetap
    hijau, label kecil (NEGATED dll) tetap putih. Transform/opacity saja. */
 .atkfx-dmg:not(.small),.hudpop:not(.heal){
- font-family:Rajdhani,system-ui,sans-serif;font-weight:700;font-style:italic;
- letter-spacing:.5px;color:#ff2e2e;-webkit-text-stroke:0;
- text-shadow:0 0 8px rgba(255,46,46,.55),0 2px 3px rgba(40,0,0,.75)}
+ font-family:Rajdhani,system-ui,sans-serif;font-weight:600;font-style:italic;
+ letter-spacing:.3px;color:#ff2e2e;-webkit-text-stroke:0;
+ text-shadow:0 0 5px rgba(255,46,46,.38),0 1px 2px rgba(40,0,0,.65)}
 .atkfx-dmg.crit{color:#ff3b30}
 .atkfx-dmg.directdmg,.atkfx-dmg.crit.directdmg{color:#ff2e2e;
  -webkit-text-stroke:0;
- text-shadow:0 0 9px rgba(255,46,46,.6),0 2px 3px rgba(40,0,0,.75)}
+ text-shadow:0 0 5px rgba(255,46,46,.38),0 1px 2px rgba(40,0,0,.65)}
 .atkfx-dmg:not(.small)::before,.atkfx-dmg:not(.small)::after{content:none;display:none}
 </style>
 </body>
