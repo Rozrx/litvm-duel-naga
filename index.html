@@ -13580,9 +13580,16 @@ function enterGame(msg){
  try{if(Object.keys(PRED.bets).length||PRED.duelBet)predStart()}catch(e){}
  const ok=saveGame(true);
  if(msg)toast(ok?msg:msg+" ⚠ Save failed — open Settings → Backup now.");
+ lfResumeDuel();
+}
+let _lfResumeTried=false;
+function lfResumeDuel(){
  /* Refresh duel -> LANGSUNG lanjut duel, bukan Home + tawaran
     (Bos 19 Des): snapshot lokal Casual/Story/BOT dan match
-    Ranked/BOT server langsung dimasuki tanpa konfirmasi. */
+    Ranked/BOT server langsung dimasuki tanpa konfirmasi.
+    WAJIB dipanggil juga dari lfApply (login server): dulu hanya
+    enterGame legacy/guest, jadi refresh akun server mendarat Home. */
+ if(_lfResumeTried)return;_lfResumeTried=true;
  try{const u=(typeof lfUsername!=="undefined"&&lfUsername?lfUsername.toLowerCase():"guest");
   const k="lf_duel_snapshot_"+u,legacy="lf_casual_duel_"+u;
   const raw=localStorage.getItem(k)||localStorage.getItem(legacy);
@@ -13882,6 +13889,7 @@ function lfApply(data){
  AUTH.user=data.username;AUTH.guest=false;AUTH.provider=null;AUTH.email=null;
  document.getElementById("lfauth").style.display="none";hideAuth();
  buildScreens();updateHomeBadges();if(typeof syncProfile==="function")syncProfile();
+ if(typeof lfResumeDuel==="function")lfResumeDuel();
  if(!lfImportChecked){lfImportChecked=true;setTimeout(()=>lfMaybeImportLegacy(false),600)}}
 async function lfSubmit(){
  const u=document.getElementById("lf-user").value.trim(),p=document.getElementById("lf-pass").value;
@@ -15842,6 +15850,12 @@ body.fx-low #scr-shop .pricebtn .coin{animation-duration:7s}
  .cine .cine-rays{opacity:0}
  .cine.rise .cine-rays{opacity:.32}
  .handcard{filter:none}
+ /* Area tangan dikunci setinggi kartu maksimum HP (90px x 86/59 +
+    padding 7px): arena TIDAK geser saat tangan kosong/berisi
+    (Bos 19 Des). Layar pendek mengikuti cap kartu 78/72px. */
+ #scr-duel .handrow{height:138px;min-height:138px;max-height:138px;box-sizing:border-box}
+ @media(max-height:760px){#scr-duel .handrow{height:121px;min-height:121px;max-height:121px}}
+ @media(max-height:700px){#scr-duel .handrow{height:112px;min-height:112px;max-height:112px}}
  .zone.occupied{box-shadow:0 0 18px rgba(var(--hr),var(--hg),var(--hb),.4),
   0 4px 12px rgba(0,0,0,.45)}
 }
