@@ -8062,12 +8062,12 @@ function viewGachaOrder(i){
  sfx("click");
  showNftGachaReveal(o,null,{final:true});
 }
-/* Rate tukar (keputusan Bos): 100 Gems = 25 Coin, fee 10% dibakar, maks 1.000 Gems/hari · 10 $AEGIS = 50 Coin */
+/* Rate tukar (keputusan Bos 19 Des): 100 Gems = 5 Coin, fee 10% dibakar, maks 1.000 Gems/hari · 10 $AEGIS = 50 Coin */
 async function exchangeGemsCoin(){
  if(S.gems<100){toast("Need ◆100 Gems to exchange");sfx("error");return}
  try{await lfEcon("/api/econ/exchange",{kind:"gems"})}catch(e){toast(e.message);sfx("error");return}
  syncGems();sfx("coin");renderShop();
- toast("Exchanged ◆100 Gems → 25 Coin. Fee: 10 of those 100 Gems burned (no extra charge) · balance "+S.coin+" Coin",5000);
+ toast("Exchanged ◆100 Gems → 5 Coin. Fee: 10 of those 100 Gems burned (no extra charge) · balance "+S.coin+" Coin",5000);
 }
 async function exchangeAegisCoin(){
  if(S.token<10){toast("Need 10 $AEGIS to exchange");sfx("error");return}
@@ -8152,8 +8152,8 @@ function renderShop(){
    <button class="bigbtn" style="margin:12px 0 0;width:100%" onclick="startDuel()">DUEL NOW · EARN GEMS + COIN</button></div>
    <div class="panel premium"><h3><span class="coinic">C</span> Coin — <span class="coinnum">${S.coin.toLocaleString()}</span></h3>
    <p>Premium currency. Duel <b>+15</b> win · <b>+5</b> lose · missions <b>+10</b>. Buys booster packs/boxes (17 / 150 Coin), Premium Gacha, Combine fee, playmat themes.</p>
-   <p style="margin-top:10px"><b><span class="dia">◆</span> 100 Gems = <span class="coinic">C</span> 25 Coin</b> · fee 10 Gems is taken from those 100 (burned, no extra charge) · max <span class="dia">◆</span>1,000/day</p>
-   <button class="bigbtn" style="margin:10px 0 0;width:100%" ${S.gems<100?"disabled":""} onclick="exchangeGemsCoin()">EXCHANGE <span class="dia">◆</span> 100 GEMS → <span class="coinic">C</span> 25 COIN</button>
+   <p style="margin-top:10px"><b><span class="dia">◆</span> 100 Gems = <span class="coinic">C</span> 5 Coin</b> · fee 10 Gems is taken from those 100 (burned, no extra charge) · max <span class="dia">◆</span>1,000/day</p>
+   <button class="bigbtn" style="margin:10px 0 0;width:100%" ${S.gems<100?"disabled":""} onclick="exchangeGemsCoin()">EXCHANGE <span class="dia">◆</span> 100 GEMS → <span class="coinic">C</span> 5 COIN</button>
    <button class="bigbtn" style="margin:10px 0 0;width:100%" onclick="shopTab('shop')">OPEN PREMIUM GACHA</button></div>
    <div class="panel premium"><h3>${AEGIS_IC_LG} $AEGIS — <span class="tokennum">${S.token.toLocaleString()}</span></h3>
    <p>Our token on LitVM (testnet). NFT holders stake $AEGIS in Predictions and win token + Gems 2x (Fusion NFT 4x). First NFT grants a 500 $AEGIS welcome balance.</p>

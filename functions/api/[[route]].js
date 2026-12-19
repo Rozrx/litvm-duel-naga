@@ -1657,11 +1657,11 @@ const SELL_PRICE = { UR: 350, SR: 140, R: 50 }; // matches frontend sellPrice()
    NFT burn is separate and still pays 10,000 AEGIS. */
 const DUPE_KEEP = 3;
 const DUPE_BURN_RATES = { R: 10, SR: 50, UR: 200 }; // Gems per excess copy (Bos approved 18 Des)
-/* Exchange (owner decision 2026-12-17): free Gems->Coin must feel good
-   but never beat buying/minting. 100 Gems = 25 Coin, 10% fee burned,
-   max 1,000 Gems/day/account. AEGIS->Coin stays better: 10 = 50 Coin. */
+/* Exchange (owner decision 2026-12-19): Coin must stay scarce for
+   premium gacha. 100 Gems = 5 Coin, 10% fee burned,
+   max 1,000 Gems/day/account (= max 50 Coin/day). AEGIS->Coin: 10 = 50 Coin. */
 const EXCHANGE_GEMS_COST = 100;
-const EXCHANGE_GEMS_COIN = 25;
+const EXCHANGE_GEMS_COIN = 5;
 const EXCHANGE_GEMS_FEE_PCT = 10;
 const EXCHANGE_GEMS_DAILY_CAP = 1000;
 const EXCHANGE_AEGIS_COST_TENTHS = 100; // sell: 10 AEGIS

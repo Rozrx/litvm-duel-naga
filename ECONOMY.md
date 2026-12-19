@@ -30,7 +30,7 @@ ignores every economy field.
   prediction pool.
 
 ## Exchange
-- 100 Gems = 25 Coin, 10% fee burned, max 1,000 Gems/day/account.
+- 100 Gems = 5 Coin, 10% fee burned, max 1,000 Gems/day/account (= max 50 Coin/day). Owner decision 2026-12-19: Coin stays scarce for premium gacha.
 - 10 AEGIS = 50 Coin (better than free exchange, by design).
 - All rates are single server constants, exposed via `GET /api/config`.
 
