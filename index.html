@@ -10010,7 +10010,7 @@ function summonLanded(side,i,color){
   lfFxRemove(ring,ring.animate([{opacity:.8,transform:"translate(-50%,-50%) scale(.75)"},{opacity:0,transform:"translate(-50%,-50%) scale(2.4)"}],{duration:780,easing:"cubic-bezier(.22,1,.36,1)"}),780);}
  setTimeout(()=>{if(D)D.justSummoned=null;const e=zoneEl(side,i);
   if(e)e.classList.remove("justsummoned");
-  document.body.classList.remove("lf-fx-busy")},820);
+  document.body.classList.remove("lf-fx-busy")},1180);
 }
 const FIELD_MODS={fieldmyth:[300,-200],fieldgods:[300,-200],fielddragon:[300,-200],fieldmecha:[300,-200]};
 const FIELD_LABEL={fieldmyth:"+300 ATK · -200 DEF",fieldgods:"+300 ATK · -200 DEF",fielddragon:"+300 ATK · -200 DEF",fieldmecha:"+300 ATK · -200 DEF"};
@@ -12145,10 +12145,21 @@ async function pvpApplyView(view,animate){
     else if(ev.type==="summon"&&ev.cardId&&CARDS[ev.cardId]){
      await summonFx(ev.cardId,ev.mine?"me":"ai");
      renderDuel();
+     {const sd=ev.mine?"me":"ai";let z=sim?sim[sd].monsters.findIndex(m=>!m):-1;
+      if(z<0||!D[sd].monsters[z]||D[sd].monsters[z].id!==ev.cardId)
+       z=D[sd].monsters.findIndex(m=>m&&m.faceup&&m.id===ev.cardId);
+      if(z>=0){D.justSummoned={side:sd,i:z};const ze=zoneEl(sd,z);
+       if(ze)ze.classList.add("justsummoned");
+       summonLanded(sd,z,ev.mine?"#8fe3ff":"#ff9ec0")}}
      if(sim){const sd=ev.mine?"me":"ai",z=sim[sd].monsters.findIndex(m=>!m);
       if(z>=0)sim[sd].monsters[z]={id:ev.cardId,faceup:true,pos:"atk",atkMod:0,attacked:false}}
     }else if(ev.type==="position"&&ev.cardId&&CARDS[ev.cardId]&&/^Flip Summon/.test(ev.msg||"")){
      await summonFx(ev.cardId,ev.mine?"me":"ai");renderDuel();
+     {const sd=ev.mine?"me":"ai",
+       z=D[sd].monsters.findIndex(m=>m&&m.faceup&&m.id===ev.cardId);
+      if(z>=0){D.justSummoned={side:sd,i:z};const ze=zoneEl(sd,z);
+       if(ze)ze.classList.add("justsummoned");
+       summonLanded(sd,z,ev.mine?"#8fe3ff":"#ff9ec0")}}
     }else if(ev.type==="spell"&&ev.cardId&&CARDS[ev.cardId]){
      await spellCastFx(ev.cardId);renderDuel();
     }else if(ev.type==="trap"&&ev.cardId&&CARDS[ev.cardId]){
@@ -18315,6 +18326,26 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
 @keyframes lfdivinepop{0%{opacity:0;transform:translate(-50%,5px) scale(.96)}
  30%{opacity:1;transform:translate(-50%,0) scale(1)}
  72%{opacity:1}100%{opacity:0;transform:translate(-50%,-14px) scale(1)}}
+</style>
+<style id="lf-summon-emerge">
+/* lf-summon-emerge (Bos 19 Des 20:09): monster keluar PERLAHAN
+   dari kolom/zonanya saat dipanggil — tanpa simbol summon.
+   Hologram mulai rendah di dalam kolom, bagian bawahnya tertutup
+   (clip-path), lalu naik utuh keluar kolom selama 1,15 detik,
+   baru lanjut melayang idle. Transform/opacity/clip saja, ringan
+   HP; ukuran meja/zona/hologram tidak berubah. Berlaku summon
+   biasa, Ritual, Fusion, Flip Summon, AI, dan PvP (justsummoned). */
+#scr-duel .zone.justsummoned .holo{
+ animation:lf-emerge 1.15s cubic-bezier(.22,1,.36,1) both,
+           holofloat 3.8s cubic-bezier(.37,0,.63,1) 1.15s infinite}
+@keyframes lf-emerge{
+ 0%{opacity:0;transform:translate3d(-50%,46%,0) scale(.9);
+    clip-path:inset(-14% -16% 58% -16%)}
+ 30%{opacity:1}
+ 100%{opacity:1;transform:translate3d(-50%,0,0) scale(1);
+    clip-path:inset(-14% -16% -8% -16%)}}
+@media(prefers-reduced-motion:reduce){
+ #scr-duel .zone.justsummoned .holo{animation:none!important}}
 </style>
 </body>
 </html>
