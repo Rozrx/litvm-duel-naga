@@ -9719,7 +9719,7 @@ function beginDuel(cfg){toastClear();
  const myDeck=(deckTotal()>=20&&deckTotal()<=30)?S.deck:STARTER;
  D={field:null,me:newPlayer(myDeck),ai:newPlayer(cfg.deck||AI_DECK,cfg.lp),turn:1,turnSeq:1,phase:"main",myTurn:true,summonUsed:false,attacker:null,pending:null,busy:false,over:false,justSet:null,trapFx:null,log:"Your move, Duelist.",
     foe:Object.assign({mat:FOE_MATS[(cfg.foe||{}).name||"Veyra"]||"forge"},cfg.foe||{name:"Veyra",title:"Testnet AI",img:"hades"}),story:(cfg.story===undefined?null:cfg.story),
-    pvp:!!cfg.pvp,pvpHost:!!cfg.pvpHost};
+    pvp:!!cfg.pvp,pvpHost:!!cfg.pvpHost,mode:cfg.mode||(cfg.story!==undefined&&cfg.story!==null?"story":"casual")};
  for(let i=0;i<4;i++){drawCard(D.me);drawCard(D.ai)}
  lfPreloadDeckHolos([...D.me.hand.map(h=>h.id),
   ...D.ai.hand.map(h=>h.id)],true);
@@ -10030,7 +10030,9 @@ function duelHint(){
  return `Nothing to play — ${next}.`;
 }
 function renderDuel(){
- try{if(D&&!D.pvpServer&&!D.over)localStorage.setItem("lf_casual_duel_"+(typeof lfUsername!=="undefined"&&lfUsername?lfUsername.toLowerCase():"guest"),JSON.stringify(D))}catch(e){}
+ try{const _k="lf_duel_snapshot_"+(typeof lfUsername!=="undefined"&&lfUsername?lfUsername.toLowerCase():"guest");
+  if(D&&!D.pvpServer&&!D.over)localStorage.setItem(_k,JSON.stringify(D));
+  else if(D&&D.over)localStorage.removeItem(_k)}catch(e){}
  if(!D)return;
  if(D.log&&(D._logSeen!==D.log||D._logForce)){D._logSeen=D.log;D._logForce=false;D.logHist=D.logHist||[];
   D.logHist.push(D.log);if(D.logHist.length>80)D.logHist.shift()}
@@ -10129,7 +10131,8 @@ function renderDuel(){
 function quitDuel(){
  if(D&&D.pvpServer&&!D.over){if(!confirmQuit())return;clearDuelPrompts();pvpAction({type:"surrender"});return}
  if(D&&!D.over&&!confirmQuit())return;clearDuelPrompts();
- try{localStorage.removeItem("lf_casual_duel_"+(typeof lfUsername!=="undefined"&&lfUsername?lfUsername.toLowerCase():"guest"))}catch(e){}
+ try{const _u=(typeof lfUsername!=="undefined"&&lfUsername?lfUsername.toLowerCase():"guest");
+  localStorage.removeItem("lf_duel_snapshot_"+_u);localStorage.removeItem("lf_casual_duel_"+_u)}catch(e){}
  D=null;go("home")}
 let quitArmed=false;
 function confirmQuit(){if(quitArmed){quitArmed=false;return true}quitArmed=true;toast("Tap ✕ again to surrender — you lose, opponent wins. Duel mission still counts, win mission does not.",5000);setTimeout(()=>quitArmed=false,2600);return false}
@@ -13567,17 +13570,27 @@ function enterGame(msg){
  try{if(Object.keys(PRED.bets).length||PRED.duelBet)predStart()}catch(e){}
  const ok=saveGame(true);
  if(msg)toast(ok?msg:msg+" ⚠ Save failed — open Settings → Backup now.");
- try{const k="lf_casual_duel_"+(typeof lfUsername!=="undefined"&&lfUsername?lfUsername.toLowerCase():"guest");
-  const raw=localStorage.getItem(k);
-  if(raw){const snap=JSON.parse(raw);
-   if(snap&&!snap.over&&snap.me&&snap.ai){
-    lfConfirm("An unfinished Casual duel was found. Resume it?","RESUME DUEL").then(yes=>{
-     if(yes){D=snap;D.busy=false;D.pending=null;D.attacker=null;D.aiRunning=false;
-      document.querySelectorAll(".screen").forEach(e=>e.classList.remove("on"));
-      const ds=$("#scr-duel");if(ds)ds.classList.add("on");renderDuel();
-      if(!D.myTurn&&typeof aiTurn==="function")aiTurn();
-     }else{try{localStorage.removeItem(k)}catch(e){}}});
-   }}}catch(e){}
+ /* Refresh duel -> Home dulu, resume ditawarkan untuk SEMUA mode:
+    Casual AI, Story, dan Ranked/BOT server (Bos 19 Des). */
+ try{const u=(typeof lfUsername!=="undefined"&&lfUsername?lfUsername.toLowerCase():"guest");
+  const k="lf_duel_snapshot_"+u,legacy="lf_casual_duel_"+u;
+  const raw=localStorage.getItem(k)||localStorage.getItem(legacy);
+  const snap=raw?JSON.parse(raw):null;
+  if(snap&&!snap.over&&snap.me&&snap.ai&&!snap.pvpServer){
+   const modeName=snap.story!==null&&snap.story!==undefined?"Story":snap.mode==="pvp"?"BOT":"Casual";
+   lfConfirm("An unfinished "+modeName+" duel vs "+((snap.foe&&snap.foe.name)||"opponent")+" was found. Resume it?","RESUME DUEL").then(yes=>{
+    if(yes){D=snap;D.busy=false;D.pending=null;D.attacker=null;D.aiRunning=false;
+     document.querySelectorAll(".screen").forEach(e=>e.classList.remove("on"));
+     const ds=$("#scr-duel");if(ds)ds.classList.add("on");renderDuel();setBgm("duel");
+     if(!D.myTurn&&typeof aiTurn==="function")aiTurn();
+    }else{try{localStorage.removeItem(k);localStorage.removeItem(legacy)}catch(e){}}});
+  }else if(typeof lfAuthed!=="undefined"&&lfAuthed&&typeof pvpApi==="function"){
+   pvpApi("/api/pvp/active").then(d=>{
+    if(!d||!d.view)return;
+    lfConfirm("A Ranked/BOT duel vs "+d.view.foe.name+" is still in progress. Resume it?","RESUME DUEL").then(yes=>{
+     if(yes)pvpEnter(d.view);else{PVP.resumeView=d.view;toast("Resume anytime from Ranked — RESUME DUEL button.",6000)}});
+   }).catch(()=>{});
+  }}catch(e){}
 }
 function logout(){
  if((AUTH.user||AUTH.guest)&&!saveGame(true)){
