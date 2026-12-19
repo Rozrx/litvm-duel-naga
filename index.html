@@ -13573,25 +13573,23 @@ function enterGame(msg){
  try{if(Object.keys(PRED.bets).length||PRED.duelBet)predStart()}catch(e){}
  const ok=saveGame(true);
  if(msg)toast(ok?msg:msg+" ⚠ Save failed — open Settings → Backup now.");
- /* Refresh duel -> Home dulu, resume ditawarkan untuk SEMUA mode:
-    Casual AI, Story, dan Ranked/BOT server (Bos 19 Des). */
+ /* Refresh duel -> LANGSUNG lanjut duel, bukan Home + tawaran
+    (Bos 19 Des): snapshot lokal Casual/Story/BOT dan match
+    Ranked/BOT server langsung dimasuki tanpa konfirmasi. */
  try{const u=(typeof lfUsername!=="undefined"&&lfUsername?lfUsername.toLowerCase():"guest");
   const k="lf_duel_snapshot_"+u,legacy="lf_casual_duel_"+u;
   const raw=localStorage.getItem(k)||localStorage.getItem(legacy);
   const snap=raw?JSON.parse(raw):null;
   if(snap&&!snap.over&&snap.me&&snap.ai&&!snap.pvpServer){
-   const modeName=snap.story!==null&&snap.story!==undefined?"Story":snap.mode==="pvp"?"BOT":"Casual";
-   lfConfirm("An unfinished "+modeName+" duel vs "+((snap.foe&&snap.foe.name)||"opponent")+" was found. Resume it?","RESUME DUEL").then(yes=>{
-    if(yes){D=snap;D.busy=false;D.pending=null;D.attacker=null;D.aiRunning=false;
-     document.querySelectorAll(".screen").forEach(e=>e.classList.remove("on"));
-     const ds=$("#scr-duel");if(ds)ds.classList.add("on");renderDuel();setBgm("duel");
-     if(!D.myTurn&&typeof aiTurn==="function")aiTurn();
-    }else{try{localStorage.removeItem(k);localStorage.removeItem(legacy)}catch(e){}}});
+   D=snap;D.busy=false;D.pending=null;D.attacker=null;D.aiRunning=false;
+   document.querySelectorAll(".screen").forEach(e=>e.classList.remove("on"));
+   const ds=$("#scr-duel");if(ds)ds.classList.add("on");renderDuel();setBgm("duel");
+   toast("Duel resumed — vs "+((snap.foe&&snap.foe.name)||"opponent")+".");
+   if(!D.myTurn&&typeof aiTurn==="function")aiTurn();
   }else if(typeof lfAuthed!=="undefined"&&lfAuthed&&typeof pvpApi==="function"){
    pvpApi("/api/pvp/active").then(d=>{
     if(!d||!d.view)return;
-    lfConfirm("A Ranked/BOT duel vs "+d.view.foe.name+" is still in progress. Resume it?","RESUME DUEL").then(yes=>{
-     if(yes)pvpEnter(d.view);else{PVP.resumeView=d.view;toast("Resume anytime from Ranked — RESUME DUEL button.",6000)}});
+    pvpEnter(d.view);toast("Duel resumed — vs "+d.view.foe.name+".");
    }).catch(()=>{});
   }}catch(e){}
 }
@@ -17534,6 +17532,54 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
   margin-left:0!important;margin-right:0!important;top:auto!important;
   bottom:31%!important;transform-origin:50% 100%}
  #scr-duel .zone.urzone .holo{bottom:28%!important}
+}
+</style>
+<style>
+/* Bug pad Home (19 Des): panel bawah Missions/Story/Prediction kepotong
+   karena homepanels dipaksa 2 kolom di lebar pad sehingga kolom kanan
+   jatuh ke baris kedua dan terjepit; ikon atas terlalu kecil/samar.
+   Khusus pad >=768px, versi HP tidak disentuh. */
+@media(min-width:768px){
+ #scr-home .homepanels{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.15fr)!important;
+  flex:1 1 auto!important;min-height:0!important;align-items:stretch}
+ #scr-home .hright{min-height:0;height:auto}
+ #scr-home .hmissions,#scr-home .hpredict{flex:1 1 0;min-height:0}
+ #scr-home .hpanel{padding:10px 12px}
+ #scr-home .hmissions .missionsegs{margin-top:5px}
+ #scr-home .hstory{max-height:none;margin-top:6px;padding:6px 4px}
+ #scr-home .bottomnav{flex:none}
+ /* ikon musik/settings atas jelas terlihat di pad */
+ #scr-home .homeright{gap:8px;position:relative;z-index:8}
+ #scr-home .homesound,#scr-home .homegear{
+  width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important;
+  flex:0 0 38px!important;font-size:19px!important;color:#fff!important;opacity:1!important;
+  background:rgba(10,22,52,.92)!important;border:1.5px solid rgba(125,211,252,.9)!important;
+  border-radius:50%!important;box-shadow:0 4px 14px rgba(0,0,0,.55),0 0 12px rgba(56,189,248,.4)}
+ #scr-home .homegear{border-color:rgba(255,210,122,.95)!important;color:#ffe9a8!important}
+}
+@media(min-width:768px) and (max-height:1024px){
+ #scr-home .herocard{flex-basis:204px;width:204px}
+ #scr-home .deckstack{width:168px;height:150px}
+ #scr-home .deckstack img{width:102px;height:145px}
+ #scr-home .deckstack img:nth-child(2){left:33px}
+ #scr-home .deckstack img:nth-child(3){left:66px}
+}
+@media(min-width:768px) and (max-height:820px){
+ #scr-home .homehero{flex:none!important;height:216px!important;padding-top:6px}
+ #scr-home .deckpanel{gap:4px;padding:8px}
+ #scr-home .deckstack{width:124px;height:104px}
+ #scr-home .deckstack img{width:74px;height:104px}
+ #scr-home .deckstack img:nth-child(2){left:25px}
+ #scr-home .deckstack img:nth-child(3){left:50px}
+ #scr-home .enterarena{margin-top:8px!important;padding:8px 14px!important}
+ #scr-home .eabattle{min-height:48px!important}
+ #scr-home .herocard{flex-basis:150px;width:150px}
+ #scr-home .hpanel{padding:8px 10px}
+ #scr-home .hpanel b{font-size:12.5px;margin-top:3px}
+ #scr-home .hpanel small{font-size:10px}
+ #scr-home .colthumbs img{max-height:30px}
+ #scr-home .packthumbs img{width:44px;height:62px}
+ #scr-home .hstory{padding:5px 4px;margin-top:5px}
 }
 </style>
 </body>
