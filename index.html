@@ -6139,10 +6139,12 @@ function sfx(kind,big){
 }
 /* Bos: Dark Pantheon saja — Epic Titans & Blazing War dihapus dari pilihan */
 const BGM_STYLES={
- dark:{label:"DARK PANTHEON",menu:"Final Battle of the Dark Wizards",duel:"Five Armies"}};
+ dark:{label:"DARK PANTHEON",menu:"Final Battle of the Dark Wizards",duel:"Sound effects only"}};
 function makeBgm(style){style="dark";S.bgmStyle="dark";
- const pair={menu:new Audio("assets/audio/bgm-"+style+"-menu.mp3"),duel:new Audio("assets/audio/bgm-"+style+"-duel.mp3")};
- pair.menu.preload="auto";pair.duel.preload="metadata";Object.values(pair).forEach(a=>{a.loop=true;a.volume=0}); /* lf-bgm-first-touch */
+ /* Bos 19 Des: battle tanpa BGM sama sekali — hanya musik menu yang dibuat,
+    duel murni efek suara. Track duel tidak dimuat agar tidak bisa bunyi. */
+ const pair={menu:new Audio("assets/audio/bgm-"+style+"-menu.mp3")};
+ pair.menu.preload="auto";pair.menu.loop=true;pair.menu.volume=0; /* lf-bgm-first-touch */
  return pair;
 }
 let BGM=makeBgm(S.bgmStyle);
@@ -6161,7 +6163,7 @@ function bgmApply(explicit){
     explicit=setBgm() baru saja memilih (keluar duel/result -> menu),
     jangan ditimpa paksa walau layar duel masih .on sesaat. */
  if(!explicit&&document.querySelector("#scr-duel.on")&&!document.querySelector("#result.on"))bgmWant="duel";
- const on=S.sound&&S.music&&bgmStarted&&!document.hidden;
+ const on=S.sound&&S.music&&bgmStarted&&!document.hidden&&bgmWant==="menu";
  /* Satu track terdengar saja (Bos 19 Des): track yang tidak dipilih
     dimatikan SEKETIKA, bukan crossfade — dulu musik Home masih bunyi
     menumpuk battle tiap masuk duel. Track priming volume 0 dibiarkan. */
@@ -6173,7 +6175,7 @@ function bgmApply(explicit){
  bgmFade=setInterval(()=>{
   let done=true;stopOther();
   Object.entries(BGM).forEach(([k,a])=>{
-   const t=(on&&k===bgmWant)?(k==="duel"?.52:.36):0;
+   const t=(on&&k===bgmWant)?.36:0;
    if(Math.abs(a.volume-t)>.02){done=false;a.volume=Math.max(0,Math.min(1,a.volume+Math.sign(t-a.volume)*.03))}
    else{a.volume=t;if(t===0&&!a.paused)a.pause()}
   });
@@ -6185,17 +6187,7 @@ function setBgm(w){
  bgmWant=w;
  Object.entries(BGM).forEach(([k,a])=>{if(k!==w){a.pause();a.volume=0}});
  bgmApply(true);
- if(entering&&S.sound&&S.music)sfxPremium("battle");
-}
-/* Unlock track duel di dalam gestur sentuh: play() pertama di luar gestur
-   (sesudah matchmaking/antre PvP) ditolak browser HP diam-diam — itu sebab
-   BGM battle tidak bunyi. Prime saat tombol duel ditekan, retry tiap tap. */
-function primeBgmDuel(){
- if(!S.sound||!S.music||bgmWant==="duel")return;
- const a=BGM.duel;if(!a||!a.paused)return;
- a.volume=0;
- const pr=a.play();
- if(pr)pr.then(()=>{if(bgmWant!=="duel"){a.pause();try{a.currentTime=0}catch(e){}}}).catch(()=>{});
+ if(entering&&S.sound)sfxPremium("battle"); /* efek masuk duel tetap bunyi walau musik off */
 }
 /* lf-bgm-first-touch: BGM bunyi sejak sentuhan pertama di mana saja
    (login/Home/menu), bukan menunggu klik menu. Sebagian browser HP tidak
@@ -6203,14 +6195,15 @@ function primeBgmDuel(){
    di fase capture; mute tetap dihormati (tidak start bila sound/music off). */
 let sfxPrimed=false;
 function unlockBgm(){
- if(!S.sound||!S.music||document.hidden)return;
+ if(!S.sound||document.hidden)return;
  if(document.querySelector("#scr-duel.on")&&!document.querySelector("#result.on"))bgmWant="duel";
  /* tap di duel tidak boleh menyalakan/membiarkan musik Home */
  Object.entries(BGM).forEach(([k,a])=>{if(k!==bgmWant&&a.volume>0){a.pause();a.volume=0}});
  if(AC&&AC.state==="suspended")AC.resume().catch(()=>{});
  if(!sfxPrimed){sfxPrimed=true;
   ["click","summon","spell","destroy","tear","sparkle","gacha","flip"].forEach(k=>{if(!sfxCache[k])sfxCache[k]=new Audio("assets/audio/"+SFX_FILES[k][0]+".mp3")});}
- const a=BGM[bgmWant];
+ if(!S.music||bgmWant!=="menu")return; /* di duel: efek suara saja, tanpa BGM */
+ const a=BGM.menu;
  if(a&&a.paused){
   bgmStarted=true;
   if(a.volume<.18)a.volume=.18;
@@ -6699,7 +6692,7 @@ function renderStory(){
 let storyDlg=null;
 function openChapter(i){toastClear();
  if(i>S.story){toast("Clear Chapter "+(S.story+1)+" first to unlock this chapter");return}
- storyDlg={chap:i,line:0};sfx("click");primeBgmDuel();renderStoryDlg();
+ storyDlg={chap:i,line:0};sfx("click");renderStoryDlg();
  $("#storydlg").classList.add("on");
 }
 function renderStoryDlg(){
@@ -9798,7 +9791,7 @@ function startDuel(){
  if(foeImg)foeImg.src="assets/card-back.webp";
  title.textContent="DUEL ARENA";
  const _ms=$("#matchsub");if(_ms)_ms.textContent="Casual duel · AI opponent [BOT]";
- fx.classList.add("on");sfx("spell");primeBgmDuel();
+ fx.classList.add("on");sfx("spell");
  const opp=pickCasualAI();
  const silhouettes=shuffle(CASUAL_AI.map(o=>o.img));
  const dots='<span class="mdots"><i>.</i><i>.</i><i>.</i></span>';
@@ -11826,7 +11819,7 @@ async function pvpFindMatch(){
  if(PVP.resumeView&&!PVP.matchId){const v=PVP.resumeView;PVP.resumeView=null;pvpEnter(v);return}
  if(!lfAuthed){pvpStatus("Log in with your account to play ranked PvP — guests cannot queue.","err");return}
  if(PVP.searching)return;
- sfx("spell");primeBgmDuel();pvpQueueUi(true);
+ sfx("spell");pvpQueueUi(true);
  pvpStatus("Entering the ranked queue…","wait");
  try{
   const d=await pvpApi("/api/pvp/queue/join","POST",{});
@@ -11878,7 +11871,7 @@ async function pvpPlayBot(){
  if(!lfAuthed){pvpStatus("Log in with your account to duel the BOT — guests cannot play server duels.","err");return}
  PVP.searching=false;
  if(PVP.queueTimer){clearInterval(PVP.queueTimer);PVP.queueTimer=null}
- pvpInviteStop();pvpMatchSearchUi(false);sfx("spell");primeBgmDuel();
+ pvpInviteStop();pvpMatchSearchUi(false);sfx("spell");
  pvpStatus("Starting instant duel vs AEGIS Bot [BOT]…","wait");
  try{
   const d=await pvpApi("/api/pvp/bot","POST",{});
@@ -13155,7 +13148,7 @@ function renderProfile(){
   <div class="bgmrow fpsrow"><button class="claimbtn ${lfFps===30?"":"blue"}" onclick="setLfFps(30)">30 FPS<small>Battery saver</small></button><button class="claimbtn ${lfFps===40?"":"blue"}" onclick="setLfFps(40)">40 FPS<small>Balanced (default)</small></button><button class="claimbtn ${lfFps===60?"":"blue"}" onclick="setLfFps(60)">60 FPS<small>Smoothest</small></button></div></div>
  <div class="panel"><h3>Sound &amp; Music</h3>
   <div class="setrow"><span class="setic">♪</span>
-   <div class="settxt"><b>Music</b><small>Epic orchestral theme in menus, full war theme in duels.</small></div>
+   <div class="settxt"><b>Music</b><small>Epic orchestral theme in menus. Duels use sound effects only.</small></div>
    <button class="switch ${S.music?"on":""}" onclick="toggleMusic()" aria-label="Toggle music"><i></i></button></div>
   <div class="setrow"><span class="setic">✦</span>
    <div class="settxt"><b>Sound Effects</b><small>Summon, attack, card-destroy and UI effects.</small></div>
@@ -13181,7 +13174,7 @@ function renderProfile(){
    <button class="logoutbtn" onclick="showAuth('login',true)">Login</button>`}
   </div></div>
  <div class="panel"><h3>Audio Credits</h3>
-  <p>Music: “Final Battle of the Dark Wizards” and “Five Armies” by Kevin MacLeod (incompetech.com) — licensed under Creative Commons: By Attribution 4.0 (creativecommons.org/licenses/by/4.0), edited into seamless loops.
+  <p>Music: “Final Battle of the Dark Wizards” by Kevin MacLeod (incompetech.com) — licensed under Creative Commons: By Attribution 4.0 (creativecommons.org/licenses/by/4.0), edited into a seamless loop.
   Destroy, trap and battle effects — forged in the LiteForge arena.
   Skill, sparkle and gacha effects — Mixkit Sound Effects Free License.
   Click, coin and UI sounds — Kenney (kenney.nl), CC0.
