@@ -4075,6 +4075,8 @@ button{transition:transform .3s cubic-bezier(.22,1,.36,1),background .3s ease,bo
 #scr-profile .topbar{max-width:760px;width:100%;margin:0 auto}
 #scr-profile h2.screentitle{max-width:760px;width:100%;margin:8px auto 14px;padding:0 18px;font-size:26px;font-weight:800;letter-spacing:-.02em}
 #profilebody{max-width:760px;width:100%;margin:0 auto;padding:0 16px calc(28px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+/* Bos 19 Des: panel Wallet Profile paling bawah khusus HP; pad/laptop urutan tetap */
+@media(max-width:767px){#profilebody{display:flex;flex-direction:column}#profilebody>*{flex:0 0 auto}#profilebody>.profwallet{order:99}}
 #scr-profile .panel{margin:0 0 12px;padding:18px;border-radius:18px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.10);box-shadow:none;backdrop-filter:none}
 #scr-profile .panel h3{font-size:16px;font-weight:800;margin:0 0 6px}
 #scr-profile .panel p{font-size:14px;line-height:1.55;color:#9aa8c7;font-weight:500}
@@ -13100,7 +13102,7 @@ function renderProfile(){
   Click, coin and UI sounds — Kenney (kenney.nl), CC0.
   Pack tear by freemaster2 and card flip by Splashdust — Freesound, CC0.</p></div>`;
  }else{
-  body=stats+`<div class="panel"><h3>Wallet — In-Game &amp; On-Chain</h3>
+  body=stats+`<div class="panel profwallet"><h3>Wallet — In-Game &amp; On-Chain</h3>
   <p><span class="dia">◆</span> ${S.gems.toLocaleString()} Gems · Coin ${S.coin.toLocaleString()} · $AEGIS ${S.token.toLocaleString()} in game${S.wallet&&S.wallet.linked?` · wallet <b>${shortAddr(S.wallet.addr)}</b> linked`:" · wallet not connected yet"}. See every asset you own and withdraw AEGIS to your wallet.</p>
   <button class="bigbtn blue" style="margin:12px 0 0;width:100%" onclick="go('wallet')">Open Wallet</button></div>`
   +nftCase+`<div class="panel"><h3>Predictions — Market &amp; Duel</h3>
