@@ -11,7 +11,7 @@ I am requesting a manual review of a false-positive "dangerous site / high-risk 
 - Project: LiteForge Duel Arena — an original browser trading-card game
 - Network: LiteForge testnet (LitVM), chain ID 4441
 - Official X: https://x.com/Playlitforge
-- Source code: https://github.com/Rozrx/litvm-duel-naga
+- Source code: https://github.com/Rozrx/liteforge-duel-arena
 - Contact: japanrozrx@gmail.com
 
 What the site does:

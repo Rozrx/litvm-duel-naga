@@ -2,7 +2,7 @@
 
 Database produksi: Cloudflare D1 `liteforge-duel-arena-db`, terikat sebagai
 binding `DB` di project Pages `liteforge-duel-arena`.
-Deploy frontend = push ke GitHub `Rozrx/litvm-duel-naga` branch `main`
+Deploy frontend = push ke GitHub `Rozrx/liteforge-duel-arena` branch `main`
 (git integration Cloudflare Pages). Deploy frontend TIDAK menyentuh D1.
 
 ## Aturan permanen (spesifikasi pemilik)
