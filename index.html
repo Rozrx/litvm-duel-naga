@@ -9828,7 +9828,7 @@ function beginDuel(cfg){toastClear();if(typeof _duelGen!=="undefined")_duelGen++
  $("#scr-duel").classList.add("on");
  renderDuel();banner("YOUR TURN");sfx("bong");setBgm("duel");
 }
-function drawCard(p){if(!p.deck.length)return;const id=p.deck.pop();
+function drawCard(p){if(!p.deck.length){if(D&&!D.over&&!D.deckOut)D.deckOut=(p===D.me?"me":"ai");return}const id=p.deck.pop();
  p.hand.push({uid:uidC++,id});
  const c=CARDS[id];if(c&&c.kind==="monster")lfPreloadHolo(c.img,true,LF_PHONE())}
 function banner(txt,enemy){document.querySelectorAll(".banner").forEach(x=>x.remove());
@@ -10500,7 +10500,7 @@ function applySummonFx(side,id){
  if(c.fx==="heal"){sfx("heal");D[side].lp+=500;queuePop(side,"+500",true);D.log=(D.log?D.log+" ":"")+`${c.name} restores 500 LP.`}
  if(c.fx==="draw"){sfx("flip");const before=D[side].hand.length;drawCard(D[side]);
   const got=D[side].hand.length>before?D[side].hand[D[side].hand.length-1]:null;
-  D.log=(D.log?D.log+" ":"")+(side==="me"&&got?`${c.name} draws 1 card: ${CARDS[got.id].name}.`:`${c.name} draws 1 card.`)}
+  D.log=(D.log?D.log+" ":"")+(D.deckOut?`${c.name} — ${side==="me"?"your deck is":"opponent deck is"} empty, cannot draw!`:side==="me"&&got?`${c.name} draws 1 card: ${CARDS[got.id].name}.`:`${c.name} draws 1 card.`)}
 }
 async function summonFromHand(uid,pos){
  if(!D||D.busy||D.over||!D.myTurn||D.phase!=="main"||D.pending||D.summonUsed)return;
@@ -11368,7 +11368,7 @@ async function resolveAttack(attSide,attIdx,defIdx){
     destroyed:[{side:attSide,i:attIdx,id:att.id}],label:"DESTROYED",noFlash:true});
    busyDone();checkEnd();return}
   else if(CARDS[trap.id].fx==="weaken"){const _before=atkOf(att);att.atkMod=(att.atkMod||0)-800;D.log=`${CARDS[trap.id].name}: ${CARDS[att.id].name} loses 800 ATK (${_before} → ${atkOf(att)})!`;renderDuel();fxParticles(zoneEl(attSide,attIdx),"#d9a6ff",12,54);await sleep(460)}
-  else if(CARDS[trap.id].fx==="snare"){att.pos="def";drawCard(B);D.log=`${CARDS[trap.id].name} negates the attack, switches ${CARDS[att.id].name} to Defense Position, and ${defSide==="me"?"you draw":"opponent draws"} 1 card!`;renderDuel();
+  else if(CARDS[trap.id].fx==="snare"){att.pos="def";drawCard(B);D.log=D.deckOut?`${CARDS[trap.id].name} negates the attack — ${defSide==="me"?"your deck is":"opponent deck is"} empty, cannot draw!`:`${CARDS[trap.id].name} negates the attack, switches ${CARDS[att.id].name} to Defense Position, and ${defSide==="me"?"you draw":"opponent draws"} 1 card!`;renderDuel();
    await attackFx({attSide,attIdx,attId:att.id,defSide,defIdx,half:true,label:"NEGATED",noFlash:true});
    busyDone();checkEnd();return}
  }
@@ -11459,7 +11459,9 @@ async function aiTurn(){
 }
 async function aiTurnInner(){
  if(!D||D.over)return;
- D.busy=true;drawCard(D.ai);D.log=foeName()+" draws a card.";sfx("draw");
+ D.busy=true;drawCard(D.ai);
+ if(D.deckOut){D.log=foeName()+" cannot draw — deck is empty!";renderDuel();checkEnd();return}
+ D.log=foeName()+" draws a card.";sfx("draw");
  renderDuel();await sleep(750);
  /* Field Counter AI: hancurkan Field Spell pemain yang sudah aktif */
  {const ci=D.ai.st.findIndex(x=>x&&CARDS[x.id].fx==="fieldcounter"&&(x.setTurn===undefined||x.setTurn<(D.turnSeq||1)));
@@ -11642,17 +11644,19 @@ async function aiTurnInner(){
  D.ai.monsters.forEach(m=>{if(m){m.atkMod=0;m.attacked=false}});D.me.monsters.forEach(m=>{if(m)m.atkMod=0});
  D.me.monsters.forEach(m=>{if(m)m.attacked=false});
  D.turn++;D.turnSeq=(D.turnSeq||1)+1;D.phase="main";D.myTurn=true;D.summonUsed=false;D.me.extraUsed=false;D.busy=false;
- drawCard(D.me);D.log="Your turn — draw!";
+ drawCard(D.me);
+ if(D.deckOut){D.log="You cannot draw — your deck is empty!";renderDuel();checkEnd();return}
+ D.log="Your turn — draw!";
  renderDuel();banner("YOUR TURN");sfx("draw");
 }
 function checkEnd(){
  if(!D||D.over||D.pvpServer)return false;
- if(D.ai.lp>0&&D.me.lp>0)return false;
+ if(!D.deckOut&&D.ai.lp>0&&D.me.lp>0)return false;
  D.over=true;clearDuelPrompts();
  try{const _u=(typeof lfUsername!=="undefined"&&lfUsername?lfUsername.toLowerCase():"guest");
   localStorage.removeItem("lf_duel_snapshot_"+_u);localStorage.removeItem("lf_casual_duel_"+_u)}catch(e){}
  renderDuel();
- const win=D.ai.lp<=0,storyIdx=D.story,foe=D.foe,isPvp=!!D.pvp;
+ const deckOut=D.deckOut||null,win=deckOut?deckOut==="ai":D.ai.lp<=0,storyIdx=D.story,foe=D.foe,isPvp=!!D.pvp;
  let reward=0,coinReward=0,rpGain=0,storyBonus=0,storyCard=null,firstClear=false,claimErr=null,capNote=null;
  const tierBefore=tierOf(S.rp);let tierAfter=tierBefore;
  const claim=(async()=>{
@@ -11695,7 +11699,8 @@ function checkEnd(){
      <button class="actbtn ghost" onclick="$('#result').classList.remove('on');go('home')">HOME</button>`;
   $("#result").innerHTML=resultHTML({
    win,title:win?(chap?"CHAPTER CLEAR!":"VICTORY!"):"DEFEAT",
-   sub:win?(chap?"“"+esc(chap.win)+"” — "+esc(foe.name):"The arena roars your name, "+esc(S.name)+".")
+   sub:deckOut?(win?esc(foe.name)+" cannot draw — their deck is empty.":"You cannot draw — your deck is empty.")
+        :win?(chap?"“"+esc(chap.win)+"” — "+esc(foe.name):"The arena roars your name, "+esc(S.name)+".")
         :esc(foe.name)+" takes this duel. Shuffle up and strike back.",
    extra:storyCard?`<p class="resnote">★ New card reward — added to your Collection</p>`+cardHTML(storyCard):"",
    chips:claimErr?[]:[
@@ -12221,6 +12226,7 @@ async function pvpShowResult(view){
  syncGems();updateHomeBadges();
  const reason=view.endReason==="surrender"?(win?esc(view.foe.name)+" surrendered.":"You surrendered.")
   :view.endReason==="timeout"?(win?esc(view.foe.name)+" ran out of time.":"You ran out of time.")
+  :view.endReason==="deckout"?(win?esc(view.foe.name)+" cannot draw — their deck is empty.":"You cannot draw — your deck is empty.")
   :(win?"The arena roars your name, "+esc(S.name)+".":esc(view.foe.name)+" takes this duel. Shuffle up and strike back.");
  const tierNow=tierOf(S.rp),tierWas=tierOf(Math.max(0,S.rp-(r.rp||0)));
  $("#result").innerHTML=resultHTML({

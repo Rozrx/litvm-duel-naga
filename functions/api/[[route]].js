@@ -3203,8 +3203,17 @@ function pvpEvent(state, type, by, cardId, msg) {
   if (state.events.length > 40) state.events = state.events.slice(-40);
   state.log = msg;
 }
-function pvpDraw(state, p) {
-  if (p.deck.length) p.hand.push({ uid: state.uidSeq++, id: p.deck.pop() });
+function pvpDraw(state, p, ownerId) {
+  // Aturan Yu-Gi-Oh: wajib draw tapi deck kosong = kalah seketika.
+  if (state.winner) return false;
+  if (!p.deck.length) {
+    state.winner = state.order.find((id) => id !== ownerId);
+    state.endReason = "deckout";
+    state.pending = null;
+    return false;
+  }
+  p.hand.push({ uid: state.uidSeq++, id: p.deck.pop() });
+  return true;
 }
 function pvpCheckEnd(state, actorId) {
   if (state.winner) return true;
@@ -3248,9 +3257,11 @@ function pvpEndTurn(state) {
   const nxt = state.players[nextId];
   nxt.extraUsed = false;
   nxt.monsters.forEach((m) => { if (m) m.attacked = false; });
-  pvpDraw(state, nxt);
+  const drew = pvpDraw(state, nxt, nextId);
   state.deadline = Date.now() + PVP_TURN_MS;
-  pvpEvent(state, "turn", nextId, null, `${state.names[nextId]}'s turn — draw!`);
+  if (drew) pvpEvent(state, "turn", nextId, null, `${state.names[nextId]}'s turn — draw!`);
+  else pvpEvent(state, "end", state.winner, null,
+    `${state.names[nextId]} cannot draw — deck is empty. ${state.names[state.winner]} wins!`);
 }
 async function pvpPersist(db, match, state) {
   const finished = !!state.winner;
@@ -3473,7 +3484,11 @@ function pvpSummonFx(state, sideId, cardId) {
   if (c.fx === "fusionburn") { state.players[foeId].lp -= 500; return `${c.name} eclipses the field — 500 damage!`; }
   if (c.fx === "ritualburn") { state.players[foeId].lp -= 400; return `${c.name} burns for 400 damage!`; }
   if (c.fx === "heal") { state.players[sideId].lp += 500; return `${c.name} restores 500 LP.`; }
-  if (c.fx === "draw") { pvpDraw(state, state.players[sideId]); return `${c.name} draws 1 card.`; }
+  if (c.fx === "draw") {
+    return pvpDraw(state, state.players[sideId], sideId)
+      ? `${c.name} draws 1 card.`
+      : `${c.name} — ${state.names[sideId]} cannot draw, deck is empty!`;
+  }
   return null;
 }
 function pvpRitualPlan(p, excludeUids, lv) {
@@ -3609,9 +3624,10 @@ function pvpApplyTrapEffect(state, pend) {
     pvpResolveAttackDamage(state, pend.attackerId, pend.attackerZone, pend.target);
   } else if (fx === "snare") { // Web of Arachne dkk: negate + Defense + draw, BUKAN ATK-500
     att.pos = "def";
-    pvpDraw(state, foe);
-    pvpEvent(state, "trap", pend.defenderId, pend.trapId,
-      `${trapName} negates the attack, switches ${attName} to Defense Position, and ${state.names[pend.defenderId]} draws 1 card!`);
+    const drew = pvpDraw(state, foe, pend.defenderId);
+    pvpEvent(state, "trap", pend.defenderId, pend.trapId, drew
+      ? `${trapName} negates the attack, switches ${attName} to Defense Position, and ${state.names[pend.defenderId]} draws 1 card!`
+      : `${trapName} negates the attack — ${state.names[pend.defenderId]} cannot draw, deck is empty!`);
   }
 }
 function pvpConsumeActivation(state, activatorId, action) {
