@@ -96,6 +96,10 @@ async function main() {
   };
   let botMovedInSameResponse = false, botSummoned = false, guard = 0;
   while (view.status === "active" && guard++ < 300) {
+    if (view.pending && view.pending.mine) {
+      await act({ type: "trapResponse", activate: false, zone: null });
+      continue;
+    }
     if (!view.myTurn) { // should not happen: bot replies synchronously
       const res = await A("pvp/state?matchId=" + matchId, "GET");
       view = res.data.view; continue;
@@ -145,7 +149,7 @@ async function main() {
   ck("bot actually summoned monsters (not a punching bag)", botSummoned);
   ck("BOT reward has ZERO RP", view.myReward && view.myReward.rp === 0);
   ck("BOT reward gems within bot table",
-    [0, 50, 150].includes(view.myReward.gems));
+    [0, 15, 50].includes(view.myReward.gems));
   const hist = (await A("pvp/history", "GET")).data.history;
   ck("history labels BOT match", hist.length >= 1 && hist[0].isBot === true &&
      hist[0].mode === "bot" && /\[BOT\]/.test(hist[0].opponent));
@@ -167,6 +171,9 @@ async function main() {
       VALUES (?,?,?,?,1,'finished',?,?,?,1,?)`)
       .run("cap_" + i, aId, -1, JSON.stringify({ mode: "bot" }), now, now, now, aId);
   r = await A("pvp/bot", "POST", {});
+  view = r.data.view;
+  // Client polls first (bot first turn runs + version advances).
+  r = await A("pvp/state?matchId=" + view.matchId, "GET");
   view = r.data.view;
   // Make the surrender non-instant so only the cap can zero the reward.
   const st = JSON.parse(db._sqlite.prepare(

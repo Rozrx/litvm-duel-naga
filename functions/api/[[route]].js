@@ -3078,11 +3078,16 @@ function pvpCard(id) {
   return c ? { kind: c[0], lv: c[1], atk: c[2], def: c[3], fx: c[4], ritual: !!c[5], name: c[6] } : null;
 }
 function pvpIsQuick(c){return c&&c.kind==="spell"&&["destroy","stkill","boost"].includes(c.fx)}
-function pvpResponseOk(state,defender,x,target){
+function pvpResponseOk(state,defender,x,target,attackerId){
  if(!x)return false;const c=pvpCard(x.id);
  if(c.kind==="trap")return c.fx!=="counter"&&c.fx!=="fieldcounter";
- return pvpIsQuick(c)&&(x.setTurn===undefined||x.setTurn<state.turnCount)&&
-  (c.fx==="destroy"||(c.fx==="boost"&&target!==null&&target!==undefined&&defender.monsters[target]&&defender.monsters[target].faceup));
+ if(!pvpIsQuick(c)||!(x.setTurn===undefined||x.setTurn<state.turnCount))return false;
+ if(c.fx==="destroy")return true;
+ if(c.fx==="boost")return target!==null&&target!==undefined&&!!defender.monsters[target]&&defender.monsters[target].faceup;
+ if(c.fx==="stkill"&&attackerId!==undefined&&attackerId!==null){
+  const att=state.players[attackerId];
+  return !!(att&&(att.st.some(Boolean)||(state.field&&state.field.owner===attackerId)));}
+ return false;
 }
 function pvpShuffle(a) {
   for (let i = a.length - 1; i > 0; i--) {
@@ -3131,6 +3136,17 @@ async function pvpBuildDeck(db, user) {
   for (const [id, q] of Object.entries(deck)) for (let i = 0; i < q; i++) list.push(id);
   const extra = [...FUSION_IDS];
   return { deck: list.slice(0, 30), extra };
+}
+/* Deck queue/invite adalah snapshot: kartu bisa dijual/dibakar
+   sesudah snapshot dibuat. Saat match benar-benar terbentuk, deck
+   dibangun ulang dari kepemilikan sekarang — kartu yang sudah
+   tidak dimiliki tidak ikut duel. */
+async function pvpFreshDeck(db, userId) {
+  const row = await db.prepare("SELECT id, username, state FROM users WHERE id = ?")
+    .bind(userId).first();
+  if (!row) return null;
+  const built = await pvpBuildDeck(db, row);
+  return built.error ? null : built;
 }
 function pvpStoredDeck(json) {
   try {
@@ -3333,6 +3349,17 @@ async function pvpComputeRewards(db, match, state) {
     }
   } else if (instantSurrender) { winReward = { gems: 30, coin: 1, rp: 10 }; loseReward = { gems: 0, coin: 0, rp: 0 }; }
   else if (capped) { winReward = { gems: 0, coin: 0, rp: 10 }; loseReward = { gems: 0, coin: 0, rp: 0 }; }
+  /* Tampilan Coin harus sama dengan yang dikreditkan: intip sisa
+     cap Coin gratis hari ini (reservasi atomik tetap di pay). */
+  for (const [uid, reward] of [[winner, winReward], [loser, loseReward]]) {
+    if (uid > 0 && reward.coin > 0) {
+      const row = await db.prepare(
+        "SELECT created_at FROM claims WHERE user_id = ? AND claim_key = ?")
+        .bind(uid, `free_coin|${serverDay()}`).first();
+      const used = row ? Number(row.created_at) || 0 : 0;
+      reward.coin = Math.min(reward.coin, Math.max(0, FREE_COIN_DAILY_CAP - used));
+    }
+  }
   state.rewards = { [winner]: winReward, [loser]: loseReward, capped, instantSurrender, mode };
 }
 async function pvpPayRewards(db, match, state) {
@@ -3425,7 +3452,7 @@ function pvpView(match, userId) {
             : state.pending.stage === "fieldcounter"
             ? pvpCard(x.id).fx === "fieldcounter" &&
               (x.setTurn === undefined || x.setTurn < state.turnCount)
-            : pvpResponseOk(state,state.players[userId],x,state.pending.target))
+            : pvpResponseOk(state,state.players[userId],x,state.pending.target,state.pending.attackerId))
             ? { id: x.id, zone: i } : null).filter(Boolean)])
         : [],
       cardId: state.pending.responderId === userId ? (state.pending.cardId || null) : null,
@@ -3441,6 +3468,10 @@ function pvpView(match, userId) {
       lp: me.lp, hand: me.hand, deckCount: me.deck.length, grave: me.grave,
       monsters: me.monsters.map((m) => monsterView(m, true)),
       extra: [...(me.extra || [])], extraUsed: !!me.extraUsed,
+      ritualDeckIds: {
+        monster: me.deck.find((id) => pvpCard(id).ritual && pvpCard(id).kind === "monster") || null,
+        spell: me.deck.find((id) => pvpCard(id).fx === "ritual") || null,
+      },
       st: me.st.map((s) => (s ? { id: s.id, setTurn: s.setTurn ?? null } : null)),
       timeouts: me.timeouts || 0,
     },
@@ -3622,6 +3653,21 @@ function pvpApplyTrapEffect(state, pend) {
     const before = pvpAtk(state, att);
     att.atkMod = (att.atkMod || 0) - 800;
     pvpEvent(state, "trap", pend.defenderId, pend.trapId, `${trapName}: ${attName} loses 800 ATK (${before} → ${pvpAtk(state, att)})!`);
+    pvpResolveAttackDamage(state, pend.attackerId, pend.attackerZone, pend.target);
+  } else if (fx === "stkill") {
+    // Set Quick-Play Shatter/Banish merespons serangan: hancurkan
+    // Field Spell penyerang (prioritas) atau 1 kartu Set-nya, lalu
+    // serangan tetap lanjut.
+    if (state.field && state.field.owner === pend.attackerId) {
+      const dead = state.field; state.field = null; me.grave++;
+      pvpEvent(state, "spell", pend.defenderId, pend.trapId,
+        `${trapName} destroys the Field Spell ${pvpCard(dead.id).name}! The attack continues!`);
+    } else {
+      const zi = me.st.findIndex(Boolean);
+      if (zi >= 0) { me.st[zi] = null; me.grave++; }
+      pvpEvent(state, "spell", pend.defenderId, pend.trapId,
+        `${trapName} destroys a Set card! The attack continues!`);
+    }
     pvpResolveAttackDamage(state, pend.attackerId, pend.attackerZone, pend.target);
   } else if (fx === "snare") { // Web of Arachne dkk: negate + Defense + draw, BUKAN ATK-500
     att.pos = "def";
@@ -3840,7 +3886,7 @@ function pvpApplyAction(state, userId, action) {
           (mine.setTurn !== undefined && mine.setTurn >= state.turnCount)
           : wantFieldCounter ? pvpCard(mine.id).fx !== "fieldcounter" ||
           (mine.setTurn !== undefined && mine.setTurn >= state.turnCount)
-          : !pvpResponseOk(state,state.players[userId],mine,pend.target)))
+          : !pvpResponseOk(state,state.players[userId],mine,pend.target,pend.attackerId)))
         return "That response card is not available.";
       if (wantCounter || wantFieldCounter) pend.counterZone = action.zone;
       else { pend.trapZone = action.zone; pend.trapId = mine.id; }
@@ -3943,6 +3989,9 @@ function pvpApplyAction(state, userId, action) {
     const sc = pvpCard(spell.id), tc = pvpCard(target.id);
     if (sc.fx !== "ritual" || tc.kind !== "monster" || !tc.ritual)
       return "That is not a valid Ritual Summon.";
+    if (CARD_INFO[spell.id] && CARD_INFO[target.id] &&
+        CARD_INFO[spell.id].pack !== CARD_INFO[target.id].pack)
+      return `${tc.name} can only be Ritual Summoned with its own series' Ritual Spell.`;
     const plan = pvpRitualPlan(me, [spell.uid, target.uid], tc.lv);
     if (!plan) return "Not enough tribute Levels for the ritual.";
     if (pvpAllfatherGate(state, userId, spell.id, action)) return null;
@@ -4088,8 +4137,8 @@ function pvpApplyAction(state, userId, action) {
     if (c.fx === "stkill" && !((tz >= 0 && tz < 3 && foe.st[tz]) ||
         (tz === 3 && state.field && state.field.owner === foeId)))
       return "Choose an opponent Set Spell/Trap or Field Spell to destroy.";
-    if (c.fx === "boost" && !(tz >= 0 && tz < 3 && me.monsters[tz] && me.monsters[tz].faceup))
-      return "Choose a face-up monster you control.";
+    if (c.fx === "boost" && !(tz >= 0 && tz < 3 && me.monsters[tz]))
+      return "Choose a monster you control.";
     if (c.fx === "ritualsearch" && !me.deck.some((id) => pvpCard(id).ritual || pvpCard(id).fx === "ritual"))
       return "No Ritual card left in your Deck.";
     if (pvpAllfatherGate(state, userId, h.id, action)) return null;
@@ -4164,7 +4213,7 @@ function pvpApplyAction(state, userId, action) {
     // gets the Counter window. Timeout = pass, handled on poll.
     const respRank = (id) => ["destroy","mirror"].includes(pvpCard(id).fx) ? 0
       : pvpCard(id).fx === "snare" ? 1 : 2;
-    const trapIdx = foe.st.map((x,i)=>pvpResponseOk(state,foe,x,direct?null:di)?i:-1)
+    const trapIdx = foe.st.map((x,i)=>pvpResponseOk(state,foe,x,direct?null:di,userId)?i:-1)
       .filter(i=>i>=0).sort((a,b)=>respRank(foe.st[a].id)-respRank(foe.st[b].id))[0] ?? -1;
     if (trapIdx >= 0) {
       const pend = {
@@ -4218,10 +4267,21 @@ async function pvpTryMatch(db, user, myRp) {
       return pvpActiveMatch(db, user.id);
     }
     await db.prepare("DELETE FROM pvp_queue WHERE user_id = ?").bind(user.id).run();
-    const myStored = pvpStoredDeck(mine.deck), candStored = pvpStoredDeck(cand.deck);
+    const myFresh = await pvpFreshDeck(db, user.id);
+    const candFresh = await pvpFreshDeck(db, cand.user_id);
+    if (!myFresh || !candFresh) {
+      /* Deck salah satu pihak tidak lagi legal (kartu dijual/bakar):
+         pihak yang masih legal dikembalikan ke antrean. */
+      const restore = async (row) => db.prepare(`INSERT OR IGNORE INTO pvp_queue
+        (user_id, username, rp, deck, joined_at, last_seen) VALUES (?, ?, ?, ?, ?, ?)`)
+        .bind(row.user_id, row.username, row.rp, row.deck, row.joined_at, Date.now()).run();
+      if (myFresh) await restore(mine);
+      if (candFresh) await restore(cand);
+      return null;
+    }
     return pvpCreateMatch(db,
-      { userId: user.id, username: user.username, deck: myStored.deck, extra: myStored.extra },
-      { userId: cand.user_id, username: cand.username, deck: candStored.deck, extra: candStored.extra });
+      { userId: user.id, username: user.username, deck: myFresh.deck, extra: myFresh.extra },
+      { userId: cand.user_id, username: cand.username, deck: candFresh.deck, extra: candFresh.extra });
   }
   return null;
 }
@@ -4680,7 +4740,13 @@ async function pvpRoute(db, request, route, method) {
     if (Number(body.version) !== match.version)
       return json({ error: "The duel state changed — refreshed.", view: pvpView(match, user.id) }, 409);
     const state = JSON.parse(match.state);
-    const err = pvpApplyAction(state, user.id, body.action || {});
+    /* Flag internal server (_afChecked/_counterChecked) tidak boleh
+       datang dari klien: tanpa strip ini pemain bisa bypass prompt
+       negasi Allfather/Counter dengan mengirim flag-nya sendiri. */
+    const clientAction = {};
+    for (const [k, v] of Object.entries(body.action || {}))
+      if (!k.startsWith("_")) clientAction[k] = v;
+    const err = pvpApplyAction(state, user.id, clientAction);
     if (err) return json({ error: err, view: pvpView(match, user.id) }, 400);
     if (!(await pvpPersist(db, match, state)))
       return json({ error: "The duel state changed — refreshed.",
@@ -4688,7 +4754,7 @@ async function pvpRoute(db, request, route, method) {
                       .bind(match.id).first(), user.id) }, 409);
     await db.prepare(`INSERT INTO pvp_actions (match_id, user_id, action, version_after, created_at)
       VALUES (?, ?, ?, ?, ?)`)
-      .bind(match.id, user.id, JSON.stringify(body.action || {}), match.version, Date.now()).run();
+      .bind(match.id, user.id, JSON.stringify(clientAction), match.version, Date.now()).run();
     const fresh = await pvpRunBotTurn(db, match);
     return json({ ok: true, view: pvpView(fresh, user.id) });
   }
@@ -4769,8 +4835,23 @@ async function pvpRoute(db, request, route, method) {
       return json({ error: "That invite code is invalid, already used, or expired." }, 404);
     if (inv.host_id === user.id)
       return json({ error: "That is your own invite — send the code to a friend." }, 400);
+    /* Host tidak boleh punya 2 duel aktif: invite dibuat, lalu host
+       mulai duel lain, lalu teman join — duel lama tertutup UI tapi
+       tetap hidup dan bisa membayar reward. */
+    let hostMatch = await pvpActiveMatch(db, inv.host_id);
+    if (hostMatch) {
+      hostMatch = await pvpApplyTimeout(db, hostMatch);
+      if (hostMatch.status === "active")
+        return json({ error: "The host is already in a duel — ask them to finish it first, then join again." }, 409);
+    }
     const built = await pvpBuildDeck(db, user);
     if (built.error) return json({ error: built.error }, 400);
+    const hostFresh = await pvpFreshDeck(db, inv.host_id);
+    if (!hostFresh) {
+      await db.prepare("UPDATE pvp_invites SET status = 'cancelled' WHERE code = ? AND status = 'open'")
+        .bind(code).run();
+      return json({ error: "The host's deck is no longer legal — ask them to create a new invite." }, 409);
+    }
     // Claim the one-time code atomically before creating the duel.
     const claim = await db.prepare(
       "UPDATE pvp_invites SET status = 'joined' WHERE code = ? AND status = 'open'")
@@ -4778,9 +4859,8 @@ async function pvpRoute(db, request, route, method) {
     if (!claim.meta || claim.meta.changes !== 1)
       return json({ error: "That invite code was just used by someone else." }, 409);
     await db.prepare("DELETE FROM pvp_queue WHERE user_id = ?").bind(user.id).run();
-    const hostStored = pvpStoredDeck(inv.deck);
     match = await pvpCreateMatch(db,
-      { userId: inv.host_id, username: inv.host_name, deck: hostStored.deck, extra: hostStored.extra },
+      { userId: inv.host_id, username: inv.host_name, deck: hostFresh.deck, extra: hostFresh.extra },
       { userId: user.id, username: user.username, deck: built.deck, extra: built.extra },
       "private");
     await db.prepare("UPDATE pvp_invites SET match_id = ? WHERE code = ?")
