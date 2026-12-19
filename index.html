@@ -5725,8 +5725,11 @@ body.fx-low .lfslab .artfx{display:none!important}
 #scr-duel .board .zrow>.zone,#scr-duel .board .zrow>.pile,
 #scr-duel .board .zrow>.fieldzone,#scr-duel .board .zrow>.extrazone,
 #scr-duel .board .zrow>.sidegap{width:min(100%,67cqh);aspect-ratio:59/86;justify-self:center}
-#scr-duel .fieldzone .fzcard{inset:2px}
-#scr-duel .fieldzone .fzcard .card{width:100%;height:100%;max-height:none;aspect-ratio:auto;transform:scale(.90)}
+/* Field Spell aktif: kartu asli utuh memenuhi zona, tanpa overlay
+   serial LF / 1st Edition; glow + partikel fzpart tidak diubah. */
+#scr-duel .fieldzone .fzcard{inset:0}
+#scr-duel .fieldzone .fzcard .card{width:100%;height:100%;max-height:none;aspect-ratio:auto;transform:none}
+#scr-duel .fieldzone .fzcard .card .cserial{display:none}
 #scr-duel .extrazone .exlab,#scr-duel .pile .pilelabel{max-width:calc(100% - 4px);font-size:7px;letter-spacing:0;padding:0 2px}
 @media(min-width:700px){#scr-duel .board .zrow{gap:10px}}
 @media(min-width:700px) and (max-width:1100px){
