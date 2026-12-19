@@ -3234,8 +3234,10 @@ function pvpDiscardToLimit(state, userId) {
 }
 function pvpEndTurn(state) {
   pvpDiscardToLimit(state, state.turnUser);
-  const cur = state.players[state.turnUser];
-  cur.monsters.forEach((m) => { if (m) m.atkMod = 0; });
+  /* atkMod expires end of THIS turn for BOTH sides: a defensive boost
+     played on the opponent's turn must not carry into the next turn. */
+  for (const pid of state.order)
+    state.players[pid].monsters.forEach((m) => { if (m) m.atkMod = 0; });
   const nextId = state.order.find((id) => id !== state.turnUser);
   state.turnUser = nextId;
   state.turnCount++;
@@ -3409,7 +3411,8 @@ function pvpView(match, userId) {
                ...state.players[userId].st.map((x, i) => x && (state.pending.stage === "counter"
             ? pvpCard(x.id).fx === "counter"
             : state.pending.stage === "fieldcounter"
-            ? pvpCard(x.id).fx === "fieldcounter"
+            ? pvpCard(x.id).fx === "fieldcounter" &&
+              (x.setTurn === undefined || x.setTurn < state.turnCount)
             : pvpResponseOk(state,state.players[userId],x,state.pending.target))
             ? { id: x.id, zone: i } : null).filter(Boolean)])
         : [],
@@ -3582,6 +3585,7 @@ function pvpApplyTrapEffect(state, pend) {
   if (fx === "destroy") {
     if (pvpOmegaProtect(state, pend.attackerId, pend.attackerZone)) {
       pvpEvent(state, "spell", pend.defenderId, pend.trapId, `${trapName} strikes ${attName}, but it survives by its effect — it cannot be destroyed by card effects this turn!`);
+      pvpResolveAttackDamage(state, pend.attackerId, pend.attackerZone, pend.target);
       return;
     }
     me.monsters[pend.attackerZone] = null; me.grave++;
@@ -3593,6 +3597,7 @@ function pvpApplyTrapEffect(state, pend) {
   } else if (fx === "mirror") {
     if (pvpOmegaProtect(state, pend.attackerId, pend.attackerZone)) {
       pvpEvent(state, "trap", pend.defenderId, pend.trapId, `${trapName} strikes ${attName}, but it survives by its effect — it cannot be destroyed by card effects this turn!`);
+      pvpResolveAttackDamage(state, pend.attackerId, pend.attackerZone, pend.target);
       return;
     }
     me.monsters[pend.attackerZone] = null; me.grave++;
@@ -3780,7 +3785,8 @@ function pvpApplyAction(state, userId, action) {
       const wantFieldCounter = pend.stage === "fieldcounter";
       if (!mine || (wantCounter ? pvpCard(mine.id).fx !== "counter" ||
           (mine.setTurn !== undefined && mine.setTurn >= state.turnCount)
-          : wantFieldCounter ? pvpCard(mine.id).fx !== "fieldcounter"
+          : wantFieldCounter ? pvpCard(mine.id).fx !== "fieldcounter" ||
+          (mine.setTurn !== undefined && mine.setTurn >= state.turnCount)
           : !pvpResponseOk(state,state.players[userId],mine,pend.target)))
         return "That response card is not available.";
       if (wantCounter || wantFieldCounter) pend.counterZone = action.zone;
@@ -3807,7 +3813,11 @@ function pvpApplyAction(state, userId, action) {
       `Counter Trap ${pvpCard(s.id).name} destroys the Field Spell ${pvpCard(dead.id).name}!`);
     return null;
   }
-  if (state.turnUser !== userId) return "It is not your turn.";
+  /* Set Quick-Play may activate proactively on the opponent's turn
+     (validated inside the spell branch: quick + setTurn). */
+  if (state.turnUser !== userId &&
+      !(type === "spell" && Number.isInteger(action.setZone)))
+    return "It is not your turn.";
   const handCard = (uid) => me.hand.find((h) => h.uid === uid);
   if (type === "summon") {
     if (state.phase !== "main") return "You can only summon in the Main Phase.";
@@ -3973,6 +3983,8 @@ function pvpApplyAction(state, userId, action) {
     const c = pvpCard(h.id);
     if (c.kind !== "spell" || c.fx === "ritual" || c.fx === "field") return "That Spell cannot be activated like this.";
     if (fromSet && !pvpIsQuick(c)) return "Only a Set Quick-Play Spell can activate from the field.";
+    if (state.turnUser !== userId && !(fromSet && pvpIsQuick(c)))
+      return "It is not your turn.";
     if (fromSet && setCard.setTurn !== undefined && setCard.setTurn >= state.turnCount)
       return "A Set Quick-Play cannot activate the turn it was Set.";
     if (state.phase !== "main" && !pvpIsQuick(c))
@@ -4024,8 +4036,11 @@ function pvpApplyAction(state, userId, action) {
         ? me.deck.findIndex((id) => pvpCard(id).ritual && pvpCard(id).kind === "monster")
         : me.deck.findIndex((id) => pvpCard(id).fx === "ritual");
       if (idx < 0) idx = me.deck.findIndex((id) => pvpCard(id).ritual && pvpCard(id).kind === "monster");
-      const got = me.deck.splice(idx, 1)[0];
-      me.hand.push({ uid: state.uidSeq++, id: got });
+      if (idx < 0) idx = me.deck.findIndex((id) => pvpCard(id).fx === "ritual");
+      if (idx >= 0) {
+        const got = me.deck.splice(idx, 1)[0];
+        me.hand.push({ uid: state.uidSeq++, id: got });
+      }
       pvpEvent(state, "spell", userId, h.id, `${c.name} adds a Ritual card to ${myName}'s hand.`);
     } else return "Unknown Spell effect.";
     return null;
