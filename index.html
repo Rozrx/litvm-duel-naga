@@ -5883,6 +5883,7 @@ const LF_ICONS={
  wallet:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H19v3"/><path d="M4 7.5V17a2.5 2.5 0 0 0 2.5 2.5H20v-10H6.5A2.5 2.5 0 0 1 4 7.5Z"/><circle cx="16.4" cy="14.6" r="1.1" fill="currentColor" stroke="none"/></svg>',
  cart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 5h2.2l2 11h10.4l2-8H7"/><circle cx="9" cy="20" r="1.4"/><circle cx="17.4" cy="20" r="1.4"/></svg>',
  trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6.5h15M9.5 6V4.2A1.2 1.2 0 0 1 10.7 3h2.6a1.2 1.2 0 0 1 1.2 1.2V6M6.5 6.5l.8 13A1.6 1.6 0 0 0 8.9 21h6.2a1.6 1.6 0 0 0 1.6-1.5l.8-13"/><path d="M10 10.5v6.5M14 10.5v6.5"/></svg>',
+ fusion:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 0 1-13.7 5.6"/><path d="M4 12a8 8 0 0 1 13.7-5.6"/><path d="M18 2.8v3.8h-3.8"/><path d="M6 21.2v-3.8h3.8"/></svg>',
  star:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8Z"/></svg>'};
 function lfToastKind(m){const x=String(m).toLowerCase();
  if(/not enough|need |failed|fail|rejected|error|could not|cannot|can't|invalid|full \(|blocked|insufficient/.test(x))return"err";
@@ -5918,6 +5919,7 @@ function lfConfirm(msg,okLabel){
   else if(/^withdraw\b/.test(head)){kind="wallet";title="Confirm Withdrawal"}
   else if(/^clear\b|^delete\b|^remove\b/.test(head)){kind="trash";title="Are you sure?"}
   else if(/^sell\b|^list\b/.test(head)){kind="coin";title="Confirm Sale"}
+  else if(/^fusion\b/.test(head)){kind="fusion";title="Confirm Fusion"}
   else if(/coin|gems|aegis|zktc/.test(head)){kind="coin";title="Confirm"}
   const lines=text.split("\n").map(x=>x.trim()).filter(Boolean);
   const detail=lines.filter(x=>/^balance after/i.test(x));
@@ -8929,15 +8931,13 @@ async function fusionCombineNft(fid){
   renderCollection();toast("Wallet linked — tap FUSION again");return}
  if(!(await lfConfirm(
   "Fusion "+c.name+"?\n\n"+
-  "PERMANENTLY BURNED:\n• "+CARDS[c.materials[0]].name+" NFT #"+mats[0].token+
+  "Burned permanently:\n• "+CARDS[c.materials[0]].name+" NFT #"+mats[0].token+
   "\n• "+CARDS[c.materials[1]].name+" NFT #"+mats[1].token+
   "\n• "+cfg.cost.toLocaleString()+" AEGIS\n\n"+
-  "You receive 1 "+c.name+" Fusion NFT — 100% success, no roll. "+
-  "Fusion NFT holders earn 4x Prediction Gems bonus (ordinary NFT 2x) "+
-  "and can sell the Fusion NFT in the Marketplace. Material burns pay no AEGIS.\n\n"+
-  "Your wallet will ask 3 times: burn material 1, burn material 2, mint Fusion NFT. "+
-  "Each is value 0 zkLTC (gas only), never an approval. This cannot be undone.",
-  "FUSION · "+cfg.cost.toLocaleString()+" AEGIS")))return;
+  "Receive 1 "+c.name+" Fusion NFT · 100% success\n"+
+  "4x Prediction Gems · sellable in Marketplace\n\n"+
+  "Wallet asks 3 times (gas only, no approval).\nCannot be undone.",
+  "FUSION "+cfg.cost.toLocaleString()+" AEGIS")))return;
  LF_FUSION.busy=true;S.minting=true;renderCollection();
  try{
   const d=await fusionApi("/api/fusion-combine/order",
@@ -17877,8 +17877,8 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
  display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;
  font-size:12px;font-weight:800;color:#bfe9ff;background:rgba(255,255,255,.06);
  border:1px solid rgba(125,211,252,.4);box-shadow:none}
-.lfcur-logo{display:inline-block;width:17px;height:17px;object-fit:contain;vertical-align:-5px}
-.lfcur-amt{white-space:nowrap}
+.lfcur-logo{display:inline-block;width:18px;height:18px;object-fit:contain;flex:none}
+.lfcur-amt{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;vertical-align:-4px}
 .lfmodal-ok .lfcur-logo{width:16px;height:16px;flex:none}
 .lfmodal-row{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:8px;margin-top:13px}
 .lfmodal-ok,.lfmodal-no{min-height:42px;padding:7px 8px;border-radius:11px;cursor:pointer;
