@@ -18346,5 +18346,52 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
 @media(prefers-reduced-motion:reduce){
  #scr-duel .zone.justsummoned .holo{animation:none!important}}
 </style>
+<style id="lf-top-panels-rapi">
+/* lf-top-panels-rapi (Bos 19 Des 20:14): panel atas Shop +
+   Marketplace HP sejajar satu tinggi, tidak ada ikon kepotong
+   di tepi kanan, tab di bawahnya ikut rapi. Pad/laptop utuh. */
+@media(max-width:560px){
+ #scr-shop .shopbar,#scr-market .topbar{
+  width:100%!important;max-width:100vw!important;box-sizing:border-box!important;
+  min-height:50px!important;padding:8px!important;gap:5px!important;
+  display:flex!important;align-items:center!important;flex-wrap:nowrap!important}
+ #scr-shop .shopback,#scr-market .topbar .iconbtn{
+  width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important;
+  flex:none!important;display:grid!important;place-items:center!important;padding:0!important}
+ #scr-shop .shoptitle{flex:none!important;font-size:18px!important;line-height:1!important}
+ #scr-shop .currencypill,#scr-market .topbar .pill{
+  height:32px!important;box-sizing:border-box!important;flex:none!important;
+  display:inline-flex!important;align-items:center!important;gap:4px!important;
+  margin:0!important;padding:3px 8px 3px 5px!important;
+  font-size:12.5px!important;line-height:1!important;min-width:0!important}
+ #scr-shop .currencypill.coinpill{margin-left:auto!important}
+ #scr-shop .currencypill .coinic,#scr-shop .currencypill .dia,
+ #scr-market .topbar .coinic,#scr-market .topbar .dia,
+ #scr-market .topbar .aegisic{
+  width:16px!important;height:16px!important;flex:none!important}
+ #scr-shop .plusbtn{width:18px!important;height:24px!important;
+  min-width:18px!important;min-height:24px!important;font-size:18px!important}
+ #scr-market .topbar .pill:first-of-type{margin-left:auto!important}
+ #scr-shop .shopnav{padding:8px!important;gap:5px!important;box-sizing:border-box!important}
+ #scr-shop .shopnav .navtab{min-height:52px!important;box-sizing:border-box!important;
+  justify-content:center!important;padding:5px 1px!important}
+ #scr-market .deckhead{margin:8px 12px 0!important}
+ #scr-market .deckhead h2{margin:0!important;font-size:20px!important;line-height:1.1!important}
+ #scr-market .sub{margin:5px 12px 10px!important;font-size:12.5px!important;line-height:1.4!important}
+ #scr-market .mktwrap{padding:0 12px 8px!important;box-sizing:border-box!important}
+ #scr-market .mkttabs{margin:0 0 12px!important;padding:5px!important;gap:5px!important;
+  border-radius:18px!important;box-sizing:border-box!important}
+ #scr-market .mkttabs button{height:40px!important;box-sizing:border-box!important;
+  display:grid!important;place-items:center!important;padding:0 2px!important}
+ #scr-market #mkttab-rent{height:36px!important}
+}
+@media(max-width:370px){
+ #scr-shop .shopbar,#scr-market .topbar{gap:4px!important;padding-left:6px!important;padding-right:6px!important}
+ #scr-shop .shoptitle{font-size:16.5px!important}
+ #scr-shop .currencypill,#scr-market .topbar .pill{font-size:11.5px!important;padding-left:4px!important;padding-right:6px!important}
+ #scr-shop .shopback,#scr-market .topbar .iconbtn{
+  width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important}
+}
+</style>
 </body>
 </html>
