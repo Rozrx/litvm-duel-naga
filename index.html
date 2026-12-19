@@ -19399,3 +19399,14 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
 @media(prefers-reduced-motion:reduce){
  #scr-duel .zone.zonepick{animation:none}}
 </style>
+<style id="lf-holo-zone-fit">
+/* lf-holo-zone-fit (Bos 19 Des 23:15): kembalikan hologram persis
+   ukuran/posisi sebelum perf/pilih kolom (HP 162cqw/126cqh,
+   bottom 31%; UR 176/137 bottom 28%; pad/laptop 112/87).
+   Ukuran itu tidak diubah di sini. Yang dibuang hanya contain
+   layout paint baris dari perf: paint containment memotong badan
+   hologram di batas baris sehingga terlihat kepotong/naik ke meja
+   lawan. Versi lama rowContain=none, hologram utuh di kolomnya.
+   Render per-bagian + thumbnail card-sm tetap dipakai. */
+#scr-duel .zrow{contain:none}
+</style>
