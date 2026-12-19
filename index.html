@@ -6640,7 +6640,7 @@ function renderStory(){
  const cleared=Math.min(S.story,CHAPTERS.length);
  $("#storywrap").innerHTML=`
   <div class="sumbar"><div class="srow"><h3>✦ The Shattered Pantheon</h3></div>
-   <p>${cleared>=CHAPTERS.length?"The Pantheon is whole again — replay any chapter, Duelist.":"Gather the "+CHAPTERS.length+" shards and reforge the Pantheon. First clear of each chapter pays bonus Gems + a reward card for your Collection."} · ${cleared}/${CHAPTERS.length} chapters cleared</p>
+   <p>${cleared>=CHAPTERS.length?"The Pantheon is whole again — replay any chapter for fun. Story replays pay no Gems or Coin.":"Gather the "+CHAPTERS.length+" shards and reforge the Pantheon. First clear of each chapter pays bonus Gems + a reward card for your Collection."} · ${cleared}/${CHAPTERS.length} chapters cleared</p>
    <div class="mbar"><i style="width:${cleared/CHAPTERS.length*100}%"></i></div></div>`
  +CHAPTERS.map((c,i)=>{
    const locked=i>S.story,done=i<S.story,next=i===S.story;
@@ -6650,7 +6650,7 @@ function renderStory(){
     <span class="cbody"><span class="cnum">CHAPTER ${i+1}</span>
      <span class="ctitle" style="display:block">${c.title}</span>
      <span class="cfoe">vs ${c.foe}, ${c.foeTitle} · Foe ${c.lp.toLocaleString()} LP · You 5,000 LP · Foe deck 30 cards · Your deck ${deckTotal()}/30</span>
-     <span class="creward" style="display:block">${done?"Replay for duel rewards":"First clear: <span class='dia'>◆</span> "+c.reward+" Gems"+(c.card?" + "+CARDS[c.card].name+" card":"")}</span>
+     <span class="creward" style="display:block">${done?(S.story>=CHAPTERS.length?"Replay — no Gems or Coin":"Replay for duel rewards"):"First clear: <span class='dia'>◆</span> "+c.reward+" Gems"+(c.card?" + "+CARDS[c.card].name+" card":"")}</span>
     </span></button>`;
   }).join("");
 }
@@ -11598,7 +11598,10 @@ function checkEnd(){
  const tierBefore=tierOf(S.rp);let tierAfter=tierBefore;
  const claim=(async()=>{
   if(typeof lfAuthed==="undefined"||!lfAuthed){
-   reward=win?300:100;coinReward=win?15:5;rpGain=0; /* Casual/Story: no RP, Ranked only (Bos 18 Des) */
+   const storyCompleteReplay=storyIdx!==null&&S.story>=CHAPTERS.length;
+   reward=storyCompleteReplay?0:(win?100:30);
+   coinReward=storyCompleteReplay?0:(win?3:1);rpGain=0; /* Casual/Story: no RP, Ranked only (Bos 18 Des) */
+   if(storyCompleteReplay)capNote="Story complete — replay duels pay no Gems or Coin.";
    S.gems+=reward;S.coin+=coinReward;S.rp+=rpGain;win?S.wins++:S.losses++;
    if(win&&storyIdx!==null&&S.story===storyIdx){firstClear=true;
     storyBonus=CHAPTERS[storyIdx].reward;storyCard=CHAPTERS[storyIdx].card;
@@ -11607,6 +11610,7 @@ function checkEnd(){
    try{const d=await lfEcon("/api/econ/duel-result",{win,storyIdx});
     reward=d.reward.gems;coinReward=d.reward.coin;rpGain=d.reward.rp;
     storyBonus=d.storyBonus||0;storyCard=d.storyCard||null;firstClear=!!d.firstClear;
+    if(d.storyCompleteReplay)capNote=d.capNote||"Story complete — replay duels pay no Gems or Coin.";
     if(d.capped)capNote=d.capNote||"Daily duel reward cap reached — Gems/Coin resume tomorrow (00:00 WIB).";
     if(d.cooldown)capNote=d.capNote||"Reward cooldown — duels finished too fast back-to-back. Wait a few seconds between duels for Gems/Coin.";
    }catch(e){claimErr=e.message}

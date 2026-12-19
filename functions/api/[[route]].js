@@ -6877,6 +6877,11 @@ export async function onRequest(context) {
         // claim is bounded: fixed rewards, min interval, daily cap.
         const win = !!body.win;
         const storyIdx = Number.isInteger(body.storyIdx) ? body.storyIdx : null;
+        const storyRow = await db.prepare(
+          "SELECT story FROM economy WHERE user_id = ?").bind(user.id).first();
+        const storyCompleteReplay = storyIdx !== null && storyIdx >= 0 &&
+          storyIdx < CHAPTER_REWARDS.length &&
+          Number(storyRow && storyRow.story || 0) >= CHAPTER_REWARDS.length;
         const day = serverDay();
         const lastKey = `duel_last|${day}`;
         const last = await db.prepare(
@@ -6892,7 +6897,7 @@ export async function onRequest(context) {
             .bind(Date.now(), user.id, storyIdx).run();
           isFirstClear = !!(adv.meta && adv.meta.changes === 1);
         }
-        if (!isFirstClear && last && Date.now() - last.created_at < DUEL_REWARD_MIN_INTERVAL_MS)
+        if (!isFirstClear && !storyCompleteReplay && last && Date.now() - last.created_at < DUEL_REWARD_MIN_INTERVAL_MS)
           return json({ ok: true, cooldown: true,
             capNote: "Reward cooldown — this duel finished too soon after the last one, so no Gems/Coin this time. Wait a few seconds between duels.",
             reward: { gems: 0, coin: 0, rp: 0 }, storyBonus: 0, storyCard: null,
@@ -6902,23 +6907,29 @@ export async function onRequest(context) {
           "SELECT created_at FROM claims WHERE user_id = ? AND claim_key = ?")
           .bind(user.id, countKey).first();
         const todayCount = counted ? Number(counted.created_at) : 0;
-        const capped = !isFirstClear && todayCount >= DUEL_REWARD_DAILY_CAP;
-        await db.prepare(`INSERT INTO claims (user_id, claim_key, created_at)
-          VALUES (?, ?, ?) ON CONFLICT(user_id, claim_key) DO UPDATE SET created_at = ?`)
-          .bind(user.id, lastKey, Date.now(), Date.now()).run();
-        await db.prepare(`INSERT INTO claims (user_id, claim_key, created_at)
-          VALUES (?, ?, ?) ON CONFLICT(user_id, claim_key) DO UPDATE SET created_at = ?`)
-          .bind(user.id, countKey, todayCount + 1, todayCount + 1).run();
+        const capped = !isFirstClear && !storyCompleteReplay &&
+          todayCount >= DUEL_REWARD_DAILY_CAP;
+        if (!storyCompleteReplay) {
+          await db.prepare(`INSERT INTO claims (user_id, claim_key, created_at)
+            VALUES (?, ?, ?) ON CONFLICT(user_id, claim_key) DO UPDATE SET created_at = ?`)
+            .bind(user.id, lastKey, Date.now(), Date.now()).run();
+          await db.prepare(`INSERT INTO claims (user_id, claim_key, created_at)
+            VALUES (?, ?, ?) ON CONFLICT(user_id, claim_key) DO UPDATE SET created_at = ?`)
+            .bind(user.id, countKey, todayCount + 1, todayCount + 1).run();
+        }
         const base = win ? DUEL_REWARD.win : DUEL_REWARD.lose;
-        const reward = capped ? { gems: 0, coin: 0, rp: base.rp } : { ...base };
+        const reward = capped || storyCompleteReplay
+          ? { gems: 0, coin: 0, rp: base.rp } : { ...base };
         reward.coin = await freeCoinCapped(db, user.id, reward.coin);
         if (reward.gems) await adjustBalance(db, user.id, "gems", reward.gems);
         if (reward.coin) await adjustBalance(db, user.id, "coin", reward.coin);
         await db.prepare(`UPDATE economy SET wins = wins + ?, losses = losses + ?,
           rp = rp + ?, updated_at = ? WHERE user_id = ?`)
           .bind(win ? 1 : 0, win ? 0 : 1, reward.rp, Date.now(), user.id).run();
-        await missionProgress(db, user.id, "duel", 1);
-        if (win) await missionProgress(db, user.id, "win", 1);
+        if (!storyCompleteReplay) {
+          await missionProgress(db, user.id, "duel", 1);
+          if (win) await missionProgress(db, user.id, "win", 1);
+        }
         let storyBonus = 0, storyCard = null;
         const firstClear = isFirstClear;
         if (isFirstClear) {
@@ -6931,10 +6942,13 @@ export async function onRequest(context) {
         }
         await ledger(db, user.id, "duel_reward",
           { win, gems: reward.gems, coin: reward.coin, rp: reward.rp,
-            storyIdx, storyBonus, storyCard });
+            storyIdx, storyBonus, storyCard, storyCompleteReplay });
         return json({ ok: true, reward, storyBonus, storyCard, firstClear,
-                      capped, cap: DUEL_REWARD_DAILY_CAP, usedToday: todayCount,
-                      capNote: capped ? `Daily duel reward cap reached (${todayCount}/${DUEL_REWARD_DAILY_CAP}) — no Gems/Coin for this duel. Rewards resume tomorrow 00:00 WIB.` : null,
+                      capped, storyCompleteReplay,
+                      cap: DUEL_REWARD_DAILY_CAP, usedToday: todayCount,
+                      capNote: storyCompleteReplay
+                        ? "Story complete — replay duels pay no Gems or Coin."
+                        : capped ? `Daily duel reward cap reached (${todayCount}/${DUEL_REWARD_DAILY_CAP}) — no Gems/Coin for this duel. Rewards resume tomorrow 00:00 WIB.` : null,
                       state: await syncMirror(db, user) });
       }
 

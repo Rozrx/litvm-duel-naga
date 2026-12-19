@@ -64,6 +64,9 @@ ignores every economy field.
   duels/day cap. Ranked PvP same Gems/Coin + RP win +40/lose +10,
   15 rewarded matches/day; server BOT win +50/+2, lose +15/+0, no RP.
 - Story: sequential first-clear only, rewards 200/250/300/400/500/800.
+  Once all chapters are complete, Story replay duels pay **no Gems or
+  Coin** (owner 2026-12-19), do not consume the rewarded-duel daily cap
+  or cooldown, and do not advance duel/win missions.
 - Daily missions (cut 2026-12-19): six missions pay 30/40/30/30/30/40
   = 200 Gems, all-claimed chest +100 Gems/+10 Coin — total max
   300 Gems + 10 Coin/day. Server progress/claims.
