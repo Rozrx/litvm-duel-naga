@@ -470,8 +470,8 @@ button:focus-visible{outline:2px solid #38e1ff;outline-offset:2px}
 .hudpop.heal{color:#8dffb0;text-shadow:0 0 14px #12c95e,0 3px 0 #065c2a}
 .fx-particle{position:absolute;z-index:22;width:8px;height:8px;border-radius:50%;pointer-events:none;box-shadow:0 0 10px currentColor}
 .fx-slash{position:absolute;z-index:23;left:50%;top:50%;width:150%;height:7px;border-radius:99px;background:linear-gradient(90deg,transparent,#fff 30%,#ffd28a 55%,transparent);box-shadow:0 0 22px rgba(255,210,120,.95);pointer-events:none}
-.fx-ring{position:absolute;z-index:21;left:50%;top:50%;width:26px;height:26px;border:3px solid;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%)}
-.fx-flash{position:absolute;z-index:20;inset:-12%;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.95),rgba(255,190,80,.55) 42%,transparent 70%);pointer-events:none}
+.fx-ring{position:absolute;z-index:21;left:50%;top:50%;width:26px;height:26px;border:3px solid;border-radius:50%;pointer-events:none;opacity:0;transform:translate(-50%,-50%)}
+.fx-flash{position:absolute;z-index:20;inset:-12%;border-radius:50%;opacity:0;background:radial-gradient(circle,rgba(255,255,255,.95),rgba(255,190,80,.55) 42%,transparent 70%);pointer-events:none}
 .duelwrap.shake{animation:boardshake .5s var(--ease)}
 .duelwrap.shake-big{animation:boardshakebig .65s var(--ease)}
 @keyframes boardshake{20%{transform:translate(-5px,2px)}45%{transform:translate(5px,-2px)}70%{transform:translate(-3px,1px)}}
@@ -580,8 +580,8 @@ button:focus-visible{outline:2px solid #38e1ff;outline-offset:2px}
 .zone.spelltgt{animation:spelltgt .85s ease-in-out infinite;cursor:pointer}
 @keyframes spelltgt{0%,100%{box-shadow:0 0 14px rgba(50,255,200,.6),inset 0 0 16px rgba(50,255,200,.45);border-color:#5fffd6;transform:scale(1)}50%{box-shadow:0 0 36px rgba(50,255,200,1),inset 0 0 28px rgba(50,255,200,.75);border-color:#baffec;transform:scale(1.05)}}
 .fx-bolt{position:absolute;z-index:26;left:50%;top:-118%;width:46%;height:150%;transform:translateX(-50%);pointer-events:none;background:linear-gradient(180deg,#fff,#b7f4ff 32%,#7a5cff 68%,#ff4fd8);clip-path:polygon(58% 0,24% 42%,46% 42%,14% 100%,76% 52%,50% 52%,88% 0);filter:drop-shadow(0 0 16px rgba(140,160,255,1)) drop-shadow(0 0 34px rgba(255,80,220,.8))}
-.fx-dome{position:absolute;z-index:24;left:50%;top:50%;width:138%;aspect-ratio:1;transform:translate(-50%,-52%);border-radius:50%;pointer-events:none;border:3px solid rgba(255,226,122,.95);background:radial-gradient(circle at 50% 34%,rgba(255,255,255,.5),rgba(255,205,80,.24) 46%,rgba(255,160,0,.05) 70%);box-shadow:0 0 38px rgba(255,205,80,.9),inset 0 0 34px rgba(255,205,80,.65)}
-.fx-runering{position:absolute;z-index:23;left:50%;top:50%;width:132%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;border:2.5px dashed rgba(140,255,225,.95);box-shadow:0 0 26px rgba(50,255,200,.75)}
+.fx-dome{position:absolute;z-index:24;left:50%;top:50%;width:138%;aspect-ratio:1;transform:translate(-50%,-52%);border-radius:50%;pointer-events:none;opacity:0;border:3px solid rgba(255,226,122,.95);background:radial-gradient(circle at 50% 34%,rgba(255,255,255,.5),rgba(255,205,80,.24) 46%,rgba(255,160,0,.05) 70%);box-shadow:0 0 38px rgba(255,205,80,.9),inset 0 0 34px rgba(255,205,80,.65)}
+.fx-runering{position:absolute;z-index:23;left:50%;top:50%;width:132%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;opacity:0;border:2.5px dashed rgba(140,255,225,.95);box-shadow:0 0 26px rgba(50,255,200,.75)}
 .fx-petal{position:absolute;z-index:25;width:15px;height:22px;border-radius:80% 4px 80% 4px;pointer-events:none;box-shadow:0 0 12px currentColor}
 .fx-rise{position:absolute;z-index:25;width:8px;height:8px;border-radius:50%;pointer-events:none;box-shadow:0 0 12px currentColor}
 .spellpop{position:absolute;z-index:28;left:50%;top:-16%;transform:translateX(-50%);font-family:Cinzel,serif;font-weight:900;font-size:25px;color:#ffe27a;text-shadow:0 0 16px #ff9a00,0 3px 0 #7a3c00;pointer-events:none;white-space:nowrap;animation:dmgpop 1.35s var(--spring) forwards}
@@ -9819,6 +9819,12 @@ function lfHoloNode(img,cls,small){
 }
 function zoneEl(side,i){return document.querySelector(`[data-zone="${side}-${i}"]`)}
 function hudEl(side){return document.querySelector(side==="me"?".hud.me":".hud:not(.me)")}
+/* Hapus FX transien pasti: onfinish WAAPI bisa tidak terpanggil di HP
+   (animasi dibatalkan render/tab), jadi timer cadangan wajib — lingkaran
+   sihir tidak boleh menempel di arena sesudah animasi (Bos 19 Des). */
+function lfFxRemove(el,anim,ms){if(!el)return;const kill=()=>el.remove();
+ if(anim){anim.onfinish=kill;anim.oncancel=kill}
+ setTimeout(kill,(ms||900)+120)}
 function fxParticles(el,color,n,power){
  if(!el||reducedMotion())return;
  const r=el.getBoundingClientRect();
@@ -9840,9 +9846,9 @@ function fxParticles(el,color,n,power){
 function fxImpact(el,color){
  if(!el||reducedMotion())return;
  const flash=document.createElement("span");flash.className="fx-flash";el.appendChild(flash);
- flash.animate([{opacity:.8,transform:"scale(.78)"},{opacity:0,transform:"scale(1.14)"}],{duration:520,easing:"cubic-bezier(.22,1,.36,1)"}).onfinish=()=>flash.remove();
+ lfFxRemove(flash,flash.animate([{opacity:.8,transform:"scale(.78)"},{opacity:0,transform:"scale(1.14)"}],{duration:520,easing:"cubic-bezier(.22,1,.36,1)"}),520);
  const ring=document.createElement("span");ring.className="fx-ring";ring.style.borderColor=color||"#ffd28a";el.appendChild(ring);
- ring.animate([{opacity:.85,transform:"translate(-50%,-50%) scale(.7)"},{opacity:0,transform:"translate(-50%,-50%) scale(2.6)"}],{duration:720,easing:"cubic-bezier(.22,1,.36,1)"}).onfinish=()=>ring.remove();
+ lfFxRemove(ring,ring.animate([{opacity:.85,transform:"translate(-50%,-50%) scale(.7)"},{opacity:0,transform:"translate(-50%,-50%) scale(2.6)"}],{duration:720,easing:"cubic-bezier(.22,1,.36,1)"}),720);
  const slash=document.createElement("span");slash.className="fx-slash";el.appendChild(slash);
  slash.animate([
   {opacity:0,transform:"translate(-50%,-50%) rotate(-32deg) scaleX(.25)"},
@@ -9891,7 +9897,7 @@ function summonLanded(side,i,color){
  if(el){/* Bos 19:26: tanpa partikel saat hologram muncul;
     partikel titik hanya saat hologram melayang idle */
   const ring=document.createElement("span");ring.className="fx-ring";ring.style.borderColor=color||"#8fe3ff";el.appendChild(ring);
-  ring.animate([{opacity:.8,transform:"translate(-50%,-50%) scale(.75)"},{opacity:0,transform:"translate(-50%,-50%) scale(2.4)"}],{duration:780,easing:"cubic-bezier(.22,1,.36,1)"}).onfinish=()=>ring.remove();}
+  lfFxRemove(ring,ring.animate([{opacity:.8,transform:"translate(-50%,-50%) scale(.75)"},{opacity:0,transform:"translate(-50%,-50%) scale(2.4)"}],{duration:780,easing:"cubic-bezier(.22,1,.36,1)"}),780);}
  setTimeout(()=>{if(D)D.justSummoned=null;const e=zoneEl(side,i);
   if(e)e.classList.remove("justsummoned");
   document.body.classList.remove("lf-fx-busy")},820);
@@ -10268,10 +10274,11 @@ async function spellCastFx(id,ms){
   <div class="magiccircle"><i></i><i></i><i></i><b>✦</b></div>
   <div class="spellcard">${cardHTML(id)}</div>
   <div class="spelllabel"><div class="sk">${c.kind==="trap"?"⚡ TRAP ACTIVATED ⚡":"✦ SPELL ACTIVATED ✦"}</div><div class="sn">${c.name}</div><div class="sd">${c.desc||""}</div></div>`;
- const stage=$("#spellstage");stage._lfTok=(stage._lfTok||0)+1;
+ const stage=$("#spellstage");const tok=stage._lfTok=(stage._lfTok||0)+1;
  $("#spellfx").classList.add("on");sfx("spell");
- await sleep(reducedMotion()?220:Math.max(420,(ms||1180)-160));
- lfFadeClear($("#spellfx"),stage);
+ try{await sleep(reducedMotion()?220:Math.max(420,(ms||1180)-160))}
+ finally{if(stage._lfTok===tok){lfFadeClear($("#spellfx"),stage);
+  setTimeout(()=>{if(stage._lfTok===tok+1){stage.innerHTML="";$("#spellfx").classList.remove("on")}},450)}}
 }
 function fxRise(el,colors,n,petals){
  if(!el||reducedMotion())return;
@@ -10301,7 +10308,7 @@ function fxRuneRing(el,color){
   {opacity:0,transform:"translate(-50%,-50%) scale(.72) rotate(0deg)"},
   {opacity:.85,transform:"translate(-50%,-50%) scale(1) rotate(38deg)",offset:.45},
   {opacity:0,transform:"translate(-50%,-50%) scale(1.07) rotate(68deg)"}
- ],{duration:940,easing:"cubic-bezier(.22,1,.36,1)"}).onfinish=()=>ring.remove();
+ ],{duration:940,easing:"cubic-bezier(.22,1,.36,1)"});lfFxRemove(ring,ring.getAnimations()[0],940);
 }
 async function lightningFx(el){
  if(!el){await sleep(200);return}
@@ -10316,7 +10323,7 @@ async function lightningFx(el){
     {opacity:1,transform:"translateX(-50%) scaleY(1)",offset:.18},
     {opacity:.45,offset:.38},{opacity:.9,offset:.55},
     {opacity:0,transform:"translateX(-50%) scaleY(1.02)"}
-   ],{duration:640,easing:"ease-out",delay:k*95}).onfinish=()=>bolt.remove();
+   ],{duration:640,easing:"ease-out",delay:k*95});lfFxRemove(bolt,bolt.getAnimations()[0],640+k*95);
   }
   fxImpact(el,"#9fd8ff");fxParticles(el,"#b79aff",14,58);fxRuneRing(el,"rgba(150,180,255,.95)");
  }
@@ -10334,7 +10341,7 @@ async function shieldFx(el){
    {opacity:.9,transform:"translate(-50%,-52%) scale(1.02)",offset:.4},
    {opacity:.9,transform:"translate(-50%,-52%) scale(1)",offset:.7},
    {opacity:0,transform:"translate(-50%,-52%) scale(1.05)"}
-  ],{duration:980,easing:"cubic-bezier(.22,1,.36,1)"}).onfinish=()=>dome.remove();
+  ],{duration:980,easing:"cubic-bezier(.22,1,.36,1)"});lfFxRemove(dome,dome.getAnimations()[0],980);
   fxRuneRing(el,"rgba(255,226,122,.95)");
   fxRise(el,["#ffe27a","#fff3c4","#ffb340"],13,false);
   fxParticles(el,"#ffe27a",10,46);
