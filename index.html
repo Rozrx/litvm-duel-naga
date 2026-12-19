@@ -6325,7 +6325,21 @@ function playerLevel(){return 1+Math.floor(playerXP()/1000)}
 function playerXPInLevel(){return playerXP()%1000}
 /* ================= SCREENS ================= */
 let _lfNavStack=[],_lfNavBack=false;
-window.addEventListener("popstate",()=>{let prev=_lfNavStack.pop()||"home";
+function lfDuelHistory(){try{if(location.hash!=="#duel")history.pushState({lf:"duel"},"","#duel")}catch(e){}}
+window.addEventListener("popstate",()=>{
+ /* Tombol Back HP di tengah duel aktif TIDAK boleh keluar diam-diam
+    tanpa surrender resmi (Bos 19 Des): tahan di duel, tekan Back
+    sekali lagi = surrender tercatat (sama seperti ✕ dua kali).
+    Duel yang sudah selesai: Back normal ke menu sebelumnya. */
+ const _cur=document.querySelector(".screen.on");
+ if(_cur&&_cur.id==="scr-duel"&&typeof D!=="undefined"&&D&&!D.over){
+  try{history.pushState({lf:"duel"},"","#duel")}catch(e){}
+  if(typeof quitArmed!=="undefined"&&quitArmed){quitDuel();return}
+  quitArmed=true;
+  toast("Press Back again to surrender — you lose, opponent wins. Duel mission still counts, win mission does not.",5000);
+  setTimeout(()=>{quitArmed=false},2600);
+  return}
+ let prev=_lfNavStack.pop()||"home";
  while(prev==="duel")prev=_lfNavStack.pop()||"home"; /* duel lama tidak pernah tujuan tombol kembali HP (Bos 19 Des) */
  _lfNavBack=true;go(prev,true);_lfNavBack=false});
 function go(name,keepTab){
@@ -9812,7 +9826,7 @@ function beginDuel(cfg){toastClear();quitArmed=false;if(typeof _duelGen!=="undef
   if(di>=0&&D.ai.hand.length){const got=D.ai.deck.splice(di,1)[0];
    D.ai.deck.push(D.ai.hand[0].id);D.ai.hand[0]={uid:uidC++,id:got};shuffle(D.ai.deck)}}
  document.querySelectorAll(".screen").forEach(e=>e.classList.remove("on"));
- $("#scr-duel").classList.add("on");
+ $("#scr-duel").classList.add("on");lfDuelHistory();
  renderDuel();banner("YOUR TURN");sfx("bong");setBgm("duel");
 }
 function drawCard(p){if(!p.deck.length){if(D&&!D.over&&!D.deckOut)D.deckOut=(p===D.me?"me":"ai");return}const id=p.deck.pop();
@@ -10001,7 +10015,7 @@ function zoneHTML(side,i){
  const p=D[side],m=p.monsters[i];
  const targetable=D.myTurn&&D.phase==="battle"&&D.attacker!==null&&side==="ai"&&m;
  const pendingTarget=D.pending&&((D.pending.fx==="destroy"&&side==="ai"&&m)||(D.pending.fx==="boost"&&side==="me"&&m&&m.faceup));
- if(!m)return `<div class="zone ${side==="ai"?"opp":""}" data-zone="${side}-${i}"><span class="diamond">✦</span><span class="zonelabel">MONSTER<br>ZONE</span></div>`;
+ if(!m||m.summoning)return `<div class="zone ${side==="ai"?"opp":""}" data-zone="${side}-${i}"><span class="diamond">✦</span><span class="zonelabel">MONSTER<br>ZONE</span></div>`;
  const c=CARDS[m.id];
  if(!m.faceup){const flipOk=side==="me"&&canSwitchPos(m);
   return `<div class="zone occupied facedown ${side==="ai"?"opp":""} defpos ${flipOk?"posswitch":""} ${pendingTarget?"spelltgt":targetable?"targetable":""}" data-zone="${side}-${i}" onclick="zoneTap('${side}',${i})">${backHTML("setcard")}<div class="fdplate">${side==="me"?(flipOk?"⇪ FLIP ATK":"SET · VIEW"):"FACE-DOWN"}</div></div>`}
@@ -10121,7 +10135,7 @@ function duelHint(){
 }
 function lfDuelLive(on){try{on?sessionStorage.setItem("lf_duel_live","1"):sessionStorage.removeItem("lf_duel_live")}catch(e){}}
 let _lfSnapT=0,_lfSnapKey="";
-function lfFlushDuelSnapshot(){try{if(D&&!D.over&&D.me.lp>0&&D.ai.lp>0&&!D.pvpServer&&(D.myTurn||D.aiSafe!==false)&&_lfSnapKey)localStorage.setItem(_lfSnapKey,JSON.stringify(D))}catch(e){}}
+function lfFlushDuelSnapshot(){try{if(D&&!D.over&&!D._snapHold&&D.me.lp>0&&D.ai.lp>0&&!D.pvpServer&&(D.myTurn||D.aiSafe!==false)&&_lfSnapKey)localStorage.setItem(_lfSnapKey,JSON.stringify(D))}catch(e){}}
 addEventListener("pagehide",lfFlushDuelSnapshot);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)lfFlushDuelSnapshot()});
 function renderDuel(){
@@ -10498,9 +10512,11 @@ async function petalFx(side){
  }
  await sleep(reducedMotion()?200:760);
 }
-function placeMonster(p,id,pos){
+function placeMonster(p,id,pos,summoning){
  const i=p.monsters.findIndex(m=>!m);if(i<0)return -1;
- p.monsters[i]={id,pos,faceup:pos==="atk",atkMod:0,attacked:false,posTurn:D?D.turn:0,effTurn:-1};return i;
+ p.monsters[i]={id,pos,faceup:pos==="atk",atkMod:0,attacked:false,posTurn:D?D.turn:0,effTurn:-1};
+ if(summoning)p.monsters[i].summoning=true;
+ return i;
 }
 function applySummonFx(side,id){
  const c=CARDS[id],me=D.me,ai=D.ai;
@@ -10521,17 +10537,23 @@ async function summonFromHand(uid,pos){
  closeDetail();
  if(D.pvpServer){pvpAction({type:"summon",handUid:h.uid,cardId:h.id,pos});return}
  D.busy=true;
- if(need){const idx=D.me.monsters.map((m,j)=>m?j:-1).filter(j=>j>=0).sort((a,b)=>atkOf(D.me.monsters[a])-atkOf(D.me.monsters[b])).slice(0,need);
-  idx.forEach(j=>{D.me.monsters[j]=null;D.me.grave++});D.log=`Tributed ${need} monster${need>1?"s":""}…`;renderDuel();await sleep(450)}
- /* Hapus berdasarkan UID, bukan indeks lama, lalu render SEKARANG:
-    kartu tidak boleh masih terlihat di tangan selama animasi summon. */
+ /* Commit summon ke state + snapshot SEBELUM animasi (Bos 19 Des):
+    tribute, kartu tangan, dan monster (summoning, zona disembunyikan
+    selama animasi) berpindah dalam satu blok sinkron. Refresh di
+    tengah animasi resume dengan monster utuh, bukan kartu hilang. */
  const hi=D.me.hand.findIndex(x=>x.uid===uid);if(hi<0){D.busy=false;renderDuel();return}
- D.me.hand.splice(hi,1);D.summonUsed=true;missionTrack("summon");renderDuel();
+ if(need){const idx=D.me.monsters.map((m,j)=>m?j:-1).filter(j=>j>=0).sort((a,b)=>atkOf(D.me.monsters[a])-atkOf(D.me.monsters[b])).slice(0,need);
+  idx.forEach(j=>{D.me.monsters[j]=null;D.me.grave++});D.log=`Tributed ${need} monster${need>1?"s":""}…`}
+ D.me.hand.splice(hi,1);D.summonUsed=true;missionTrack("summon");
+ const zi=placeMonster(D.me,h.id,pos,pos==="atk");
+ if(pos==="atk")D._summonFx={side:"me",id:h.id,zone:zi};
+ renderDuel();lfFlushDuelSnapshot();
+ if(need)await sleep(450);
  if(pos==="atk")await summonFx(h.id,"me");
- const zi=placeMonster(D.me,h.id,pos);
+ if(zi>=0&&D.me.monsters[zi])delete D.me.monsters[zi].summoning;
  D.justSummoned={side:"me",i:zi};
  D.log=pos==="atk"?`You summoned ${c.name}!`:`You set a monster face-down.`;
- if(pos==="atk")applySummonFx("me",h.id);
+ if(pos==="atk"){applySummonFx("me",h.id);D._summonFx=null}
  D.busy=false;renderDuel();summonLanded("me",zi,"#8fe3ff");checkEnd();flushEndQueued();
 }
 /* ---- RITUAL SUMMON: tribute hand/field monsters totaling the Ritual Monster's Level+ ---- */
@@ -10568,13 +10590,18 @@ async function ritualSummon(side,spellUid,targetUid){
  const gone=new Set([spellUid,targetUid,...plan.sel.filter(m=>m.src==="hand").map(m=>m.uid)]);
  p.hand=p.hand.filter(h=>!gone.has(h.uid));
  p.grave+=1+plan.sel.length;
+ /* Commit sebelum animasi: monster Ritual sudah di papan
+    (summoning) + snapshot, refresh tengah animasi tidak
+    menghilangkan spell/bahan/monster (Bos 19 Des). */
+ const zi=placeMonster(p,target.id,"atk",true);
+ D._summonFx={side,id:target.id,zone:zi};
  D.log=`${side==="me"?"You tribute":foeName()+" tributes"} ${plan.names.join(" + ")} (Lv.${plan.sum})…`;
- renderDuel();fxShake(false);await sleep(650);
+ renderDuel();lfFlushDuelSnapshot();fxShake(false);await sleep(650);
  await summonFx(target.id,side);
- const zi=placeMonster(p,target.id,"atk");
+ if(zi>=0&&p.monsters[zi])delete p.monsters[zi].summoning;
  D.justSummoned={side,i:zi};
  D.log=side==="me"?`Ritual Summon! ${tc.name} descends!`:`${foeName()} Ritual Summons ${tc.name}!`;
- applySummonFx(side,target.id);
+ applySummonFx(side,target.id);D._summonFx=null;
  D.busy=false;renderDuel();summonLanded(side,zi,"#ffd28a");checkEnd();
 }
 function setTrap(i){
@@ -10644,12 +10671,16 @@ async function extraSummon(id){
  const matNames=zones.map(z=>CARDS[p.monsters[z].id].name);
  zones.forEach(z=>{p.monsters[z]=null;p.grave++});
  p.extra=p.extra.filter(x=>x!==id);p.extraUsed=true;
- renderDuel();await summonFx(id,"me");
- const zone=placeMonster(p,id,"atk");
+ /* Commit sebelum animasi (Bos 19 Des): bahan + Extra Deck +
+    monster Fusion (summoning) + snapshot satu blok sinkron. */
+ const zone=placeMonster(p,id,"atk",true);
  if(zone>=0){p.monsters[zone].attacked=true;p.monsters[zone].noAttackTurn=D.turnSeq}
- D.justSummoned={side:"me",i:zone};
+ D._summonFx={side:"me",id,zone};
  D.log=`★ Fusion Summon! <b>${matNames.join(" + ")}</b> fused into <b>${c.name}</b>! It cannot attack this turn.`;
- applySummonFx("me",id);
+ renderDuel();lfFlushDuelSnapshot();await summonFx(id,"me");
+ if(zone>=0&&p.monsters[zone])delete p.monsters[zone].summoning;
+ D.justSummoned={side:"me",i:zone};
+ applySummonFx("me",id);D._summonFx=null;
  D.busy=false;renderDuel();summonLanded("me",zone,"#c9a6ff");checkEnd();flushEndQueued();
 }
 async function activateSpell(i){
@@ -10769,8 +10800,9 @@ async function switchPosition(i){
  if(!m.faceup){ /* Flip Summon */
   D.busy=true;m.faceup=true;m.pos="atk";m.posTurn=D.turn;
   D.justSummoned={side:"me",i};D.log=`Flip Summon! ${CARDS[m.id].name} rises in Attack Position!`;
-  sfx("flip");renderDuel();await summonFx(m.id,"me");
-  applySummonFx("me",m.id);D.busy=false;renderDuel();
+  D._summonFx={side:"me",id:m.id,zone:i};
+  sfx("flip");renderDuel();lfFlushDuelSnapshot();await summonFx(m.id,"me");
+  applySummonFx("me",m.id);D._summonFx=null;D.busy=false;renderDuel();
   summonLanded("me",i,"#8fe3ff");checkEnd();flushEndQueued();return}
  m.pos=m.pos==="def"?"atk":"def";m.posTurn=D.turn;
  D.log=CARDS[m.id].name+" switches to "+(m.pos==="atk"?"Attack":"Defense")+" Position.";
@@ -10795,13 +10827,17 @@ async function activateFieldCounter(z){
  closeDetail();
  if(D.pvpServer){pvpAction({type:"fieldCounter",setZone:z,cardId:s.id});return}
  if(D.busy||D.over)return;
- D.busy=true;renderDuel();
- if(await allfatherNegateCheck("me",s.id)){D.me.st[z]=null;D.me.grave++;D.busy=false;renderDuel();return}
+ D.busy=true;D._snapHold=true;renderDuel();
+ /* Musuh boleh membalas Counter Trap/Allfather (Bos 19 Des);
+    snapshot ditahan selama chain belum tuntas supaya refresh
+    kembali ke keadaan sebelum aktivasi, kartu utuh. */
+ if(await trapNegateCheck("me",s.id)){D.me.st[z]=null;D.me.grave++;
+  D._snapHold=false;D.busy=false;renderDuel();lfFlushDuelSnapshot();return}
  D.busy=false;
  const dead=D.field;D.me.st[z]=null;D.me.grave++;D.field=null;D.ai.grave++;
  D.trapFx={side:"me",i:z};sfx("trap");
  D.log=`Counter Trap! Your ${CARDS[s.id].name} destroys the Field Spell ${CARDS[dead.id].name}!`;
- renderDuel();await sleep(650);D.trapFx=null;renderDuel();
+ renderDuel();await sleep(650);D.trapFx=null;D._snapHold=false;renderDuel();lfFlushDuelSnapshot();
 }
 async function zoneTap(side,i){
  if(!D||D.busy||D.over)return;
@@ -11299,6 +11335,47 @@ async function allfatherNegateCheck(activatorSide,cardId){
  renderDuel();sfx("spell");
  fxImpact(zoneEl(defSide,af.i),"#ffe27a");await sleep(560);
  return true}
+/* Negasi aktivasi Trap lawan (Bos 19 Des): Field Counter yang
+   diaktifkan manual bisa dibalas Counter Trap (fx "counter") atau
+   Allfather. Pemain memilih lewat satu prompt; AI otomatis
+   Allfather dulu, lalu Counter Trap. Return true = aktivasi
+   dinegasi (kartu pengaktif dikonsumsi pemanggil, Counter Trap
+   dikonsumsi di sini). */
+async function trapNegateCheck(activatorSide,cardId){
+ const defSide=activatorSide==="me"?"ai":"me";
+ const af=allfatherOf(defSide);
+ const counters=D[defSide].st.map((x,i)=>x&&CARDS[x.id].fx==="counter"&&
+  (x.setTurn===undefined||x.setTurn<(D.turnSeq||1))?{id:x.id,zone:i}:null).filter(Boolean);
+ if(!af&&!counters.length)return false;
+ let useAf=false,ctrZone=-1;
+ if(defSide==="me"){
+  const opts=[...(af?[{id:"allfather",zone:-2}]:[]),...counters];
+  D.log=(activatorSide==="ai"?foeName()+" activates ":"")+
+   CARDS[cardId].name+" — Counter it?";renderDuel();
+  const _gen=_duelGen;
+  const pick=await trapPrompt(opts[0].id,CARDS[cardId].name,true,opts,null,
+   "Negate <b>"+esc(CARDS[cardId].name)+"</b>?");
+  if(!duelAlive(_gen))return true; /* surrender saat prompt: berhenti */
+  if(!pick)return false;
+  if(pick.zone===-2)useAf=true;else ctrZone=pick.zone;
+ }else if(af)useAf=true;
+ else ctrZone=counters[0].zone;
+ if(useAf){
+  af.m.effTurn=D.turnSeq;
+  D.log=`Allfather Storm King negates ${CARDS[cardId].name}!`;
+  renderDuel();sfx("spell");
+  fxImpact(zoneEl(defSide,af.i),"#ffe27a");await sleep(560);
+  return true}
+ const ctr=D[defSide].st[ctrZone];
+ if(!ctr||CARDS[ctr.id].fx!=="counter")return false;
+ D.trapFx={side:defSide,i:ctrZone};
+ D.log=`Counter Trap! ${defSide==="me"?"Your":foeName()+"'s"} ${CARDS[ctr.id].name} negates ${CARDS[cardId].name}!`;
+ renderDuel();sfx("trap");
+ fxImpact(document.querySelector(`[data-st="${defSide}-${ctrZone}"]`),"#7dffce");
+ fxShake(false);await sleep(520);
+ D.trapFx=null;D[defSide].st[ctrZone]=null;D[defSide].grave++;renderDuel();
+ await spellCastFx(ctr.id,820);
+ return true}
 async function resolveAttack(attSide,attIdx,defIdx){
  const defSide=attSide==="me"?"ai":"me";
  const A=D[attSide],B=D[defSide],att=A.monsters[attIdx];
@@ -11497,8 +11574,9 @@ async function aiTurnInner(){
  /* Field Counter AI: hancurkan Field Spell pemain yang sudah aktif */
  if(_st()<=1){D.aiSafe=false;
  {const ci=D.ai.st.findIndex(x=>x&&CARDS[x.id].fx==="fieldcounter"&&(x.setTurn===undefined||x.setTurn<(D.turnSeq||1)));
-  if(ci>=0&&D.field&&D.field.side==="me"&&await allfatherNegateCheck("ai",D.ai.st[ci].id)){
-   D.ai.st[ci]=null;D.ai.grave++;renderDuel();await sleep(400)}
+  /* Pemain boleh membalas Counter Trap/Allfather (Bos 19 Des) */
+  if(ci>=0&&D.field&&D.field.side==="me"&&await trapNegateCheck("ai",D.ai.st[ci].id)){
+   D.ai.st[ci]=null;D.ai.grave++;renderDuel();await sleep(400);if(D.over)return}
   else if(ci>=0&&D.field&&D.field.side==="me"){const ctr=D.ai.st[ci];D.ai.st[ci]=null;D.ai.grave++;
    const dead=D.field;D.field=null;D.me.grave++;D.trapFx={side:"ai",i:ci};sfx("trap");
    D.log=`Counter Trap! ${foeName()}'s ${CARDS[ctr.id].name} destroys your Field Spell ${CARDS[dead.id].name}!`;
@@ -11668,8 +11746,9 @@ async function aiTurnInner(){
  for(const m of D.ai.monsters){
   if(!m||m.pos!=="def")continue;
   const foeBest=Math.max(0,...D.me.monsters.filter(t=>t&&t.faceup).map(atkOf));
-  if(atkOf(m)>=1200&&(atkOf(m)>=1500||atkOf(m)>=foeBest-600)&&(m.posTurn===undefined||m.posTurn<D.turn)){m.pos="atk";m.faceup=true;m.posTurn=D.turn;
-   D.log=`${foeName()} flips ${CARDS[m.id].name} to Attack Position!`;D.aiSafe=true;lfFlushDuelSnapshot();renderDuel();await sleep(480);D.aiSafe=false}}
+  if(atkOf(m)>=1200&&(atkOf(m)>=1500||atkOf(m)>=foeBest-600)&&(m.posTurn===undefined||m.posTurn<D.turn)){const _wasDown=!m.faceup;m.pos="atk";m.faceup=true;m.posTurn=D.turn;
+   D.log=`${foeName()} flips ${CARDS[m.id].name} to Attack Position!`;if(_wasDown)applySummonFx("ai",m.id);
+   D.aiSafe=true;lfFlushDuelSnapshot();renderDuel();if(checkEnd())return;await sleep(480);D.aiSafe=false}}
  _go(14);renderDuel()}
  const _genAi=_duelGen;
  if(_st()<=14){D.aiSafe=false;
@@ -12036,7 +12115,7 @@ function pvpEnter(view){D=null;closeDetail();toastClear();pvpMatchSearchUi(false
  lfDuelLive(view.status!=="finished");
  PVP.matchId=view.matchId;PVP.version=0;PVP.lastEventSeq=0;PVP.resultShown=false;
  document.querySelectorAll(".screen").forEach(e=>e.classList.remove("on"));
- $("#scr-duel").classList.add("on");setBgm("duel");
+ $("#scr-duel").classList.add("on");lfDuelHistory();setBgm("duel");
  pvpApplyView(view,false);
  banner(view.myTurn?"YOUR TURN":"OPPONENT TURN",!view.myTurn);sfx("bong");
  pvpStopPoll();
@@ -12268,7 +12347,9 @@ async function pvpPendingPrompt(view){
  const pick=await trapPrompt(opts[0].id,attName,pend.stage!=="trap",opts,
   pend.stage==="fieldcounter"&&pend.fieldId&&CARDS[pend.fieldId]?CARDS[pend.fieldId].name:null,
   pend.stage==="allfather"&&pend.cardId&&CARDS[pend.cardId]
-   ?"Negate <b>"+esc(CARDS[pend.cardId].name)+"</b> with Allfather Storm King?":null,
+   ?"Negate <b>"+esc(CARDS[pend.cardId].name)+"</b> with Allfather Storm King?"
+   :pend.stage==="trapcounter"&&pend.cardId&&CARDS[pend.cardId]
+   ?"Negate <b>"+esc(CARDS[pend.cardId].name)+"</b>?":null,
   pend.deadline?pend.deadline-(PVP.clockOffset||0):null);
  if(PVP.matchId===view.matchId&&D&&D.pvpServer&&!D.over)
   pvpAction({type:"trapResponse",activate:!!pick,zone:pick?pick.zone:null});
@@ -13889,10 +13970,21 @@ function lfResumeDuel(){
    D=snap;D.busy=false;
    if(D.pending&&D.pending.card&&!D.me.hand.some(h=>h.uid===D.pending.card.uid))D.me.hand.push(D.pending.card);
    else if(D.pending&&D.pending.setZone!==undefined&&D.me.st[D.pending.setZone]===null&&D.pending.id)D.me.st[D.pending.setZone]={id:D.pending.id,setTurn:D.pending.setTurn};
-   D.pending=null;D.attacker=null;D.aiRunning=false;D.justSet=null;D.trapFx=null;D.justSummoned=null;D.endQueued=false;D.directQueued=false;D.aiSafe=true;
+   D.pending=null;D.attacker=null;D.aiRunning=false;D.justSet=null;D.trapFx=null;D.justSummoned=null;D.endQueued=false;D.directQueued=false;D.aiSafe=true;D._snapHold=false;
+   /* Refresh di tengah animasi summon (Bos 19 Des): monster sudah
+      di-commit ke papan sebelum animasi (summoning=true), jadi di
+      sini tinggal ditampilkan utuh + efek summon yang tertunda
+      diterapkan sekali — kartu/bahan tidak hilang. */
+   for(const _sd of["me","ai"])(D[_sd].monsters||[]).forEach(m=>{if(m)delete m.summoning});
+   try{uidC=Math.max(uidC,1+Math.max(0,...D.me.hand.map(h=>h.uid||0),...D.ai.hand.map(h=>h.uid||0)))}catch(e){}
+   const _sfxPend=D._summonFx;D._summonFx=null;
+   if(_sfxPend&&D[_sfxPend.side]&&D[_sfxPend.side].monsters[_sfxPend.zone]&&
+      D[_sfxPend.side].monsters[_sfxPend.zone].id===_sfxPend.id&&typeof applySummonFx==="function")
+    applySummonFx(_sfxPend.side,_sfxPend.id);
    document.querySelectorAll(".screen").forEach(e=>e.classList.remove("on"));
-   const ds=$("#scr-duel");if(ds)ds.classList.add("on");renderDuel();setBgm("duel");
+   const ds=$("#scr-duel");if(ds)ds.classList.add("on");lfDuelHistory();renderDuel();setBgm("duel");
    toast("Duel resumed — vs "+((snap.foe&&snap.foe.name)||"opponent")+".");
+   if(typeof checkEnd==="function"&&checkEnd())return;
    if(!D.myTurn&&typeof aiTurn==="function")aiTurn();
   }else if(typeof lfAuthed!=="undefined"&&lfAuthed&&typeof pvpApi==="function"){
    pvpApi("/api/pvp/active").then(d=>{

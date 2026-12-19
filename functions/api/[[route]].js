@@ -3417,9 +3417,9 @@ function pvpView(match, userId) {
       options: state.pending.responderId === userId
         ? (state.pending.stage === "allfather"
             ? [{ id: "allfather", zone: -2 }]
-            : [...(state.pending.stage === "counter" && pvpAllfather(state, userId)
+            : [...((state.pending.stage === "counter" || state.pending.stage === "trapcounter") && pvpAllfather(state, userId)
                 ? [{ id: "allfather", zone: -2 }] : []),
-               ...state.players[userId].st.map((x, i) => x && (state.pending.stage === "counter"
+               ...state.players[userId].st.map((x, i) => x && (state.pending.stage === "counter" || state.pending.stage === "trapcounter"
             ? pvpCard(x.id).fx === "counter" &&
               (x.setTurn === undefined || x.setTurn < state.turnCount)
             : state.pending.stage === "fieldcounter"
@@ -3691,6 +3691,42 @@ function pvpResolvePending(state, activate) {
     pvpApplyAction(state, pend.activatorId, pend.spellAction);
     return;
   }
+  if (pend.stage === "trapcounter") {
+    // Manual Field Counter activation: responder may negate it with
+    // a Counter Trap or Allfather; pass/timeout lets it destroy the
+    // Field Spell (Bos 19 Des).
+    const activator = state.players[pend.activatorId];
+    const responder = state.players[pend.responderId];
+    const consumeActivator = () => {
+      const z = pend.spellAction.setZone;
+      if (activator.st[z] && activator.st[z].id === pend.cardId) {
+        activator.st[z] = null; activator.grave++;
+      }
+    };
+    if (activate && pend.counterZone === -2) {
+      const af = pvpAllfather(state, pend.responderId);
+      if (af) {
+        af.m.effTurn = state.turnCount;
+        consumeActivator();
+        pvpEvent(state, "trap", pend.responderId, "allfather",
+          `Allfather Storm King negates ${pvpCard(pend.cardId).name}!`);
+        return;
+      }
+    }
+    if (activate) {
+      const ctr = responder.st[pend.counterZone];
+      if (ctr && pvpCard(ctr.id).fx === "counter" &&
+          (ctr.setTurn === undefined || ctr.setTurn < state.turnCount)) {
+        responder.st[pend.counterZone] = null; responder.grave++;
+        consumeActivator();
+        pvpEvent(state, "trap", pend.responderId, ctr.id,
+          `Counter Trap ${pvpCard(ctr.id).name} negates ${pvpCard(pend.cardId).name}!`);
+        return;
+      }
+    }
+    pvpApplyAction(state, pend.activatorId, pend.spellAction);
+    return;
+  }
   if (pend.stage === "fieldcounter") {
     const activator = state.players[pend.activatorId];
     const responder = state.players[pend.responderId];
@@ -3793,12 +3829,12 @@ function pvpApplyAction(state, userId, action) {
     if (!pend) return "No Trap response is pending.";
     if (pend.responderId !== userId) return "Waiting for the other player's Trap response.";
     if (action.activate && action.zone === -2 &&
-        (pend.stage === "allfather" || pend.stage === "counter")) {
+        (pend.stage === "allfather" || pend.stage === "counter" || pend.stage === "trapcounter")) {
       if (!pvpAllfather(state, userId)) return "Allfather Storm King is not available.";
-      if (pend.stage === "counter") pend.counterZone = -2;
+      if (pend.stage === "counter" || pend.stage === "trapcounter") pend.counterZone = -2;
     } else if (action.activate && Number.isInteger(action.zone)) {
       const mine = state.players[userId].st[action.zone];
-      const wantCounter = pend.stage === "counter";
+      const wantCounter = pend.stage === "counter" || pend.stage === "trapcounter";
       const wantFieldCounter = pend.stage === "fieldcounter";
       if (!mine || (wantCounter ? pvpCard(mine.id).fx !== "counter" ||
           (mine.setTurn !== undefined && mine.setTurn >= state.turnCount)
@@ -3822,7 +3858,42 @@ function pvpApplyAction(state, userId, action) {
       return "A Set Counter Trap cannot activate the turn it was Set.";
     if (!state.field || state.field.owner !== foeId)
       return "Your opponent has no active Field Spell to destroy.";
-    if (pvpAllfatherGate(state, userId, s.id, action)) return null;
+    /* Manual Field Counter can be negated by a Counter Trap or
+       Allfather (Bos 19 Des). Bot responder negates automatically
+       (Allfather first); human responder gets a pending prompt. */
+    if (!action._counterChecked) {
+      const checked = { ...action, _counterChecked: true, _afChecked: true };
+      const af = pvpAllfather(state, foeId);
+      const ctrIdx = foe.st.findIndex((x) => x && pvpCard(x.id).fx === "counter" &&
+        (x.setTurn === undefined || x.setTurn < state.turnCount));
+      if (foeId === PVP_BOT_ID && (af || ctrIdx >= 0)) {
+        me.st[z] = null; me.grave++;
+        if (af) {
+          af.m.effTurn = state.turnCount;
+          pvpEvent(state, "trap", foeId, "allfather",
+            `Allfather Storm King negates ${pvpCard(s.id).name}!`);
+        } else {
+          const ctr = foe.st[ctrIdx]; foe.st[ctrIdx] = null; foe.grave++;
+          pvpEvent(state, "trap", foeId, ctr.id,
+            `Counter Trap ${pvpCard(ctr.id).name} negates ${pvpCard(s.id).name}!`);
+        }
+        return null;
+      }
+      if (foeId !== PVP_BOT_ID && (af || ctrIdx >= 0)) {
+        state.pending = {
+          id: (state.eventSeq || 0) + 1, stage: "trapcounter",
+          activatorId: userId, responderId: foeId, defenderId: foeId,
+          cardId: s.id, trapId: s.id, spellAction: checked,
+          counterZone: ctrIdx, attackerZone: null, target: null,
+          deadline: Date.now() + PVP_RESPONSE_MS,
+          turnRemaining: Math.max(5000, state.deadline - Date.now()),
+        };
+        state.deadline = state.pending.deadline;
+        pvpEvent(state, "trap", userId, s.id,
+          `${myName} activates ${pvpCard(s.id).name}! ${state.names[foeId]} may Counter…`);
+        return null;
+      }
+    }
     const dead = state.field;
     me.st[z] = null; me.grave++;
     state.field = null; foe.grave++;
