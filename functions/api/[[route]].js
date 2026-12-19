@@ -163,7 +163,7 @@ function emptyState(username) {
   return {
     gems: WELCOME_GEMS, coin: WELCOME_COIN, token: 0, owned: { ...starter }, deck: { ...starter }, extra: {}, wins: 0, losses: 0, nfts: [],
     fusionOwned: {}, fusionUnlocked: [],
-    pack: "myth", sound: true, music: true, bgmStyle: "epic",
+    pack: "myth", sound: true, music: true, homeBgmVolume: 45, bgmStyle: "epic",
     filter: "all", shopTab: "shop", shopRar: "all", banner: "myth",
     history: [], rp: 0, story: 0, missions: null,
     gachaPity: { counter: 0, limit: PITY_LIMIT, remaining: PITY_LIMIT, due: false },
@@ -5697,6 +5697,9 @@ export async function onRequest(context) {
       }
       if (typeof client.showcaseManual === "boolean")
         next.showcaseManual = client.showcaseManual;
+      // Slider volume BGM Home permanen di akun (Bos 19 Des 23:00).
+      if (client.homeBgmVolume !== undefined)
+        next.homeBgmVolume = clampInt(client.homeBgmVolume, 0, 100);
       for (const f of ["predStake", "predTokenStake"])
         if (client[f] !== undefined) next[f] = clampInt(client[f], 10, 500);
       if (client.deck && typeof client.deck === "object" && !Array.isArray(client.deck)) {

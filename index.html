@@ -4078,6 +4078,18 @@ button{transition:transform .3s cubic-bezier(.22,1,.36,1),background .3s ease,bo
 .switch i{display:block;width:24px;height:24px;border-radius:50%;background:#8fb8ee;transition:transform .3s cubic-bezier(.22,1.36,.36,1),background .3s}
 .switch.on{background:linear-gradient(90deg,#0b5fe0,#38e1ff);border-color:#9fd8ff}
 .switch.on i{transform:translateX(26px);background:#fff;box-shadow:0 0 12px rgba(56,225,255,.8)}
+/* lf-home-bgm-volume-slider: geser volume BGM Home (Bos 19 Des 23:00) */
+.volrow{flex-wrap:wrap}
+.volrow .volpct{flex:none;min-width:52px;text-align:right;font-size:17px;font-weight:900;color:#ffd28a;font-variant-numeric:tabular-nums}
+.volslider{flex:1 1 100%;width:100%;min-width:0;height:34px;margin:2px 0 0;padding:0;appearance:none;-webkit-appearance:none;background:transparent;cursor:pointer;touch-action:pan-y}
+.volslider::-webkit-slider-runnable-track{height:10px;border-radius:999px;border:1px solid rgba(159,216,255,.55);
+ background:linear-gradient(90deg,#ffb340 0,#38e1ff var(--vol,45%),#0a1736 var(--vol,45%))}
+.volslider::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-10px;border-radius:50%;
+ background:radial-gradient(circle at 35% 30%,#fff,#ffe9a8 45%,#ffb340);border:2px solid #fff3d6;box-shadow:0 3px 12px rgba(0,0,0,.55),0 0 12px rgba(255,190,70,.55)}
+.volslider::-moz-range-track{height:10px;border-radius:999px;border:1px solid rgba(159,216,255,.55);background:#0a1736}
+.volslider::-moz-range-progress{height:10px;border-radius:999px;background:linear-gradient(90deg,#ffb340,#38e1ff)}
+.volslider::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#ffe9a8 45%,#ffb340);border:2px solid #fff3d6;box-shadow:0 3px 12px rgba(0,0,0,.55)}
+.volslider:focus-visible{outline:2px solid #38e1ff;outline-offset:2px;border-radius:999px}
 .setbtn{flex:none;padding:10px 16px;border-radius:11px;font-weight:800;font-size:14.5px;color:#fff;
  background:linear-gradient(180deg,#2ea8ff,#083f9e);border:1.5px solid #9fd8ff;white-space:nowrap}
 .setbtn.gold{background:linear-gradient(180deg,#ffb340,#f25400);border-color:#ffd28a}
@@ -5925,7 +5937,7 @@ const PACKS={
 const STARTER={pegasus:2,harpy:2,amaterasu:2,pyrewing:2,emberwhelp:2,pyrejet:2,emberbot:1,griffin:1,ares:1,cerberus:1,fenrir:1,ritelabyrinth:1,wratholympus:1,shattersnare:1,ambrosia:1,mirrormedusa:1,sealfates:1,nectargods:1,fieldmyth:1,fieldgods:1,fielddragon:1,fieldmecha:1}; /* 28 kartu: 13 monster Lv1-4 (anti-brick Mat ronde 4), 2 tribute Lv5-6, Cerberus, pasangan Ritual Fenrir, 6 spell/trap */
 
 const ATTR_ICON={LIGHT:"☀",DARK:"☾",FIRE:"♨",WATER:"≈",EARTH:"◆",SPELL:"✦",TRAP:"✧"};
-let S={gems:1000,coin:50,owned:{...STARTER},deck:{...STARTER},fusionOwned:{},fusionUnlocked:[],wins:0,losses:0,pack:"myth",sound:true,music:true,bgmStyle:"dark",filter:"all",deckFilter:"all",marketTab:"buy",shopTab:"shop",shopRar:"all",banner:"myth",history:[],colTab:"coin",wallet:null,nfts:[],nftSeq:0,minting:false,rp:0,story:0,missions:null,name:"Guest",avatar:"assets/default-avatar.webp",profTab:"overview",predTab:"market",token:0,predStake:50,predTokenStake:50,predHist:[]};
+let S={gems:1000,coin:50,owned:{...STARTER},deck:{...STARTER},fusionOwned:{},fusionUnlocked:[],wins:0,losses:0,pack:"myth",sound:true,music:true,homeBgmVolume:45,bgmStyle:"dark",filter:"all",deckFilter:"all",marketTab:"buy",shopTab:"shop",shopRar:"all",banner:"myth",history:[],colTab:"coin",wallet:null,nfts:[],nftSeq:0,minting:false,rp:0,story:0,missions:null,name:"Guest",avatar:"assets/default-avatar.webp",profTab:"overview",predTab:"market",token:0,predStake:50,predTokenStake:50,predHist:[]};
 const FUSION_IDS=["typhon","allfather","eclipsedragon","omegaforge"];
 const BASE_CARD_IDS=Object.keys(CARDS).filter(id=>!CARDS[id].fusion); /* 80 kartu utama; +4 Fusion chase per seri */
 const FUSION_BY_SERIES={myth:"typhon",gods:"allfather",dragon:"eclipsedragon",mecha:"omegaforge"};
@@ -6237,6 +6249,38 @@ function sfx(kind,big){
    file pilihan Bos sendiri, volume halus. */
 const BGM_STYLES={
  dark:{label:"LITEFORGE THEME",menu:"Soft home theme",duel:"Soft duel theme"}};
+/* lf-home-bgm-volume-slider: persen pilihan Bos, default 45%.
+   Hanya BGM Home/menu; BGM duel tetap 0.25. */
+function homeBgmPct(){const n=Math.round(+S.homeBgmVolume);
+ return isFinite(n)?Math.max(0,Math.min(100,n)):45}
+function homeBgmTarget(){return homeBgmPct()/100}
+let _homeVolSaveT=null;
+function persistHomeBgmVolume(force){
+ clearTimeout(_homeVolSaveT);
+ const run=()=>{try{
+  if(typeof lfSave==="function"&&typeof lfAuthed!=="undefined"&&lfAuthed)lfSave(true);
+  else if(typeof saveGame==="function")saveGame(true);
+ }catch(e){}};
+ if(force)run();else _homeVolSaveT=setTimeout(run,350);
+}
+function setHomeBgmVolume(v,forceSave){
+ const n=Math.round(+v);
+ S.homeBgmVolume=isFinite(n)?Math.max(0,Math.min(100,n)):45;
+ const pct=S.homeBgmVolume;
+ document.querySelectorAll("#home-bgm-volume").forEach(el=>{
+  if(+el.value!==pct)el.value=pct;
+  el.style.setProperty("--vol",pct+"%");
+  el.setAttribute("aria-valuetext",pct+" percent")});
+ document.querySelectorAll("#home-bgm-volume-pct").forEach(el=>el.textContent=pct+"%");
+ /* Geser langsung terdengar di Home; Music off tetap diam dan
+    duel tidak disentuh. */
+ if(typeof BGM!=="undefined"&&BGM.menu&&bgmStarted&&S.sound&&S.music&&
+    bgmWant==="menu"&&!document.hidden){
+  clearInterval(bgmFade);BGM.menu.volume=pct/100;
+  if(BGM.menu.paused&&pct>0){const pr=BGM.menu.play();if(pr)pr.catch(()=>{})}
+ }
+ persistHomeBgmVolume(!!forceSave);
+}
 function makeBgm(style){style="dark";S.bgmStyle="dark";
  /* Nama file baru anti-cache HP. */
  const pair={menu:new Audio("assets/audio/bgm-home-bos-soft-v2.mp3"),
@@ -6272,7 +6316,7 @@ function bgmApply(explicit){
  bgmFade=setInterval(()=>{
   let done=true;stopOther();
   Object.entries(BGM).forEach(([k,a])=>{
-   const t=(on&&k===bgmWant)?(k==="duel"?.25:.45):0; /* lf-bgm-home-volume: Home lebih keras atas perintah Bos 19 Des 22:55, duel tetap halus */
+   const t=(on&&k===bgmWant)?(k==="duel"?.25:homeBgmTarget()):0; /* lf-home-bgm-volume-slider: Home ikut slider Bos, duel tetap 0.25 */
    if(Math.abs(a.volume-t)>.02){done=false;a.volume=Math.max(0,Math.min(1,a.volume+Math.sign(t-a.volume)*.03))}
    else{a.volume=t;if(t===0&&!a.paused)a.pause()}
   });
@@ -6303,7 +6347,7 @@ function unlockBgm(){
  const a=BGM[bgmWant];
  if(a&&a.paused){
   bgmStarted=true;
-  const startVol=bgmWant==="duel"?.12:.22; /* masuk pelan, lalu fade ke target Home .45 */
+  const startVol=bgmWant==="duel"?.12:Math.min(.22,homeBgmTarget()); /* masuk pelan, tidak melampaui slider Home */
   if(a.volume<startVol)a.volume=startVol;
   const pr=a.play();
   if(pr)pr.then(()=>bgmApply()).catch(()=>{bgmStarted=false});
@@ -13855,6 +13899,14 @@ function renderProfile(){
   <div class="setrow"><span class="setic">♪</span>
    <div class="settxt"><b>Music</b><small>Soft theme in menus and during duels.</small></div>
    <button class="switch ${S.music?"on":""}" onclick="toggleMusic()" aria-label="Toggle music"><i></i></button></div>
+  <div class="setrow volrow"><span class="setic">♪</span>
+   <div class="settxt"><b>Home BGM Volume</b><small>Drag to set the menu music volume. Duel music stays soft.</small></div>
+   <output class="volpct" id="home-bgm-volume-pct" for="home-bgm-volume">${homeBgmPct()}%</output>
+   <input class="volslider" id="home-bgm-volume" type="range" min="0" max="100" step="1"
+    value="${homeBgmPct()}" style="--vol:${homeBgmPct()}%"
+    aria-label="Home BGM volume" aria-valuetext="${homeBgmPct()} percent"
+    oninput="setHomeBgmVolume(this.value,false)"
+    onchange="setHomeBgmVolume(this.value,true)"></div>
   <div class="setrow"><span class="setic">✦</span>
    <div class="settxt"><b>Sound Effects</b><small>Summon, attack, card-destroy and UI effects.</small></div>
    <button class="switch ${S.sound?"on":""}" onclick="toggleSfx()" aria-label="Toggle sound effects"><i></i></button></div>
@@ -14096,7 +14148,7 @@ function findAccountRecord(accounts,user,hash){
  const i=(acc.conflicts||[]).findIndex(c=>c.hash===hash);
  return i>=0?{key:key,account:acc.conflicts[i],conflictIndex:i}:null}
 function freshState(name){return{gems:1000,coin:50,owned:{...STARTER},deck:{...STARTER},fusionOwned:{},fusionUnlocked:[],wins:0,losses:0,
- pack:"myth",sound:true,music:true,bgmStyle:"dark",filter:"all",deckFilter:"all",marketTab:"buy",
+ pack:"myth",sound:true,music:true,homeBgmVolume:45,bgmStyle:"dark",filter:"all",deckFilter:"all",marketTab:"buy",
  shopTab:"shop",shopRar:"all",banner:"myth",history:[],colTab:"coin",wallet:null,nfts:[],nftSeq:0,
  minting:false,rp:0,story:0,missions:null,name:name||"Guest",avatar:"assets/default-avatar.webp",
  profTab:"overview",predTab:"market",token:0,predStake:50,predTokenStake:50,predHist:[]}}
@@ -14142,6 +14194,7 @@ function applySave(data,name){
  S.predHist=S.predHist.slice(0,60);
  ["gems","coin","token","rp","wins","losses","story","nftSeq"].forEach(k=>{
   const n=+S[k];S[k]=isFinite(n)&&n>=0?Math.floor(n):freshState(name)[k]});
+ S.homeBgmVolume=homeBgmPct();
  if(typeof S.name!=="string"||!S.name.trim())S.name=name||"Guest";
  S.name=S.name.slice(0,16);
  if(typeof S.avatar!=="string"||S.avatar.length>220000||
@@ -14808,7 +14861,7 @@ function lfMode(m){lfModeName=m;
  document.getElementById("lf-pass").autocomplete=m==="login"?"current-password":"new-password";
  document.getElementById("lf-err").textContent="";}
 function lfApply(data){
- const d={gems:1000,coin:50,token:0,owned:{},deck:{},fusionOwned:{},fusionUnlocked:[],wins:0,losses:0,pack:"myth",sound:true,music:true,bgmStyle:"dark",
+ const d={gems:1000,coin:50,token:0,owned:{},deck:{},fusionOwned:{},fusionUnlocked:[],wins:0,losses:0,pack:"myth",sound:true,music:true,homeBgmVolume:45,bgmStyle:"dark",
   filter:"all",deckFilter:"all",marketTab:"buy",shopTab:"shop",shopRar:"all",banner:"myth",history:[],colTab:"coin",
   wallet:null,nfts:[],nftSeq:0,minting:false,rp:0,story:0,missions:null,profTab:"overview",
   predTab:"market",predStake:50,predTokenStake:50,predHist:[],
@@ -14820,6 +14873,7 @@ function lfApply(data){
  if(!Array.isArray(S.history))S.history=[];
  ["gems","coin","token","rp","wins","losses","story","predStake","predTokenStake"].forEach(k=>{
   const n=+S[k];S[k]=isFinite(n)&&n>=0?n:d[k]});
+ S.homeBgmVolume=homeBgmPct();
  if(!["market","duel","player"].includes(S.predTab))S.predTab="market";
  if(!S.name)S.name=data.username;
  lfAuthed=true;lfUsername=data.username;lfLastSaved=JSON.stringify(S);
