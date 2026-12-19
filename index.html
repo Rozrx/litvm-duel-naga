@@ -11243,6 +11243,10 @@ function clearDuelPrompts(){
 }
 function duelAlive(gen){return gen===_duelGen&&!!D&&!D.over}
 function trapPrompt(cardId,attackerName,counter,options,fieldName,promptText,goLabel,headLabel){
+ /* PvP passes the server deadline (epoch ms) as goLabel: it is a
+    deadline, not a button label. */
+ const _deadline=(typeof goLabel==="number"&&goLabel>1e11)?goLabel:null;
+ if(_deadline)goLabel=null;
  return new Promise(resolve=>{
   if(!document.querySelector("#scr-duel.on")){resolve(null);return}
   const opts=(options&&options.length)?options:[{id:cardId,zone:null}];
@@ -11252,7 +11256,7 @@ function trapPrompt(cardId,attackerName,counter,options,fieldName,promptText,goL
      return `<button class="tpopt" data-i="${i}"><img src="${A}${c.img}.webp" alt="" onerror="this.onerror=null;this.src='assets/hero.webp'"><span class="tptx"><b class="tpname">${esc(c.name)}</b><small class="tpeff">${esc(shortFx(c.desc))}</small></span><span class="tpgo">${goLabel||"ACTIVATE"}</span></button>`}).join("")+`</div>`
    +`<div class="tpbar"><i></i></div><div class="tprow"><button class="tpskip">${goLabel?"CANCEL":"SKIP — HOLD ALL"}</button></div>`;
   document.body.appendChild(el);sfx("trap");
-  const bar=el.querySelector(".tpbar i");const t0=Date.now(),LIMIT=30000;let done=false;
+  const bar=el.querySelector(".tpbar i");const t0=Date.now(),LIMIT=_deadline?Math.max(800,_deadline-t0):30000;let done=false;
   const finish=v=>{if(done)return;done=true;_trapPromptFinishers.delete(finish);
    el.classList.add("leaving");setTimeout(()=>el.remove(),200);resolve(v)};
   _trapPromptFinishers.add(finish);
