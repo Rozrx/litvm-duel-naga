@@ -97,8 +97,8 @@ async function main() {
   r = await A("econ/pack", "POST", { pack: "dragon", n: 10, premium: true });
   const premiumUrs = (r.data.cards || []).filter((id) =>
     ["aurelion", "voidragon", "voltragon"].includes(id)).length;
-  ck("premium box dragon: -250 coin +30 kartu + minimal 1 UR naga",
-    r.status === 200 && r.data.cards.length === 30 && r.data.state.coin === 750 &&
+  ck("premium box dragon: -400 coin +30 kartu + minimal 1 UR naga",
+    r.status === 200 && r.data.cards.length === 30 && r.data.state.coin === 600 &&
     premiumUrs >= 1 && r.data.cards.every((id) => dragonIds.includes(id)));
 
   const ledgerRows = db._sqlite.prepare(

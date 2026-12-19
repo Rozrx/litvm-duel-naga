@@ -52,7 +52,7 @@ ignores every economy field.
 
 ## Earn paths (all server-decided)
 - Packs: server RNG, Coin only (Single 17, Booster Box 150, Premium
-  Pack 30, Premium Box 250). Rates (owner 2026-12-19): normal
+  Pack 30, Premium Box 400). Rates (owner 2026-12-19): normal
   UR 2% / SR 25% / R 73%; premium UR 15% / SR 45% / R 40%
   (Premium Box last card UR guaranteed, normal Box SR+ guaranteed).
 - **UR pity (owner 2026-12-18):** per-account server counter of Coin

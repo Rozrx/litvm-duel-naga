@@ -8215,8 +8215,8 @@ function renderShop(){
     <div class="stage"><div class="boosterbox" onclick="buyPack('${k}',10,true)" role="button" aria-label="Open ${pk.name} premium box">${boxFace(pk,"30 CARDS","PREMIUM BOX","1 UR GUARANTEED")}</div></div>
     <div class="nameplate2">${pk.name}<small>Premium Box · Coin Gacha</small></div>
     <div class="metachips oneline"><span>30 Cards · 1 UR Guaranteed</span></div>
-    <button class="pricebtn gold" onclick="buyPack('${k}',10,true)"><span class="coinic">C</span>250 Coin</button>
-    ${S.coin<250?`<div class="needmore">Need ${250-S.coin} more Coin — win duels or exchange Gems!</div>`:""}
+    <button class="pricebtn gold" onclick="buyPack('${k}',10,true)"><span class="coinic">C</span>400 Coin</button>
+    ${S.coin<400?`<div class="needmore">Need ${400-S.coin} more Coin — win duels or exchange Gems!</div>`:""}
    </div>`;
   body=`
   <div class="herobanner" style="--acc:${bp.acc}">
@@ -8300,7 +8300,7 @@ function packReleaseCards(){if(!packHeld.length)return;
 let buyPackBusy=false;
 async function buyPack(pack,n,premium){
  if(buyPackBusy){toast("Purchase in progress — please wait");return}
- const cost=premium?(n===1?30:250):(n===1?17:150);
+ const cost=premium?(n===1?30:400):(n===1?17:150);
  if(S.coin<cost){
   toast("Not enough Coin: need "+cost+", you have "+S.coin+". Win Casual/Ranked duels (+3 Coin; BOT +2), claim the daily mission chest, or exchange Gems in Shop > Resource.",6000);
   sfx("error");return}

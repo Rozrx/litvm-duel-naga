@@ -1633,7 +1633,7 @@ const CARD_POOL = [
   ["orbitalcurse","R","mecha"],["fieldmecha","SR","mecha"],["counterfieldmecha","SR","mecha"],
 ];
 const CARD_INFO = Object.fromEntries(CARD_POOL.map(([id, rar, pack]) => [id, { rar, pack }]));
-const PACK_COST = { normal: { 1: 17, 10: 150 }, premium: { 1: 30, 10: 250 } }; // coin (Bos 18 Des: box 150, single 17)
+const PACK_COST = { normal: { 1: 17, 10: 150 }, premium: { 1: 30, 10: 400 } }; // coin (Bos 18 Des: box 150, single 17)
 const PITY_LIMIT = 30; // Coin packs without UR -> next Coin pack/box guarantees UR (Bos 18 Des)
 /* Bos 19 Des: Gems/Coin terlalu gampang — misi total 300 Gems +
    10 Coin/hari (200 dari 6 misi + bonus 100 Gems/10 Coin). */

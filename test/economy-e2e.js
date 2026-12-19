@@ -89,7 +89,7 @@ async function main() {
   r = await A("econ/pack", "POST", { pack: "myth", n: 10, premium: false });
   ck("pack box normal: coin 71 < 150 ditolak", r.status === 400);
   r = await A("econ/pack", "POST", { pack: "gods", n: 10, premium: true });
-  ck("pack premium box: coin 88 < 250 ditolak", r.status === 400);
+  ck("pack premium box: coin 88 < 400 ditolak", r.status === 400);
 
   // Exchange
   r = await A("econ/exchange", "POST", { kind: "gems" });
