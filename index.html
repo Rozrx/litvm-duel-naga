@@ -10042,6 +10042,27 @@ function renderDuel(){
   if(D&&!D.pvpServer&&!D.over)localStorage.setItem(_k,JSON.stringify(D));
   else if(D&&D.over)localStorage.removeItem(_k)}catch(e){}
  if(!D)return;
+ /* Bekas kartu hancur (Bos 19 Des HP+pad): kartu terbalik/mini/holo
+    dari zona yang slotnya sudah kosong dibersihkan paksa, overlay
+    serangan sisa dibuang bila tidak ada animasi berjalan. */
+ try{
+  if(!document.body.classList.contains("lf-fx-busy"))
+   document.querySelectorAll(".atkfx").forEach(e=>e.remove());
+  let _dirty=false;
+  for(const _side of["me","ai"]){
+   D[_side].monsters.forEach((m,i)=>{if(m)return;
+    const z=document.querySelector(`[data-zone="${_side}-${i}"]`);
+    if(z&&z.querySelector(".mini,.holo,.nameplate,.setcard")){
+     z.querySelectorAll(".mini,.holo,.nameplate,.setcard,.dmgpop").forEach(e=>e.remove());
+     z.classList.remove("dying","occupied","defpos","urzone");_dirty=true}});
+   D[_side].st.forEach((st,i)=>{if(st)return;
+    const z=document.querySelector(`[data-st="${_side}-${i}"]`);
+    if(z&&z.querySelector(".setcard")){
+     z.querySelectorAll(".setcard,.stplate,.dmgpop").forEach(e=>e.remove());
+     z.classList.remove("dying","occupied");_dirty=true}});
+  }
+  if(_dirty)renderDuel._last=null;
+ }catch(e){}
  if(D.log&&(D._logSeen!==D.log||D._logForce)){D._logSeen=D.log;D._logForce=false;D.logHist=D.logHist||[];
   D.logHist.push(D.log);if(D.logHist.length>80)D.logHist.shift()}
  const phaseLabel=D.phase==="main"?"Main Phase":"Battle Phase";
@@ -17511,6 +17532,9 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
 #scr-duel .zone.opp .mini{transform:rotate(180deg) scale(.84)}
 #scr-duel .zone.opp.defpos .mini,#scr-duel .zone.opp.defpos .setcard{transform:rotate(-90deg) scale(.58)}
 #scr-duel .zone .holo{z-index:6}
+/* Trap ubah DEF pad: hologram posisi+ukuran awal seperti Attack */
+#scr-duel .zone.defpos .holo{width:min(112cqw,87cqh)!important}
+#scr-duel .zone.urzone.defpos .holo{width:min(122cqw,95cqh)!important}
 }
 #scr-duel .defbadge{background:linear-gradient(180deg,#1d4ed8,#123a8f);color:#dbeafe}
 .overlay .resultbox{background:linear-gradient(165deg,#101d42,#070f28);border:1.5px solid rgba(255,210,122,.75);
