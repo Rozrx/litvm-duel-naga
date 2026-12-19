@@ -579,7 +579,6 @@ button:focus-visible{outline:2px solid #38e1ff;outline-offset:2px}
 @keyframes spelllabelin{from{opacity:0;transform:translateY(24px) scale(.9)}to{opacity:1;transform:none}}
 .zone.spelltgt{animation:spelltgt .85s ease-in-out infinite;cursor:pointer}
 @keyframes spelltgt{0%,100%{box-shadow:0 0 14px rgba(50,255,200,.6),inset 0 0 16px rgba(50,255,200,.45);border-color:#5fffd6;transform:scale(1)}50%{box-shadow:0 0 36px rgba(50,255,200,1),inset 0 0 28px rgba(50,255,200,.75);border-color:#baffec;transform:scale(1.05)}}
-.fx-bolt{position:absolute;z-index:26;left:50%;top:-118%;width:46%;height:150%;transform:translateX(-50%);pointer-events:none;background:linear-gradient(180deg,#fff,#b7f4ff 32%,#7a5cff 68%,#ff4fd8);clip-path:polygon(58% 0,24% 42%,46% 42%,14% 100%,76% 52%,50% 52%,88% 0);filter:drop-shadow(0 0 16px rgba(140,160,255,1)) drop-shadow(0 0 34px rgba(255,80,220,.8))}
 .fx-dome{position:absolute;z-index:24;left:50%;top:50%;width:138%;aspect-ratio:1;transform:translate(-50%,-52%);border-radius:50%;pointer-events:none;opacity:0;border:3px solid rgba(255,226,122,.95);background:radial-gradient(circle at 50% 34%,rgba(255,255,255,.5),rgba(255,205,80,.24) 46%,rgba(255,160,0,.05) 70%);box-shadow:0 0 38px rgba(255,205,80,.9),inset 0 0 34px rgba(255,205,80,.65)}
 .fx-runering{position:absolute;z-index:23;left:50%;top:50%;width:132%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;opacity:0;border:2.5px dashed rgba(140,255,225,.95);box-shadow:0 0 26px rgba(50,255,200,.75)}
 .fx-petal{position:absolute;z-index:25;width:15px;height:22px;border-radius:80% 4px 80% 4px;pointer-events:none;box-shadow:0 0 12px currentColor}
@@ -1094,7 +1093,6 @@ button:active{transform:scale(.985)}
 .fx-slash{width:104%;height:4px;box-shadow:0 0 13px rgba(255,210,120,.75)}
 .fx-ring{width:18px;height:18px;border-width:2px}
 .fx-flash{inset:-4%;background:radial-gradient(circle,rgba(255,255,255,.72),rgba(255,190,80,.34) 42%,transparent 70%)}
-.fx-bolt{top:-92%;width:32%;height:118%;filter:drop-shadow(0 0 10px rgba(140,160,255,.8)) drop-shadow(0 0 20px rgba(255,80,220,.5))}
 .fx-dome{width:108%;border-width:2px;box-shadow:0 0 24px rgba(255,205,80,.65),inset 0 0 22px rgba(255,205,80,.45)}
 .fx-runering{width:104%;border-width:2px;box-shadow:0 0 17px rgba(50,255,200,.55)}
 .fx-petal{width:10px;height:15px}
@@ -10455,45 +10453,37 @@ function fxRuneRing(el,color){
   {opacity:0,transform:"translate(-50%,-50%) scale(1.07) rotate(68deg)"}
  ],{duration:940,easing:"cubic-bezier(.22,1,.36,1)"});lfFxRemove(ring,ringAnim,940);
 }
-async function lightningFx(el){
+async function divineSmokeFx(el){
  if(!el){await sleep(200);return}
- sfx("lightning");fxShake(false);
+ sfx("lightning");
  const phone=LF_PHONE();
  if(!reducedMotion()){
-  /* Bos 19 Des 17:42: petir menyambar kartu, ringan di HP —
-     HP 2 bolt emas-cyan (tanpa pink/ungu), partikel 6, tanpa
-     rune ring/flash; pad/laptop 3 bolt + ring emas. Transform/
-     opacity saja, meja tidak bergerak. */
-  const bolts=phone?2:3;
-  for(let k=0;k<bolts;k++){
-   const bolt=document.createElement("span");bolt.className="fx-bolt";
-   bolt.style.left=(phone?(k?60:48):41+k*9)+"%";
-   bolt.style.width=(phone?(k?10:18):(k===1?36:24))+"%";
-   el.appendChild(bolt);
-   const boltAnim=bolt.animate(phone?[
-    {opacity:0,transform:"translateX(-50%) scaleY(.72)"},
-    {opacity:.92,transform:"translateX(-50%) scaleY(1)",offset:.28},
-    {opacity:.72,transform:"translateX(-50%) scaleY(1)",offset:.62},
-    {opacity:0,transform:"translateX(-50%) scaleY(1.01)"}
-   ]:[
-    {opacity:0,transform:"translateX(-50%) scaleY(.55)"},
-    {opacity:1,transform:"translateX(-50%) scaleY(1)",offset:.16},
-    {opacity:.35,offset:.34},{opacity:.95,offset:.5},
-    {opacity:0,transform:"translateX(-50%) scaleY(1.02)"}
-   ],{duration:phone?680:560,easing:"cubic-bezier(.22,1,.36,1)",delay:k*(phone?70:90)});lfFxRemove(bolt,boltAnim,(phone?680:560)+k*(phone?70:90));
+  /* Bos 19 Des 19:24-19:30: Divine Strike = asap hitam SEDANG
+     bergerak turun dari atas, hanya di sekitar kartu/monster,
+     menutupi lalu kartu hancur (destroyMonster dipanggil sesudah
+     fungsi ini). Tanpa petir, tanpa partikel emas, tanpa shake.
+     Radial-gradient lembut + transform/opacity saja: ringan HP. */
+  const smoke=document.createElement("span");smoke.className="fx-divine-smoke";
+  const puffs=[[18,8,72],[50,2,84],[82,10,68],[24,34,80],[58,30,90],[86,38,66],[34,62,82],[68,66,78]];
+  const count=phone?7:puffs.length;
+  for(let k=0;k<count;k++){
+   const puff=document.createElement("i");const [x,y,w]=puffs[k];
+   puff.style.left=x+"%";puff.style.top=y+"%";puff.style.width=w+"%";
+   smoke.appendChild(puff);
+   const drift=k%2?7:-7;
+   lfFxRemove(puff,puff.animate([
+    {opacity:0,transform:"translate(-50%,-135%) scale(.7) rotate(0deg)"},
+    {opacity:.58,transform:`translate(calc(-50% + ${drift}px),-48%) scale(.94) rotate(${drift}deg)`,offset:.36},
+    {opacity:.8,transform:`translate(calc(-50% - ${drift}px),8%) scale(1.08) rotate(${-drift}deg)`,offset:.74},
+    {opacity:0,transform:"translate(-50%,42%) scale(1.18) rotate(0deg)"}
+   ],{duration:940,easing:"cubic-bezier(.22,1,.36,1)",delay:k*55}),940+k*55);
   }
-  const hit=document.createElement("span");hit.className="fx-bolt-hit";el.appendChild(hit);
-  lfFxRemove(hit,hit.animate([
-   {opacity:0,transform:"translate(-50%,-50%) scale(.55)"},
-   {opacity:phone?.55:.9,transform:"translate(-50%,-50%) scale(1)",offset:.32},
-   {opacity:0,transform:"translate(-50%,-50%) scale(phone?1.08:1.18)"}
-  ],{duration:phone?620:480,easing:"cubic-bezier(.22,1,.36,1)",delay:70}),phone?700:550);
-  fxParticles(el,"#ffd24d",phone?4:12,phone?38:52);
-  if(!phone)fxRuneRing(el,"rgba(255,210,77,.95)");
+  el.appendChild(smoke);
+  lfFxRemove(smoke,smoke.animate([{opacity:1},{opacity:1,offset:.78},{opacity:0}],{duration:1120,easing:"ease-out"}),1120);
  }
- const pop=document.createElement("div");pop.className="spellpop divine";pop.textContent="DIVINE STRIKE";el.appendChild(pop);
- setTimeout(()=>pop.remove(),1400);
- await sleep(reducedMotion()?200:(phone?700:720));
+ const pop=document.createElement("div");pop.className="spellpop divine";pop.textContent="DIVINE STRIKE";pop.style.animationDelay=".28s";el.appendChild(pop);
+ setTimeout(()=>pop.remove(),1550);
+ await sleep(reducedMotion()?200:980);
 }
 async function shieldFx(el){
  if(!el){await sleep(200);return}
@@ -10838,7 +10828,7 @@ async function zoneTap(side,i){
    return}
   if(p.fx==="destroy"&&side==="ai"&&D.ai.monsters[i]){
    if(p.setZone===undefined){const _hi=D.me.hand.findIndex(x=>x.uid===p.handUid);if(_hi>=0)D.me.hand.splice(_hi,1)}D.me.grave++;D.pending=null;D.busy=true;missionTrack("spell");renderDuel();
-   await lightningFx(zoneEl("ai",i));
+   await divineSmokeFx(zoneEl("ai",i));
    await destroyMonster("ai",i,`${CARDS[p.id].name} destroys ${CARDS[D.ai.monsters[i].id].name}!`);busyDone();checkEnd();return}
   if(p.fx==="boost"&&side==="me"&&D.me.monsters[i]&&D.me.monsters[i].faceup){
    if(p.setZone===undefined){const _hi=D.me.hand.findIndex(x=>x.uid===p.handUid);if(_hi>=0)D.me.hand.splice(_hi,1)}D.me.grave++;D.pending=null;D.busy=true;missionTrack("spell");renderDuel();
@@ -11565,7 +11555,7 @@ async function aiTurnInner(){
   D.ai.hand.splice(si,1);D.ai.grave++;renderDuel();await sleep(400)}
  else if(si>=0&&strong!==undefined&&atkOf(D.me.monsters[strong])>=1900){
   const sp=D.ai.hand.splice(si,1)[0];D.ai.grave++;renderDuel();await spellCastFx(sp.id);
-  await lightningFx(zoneEl("me",strong));
+  await divineSmokeFx(zoneEl("me",strong));
   await destroyMonster("me",strong,`${foeName()}'s ${CARDS[sp.id].name} destroys your monster!`);renderDuel();if(checkEnd())return;await sleep(500)}
  _go(5);renderDuel()}
  /* trap-breaker spell on player's Set card */
@@ -18282,28 +18272,27 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
 .atkfx-dmg:not(.small)::before,.atkfx-dmg:not(.small)::after{content:none;display:none}
 </style>
 <style id="lf-divine-strike">
-/* lf-divine-strike (Bos 19 Des 17:42): tulisan DIVINE STRIKE biasa
-   seperti teks damage tipis rapi — Rajdhani italic 600, emas,
-   satu glow lembut, tanpa emoji/kotak/stroke tebal. Petir emas-
-   cyan menyambar kartu (pink/ungu lama dibuang), ringan di HP. */
+/* lf-divine-strike (Bos 19 Des 19:30): asap hitam sedang bergerak
+   turun hanya di sekitar kartu, menutupi lalu kartu hancur.
+   Tanpa petir/partikel emas. Tulisan kecil emas tipis rapi. */
 .spellpop.divine{font-family:Rajdhani,system-ui,sans-serif;font-weight:600;
  font-style:italic;letter-spacing:1.2px;font-size:21px;top:-24%;
  color:#ffd24d;-webkit-text-stroke:0;
  text-shadow:0 0 5px rgba(255,190,40,.4),0 1px 2px rgba(40,20,0,.65)}
-.fx-bolt{background:linear-gradient(180deg,#ffffff 0,#fff3c4 30%,#ffd24d 62%,#7ee7ff 100%);
- clip-path:polygon(56% 0,30% 34%,47% 34%,22% 68%,42% 68%,18% 100%,72% 58%,52% 58%,78% 26%,60% 26%,84% 0);
- filter:drop-shadow(0 0 7px rgba(255,205,80,.8))}
-.fx-bolt-hit{position:absolute;z-index:27;left:50%;top:52%;width:74%;
- aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;
- pointer-events:none;opacity:0;
- background:radial-gradient(circle,rgba(255,255,255,.85),rgba(255,210,77,.45) 38%,transparent 68%)}
-body.fx-low .fx-bolt{filter:none}
+.fx-divine-smoke{position:absolute;z-index:26;left:50%;top:-62%;
+ width:150%;height:175%;transform:translateX(-50%);
+ pointer-events:none}
+.fx-divine-smoke i{position:absolute;display:block;aspect-ratio:1;
+ border-radius:50%;opacity:0;will-change:transform,opacity;
+ background:radial-gradient(circle at 42% 38%,rgba(76,76,88,.74),
+  rgba(20,20,27,.68) 46%,rgba(6,6,10,.36) 68%,transparent 74%)}
+.fx-divine-smoke i:nth-child(2n){background:radial-gradient(circle at 58% 42%,
+  rgba(62,62,74,.72),rgba(14,14,20,.68) 48%,rgba(4,4,8,.34) 69%,transparent 75%)}
 @media(max-width:767px){
  .spellpop.divine{font-size:15px;letter-spacing:.7px;top:-20%;
   text-shadow:0 0 4px rgba(255,190,40,.32),0 1px 2px rgba(40,20,0,.6);
   animation:lfdivinepop 1.15s cubic-bezier(.22,1,.36,1) forwards}
- .fx-bolt{top:-70%;height:96%;filter:drop-shadow(0 0 4px rgba(255,205,80,.55))}
- .fx-bolt-hit{width:46%}
+ .fx-divine-smoke{top:-58%;width:142%;height:168%}
 }
 @keyframes lfdivinepop{0%{opacity:0;transform:translate(-50%,5px) scale(.96)}
  30%{opacity:1;transform:translate(-50%,0) scale(1)}
