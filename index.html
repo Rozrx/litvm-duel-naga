@@ -5981,11 +5981,14 @@ function sfxSynth(kind){if(!S.sound)return;try{AC=AC||new (window.AudioContext||
    hancur = ledakan pendek bersih (Pixabay "Loud Explosion" by
    DRAGON-STUDIO, dipotong 1,0 dtk) — file saja, TANPA layer synth
    dobel supaya bersih. Lisensi Pixabay Content License.
-   Trap = Pixabay "Explosion FX" by SoundReality, reverse swell into a
-   short snap (0,66 dtk). Shield = Pixabay "Sword Slice" by
-   DRAGON-STUDIO, metallic shimmer dipotong 0,57 dtk. Keduanya file
-   saja, TANPA layer synth dobel supaya pendek dan bersih. Quiet
-   effects (summon, spell, heal, flip) loudness-balanced to match.
+   Trap = Mixkit "Short explosion" dipotong 0,72 dtk. Shield = Mixkit
+   "Sci-fi metallic reveal or shield" dipotong 1,08 dtk, dikompres
+   supaya terdengar jelas. Summon = Pixabay "Boom Impact" by
+   SoundReality (reverse swell 0,62 dtk + impact) + sparkle Mixkit,
+   total 1,4 dtk. Ketiganya file saja, TANPA layer synth dobel supaya
+   pendek dan bersih. Lisensi Mixkit Sound Effects Free License +
+   Pixabay Content License. Quiet effects (spell, heal, flip)
+   loudness-balanced to match.
    Synth above stays as fallback. */
 
 /* ---- premium synth layer (lf-battle-bgm-sfx-premium, Bos 18 Des) ----
@@ -6125,8 +6128,8 @@ function sfxPremium(kind,big){
  }catch(e){}
 }
 const SFX_FILES={click:["click",.55],confirm:["confirm",.7],bong:["bong",.6],error:["error",.6],
- coin:["coin",.85],trap:["trap-v2",.82],
- summon:["summon",.85],spell:["spell",.82],heal:["heal",.78],shield:["shield-v2",.86],
+ coin:["coin",.85],trap:["trap-v3",.82],
+ summon:["summon-v2",.85],spell:["spell",.82],heal:["heal",.78],shield:["shield-v3",.86],
  lightning:["lightning",.88],attack:["attack-v2",.9],destroy:["destroy-v2",.52],pack:["sparkle",.85],sparkle:["sparkle",.85],
  gacha:["gacha",.9],fireball:["fireball",.85],tear:["tear",1],draw:["flip",.85],flip:["flip",.85],
  win:["gacha",.9]};
@@ -6134,7 +6137,7 @@ const sfxCache={};
 function sfx(kind,big){
  if(!S.sound)return;
  if(["damage","win","lose","battle"].includes(kind)){sfxPremium(kind,big);return}
- if(["draw","summon","spell","heal","lightning","fireball","bong"].includes(kind))sfxPremium(kind,big); /* trap+shield: Pixabay file saja, pendek bersih */
+ if(["draw","spell","heal","lightning","fireball","bong"].includes(kind))sfxPremium(kind,big); /* summon+trap+shield: file saja, pendek bersih */
  const f=SFX_FILES[kind];if(!f){sfxSynth(kind);return}
  try{
   let base=sfxCache[kind];
@@ -13255,8 +13258,8 @@ function renderProfile(){
   </div></div>
  <div class="panel"><h3>Audio Credits</h3>
   <p>Music: “Final Battle of the Dark Wizards” by Kevin MacLeod (incompetech.com) — licensed under Creative Commons: By Attribution 4.0 (creativecommons.org/licenses/by/4.0), edited into a seamless loop.
-  Attack whoosh (“Sword Slice 2”), shield shimmer (“Sword Slice”) and destroy explosion (“Loud Explosion”) by DRAGON-STUDIO; trap snap (“Explosion FX”) by SoundReality — Pixabay Content License, trimmed short. Other battle effects — forged in the LiteForge arena.
-  Skill, sparkle and gacha effects — Mixkit Sound Effects Free License.
+  Attack whoosh (“Sword Slice 2”) and destroy explosion (“Loud Explosion”) by DRAGON-STUDIO; summon boom (“Boom Impact”) by SoundReality — Pixabay Content License, trimmed short.
+  Shield reveal (“Sci-fi metallic reveal or shield”), trap blast (“Short explosion”), skill, sparkle and gacha effects — Mixkit Sound Effects Free License, trimmed short. Other battle effects — forged in the LiteForge arena.
   Click, coin and UI sounds — Kenney (kenney.nl), CC0.
   Pack tear by freemaster2 and card flip by Splashdust — Freesound, CC0.</p></div>`;
  }else{
