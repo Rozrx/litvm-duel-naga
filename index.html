@@ -6240,7 +6240,7 @@ function bgmApply(explicit){
  bgmFade=setInterval(()=>{
   let done=true;stopOther();
   Object.entries(BGM).forEach(([k,a])=>{
-   const t=(on&&k===bgmWant)?(k==="duel"?.25:.32):0; /* duel lebih halus dari menu */
+   const t=(on&&k===bgmWant)?(k==="duel"?.25:.45):0; /* lf-bgm-home-volume: Home lebih keras atas perintah Bos 19 Des 22:55, duel tetap halus */
    if(Math.abs(a.volume-t)>.02){done=false;a.volume=Math.max(0,Math.min(1,a.volume+Math.sign(t-a.volume)*.03))}
    else{a.volume=t;if(t===0&&!a.paused)a.pause()}
   });
@@ -6271,7 +6271,7 @@ function unlockBgm(){
  const a=BGM[bgmWant];
  if(a&&a.paused){
   bgmStarted=true;
-  const startVol=bgmWant==="duel"?.12:.16; /* masuk pelan, lalu fade ke target */
+  const startVol=bgmWant==="duel"?.12:.22; /* masuk pelan, lalu fade ke target Home .45 */
   if(a.volume<startVol)a.volume=startVol;
   const pr=a.play();
   if(pr)pr.then(()=>bgmApply()).catch(()=>{bgmStarted=false});
