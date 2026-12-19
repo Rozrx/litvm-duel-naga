@@ -45,8 +45,9 @@ async function main() {
     ["myth","gods","dragon","mecha"].every((p) => pool.filter((x) => x[3] === p).length === 22));
   ck("tanpa UR baru (tetap 12 UR)", pool.filter((x) => x[2] === "UR").length === 12);
   for (const id of [...core, "embertoken"]) {
-    ck("artwork " + id, fs.existsSync(path.join(__dirname, "..", "assets", id + "-v3.webp")) &&
-      fs.existsSync(path.join(__dirname, "..", "assets", "card-sm", id + "-v3.webp")));
+    const artVer = id === "veilfallenstar" ? "-v4" : "-v3";
+    ck("artwork " + id, fs.existsSync(path.join(__dirname, "..", "assets", id + artVer + ".webp")) &&
+      fs.existsSync(path.join(__dirname, "..", "assets", "card-sm", id + artVer + ".webp")));
   }
   for (const id of ["gravelanternwisp","mirrorbackgolem","embertoken"]) {
     ck("hologram " + id, fs.existsSync(path.join(__dirname, "..", "assets", "holo", id + "-v3.webp")) &&
