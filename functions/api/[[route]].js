@@ -3721,6 +3721,7 @@ function pvpApplyAction(state, userId, action) {
     if (action.cardId && action.cardId !== h.id) return "Card mismatch.";
     const c = pvpCard(h.id);
     if (c.fx !== "field") return "That is not a Field Spell.";
+    if (state.field) return "A Field Spell is already active — only 1 Field Spell can be active.";
     if (pvpAllfatherGate(state, userId, h.id, action)) return null;
     me.hand = me.hand.filter((x) => x.uid !== h.uid);
     const ctrIdx = foe.st.findIndex((x) => x && pvpCard(x.id).fx === "fieldcounter" &&
@@ -3959,7 +3960,7 @@ function pvpBotAction(state) {
       return { type: "fieldCounter", setZone: fcIdx, cardId: me.st[fcIdx].id };
     // 0) Field Spell + Fusion Summon bila bahan lengkap.
     const fieldCard = hand.find((h) => h.c.fx === "field");
-    if (fieldCard && !(state.field && CARD_INFO[state.field.id].pack === CARD_INFO[fieldCard.id].pack))
+    if (fieldCard && !state.field)
       return { type: "field", handUid: fieldCard.uid, cardId: fieldCard.id };
     if (!me.extraUsed && me.extra && me.extra.length) {
       const cand = me.extra.map((id) => ({ id, zones: pvpFusionZones(me, id) }))

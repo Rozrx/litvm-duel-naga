@@ -10163,7 +10163,8 @@ function handTap(i){
    acts=targets.length?targets.map(t=>`<button class="actbtn summonbtn" onclick="ritualSummon('me',${h.uid},${t.x.uid})">RITUAL SUMMON · ${CARDS[t.x.id].name.split(",")[0]} (Lv.${CARDS[t.x.id].lv})</button>`).join("")
     :`<span style="font-weight:800;color:#ffd28a">Needs a Ritual Monster in hand plus tributes totaling its Level or more</span>`;
   }else if(c.field){
-   acts=(D.phase==="main"&&D.myTurn&&!D.busy)
+   acts=D.field?`<span style="font-weight:800;color:#ffd28a">A Field Spell is already active — only 1 Field Spell can be active. Destroy it before activating another.</span>`
+    :(D.phase==="main"&&D.myTurn&&!D.busy)
     ?`<button class="actbtn activatebtn" onclick="activateField(${i})">ACTIVATE FIELD SPELL</button>`
     :`<span style="font-weight:800;color:#ffd28a">Field Spells activate from your hand during your Main Phase.</span>`;
   }else if(c.kind==="spell"){
@@ -10445,6 +10446,7 @@ function setTrap(i){
 }
 async function activateField(i){
  const h=D.me.hand[i],id=h&&h.id;if(!id||!CARDS[id]||!CARDS[id].field)return;
+ if(D.field){toast("A Field Spell is already active — only 1 can be active");sfx("error");return}
  closeDetail();
  if(D.pvpServer){pvpAction({type:"field",handUid:h.uid,cardId:id});return}
  if(!D.myTurn||D.phase!=="main"||D.busy||D.over)return;
@@ -11302,7 +11304,7 @@ async function aiTurnInner(){
    renderDuel();await sleep(650);D.trapFx=null;renderDuel()}}
  /* Field Spell: aktifkan bila belum ada field series yang sama */
  {const fi=D.ai.hand.findIndex(h=>CARDS[h.id].field);
-  if(fi>=0&&!(D.field&&CARDS[D.field.id].pack===CARDS[D.ai.hand[fi].id].pack)){
+  if(fi>=0&&!D.field){
    const fh=D.ai.hand[fi];
    if(await allfatherNegateCheck("ai",fh.id)){D.ai.hand.splice(fi,1);D.ai.grave++;renderDuel();await sleep(400)}
    else{
