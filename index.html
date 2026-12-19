@@ -18272,26 +18272,6 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
  30%{opacity:1;transform:translate(-50%,0) scale(1)}
  72%{opacity:1}100%{opacity:0;transform:translate(-50%,-14px) scale(1)}}
 </style>
-<style id="lf-summon-emerge">
-/* lf-summon-emerge (Bos 19 Des 20:09): monster keluar PERLAHAN
-   dari kolom/zonanya saat dipanggil — tanpa simbol summon.
-   Hologram mulai rendah di dalam kolom, bagian bawahnya tertutup
-   (clip-path), lalu naik utuh keluar kolom selama 1,15 detik,
-   baru lanjut melayang idle. Transform/opacity/clip saja, ringan
-   HP; ukuran meja/zona/hologram tidak berubah. Berlaku summon
-   biasa, Ritual, Fusion, Flip Summon, AI, dan PvP (justsummoned). */
-#scr-duel .zone.justsummoned .holo{
- animation:lf-emerge 1.15s cubic-bezier(.22,1,.36,1) both,
-           holofloat 3.8s cubic-bezier(.37,0,.63,1) 1.15s infinite}
-@keyframes lf-emerge{
- 0%{opacity:0;transform:translate3d(-50%,46%,0) scale(.9);
-    clip-path:inset(-14% -16% 58% -16%)}
- 30%{opacity:1}
- 100%{opacity:1;transform:translate3d(-50%,0,0) scale(1);
-    clip-path:inset(-14% -16% -8% -16%)}}
-@media(prefers-reduced-motion:reduce){
- #scr-duel .zone.justsummoned .holo{animation:none!important}}
-</style>
 <style id="lf-top-panels-rapi">
 /* lf-top-panels-rapi (Bos 19 Des 20:14): panel atas Shop +
    Marketplace HP sejajar satu tinggi, tidak ada ikon kepotong
