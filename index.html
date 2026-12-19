@@ -5737,8 +5737,18 @@ body.fx-low .lfslab .artfx{display:none!important}
  .overlay .resultbox,.overlay .modal{max-width:min(92vw,560px)}
 }
 .nameplate{width:calc(100% + 4px)!important;max-width:calc(100% + 4px)}
-#scr-duel .zone .holo{width:min(112cqw,87cqh)!important}
-#scr-duel .zone.defpos .holo{width:min(104cqw,81cqh)!important}
+/* HP: ukuran hologram lama yang disukai Bos (125/112) — lebar visual
+   monster dinormalkan HOLO_FIT di dalam kotaknya, jadi tidak menutupi
+   zona sebelah. Pad/layar lebar tetap 112/104 (laporan Kun: sprite
+   menutupi zona spell/trap lawan). */
+@media(max-width:767px){
+ #scr-duel .zone .holo{width:min(125cqw,97cqh)!important}
+ #scr-duel .zone.defpos .holo{width:min(112cqw,88cqh)!important}
+}
+@media(min-width:768px){
+ #scr-duel .zone .holo{width:min(112cqw,87cqh)!important}
+ #scr-duel .zone.defpos .holo{width:min(104cqw,81cqh)!important}
+}
 @media(min-width:768px) and (max-width:900px){
  .herodots{width:min(704px,calc(100% - 64px));margin:0 auto}
  .homepanels{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.18fr)}
