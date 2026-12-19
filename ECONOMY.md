@@ -30,7 +30,8 @@ ignores every economy field.
   prediction pool.
 
 ## Exchange
-- 100 Gems = 5 Coin, 10% fee burned, max 1,000 Gems/day/account (= max 50 Coin/day). Owner decision 2026-12-19: Coin stays scarce for premium gacha.
+- 100 Gems = 5 Coin, 10% fee burned, max 1,000 Gems/day/account. Owner decision 2026-12-19: Coin stays scarce for premium gacha.
+- **Free Coin cap 50/day/account across ALL free sources** (owner 2026-12-19): duel/PvP/BOT rewards, daily mission chest, Gems exchange, legacy prediction Coin bonus. Exchange is rejected (no Gems burned) when the cap cannot pay the full 5 Coin. Not counted: one-time 50 welcome Coin, selling $AEGIS (an asset), pari-mutuel prediction payouts (player stakes), refunds.
 - 10 AEGIS = 50 Coin (better than free exchange, by design).
 - All rates are single server constants, exposed via `GET /api/config`.
 
@@ -51,7 +52,9 @@ ignores every economy field.
 
 ## Earn paths (all server-decided)
 - Packs: server RNG, Coin only (Single 17, Booster Box 150, Premium
-  Pack 30, Premium Box 250).
+  Pack 30, Premium Box 250). Rates (owner 2026-12-19): normal
+  UR 2% / SR 25% / R 73%; premium UR 15% / SR 45% / R 40%
+  (Premium Box last card UR guaranteed, normal Box SR+ guaranteed).
 - **UR pity (owner 2026-12-18):** per-account server counter of Coin
   packs opened without a UR (Single = 1, Box = 10). At 30, the next
   Coin pack/box guarantees a UR; any UR resets the counter to 0.

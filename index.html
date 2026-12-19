@@ -8152,7 +8152,7 @@ function renderShop(){
    <button class="bigbtn" style="margin:12px 0 0;width:100%" onclick="startDuel()">DUEL NOW · EARN GEMS + COIN</button></div>
    <div class="panel premium"><h3><span class="coinic">C</span> Coin — <span class="coinnum">${S.coin.toLocaleString()}</span></h3>
    <p>Premium currency. Duel <b>+3</b> win · <b>+1</b> lose · daily mission chest <b>+10</b>. Buys booster packs/boxes (17 / 150 Coin), Premium Gacha, Combine fee, playmat themes.</p>
-   <p style="margin-top:10px"><b><span class="dia">◆</span> 100 Gems = <span class="coinic">C</span> 5 Coin</b> · fee 10 Gems is taken from those 100 (burned, no extra charge) · max <span class="dia">◆</span>1,000/day</p>
+   <p style="margin-top:10px"><b><span class="dia">◆</span> 100 Gems = <span class="coinic">C</span> 5 Coin</b> · fee 10 Gems is taken from those 100 (burned, no extra charge) · max <span class="dia">◆</span>1,000/day · free Coin from all sources capped at <span class="coinic">C</span> 50/day</p>
    <button class="bigbtn" style="margin:10px 0 0;width:100%" ${S.gems<100?"disabled":""} onclick="exchangeGemsCoin()">EXCHANGE <span class="dia">◆</span> 100 GEMS → <span class="coinic">C</span> 5 COIN</button>
    <button class="bigbtn" style="margin:10px 0 0;width:100%" onclick="shopTab('shop')">OPEN PREMIUM GACHA</button></div>
    <div class="panel premium"><h3>${AEGIS_IC_LG} $AEGIS — <span class="tokennum">${S.token.toLocaleString()}</span></h3>
@@ -8162,7 +8162,7 @@ function renderShop(){
    <button class="bigbtn" style="margin:10px 0 0;width:100%" ${S.token<10?"disabled":""} onclick="exchangeAegisCoin()">SELL ${AEGIS_IC} 10 $AEGIS → <span class="coinic">C</span> 50 COIN</button>
    <p style="margin-top:10px;font-size:12.5px;opacity:.75">In-game buying uses Coin from the ecosystem pool. Buying $AEGIS with real money / zkLTC and DEX liquidity come with mainnet — not live yet.</p></div>`;
  }else if(S.shopTab==="special"){
-  body=`<div class="shopsec2"><span class="secic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 17.5 1.6-9 4.4 3.8L12 5l2.5 7.3 4.4-3.8 1.6 9Z"/><path d="M4.5 20.5h15"/><path d="m12 11 .8 1.7 1.9.3-1.4 1.3.35 1.9L12 15.3l-1.65.9.35-1.9L9.3 13l1.9-.3Z" fill="currentColor" stroke="none"/></svg></span><div><div class="secname">Special</div><div class="secsub">Ultra Rare chase cards · UR 5% · SR 25% · R 70%</div></div></div>
+  body=`<div class="shopsec2"><span class="secic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 17.5 1.6-9 4.4 3.8L12 5l2.5 7.3 4.4-3.8 1.6 9Z"/><path d="M4.5 20.5h15"/><path d="m12 11 .8 1.7 1.9.3-1.4 1.3.35 1.9L12 15.3l-1.65.9.35-1.9L9.3 13l1.9-.3Z" fill="currentColor" stroke="none"/></svg></span><div><div class="secname">Special</div><div class="secsub">Ultra Rare chase cards · UR 2% · SR 25% · R 73%</div></div></div>
    <div class="shopcards">${Object.keys(CARDS).filter(id=>CARDS[id].rar==="UR").map(id=>`
      <div class="cell ${S.owned[id]?"":"unowned"}" onclick="sfx('click');showDetail('${id}')">${S.owned[id]?`<span class="ownbadge">×${S.owned[id]}</span>`:""}${cardHTML(id)}</div>`).join("")}</div>
    <div class="panel premium"><h3>◈ Ultra Rare — The Only NFT Tier</h3><p>These UR cards are the only NFT: just 3 per series pack, full-art action artwork, animated foil and effects, numbered token. Booster Box (${NFT_BOX_PRICE} zkLTC) is 100% NFT, Single Pack only ${NFT_PACK_ODDS}%, direct buy ${NFT_DIRECT_PRICE} zkLTC (50% of box) at ${NFT_DIRECT_ODDS}% rate.</p>
@@ -8192,7 +8192,7 @@ function renderShop(){
   const packProd=([k,pk])=>`<div class="product packprod" style="--acc:${pk.acc}">
        <div class="stage"><div class="foilpack" onclick="buyPack('${k}',1)" role="button" aria-label="Open ${pk.name} single pack">${packFace(pk,"TRADING CARD GAME")}</div></div>
        <div class="nameplate2">${pk.name}<small>Single Pack</small></div>
-       <div class="metachips oneline"><span>3 Cards · UR 5%</span></div>
+       <div class="metachips oneline"><span>3 Cards · UR 2%</span></div>
        <button class="pricebtn gold" onclick="buyPack('${k}',1)"><span class="coinic">C</span>17 Coin</button>
        ${S.coin<17?`<div class="needmore">Need ${17-S.coin} more Coin — win duels or exchange Gems!</div>`:""}
      </div>`;
@@ -8219,7 +8219,7 @@ function renderShop(){
       <div class="hb-pack">${bp.tag}</div>
       <div class="hb-title">Get Rare<br>Cards!</div>
       <div class="hb-sub">${bp.name} — power up your deck!</div>
-      <div class="hb-chips"><span>UR 5%</span><span>SR 25%</span><span>R 70%</span><span>★ ${CARDS[bp.chase].name.split(",")[0]}</span></div>
+      <div class="hb-chips"><span>UR 2%</span><span>SR 25%</span><span>R 73%</span><span>★ ${CARDS[bp.chase].name.split(",")[0]}</span></div>
       <button class="hb-btn" onclick="document.getElementById('boxsec').scrollIntoView({behavior:'smooth'})">Shop Now »</button>
     </div>
     <div class="hb-cards" onclick="sfx('click');showDetail('${bp.chase}')">${cardHTML(bp.chase)}</div>
@@ -8237,7 +8237,7 @@ function renderShop(){
     <span class="ribbon">BEST VALUE!</span></div>
   <div class="products">${Object.entries(PACKS).map(boxProd).join("")}</div>
   <div class="shopsec2"><span class="secic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M6 7.5h12M9.5 17.5h5"/><path d="m12 9.2.9 1.9 2.1.3-1.5 1.5.35 2.1L12 14l-1.85 1 .35-2.1L9 11.4l2.1-.3Z" fill="currentColor" stroke="none"/></svg></span>
-    <div><div class="secname">Single Pack</div><div class="secsub">3 cards · UR 5%</div></div>
+    <div><div class="secname">Single Pack</div><div class="secsub">3 cards · UR 2%</div></div>
     <span class="urchance">★ UR CARD<br>CHANCE!</span></div>
   <div class="products">${Object.entries(PACKS).map(packProd).join("")}</div>
   <div class="shopsec2 premsec"><span class="secic"><img class="cursecic" src="assets/coin-logo.webp" alt="Coin"></span>

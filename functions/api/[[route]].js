@@ -469,8 +469,9 @@ function publicConfig() {
       holderBonusDailyCap: PRED_HOLDER_BONUS_DAILY_CAP },
     earn: { duelReward: DUEL_REWARD, duelDailyCap: DUEL_REWARD_DAILY_CAP,
       missions: MISSIONS_DEF, missionBonusGems: MISSION_BONUS_GEMS,
-      missionBonusCoin: MISSION_BONUS_COIN },
+      missionBonusCoin: MISSION_BONUS_COIN, freeCoinDailyCap: FREE_COIN_DAILY_CAP },
     packCost: PACK_COST,
+    packRates: { normal: { UR: 2, SR: 25, R: 73 }, premium: { UR: 15, SR: 45, R: 40 } },
     gachaPity: { limit: PITY_LIMIT, coinOnly: true, boxCounts: 10 },
     dupeBurn: { keep: DUPE_KEEP, rates: DUPE_BURN_RATES },
     exchange: { gemsCost: EXCHANGE_GEMS_COST, gemsCoin: EXCHANGE_GEMS_COIN,
@@ -2036,8 +2037,9 @@ async function syncMirror(db, user) {
 function rollCardServer(pack, guarantee, queue, premium) {
   const pool = CARD_POOL.filter((c) => c[2] === pack);
   const r = rand01() * 100;
+  /* Bos 19 Des: UR normal 2% (SR 25%, R 73%), premium tetap UR 15%. */
   let rar = premium ? (r < 15 ? "UR" : r < 60 ? "SR" : "R")
-                    : (r < 5 ? "UR" : r < 30 ? "SR" : "R");
+                    : (r < 2 ? "UR" : r < 27 ? "SR" : "R");
   if (guarantee === "UR") rar = "UR";
   else if (guarantee && rar === "R") rar = "SR";
   let opts = pool.filter((c) => c[1] === rar);
@@ -2089,6 +2091,7 @@ const PRED_GEMS_STAKE_MAX = 500;
 const PRED_AI_GEMS_STAKE_MAX = 100; // AI Duel saja (Bos 19 Des); market live tetap 500
 const PRED_AEGIS_STAKE_MAX = 500; // holder stake range unchanged
 const PRED_HOLDER_BONUS_DAILY_CAP = 500; // bonus Gems holder maks/hari (Bos 19 Des)
+const FREE_COIN_DAILY_CAP = 50; // Coin gratis maks/hari semua sumber (Bos 19 Des)
 /* Cap bonus Gems holder per hari WIB, atomik via CAS di claims
    (created_at = total bonus sudah dibayar hari itu). Mengembalikan
    jumlah yang boleh dibayar dari raw (0..raw). Bonus Coin legacy
@@ -2111,6 +2114,36 @@ async function holderBonusGemsCapped(db, userId, raw) {
     if (upd.meta && upd.meta.changes === 1) return allowed;
   }
   return 0; // kalah CAS terus — fail closed, bonus tidak dicetak
+}
+/* Batas Coin GRATIS 50/hari WIB dari SEMUA sumber gratis: duel,
+   PvP/BOT, misi, exchange Gems, bonus Coin legacy prediksi.
+   Yang tidak dihitung: welcome 50 sekali seumur akun, jual $AEGIS
+   (aset), payout pool prediksi (stake pemain), refund. CAS atomik
+   di claims (created_at = Coin gratis sudah dibayar hari itu). */
+async function freeCoinCapped(db, userId, raw) {
+  if (!(raw > 0)) return 0;
+  const key = `free_coin|${serverDay()}`;
+  await db.prepare(`INSERT OR IGNORE INTO claims (user_id, claim_key, created_at)
+    VALUES (?, ?, 0)`).bind(userId, key).run();
+  for (let i = 0; i < 5; i++) {
+    const row = await db.prepare(
+      "SELECT created_at FROM claims WHERE user_id = ? AND claim_key = ?")
+      .bind(userId, key).first();
+    const used = row ? Number(row.created_at) || 0 : 0;
+    const allowed = Math.min(raw, Math.max(0, FREE_COIN_DAILY_CAP - used));
+    if (!allowed) return 0;
+    const upd = await db.prepare(`UPDATE claims SET created_at = created_at + ?
+      WHERE user_id = ? AND claim_key = ? AND created_at = ?`)
+      .bind(allowed, userId, key, used).run();
+    if (upd.meta && upd.meta.changes === 1) return allowed;
+  }
+  return 0;
+}
+async function freeCoinRelease(db, userId, amount) {
+  if (!(amount > 0)) return;
+  await db.prepare(`UPDATE claims SET created_at = MAX(0, created_at - ?)
+    WHERE user_id = ? AND claim_key = ?`)
+    .bind(amount, userId, `free_coin|${serverDay()}`).run();
 }
 // New positions: free = Gems, NFT holder = $AEGIS + Gems bonus 2x.
 // Currency/bonus_currency are recorded per position, so older Coin
@@ -2295,8 +2328,8 @@ async function settleMarketPositions(db, market) {
       const bonusMult = p.bonus_mult === FUSION_BONUS_MULT
         ? FUSION_BONUS_MULT : PRED_BONUS_MULT;
       if ((p.bonus_currency || "gems") === "coin") {
-        payoutCoin = p.stake * bonusMult;
-        await adjustBalance(db, p.user_id, "coin", payoutCoin);
+        payoutCoin = await freeCoinCapped(db, p.user_id, p.stake * bonusMult);
+        if (payoutCoin) await adjustBalance(db, p.user_id, "coin", payoutCoin);
       } else {
         payoutGems = await holderBonusGemsCapped(db, p.user_id, p.stake * bonusMult);
         if (payoutGems) await adjustBalance(db, p.user_id, "gems", payoutGems);
@@ -3186,6 +3219,7 @@ async function pvpPayRewards(db, match, state) {
   for (const [uid, reward, isWin] of [[winner, winReward, true], [loser, loseReward, false]]) {
     if (uid <= 0) continue; // the BOT has no account, balance or ledger
     if (reward.gems) await adjustBalance(db, uid, "gems", reward.gems);
+    reward.coin = await freeCoinCapped(db, uid, reward.coin);
     if (reward.coin) await adjustBalance(db, uid, "coin", reward.coin);
     await db.prepare(`UPDATE economy SET wins = wins + ?, losses = losses + ?,
         rp = rp + ?, updated_at = ? WHERE user_id = ?`)
@@ -6785,8 +6819,15 @@ export async function onRequest(context) {
           const usedToday = usedRow ? Number(usedRow.created_at) : 0;
           if (usedToday + EXCHANGE_GEMS_COST > EXCHANGE_GEMS_DAILY_CAP)
             return json({ error: `Daily exchange cap reached (${EXCHANGE_GEMS_DAILY_CAP} Gems/day).` }, 429);
-          if (!(await adjustBalance(db, user.id, "gems", -EXCHANGE_GEMS_COST)))
+          const coinAllowed = await freeCoinCapped(db, user.id, EXCHANGE_GEMS_COIN);
+          if (coinAllowed < EXCHANGE_GEMS_COIN) {
+            await freeCoinRelease(db, user.id, coinAllowed);
+            return json({ error: `Daily free Coin cap reached (${FREE_COIN_DAILY_CAP} Coin/day from all free sources). Exchange again tomorrow.` }, 429);
+          }
+          if (!(await adjustBalance(db, user.id, "gems", -EXCHANGE_GEMS_COST))) {
+            await freeCoinRelease(db, user.id, coinAllowed);
             return json({ error: `Need ${EXCHANGE_GEMS_COST} Gems to exchange.` }, 400);
+          }
           await db.prepare(`INSERT INTO claims (user_id, claim_key, created_at)
             VALUES (?, ?, ?) ON CONFLICT(user_id, claim_key) DO UPDATE SET created_at = ?`)
             .bind(user.id, capKey, usedToday + EXCHANGE_GEMS_COST,
@@ -6869,7 +6910,8 @@ export async function onRequest(context) {
           VALUES (?, ?, ?) ON CONFLICT(user_id, claim_key) DO UPDATE SET created_at = ?`)
           .bind(user.id, countKey, todayCount + 1, todayCount + 1).run();
         const base = win ? DUEL_REWARD.win : DUEL_REWARD.lose;
-        const reward = capped ? { gems: 0, coin: 0, rp: base.rp } : base;
+        const reward = capped ? { gems: 0, coin: 0, rp: base.rp } : { ...base };
+        reward.coin = await freeCoinCapped(db, user.id, reward.coin);
         if (reward.gems) await adjustBalance(db, user.id, "gems", reward.gems);
         if (reward.coin) await adjustBalance(db, user.id, "coin", reward.coin);
         await db.prepare(`UPDATE economy SET wins = wins + ?, losses = losses + ?,
@@ -6937,9 +6979,10 @@ export async function onRequest(context) {
           await db.prepare(`INSERT INTO mission_progress
             (user_id, day, mission_id, prog, claimed) VALUES (?, ?, '__bonus', 1, 1)`)
             .bind(user.id, day).run();
-          gems = MISSION_BONUS_GEMS; coin = MISSION_BONUS_COIN;
+          gems = MISSION_BONUS_GEMS;
+          coin = await freeCoinCapped(db, user.id, MISSION_BONUS_COIN);
           await adjustBalance(db, user.id, "gems", gems);
-          await adjustBalance(db, user.id, "coin", coin);
+          if (coin) await adjustBalance(db, user.id, "coin", coin);
           await ledger(db, user.id, "mission_bonus", { gems, coin });
         } else {
           const def = MISSIONS_DEF.find((d) => d.id === body.id);
@@ -7096,8 +7139,8 @@ export async function onRequest(context) {
           const bonusMult = bet.bonus_mult === FUSION_BONUS_MULT
             ? FUSION_BONUS_MULT : PRED_BONUS_MULT;
           if ((bet.bonus_currency || "gems") === "coin") {
-            payout.coin = bet.stake * bonusMult;
-            await adjustBalance(db, user.id, "coin", payout.coin);
+            payout.coin = await freeCoinCapped(db, user.id, bet.stake * bonusMult);
+            if (payout.coin) await adjustBalance(db, user.id, "coin", payout.coin);
           } else {
             payout.gems = await holderBonusGemsCapped(db, user.id, bet.stake * bonusMult);
             if (payout.gems) await adjustBalance(db, user.id, "gems", payout.gems);
