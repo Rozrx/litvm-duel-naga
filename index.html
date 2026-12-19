@@ -10295,9 +10295,9 @@ async function fieldActivateFx(id,side){
 async function spellCastFx(id,ms){
  const c=CARDS[id];
  $("#spellstage").innerHTML=`
-  <div class="magiccircle"><i></i><i></i><i></i><b>✦</b></div>
-  <div class="spellcard">${cardHTML(id)}</div>
-  <div class="spelllabel"><div class="sk">${c.kind==="trap"?"⚡ TRAP ACTIVATED ⚡":"✦ SPELL ACTIVATED ✦"}</div><div class="sn">${c.name}</div><div class="sd">${c.desc||""}</div></div>`;
+  <div class="magiccircle${c.kind==="trap"?" trapcircle":""}"><i></i><i></i><i></i><b>${c.kind==="trap"?"⚠":"✦"}</b></div>
+  <div class="spellcard${c.kind==="trap"?" trapcard":""}">${cardHTML(id)}</div>
+  <div class="spelllabel${c.kind==='trap'?' traplabel':''}"><div class="sk">${c.kind==="trap"?"⚡ TRAP ACTIVATED ⚡":"✦ SPELL ACTIVATED ✦"}</div><div class="sn">${c.name}</div><div class="sd">${c.desc||""}</div></div>`;
  const stage=$("#spellstage");const tok=stage._lfTok=(stage._lfTok||0)+1;
  $("#spellfx").classList.add("on");sfx("spell");
  try{await sleep(reducedMotion()?220:Math.max(420,(ms||1180)-160))}
@@ -17641,6 +17641,38 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
  #scr-home .colthumbs img{max-height:30px}
  #scr-home .packthumbs img{width:44px;height:62px}
  #scr-home .hstory{padding:5px 4px;margin-top:5px}
+}
+
+/* Efek trap premium jelas (Bos 19 Des): lingkaran merah-emas,
+   tebasan diagonal, kartu besar berbingkai emas, label+efek terbaca.
+   Nol pink/ungu. Transform/opacity saja, ringan HP. */
+#spellfx .magiccircle.trapcircle i{border-color:rgba(255,120,70,.9);
+ box-shadow:0 0 30px rgba(255,80,40,.65),inset 0 0 30px rgba(255,160,60,.4)}
+#spellfx .magiccircle.trapcircle i:nth-child(2){border-color:rgba(255,210,120,.75)}
+#spellfx .magiccircle.trapcircle i:nth-child(3){border-color:rgba(255,90,60,.9);
+ box-shadow:0 0 24px rgba(255,90,40,.7)}
+#spellfx .magiccircle.trapcircle b{color:#ffd28a;text-shadow:0 0 16px #ff5a00}
+#spellfx .trapslash{position:absolute;left:50%;top:43%;width:min(120vw,560px);height:5px;
+ border-radius:99px;pointer-events:none;z-index:1;
+ background:linear-gradient(90deg,transparent,#fff 30%,#ffb340 55%,#ff5a00 75%,transparent);
+ box-shadow:0 0 22px rgba(255,120,40,.95);opacity:0}
+#spellfx .trapslash.a{animation:trapslasha .8s cubic-bezier(.22,1,.36,1) .12s both}
+#spellfx .trapslash.b{animation:trapslashb .8s cubic-bezier(.22,1,.36,1) .22s both}
+@keyframes trapslasha{0%{opacity:0;transform:translate(-50%,-50%) rotate(-32deg) scaleX(.2)}
+ 35%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) rotate(-32deg) scaleX(1.05)}}
+@keyframes trapslashb{0%{opacity:0;transform:translate(-50%,-50%) rotate(28deg) scaleX(.2)}
+ 35%{opacity:.9}100%{opacity:0;transform:translate(-50%,-50%) rotate(28deg) scaleX(1.05)}}
+#spellfx .spellcard.trapcard{width:min(60vw,248px);z-index:2}
+#spellfx .spellcard.trapcard .card{box-shadow:0 0 0 2px #ffb340,0 10px 24px rgba(0,0,0,.65)}
+#spellfx .spelllabel.traplabel .sk{color:#ffb340;letter-spacing:6px;
+ text-shadow:0 0 18px rgba(255,90,0,.95)}
+#spellfx .spelllabel.traplabel .sn{text-shadow:0 0 30px rgba(255,90,40,.9),0 3px 0 rgba(80,20,0,.9)}
+#spellfx .spelllabel.traplabel .sd{background:rgba(30,8,4,.88);border:1px solid rgba(255,170,80,.75);
+ color:#ffe9d2;border-radius:10px}
+
+@media (max-width:767px){
+ #spellfx .magiccircle.trapcircle i{animation:none;box-shadow:none}
+ #spellfx .spellcard.trapcard .card{filter:none}
 }
 </style>
 </body>
