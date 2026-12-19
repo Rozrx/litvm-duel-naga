@@ -10456,8 +10456,8 @@ function fxRuneRing(el,color){
 
 async function blackSmokeFx(el,label,cls){
  if(!el){await sleep(200);return}
- /* Bos 19 Des 19:57: rantai DIBUANG, ganti asap hitam SEDANG
-    bergerak turun dari atas, hanya di sekitar kartu/monster,
+ /* Bos 19 Des 19:57-19:59: rantai DIBUANG, ganti asap hitam
+    SEDANG muncul dari BAWAH lalu NAIK, hanya di sekitar kartu,
     menutupi lalu efeknya jalan (Divine: kartu hancur sesudah
     fungsi ini; trap snare: serangan dinegasi). Tanpa petir,
     tanpa rantai, tanpa partikel emas. Radial-gradient lembut
@@ -10473,10 +10473,10 @@ async function blackSmokeFx(el,label,cls){
    smoke.appendChild(puff);
    const drift=k%2?7:-7;
    lfFxRemove(puff,puff.animate([
-    {opacity:0,transform:"translate(-50%,-135%) scale(.7) rotate(0deg)"},
-    {opacity:.58,transform:`translate(calc(-50% + ${drift}px),-48%) scale(.94) rotate(${drift}deg)`,offset:.36},
-    {opacity:.8,transform:`translate(calc(-50% - ${drift}px),8%) scale(1.08) rotate(${-drift}deg)`,offset:.74},
-    {opacity:0,transform:"translate(-50%,42%) scale(1.18) rotate(0deg)"}
+    {opacity:0,transform:"translate(-50%,135%) scale(.7) rotate(0deg)"},
+    {opacity:.58,transform:`translate(calc(-50% + ${drift}px),48%) scale(.94) rotate(${drift}deg)`,offset:.36},
+    {opacity:.8,transform:`translate(calc(-50% - ${drift}px),-8%) scale(1.08) rotate(${-drift}deg)`,offset:.74},
+    {opacity:0,transform:"translate(-50%,-42%) scale(1.18) rotate(0deg)"}
    ],{duration:940,easing:"cubic-bezier(.22,1,.36,1)",delay:k*55}),940+k*55);
   }
   el.appendChild(smoke);
@@ -18283,8 +18283,8 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
 .atkfx-dmg:not(.small)::before,.atkfx-dmg:not(.small)::after{content:none;display:none}
 </style>
 <style id="lf-black-smoke">
-/* lf-black-smoke (Bos 19 Des 19:57): asap hitam SEDANG bergerak
-   turun hanya di sekitar kartu untuk Divine Strike + trap snare.
+/* lf-black-smoke (Bos 19 Des 19:59): asap hitam SEDANG muncul
+   dari bawah lalu naik, hanya di sekitar kartu Divine + trap.
    Rantai dibuang. Tanpa petir/partikel emas. Tulisan kecil rapi. */
 .spellpop.divine{font-family:Rajdhani,system-ui,sans-serif;font-weight:600;
  font-style:italic;letter-spacing:1.2px;font-size:21px;top:-24%;
