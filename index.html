@@ -15890,8 +15890,9 @@ body.fx-low .magiccircle i{animation-duration:9s}
    dulu bikin kedap-kedip. Node hologram tetap dipakai ulang antar-render
    (anti restart animasi) dan float sine halus dari lf-duel-smooth. */
 @media(max-width:767px){
- #scr-duel .holo{bottom:31%;width:min(154cqw,120cqh)}
- #scr-duel .zone.defpos .holo{bottom:31%;width:min(138cqw,108cqh)}
+ /* Bos 19 Des: besarkan sedikit lagi, posisi dikunci pas tengah zona */
+ #scr-duel .holo{left:50%;bottom:31%;width:min(162cqw,126cqh)}
+ #scr-duel .zone.defpos .holo{left:50%;bottom:31%;width:min(146cqw,114cqh)}
  #scr-duel .holo::before{display:block;inset:-6% -14% -2%;filter:none;
   opacity:.9;will-change:opacity,transform;
   background:
