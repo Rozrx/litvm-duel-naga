@@ -17813,16 +17813,16 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
 
 <style id="lf-popup-rapi">
 /* Bos 19 Des: popup navy awal, dirapikan saja — tanpa gambar
-   piala/perisai/mahkota/monster/pack, tanpa kaca transparan. */
+   piala/perisai/mahkota/monster/pack, transparan sedikit. */
 .overlay{background:rgba(2,6,23,.78)!important;
  backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
 .lfmodal,.overlay .resultbox,.storybox,.matchbox,.overlay .panel,.trapprompt{
  position:relative;width:min(92vw,400px);max-height:calc(100dvh - 28px);overflow-y:auto;scrollbar-width:none;
  padding:22px 20px 18px;border-radius:18px!important;text-align:center;color:#eaf2ff;
- background:linear-gradient(180deg,#10265c 0%,#0a1c46 55%,#071434 100%)!important;
+ background:linear-gradient(180deg,rgba(16,38,92,.88) 0%,rgba(10,28,70,.86) 55%,rgba(7,20,52,.90) 100%)!important;
  border:1px solid rgba(255,210,122,.55)!important;
  box-shadow:0 22px 54px rgba(0,0,0,.68),inset 0 1px 0 rgba(200,228,255,.22)!important;
- backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+ backdrop-filter:blur(6px) saturate(1.15)!important;-webkit-backdrop-filter:blur(6px) saturate(1.15)!important}
 .lfmodal::before,.lfmodal::after,.resultbox::before,.resultbox::after{display:none!important;content:none!important}
 .lfmodal::-webkit-scrollbar,.resultbox::-webkit-scrollbar{display:none}
 .lfmodal-corner{display:none}
@@ -17846,12 +17846,14 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
 .lfmodal-ok{background:linear-gradient(180deg,#ffc95e,#ff8a1e 55%,#f25400);color:#fff;
  border:1px solid #ffd28a;box-shadow:0 8px 20px rgba(242,84,0,.32)}
 .lfmodal-ok::after{display:none}
-.lfmodal-no{background:#0a1736;color:#cfe6ff;border:1px solid rgba(125,211,252,.55);box-shadow:none}
+.lfmodal-no{background:rgba(10,23,54,.75);color:#cfe6ff;border:1px solid rgba(125,211,252,.55);box-shadow:none}
 /* Victory / Defeat — navy awal, rapi */
 .resultbox .rt{font-family:Cinzel,serif;font-style:italic;font-weight:900;
  font-size:38px!important;letter-spacing:2px;line-height:1.1;margin:0;animation:none}
+#result .resultbox{background:linear-gradient(180deg,rgba(16,38,92,.88) 0%,rgba(10,28,70,.86) 55%,rgba(7,20,52,.90) 100%)!important;
+ backdrop-filter:blur(6px) saturate(1.15)!important;-webkit-backdrop-filter:blur(6px) saturate(1.15)!important}
 .resultbox.win .rt{color:#ffe27a;text-shadow:0 2px 0 rgba(90,50,0,.8)}
-.resultbox.lose .rt{color:#f1f5ff;text-shadow:0 2px 0 rgba(16,34,84,.9)}
+.resultbox.lose .rt{color:#ff3b30;background:none;-webkit-background-clip:initial;background-clip:initial;text-shadow:0 2px 0 rgba(90,0,0,.9),0 0 22px rgba(255,59,48,.45)}
 .resultbox .ressub{margin:10px auto 0;max-width:34ch;font-size:14.5px;line-height:1.45;
  color:#dbe9ff;font-weight:600}
 .reschips{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 0}
@@ -17873,14 +17875,14 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
  border:1px solid rgba(255,205,90,.5);font-weight:900}
 .resrankup small{display:block;font-size:12px;color:#dbe9ff}
 .resultbox .actrow{position:sticky;bottom:-18px;display:grid;grid-template-columns:1fr 1fr;gap:10px;
- margin-top:18px;padding:12px 0 2px;background:linear-gradient(180deg,transparent,#071434 34%)}
+ margin-top:18px;padding:12px 0 2px;background:linear-gradient(180deg,transparent,rgba(7,20,52,.92) 34%)}
 .resultbox .actbtn{min-width:0;min-height:50px;padding:10px;border-radius:12px;
  font-size:14px;font-weight:900;letter-spacing:.3px;line-height:1.2;display:grid;place-items:center;
  background:linear-gradient(180deg,#ffc95e,#ff8a1e 55%,#f25400);color:#fff;
  border:1px solid #ffd28a;box-shadow:0 8px 20px rgba(242,84,0,.3)}
 .resultbox .actbtn.blue{background:linear-gradient(180deg,#2ea8ff,#1478e8 55%,#083f9e);
  border-color:#9fd8ff;box-shadow:0 8px 20px rgba(20,120,232,.32)}
-.resultbox .actbtn.ghost{background:#0a1736;border:1px solid rgba(125,211,252,.5);
+.resultbox .actbtn.ghost{background:rgba(10,23,54,.75);border:1px solid rgba(125,211,252,.5);
  color:#cfe6ff;box-shadow:none}
 .resultbox .actbtn:nth-child(3){grid-column:1/-1}
 .trapprompt{width:min(92vw,380px);padding:16px}
