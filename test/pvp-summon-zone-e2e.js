@@ -73,7 +73,7 @@ async function main() {
     for (const id of [aId, bId]) {
       const p = st.players[id];
       p.lp = 5000; p.hand = []; p.deck = Array(20).fill("pegasus");
-      p.grave = 0; p.monsters = [null, null, null]; p.st = [null, null, null];
+      p.grave = 0; p.graveCards = []; p.graveUnknown = 0; p.monsters = [null, null, null]; p.st = [null, null, null];
       p.extra = ["typhon", "allfather", "eclipsedragon", "omegaforge"];
       p.extraUsed = false; p.timeouts = 0;
     }
