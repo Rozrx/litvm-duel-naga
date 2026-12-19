@@ -2250,7 +2250,7 @@ img{image-rendering:auto}
 .atkfx{position:fixed;inset:0;z-index:64;pointer-events:auto}
 .atkfx>*{position:fixed;pointer-events:none;will-change:transform,opacity}
 .atkfx-aura{border-radius:50%;background:radial-gradient(circle,var(--atk-glow) 0%,transparent 68%)}
-.atkfx-ghost{object-fit:cover;object-position:center 42%}
+.atkfx-ghost{object-fit:contain;object-position:center bottom}
 .atkfx-trail{height:9px;border-radius:99px;transform-origin:0 50%;
  background:linear-gradient(90deg,transparent,var(--atk) 55%,#fff)}
 .atkfx-flash{border-radius:50%;
@@ -2275,8 +2275,8 @@ img{image-rendering:auto}
   0 2px 0 rgba(122,30,0,.72),2px 2px 0 rgba(60,10,0,.6),-2px 2px 0 rgba(60,10,0,.6),
   0 6px 16px rgba(0,0,0,.55);will-change:transform,opacity}
 .atkfx-shard{width:9px;height:9px;background:var(--atk)}
-.zone.atkfx-dim .holo{opacity:0!important;transition:none!important}
-.zone.atkfx-show .holo{transition:none!important}
+.zone.atkfx-dim .holo{opacity:0!important;transition:none!important;animation-play-state:paused!important}
+.zone.atkfx-show .holo{transition:none!important;animation-play-state:paused!important}
 #spellfx:not(.on) .magiccircle i,#summonfx:not(.on)::before,
 #spellfx:not(.on)::before,.overlay:not(.on) .foil{animation:none!important}
 body.fx-low .cine .cine-rays{animation:none;opacity:.28}
@@ -6737,7 +6737,7 @@ function buildScreens(){
  app.innerHTML=`
  <section class="screen on" id="scr-home"><div id="home" style="position:absolute;inset:0;display:flex;flex-direction:column">
    <div class="hometop">
-    <button class="homeava${activeProfileBorder()?" hasborder":""}" onclick="go('profile',true)" aria-label="Profile"><img class="pava" src="${S.avatar}" alt="">${profileBorderHTML()}</button>
+    <button class="homeava${activeProfileBorder()?" hasborder":""}" onclick="S.profTab='overview';go('profile',true)" aria-label="Profile"><img class="pava" src="${S.avatar}" alt="">${profileBorderHTML()}</button>
     <span class="homecurr"><span class="homecoin" title="Coin — premium gacha & combine"><span class="coinic">C</span><b class="coinnum">${S.coin.toLocaleString()}</b></span>
     <span class="homegem" style="margin-left:0"><span class="dia">◆</span><b class="gemnum">${S.gems.toLocaleString()}</b><button class="gemplus" onclick="getGems()" aria-label="Get Gems">+</button></span></span>
     <span class="homeright"><button class="iconbtn soundbtn homesound" onclick="toggleSound(this)" aria-label="Sound on/off" title="Sound on/off">${S.sound?"♪":"—"}</button>
@@ -6808,6 +6808,7 @@ function buildScreens(){
      <div class="shoptitle">Shop</div>
      <span class="currencypill coinpill" title="Coin — premium gacha & combine"><span class="coinic">C</span><b class="coinnum">${S.coin.toLocaleString()}</b></span>
      <span class="currencypill"><span class="dia">◆</span><b class="gemnum">${S.gems.toLocaleString()}</b><button class="plusbtn" onclick="getGems()" aria-label="Get Gems">+</button></span>
+     <button class="shopback soundbtn" onclick="toggleSound(this)" aria-label="Sound on/off" title="Sound on/off">${S.sound?"♪":"—"}</button>
      <button class="shopback featmenubtn" onclick="openFeatureMenu()" aria-label="Features menu" title="Features">☰</button>
      <button class="shopback home" onclick="go('home')" aria-label="Home">⌂</button>
    </div>
@@ -8105,7 +8106,7 @@ function renderShop(){
  const order={UR:0,SR:1,R:2};
  const insideGrid=k=>BASE_CARD_IDS.filter(id=>CARDS[id].pack===k&&(S.shopRar==="all"||CARDS[id].rar===S.shopRar))
    .sort((a,b)=>order[CARDS[a].rar]-order[CARDS[b].rar])
-   .map((id,i)=>`<div class="cell" style="animation-delay:${(i*0.04).toFixed(2)}s" onclick="sfx('click');showDetail('${id}')">
+   .map((id,i)=>`<div class="cell ${S.owned[id]?"":"unowned"}" style="animation-delay:${(i*0.04).toFixed(2)}s" onclick="sfx('click');showDetail('${id}')">
      ${S.owned[id]?`<span class="ownbadge">×${S.owned[id]}</span>`:""}${cardHTML(id)}</div>`).join("");
  let body="";
  if(S.shopTab==="nft"){
@@ -8131,7 +8132,7 @@ function renderShop(){
  }else if(S.shopTab==="special"){
   body=`<div class="shopsec2"><span class="secic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 17.5 1.6-9 4.4 3.8L12 5l2.5 7.3 4.4-3.8 1.6 9Z"/><path d="M4.5 20.5h15"/><path d="m12 11 .8 1.7 1.9.3-1.4 1.3.35 1.9L12 15.3l-1.65.9.35-1.9L9.3 13l1.9-.3Z" fill="currentColor" stroke="none"/></svg></span><div><div class="secname">Special</div><div class="secsub">Ultra Rare chase cards · UR 5% · SR 25% · R 70%</div></div></div>
    <div class="shopcards">${Object.keys(CARDS).filter(id=>CARDS[id].rar==="UR").map(id=>`
-     <div class="cell" onclick="sfx('click');showDetail('${id}')">${S.owned[id]?`<span class="ownbadge">×${S.owned[id]}</span>`:""}${cardHTML(id)}</div>`).join("")}</div>
+     <div class="cell ${S.owned[id]?"":"unowned"}" onclick="sfx('click');showDetail('${id}')">${S.owned[id]?`<span class="ownbadge">×${S.owned[id]}</span>`:""}${cardHTML(id)}</div>`).join("")}</div>
    <div class="panel premium"><h3>◈ Ultra Rare — The Only NFT Tier</h3><p>These UR cards are the only NFT: just 3 per series pack, full-art action artwork, animated foil and effects, numbered token. Booster Box (${NFT_BOX_PRICE} zkLTC) is 100% NFT, Single Pack only ${NFT_PACK_ODDS}%, direct buy ${NFT_DIRECT_PRICE} zkLTC (50% of box) at ${NFT_DIRECT_ODDS}% rate.</p>
    <button class="bigbtn" style="margin:12px 0 0;width:100%" onclick="openNftShop()">OPEN NFT GACHA</button></div>`;
  }else if(S.shopTab==="history"){
@@ -8220,9 +8221,13 @@ function renderShop(){
    <div class="shopfusion-recipes">${FUSION_IDS.map(id=>`<div class="shopfusion-row"><b>${CARDS[id].name.split(",")[0]}</b><span>${fusionMatNames(id)}</span><em>ATK ${CARDS[id].atk.toLocaleString()}</em></div>`).join("")}</div>
    <button class="bigbtn shopfusion-btn" onclick="S.colTab='fusion';go('collection',true)">GO TO FUSION · 1,000 AEGIS · 100%</button></div>
   <div class="rarfilter" role="tablist" aria-label="Filter by rarity">${[["all","All Cards"],["UR","★ Ultra Rare"],["SR","Super Rare"],["R","Rare"]].map(([r,l])=>`<button class="${S.shopRar===r?"on":""}" onclick="S.shopRar='${r}';sfx('click');renderShop()">${l}</button>`).join("")}</div>
-  ${Object.entries(PACKS).map(([k,pk])=>{const got=BASE_CARD_IDS.filter(id=>CARDS[id].pack===k&&S.owned[id]>0).length;return `
+  ${Object.entries(PACKS).map(([k,pk])=>{const all=BASE_CARD_IDS.filter(id=>CARDS[id].pack===k);
+   const got=all.filter(id=>S.owned[id]>0).length;
+   const miss=all.filter(id=>!(S.owned[id]>0)).sort((a,b)=>order[CARDS[a].rar]-order[CARDS[b].rar]);
+   return `
    <div class="shopsec">INSIDE · ${pk.name.toUpperCase()} · 20 CARDS · ${got}/20 COLLECTED</div>
    <div class="colprog" aria-label="${got} of 20 collected"><i style="width:${Math.round(got/20*100)}%"></i></div>
+   <div class="shopmissing">${miss.length?`<b>Missing ${miss.length}:</b> ${miss.map(id=>`<button onclick="sfx('click');showDetail('${id}')">${CARDS[id].name.split(",")[0]} <em>${CARDS[id].rar}</em></button>`).join("")}`:`<b class="complete">★ Series complete — 20/20!</b>`}</div>
    <div class="shopcards">${insideGrid(k)}</div>`}).join("")}
   <div class="shopfoot">
     <span class="footic">✦</span>
@@ -9008,7 +9013,9 @@ function renderCollection(){
   const got=all.filter(id=>S.owned[id]>0).length;
   const exId=FUSION_IDS.find(f=>CARDS[f].pack===pk);
   const exGot=exId&&fusionMine(exId).length?1:0;
+  const miss=all.filter(id=>!(S.owned[id]>0));
   return `<div class="colseries" style="--acc:${PACKS[pk].acc}"><span>${PACKS[pk].tag}</span><b>${PACKS[pk].name}</b><em>${got} / ${all.length} cards${showExtra?" \u00b7 Extra Deck "+exGot+" / 1":""}</em></div>`
+   +(miss.length&&miss.length<=4?`<div class="colmissing"><b>Missing ${miss.length}:</b> ${miss.map(id=>CARDS[id].name.split(",")[0]+" ("+CARDS[id].rar+")").join(" \u00b7 ")}</div>`:"")
    +list.map(cellHTML).join("")+extraHTML(pk);
  }).join("");
 }
@@ -10060,7 +10067,8 @@ function renderDuel(){
  const _oldHolo={},_oldMini={},_oldMat={};
  document.querySelectorAll("#scr-duel .zone[data-zone] .holo").forEach(h=>{
   const z=h.closest(".zone"),img=h.querySelector("img");
-  if(z&&img)_oldHolo[z.dataset.zone+"|"+img.getAttribute("src")]={h};});
+  if(z&&img){let _t=null;try{const _a=h.getAnimations()[0];if(_a)_t=_a.currentTime}catch(e){}
+   _oldHolo[z.dataset.zone+"|"+img.getAttribute("src")]={h,t:_t}}});
  document.querySelectorAll("#scr-duel .zone[data-zone] .mini").forEach(mn=>{
   const z=mn.closest(".zone"),img=mn.querySelector("img");
   if(z&&img)_oldMini[z.dataset.zone+"|"+img.getAttribute("src")]=mn});
@@ -10095,8 +10103,8 @@ function renderDuel(){
       style/layout penuh tiap renderDuel (869ms -> 9,8ms di VM tanpa
       itu) = lag tiap aksi di HP. Fase float dijaga animation-delay
       negatif dari jam monotonic, tanpa baca layout sama sekali. */
-   rec.h.style.animationDelay=(-((performance.now()/1000)%5.6)).toFixed(3)+"s";
-   h.replaceWith(rec.h)}});
+   rec.h.style.animationDelay="";h.replaceWith(rec.h);
+   if(rec.t!=null)try{rec.h.getAnimations().forEach(a=>{a.currentTime=rec.t})}catch(e){}}});
  document.querySelectorAll("#scr-duel .zone[data-zone] .mini").forEach(mn=>{
   const z=mn.closest(".zone"),img=mn.querySelector("img");
   const old=z&&img&&_oldMini[z.dataset.zone+"|"+img.getAttribute("src")];
@@ -15157,8 +15165,8 @@ document.addEventListener("visibilitychange",function(){last=0});
 #scr-shop .plusbtn{flex:none;box-sizing:border-box;width:24px;height:24px;min-width:24px;min-height:24px;
  aspect-ratio:1/1;padding:0;border-radius:50%;display:grid;place-items:center}
 .topbar{display:flex;align-items:center;gap:4px;padding:8px 8px 4px;flex-wrap:nowrap;overflow:hidden}
-.topbar .pill{flex:none;display:flex;align-items:center;gap:4px;padding:3px 8px 3px 5px;font-size:12.5px;min-width:0}
-.topbar .iconbtn{flex:none;box-sizing:border-box;width:32px;height:32px;min-width:32px;min-height:32px;
+.topbar .pill{flex:0 1 auto;display:flex;align-items:center;gap:4px;padding:3px 8px 3px 5px;font-size:12.5px;min-width:0}
+.topbar .iconbtn{flex:none;box-sizing:border-box;width:28px;height:28px;min-width:28px;min-height:28px;
  aspect-ratio:1/1;padding:0;border-radius:50%;display:grid;place-items:center}
 @media (max-width:430px){
  .topbar .pill .pname,.topbar .pill small{display:none}
@@ -17481,6 +17489,19 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
   flex-basis:26px!important;font-size:15px!important}
  .topbar .iconbtn:not(.backbtn) svg{width:15px!important;height:15px!important}
 }
+
+/* Belum punya: redup, tidak nyala (Bos 19 Des) */
+.cell.unowned .card{filter:grayscale(.95) brightness(.5);opacity:.62;box-shadow:none!important}
+.cell.unowned .card .foil,.cell.unowned .card .foilshine,.cell.unowned .card .glitter{display:none!important}
+.cell.unowned .card *{animation:none!important}
+.shopmissing,.colmissing{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:-4px 0 12px;
+ font-size:12px;color:#cfe2ff}
+.shopmissing b{color:#ffd28a}.shopmissing b.complete{color:#3ee6a8}
+.shopmissing button{font:inherit;font-size:11.5px;color:#e8f2ff;background:rgba(10,23,54,.75);
+ border:1px solid rgba(125,190,255,.4);border-radius:999px;padding:3px 9px;cursor:pointer}
+.shopmissing button em{font-style:normal;font-weight:900;color:#ffd28a}
+.colmissing{grid-column:1/-1;margin:0 0 4px;color:#9fc0e8}
+.colmissing b{color:#ffd28a}
 </style>
 </body>
 </html>
