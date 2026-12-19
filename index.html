@@ -18138,5 +18138,20 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
  body.lf-fx-busy #scr-duel .hudpop{animation-play-state:running!important}
 }
 </style>
+<style id="lf-dmg-merah-rapi">
+/* lf-dmg-merah-rapi (Bos 19 Des 17:15): teks damage merah rapi
+   ringan seperti preview Bos — Rajdhani italic bersih, merah terang,
+   satu glow lembut, tanpa stroke tebal/pseudo bara/pill. Heal tetap
+   hijau, label kecil (NEGATED dll) tetap putih. Transform/opacity saja. */
+.atkfx-dmg:not(.small),.hudpop:not(.heal){
+ font-family:Rajdhani,system-ui,sans-serif;font-weight:700;font-style:italic;
+ letter-spacing:.5px;color:#ff2e2e;-webkit-text-stroke:0;
+ text-shadow:0 0 8px rgba(255,46,46,.55),0 2px 3px rgba(40,0,0,.75)}
+.atkfx-dmg.crit{color:#ff3b30}
+.atkfx-dmg.directdmg,.atkfx-dmg.crit.directdmg{color:#ff2e2e;
+ -webkit-text-stroke:0;
+ text-shadow:0 0 9px rgba(255,46,46,.6),0 2px 3px rgba(40,0,0,.75)}
+.atkfx-dmg:not(.small)::before,.atkfx-dmg:not(.small)::after{content:none;display:none}
+</style>
 </body>
 </html>
