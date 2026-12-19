@@ -17391,6 +17391,23 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
  #scr-duel .zone.urzone .holo{width:min(144cqw,112cqh)}
  .overlay .resultbox{width:min(70vw,520px)}
 }
+
+/* Ikon menu/home topbar kecil sama rata semua menu (Bos 19 Des):
+   menu, home, wallet, sound, settings semua 28px (layar sempit 26px);
+   tombol kembali tetap 34px pilihan Bos. */
+.topbar .iconbtn:not(.backbtn),#scr-home .homesound,#scr-home .homegear,
+#scr-shop .shopback:not(.backbtn){
+ width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important;
+ flex:0 0 28px!important;aspect-ratio:1/1!important;padding:0!important;
+ display:grid!important;place-items:center!important;font-size:16px!important;line-height:1!important}
+.topbar .iconbtn:not(.backbtn) svg,#scr-shop .shopback:not(.backbtn) svg{width:16px!important;height:16px!important}
+@media(max-width:370px){
+ .topbar .iconbtn:not(.backbtn),#scr-home .homesound,#scr-home .homegear,
+ #scr-shop .shopback:not(.backbtn){
+  width:26px!important;height:26px!important;min-width:26px!important;min-height:26px!important;
+  flex-basis:26px!important;font-size:15px!important}
+ .topbar .iconbtn:not(.backbtn) svg{width:15px!important;height:15px!important}
+}
 </style>
 </body>
 </html>
