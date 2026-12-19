@@ -5736,6 +5736,13 @@ body.fx-low .lfslab .artfx{display:none!important}
  .hpanel .hp-t,.hpanel .hp-s{white-space:normal;overflow-wrap:anywhere}
  .overlay .resultbox,.overlay .modal{max-width:min(92vw,560px)}
 }
+.nameplate{width:calc(100% + 4px)!important;max-width:calc(100% + 4px)}
+#scr-duel .zone .holo{width:min(112cqw,87cqh)!important}
+#scr-duel .zone.defpos .holo{width:min(104cqw,81cqh)!important}
+@media(min-width:768px) and (max-width:900px){
+ .herodots{width:min(704px,calc(100% - 64px));margin:0 auto}
+ .homepanels{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.18fr)}
+}
 </style>
 </head>
 <body class="lf-boot">
@@ -6333,7 +6340,7 @@ function go(name,keepTab){
  const el=$("#scr-"+name);if(el){el.classList.add("on");
   el.querySelectorAll(".scroll").forEach(sc=>{sc.scrollTop=0})}
  toastClear();syncGems();
- if(["home","profile","rank","pvp","wallet","missions"].includes(name))refreshServerState(name);
+ if(["home","profile","rank","pvp","wallet","missions","shop","collection","deck","market"].includes(name))refreshServerState(name);
 }
 let lfStateRefreshAt=0;
 function refreshServerState(screen){
@@ -6346,7 +6353,8 @@ function refreshServerState(screen){
   const cur=document.querySelector(".screen.on");
   if(cur&&cur.id==="scr-"+screen){
    const render={profile:renderProfile,rank:renderRank,pvp:renderPvp,
-    wallet:renderWallet,missions:renderMissions,home:updateHomeBadges}[screen];
+    wallet:renderWallet,missions:renderMissions,home:updateHomeBadges,
+    shop:renderShop,collection:renderCollection,deck:renderDeck,market:renderMarket}[screen];
    if(render)try{render()}catch(e){}
   }
  }).catch(()=>{});
@@ -7237,14 +7245,17 @@ function nftPool(pack){return Object.keys(CARDS).filter(id=>CARDS[id].pack===pac
 let LF_CFG={combineRequired:null,combineCost:null,combineOdds:null,chainId:4441,chainIdHex:"0x1159",
  chainName:"LitVM LiteForge",rpcUrl:"https://rpc.testnet.liteforge.zeeve.net/",
  explorerUrl:"https://explorer.testnet.liteforge.zeeve.net",contractAddress:null}; function exTx(h){return /^0x[0-9a-fA-F]{64}$/.test(h||"")?LF_CFG.explorerUrl+"/tx/"+h:null} function exAddr(a){return /^0x[0-9a-fA-F]{40}$/.test(a||"")?LF_CFG.explorerUrl+"/address/"+a:null} function exNft(c,t){return /^0x[0-9a-fA-F]{40}$/.test(c||"")&&t!==null&&t!==undefined?LF_CFG.explorerUrl+"/token/"+c+"/instance/"+t:null}
+let _lfCfgPromise=null;
 async function loadLfConfig(){
+ if(_lfCfgPromise)return _lfCfgPromise;
+ _lfCfgPromise=(async()=>{
  try{const r=await fetch("/api/config");if(r.ok){LF_CFG={...LF_CFG,...await r.json()}}}catch(e){}
  try{const r=await fetch("/api/wallet");
   if(r.ok){const d=await r.json();
    if(d.wallet&&!S.wallet)S.wallet={addr:d.wallet.address,linked:true};
    if(d.config)LF_CFG={...LF_CFG,...d.config};
   }}catch(e){}
-}
+ })();return _lfCfgPromise}
 loadLfConfig();
 function shortAddr(a){return a?a.slice(0,6)+"…"+a.slice(-4):""}
 async function ensureLiteForgeChain(){
@@ -9416,12 +9427,12 @@ async function listNftForSale(token,contract){
  const price=($("#sellprice").value||"").trim();
  if(!price){toast("Enter a price first");sfx("error");return}
  const n=S.nfts.find(x=>x.token===token);
- if(!(await ensureLinkedWallet()))return;
  const curLabel=sellCur==="aegis"?"AEGIS":"zkLTC";
  if(!(await lfConfirm("List "+CARDS[n.id].name+" NFT #"+token+" for "+price+" "+curLabel+"?\n\n"+
   "Market fee 5% — you receive 95% when it sells.\n"+
   "Your wallet will transfer the NFT to the marketplace escrow wallet (testnet escrow, plain transfer, gas only, never an approval). "+
   "While listed you cannot burn it. Cancel anytime before it sells and the NFT returns to your wallet.")))return;
+ if(!(await ensureLinkedWallet()))return;
  NFTMKT.busy=true;
  try{
   const r=await nftMarketPost("/api/nft-market/list-intent",
@@ -9929,6 +9940,7 @@ function duelLogOpen(){
  ov.classList.add("on");sfx("click");
  const box=ov.querySelector(".resultbox");if(box)box.scrollTop=box.scrollHeight}
 function renderDuel(){
+ try{if(D&&!D.pvpServer&&!D.over)localStorage.setItem("lf_casual_duel_"+(typeof lfUsername!=="undefined"&&lfUsername?lfUsername.toLowerCase():"guest"),JSON.stringify(D))}catch(e){}
  if(!D)return;
  if(D.log&&(D._logSeen!==D.log||D._logForce)){D._logSeen=D.log;D._logForce=false;D.logHist=D.logHist||[];
   D.logHist.push(D.log);if(D.logHist.length>80)D.logHist.shift()}
@@ -9964,7 +9976,7 @@ function renderDuel(){
   :D.phase==="battle"?(foeEmpty?(canDirect?"Enemy field is empty — DIRECT ATTACK!":"Enemy field is empty, but you cannot attack directly: "+_directWhy+".")
     :(D.me.monsters.filter(m=>m&&m.faceup&&m.pos==="atk").length&&D.me.monsters.filter(m=>m&&m.faceup&&m.pos==="atk").every(m=>m.attacked)
       ?"All your Attack Position monsters have attacked — End Turn when ready."
-      :D.attacker!==null?"Tap an enemy monster to attack!":"Tap your monster, then tap a target."))
+      :D.attacker!==null?D.ai.monsters.some(Boolean)?"Tap an enemy monster to attack!":"Enemy field is empty — tap DIRECT ATTACK!":"Tap your monster, then tap a target."))
   :D.me.monsters.some(m=>m&&m.pos==="def"&&canSwitchPos(m))
     ?"Tap your Defense monster — switch it to Attack Position."
     :"Tap a hand card to summon.";
@@ -10043,7 +10055,9 @@ function renderDuel(){
 }
 function quitDuel(){
  if(D&&D.pvpServer&&!D.over){if(!confirmQuit())return;clearDuelPrompts();pvpAction({type:"surrender"});return}
- if(D&&!D.over&&!confirmQuit())return;clearDuelPrompts();D=null;go("home")}
+ if(D&&!D.over&&!confirmQuit())return;clearDuelPrompts();
+ try{localStorage.removeItem("lf_casual_duel_"+(typeof lfUsername!=="undefined"&&lfUsername?lfUsername.toLowerCase():"guest"))}catch(e){}
+ D=null;go("home")}
 let quitArmed=false;
 function confirmQuit(){if(quitArmed){quitArmed=false;return true}quitArmed=true;toast("Tap ✕ again to surrender — you lose, opponent wins. Duel mission still counts, win mission does not.",5000);setTimeout(()=>quitArmed=false,2600);return false}
 function tributeNeeded(c){return c.lv>=7?2:c.lv>=5?1:0}
@@ -10501,6 +10515,7 @@ function ownMonsterDetail(i){
  }else if(!D.over){
   acts=`<span class="nftnote">${!m.faceup?"Your Set monster — Flip Summon it in your next Main Phase.":m.pos==="def"?"Defense Position — switch to Attack in your next Main Phase.":"Attack Position."}</span>`;
  }
+ if(m.faceup&&CARDS[m.id].kind==="monster")acts+=`<span class="nftnote">Current ATK ${atkOf(m)} / DEF ${defOf(m)}${D.field&&CARDS[m.id].pack===CARDS[D.field.id].pack?" (Field Spell +300 ATK / −200 DEF)":""}</span>`;
  sfx("click");showDetail(m.id,acts);
 }
 async function switchPosition(i){
@@ -10576,7 +10591,7 @@ async function zoneTap(side,i){
     if(D.attacker!==null){const ae=zoneEl("me",i);if(ae)ae.classList.add("attacker");
      D.ai.monsters.forEach((t,j)=>{if(t){const te=zoneEl("ai",j);if(te)te.classList.add("targetable")}});
      if(!D.ai.monsters.some(Boolean))renderDuel()}
-    const hl=document.querySelector(".hintline");if(hl)hl.textContent=D.attacker!==null?"Tap an enemy monster to attack!":"Tap your monster, then tap a target."}
+    const hl=document.querySelector(".hintline");if(hl)hl.textContent=D.attacker!==null?D.ai.monsters.some(Boolean)?"Tap an enemy monster to attack!":"Enemy field is empty — tap DIRECT ATTACK!":"Tap your monster, then tap a target."}
    else if(m&&m.pos==="def")ownMonsterDetail(i);
    else if(m)toast("That monster already attacked");
    return}
@@ -10941,7 +10956,7 @@ function quickPlayPrompt(h){
    +`<div class="tpopts"><div class="tpopt tpopt-static"><img src="${A}${c.img}.webp" alt="" onerror="this.onerror=null;this.src='assets/hero.webp'"><span class="tptx"><b class="tpname">${esc(c.name)}</b><small class="tpeff">${esc(shortFx(c.desc))}</small></span></div></div>`
    +`<div class="tpbar"><i></i></div><div class="tpbtns"><button class="tpact tpgo-btn">ACTIVATE</button><button class="tpskip">PASS</button></div>`;
   document.body.appendChild(el);sfx("trap");
-  const bar=el.querySelector(".tpbar i");const t0=Date.now(),LIMIT=30000;let done=false;
+  const bar=el.querySelector(".tpbar i");const t0=Date.now(),LIMIT=deadlineMs?Math.max(3000,deadlineMs-Date.now()):45000;let done=false;
   const finish=v=>{if(done)return;done=true;_trapPromptFinishers.delete(finish);
    el.classList.add("leaving");setTimeout(()=>el.remove(),200);resolve(v)};
   _trapPromptFinishers.add(finish);
@@ -10989,7 +11004,7 @@ function clearDuelPrompts(){
  if(D){D.pending=null;D.attacker=null;D.endQueued=false;D.directQueued=false;D.trapFx=null}
 }
 function duelAlive(gen){return gen===_duelGen&&!!D&&!D.over}
-function trapPrompt(cardId,attackerName,counter,options,fieldName,promptText){
+function trapPrompt(cardId,attackerName,counter,options,fieldName,promptText,deadlineMs){
  return new Promise(resolve=>{
   if(!document.querySelector("#scr-duel.on")){resolve(null);return}
   const opts=(options&&options.length)?options:[{id:cardId,zone:null}];
@@ -11903,7 +11918,8 @@ async function pvpPendingPrompt(view){
  const pick=await trapPrompt(opts[0].id,attName,pend.stage!=="trap",opts,
   pend.stage==="fieldcounter"&&pend.fieldId&&CARDS[pend.fieldId]?CARDS[pend.fieldId].name:null,
   pend.stage==="allfather"&&pend.cardId&&CARDS[pend.cardId]
-   ?"Negate <b>"+esc(CARDS[pend.cardId].name)+"</b> with Allfather Storm King?":null);
+   ?"Negate <b>"+esc(CARDS[pend.cardId].name)+"</b> with Allfather Storm King?":null,
+  pend.deadline?pend.deadline-(PVP.clockOffset||0):null);
  if(PVP.matchId===view.matchId&&D&&D.pvpServer&&!D.over)
   pvpAction({type:"trapResponse",activate:!!pick,zone:pick?pick.zone:null});
 }
@@ -13478,6 +13494,17 @@ function enterGame(msg){
  try{if(Object.keys(PRED.bets).length||PRED.duelBet)predStart()}catch(e){}
  const ok=saveGame(true);
  if(msg)toast(ok?msg:msg+" ⚠ Save failed — open Settings → Backup now.");
+ try{const k="lf_casual_duel_"+(typeof lfUsername!=="undefined"&&lfUsername?lfUsername.toLowerCase():"guest");
+  const raw=localStorage.getItem(k);
+  if(raw){const snap=JSON.parse(raw);
+   if(snap&&!snap.over&&snap.me&&snap.ai){
+    lfConfirm("An unfinished Casual duel was found. Resume it?","RESUME DUEL").then(yes=>{
+     if(yes){D=snap;D.busy=false;D.pending=null;D.attacker=null;D.aiRunning=false;
+      document.querySelectorAll(".screen").forEach(e=>e.classList.remove("on"));
+      const ds=$("#scr-duel");if(ds)ds.classList.add("on");renderDuel();
+      if(!D.myTurn&&typeof aiTurn==="function")aiTurn();
+     }else{try{localStorage.removeItem(k)}catch(e){}}});
+   }}}catch(e){}
 }
 function logout(){
  if((AUTH.user||AUTH.guest)&&!saveGame(true)){
@@ -13804,14 +13831,14 @@ async function lfMaybeImportLegacy(force){
   (+sv.token||0)+" AEGIS, "+(+sv.wins||0)+" wins.\n\n"+
   "Import it into your server account \""+lfUsername+"\"? "+
   "This is one-time only and never removes anything from your server account.";
- if(!(await lfConfirm(msg)))return;
+ if(!(await lfConfirm(msg))){try{localStorage.setItem(flag,"declined")}catch(e){}return}
  try{
   const r=await fetch("/api/claim-legacy",{method:"POST",
    headers:{"content-type":"application/json"},body:JSON.stringify({state:sv})});
   const data=await r.json().catch(()=>({}));
   if(r.ok){try{localStorage.setItem(flag,"1")}catch(e){}
    lfImportChecked=true;lfApply(data);toast("Old progress imported into your server account!");return}
-  if(r.status===409){try{localStorage.setItem(flag,"1")}catch(e){}
+  if(r.status===409||r.status===403){try{localStorage.setItem(flag,"1")}catch(e){}
    toast("Legacy data was already claimed for this account.");return}
   toast(data.error||"Import failed. Your old data is still on this device.");
  }catch(e){toast("Cannot reach the account server. Import not done.")}}
