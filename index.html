@@ -8693,7 +8693,8 @@ function dupeExcess(){
   .map(id=>({id,rar:CARDS[id].rar,have:S.owned[id],excess:S.owned[id]-keep,
              gems:(S.owned[id]-keep)*(rates[CARDS[id].rar]||0)}))
   .sort((a,b)=>({UR:0,SR:1,R:2}[a.rar]-{UR:0,SR:1,R:2}[b.rar])||b.excess-a.excess);
- return {keep,rates,rows,totalCards:rows.reduce((a,r)=>a+r.excess,0),
+ return {keep,rates,rows,dailyCap:cfg.dailyCap??500,
+         totalCards:rows.reduce((a,r)=>a+r.excess,0),
          totalGems:rows.reduce((a,r)=>a+r.gems,0)};
 }
 function burnMenuHTML(){
@@ -8702,12 +8703,13 @@ function burnMenuHTML(){
  :`<div class="burnpanel"><h3>🔥 Burn Duplicates → Gems</h3>
   <p>You keep your first <b>${d.keep} copies</b> of every card. Excess copies burn for <b>Gems only</b>:
   R <b><span class="dia">◆</span> +${d.rates.R}</b> · SR <b><span class="dia">◆</span> +${d.rates.SR}</b> · UR <b><span class="dia">◆</span> +${d.rates.UR}</b> Gems each.
-  UR copies also feed Combine (${LF_CFG.combineRequired??10} copies → NFT chance) — burn them only if you are sure.</p>
-  ${d.rows.length?`<button class="burnallbtn" onclick="burnDupes(null)">🔥 BURN ALL ${d.totalCards} EXCESS → +<span class="dia">◆</span> ${d.totalGems.toLocaleString()} GEMS</button>`
+  UR copies also feed Combine (${LF_CFG.combineRequired??10} copies → NFT chance) — burn them only if you are sure.
+  Daily cap: <b><span class="dia">◆</span> ${d.dailyCap.toLocaleString()} Gems/day</b> — excess beyond today's cap stays in your collection for tomorrow.</p>
+  ${d.rows.length?`<button class="burnallbtn" onclick="burnDupes(null)">🔥 BURN EXCESS → UP TO +<span class="dia">◆</span> ${Math.min(d.totalGems,d.dailyCap).toLocaleString()} GEMS TODAY</button>`
    +'<div class="cbgrid">'+d.rows.map(r=>`<div class="burnrow"><img src="${A}${CARDS[r.id].img}.webp" alt="">
      <div class="cbinfo"><b>${CARDS[r.id].name}</b>
      <small>${r.rar} · ×${r.have} owned · ${r.excess} excess</small></div>
-     <button class="burndupebtn" onclick="burnDupes('${r.id}')">BURN ×${r.excess}<br>+<span class="dia">◆</span> ${r.gems.toLocaleString()} Gems</button></div>`).join("")+'</div>' 
+     <button class="burndupebtn" onclick="burnDupes('${r.id}')">BURN ×${r.excess}<br>up to +<span class="dia">◆</span> ${Math.min(r.gems,d.dailyCap).toLocaleString()} Gems</button></div>`).join("")+'</div>' 
   :`<p class="burnempty">No duplicate copies above ${d.keep} right now. Open packs and excess copies will appear here.</p>`}
  </div>`;
  const nftPanel=`<div class="burnpanel"><h3>◈ Burn NFT Cards</h3>
@@ -8724,14 +8726,15 @@ async function burnDupes(cardId){
  const row=cardId?d.rows.find(r=>r.id===cardId):null;
  if(cardId&&!row){toast("No excess copies of that card to burn");return}
  if(!cardId&&!d.totalCards){toast("No duplicate copies above "+d.keep+" to burn");return}
- const what=cardId?("Burn "+row.excess+" excess "+CARDS[cardId].name+" ("+row.rar+")?\n\nYou keep "+d.keep+" copies. Payout: +"+row.gems.toLocaleString()+" Gems.")
-  :("Burn all "+d.totalCards+" excess duplicate cards?\n\nYou keep "+d.keep+" copies of every card. Payout: +"+d.totalGems.toLocaleString()+" Gems.");
- if(!(await lfConfirm(what,cardId?"BURN · +"+row.gems.toLocaleString()+" GEMS":"BURN ALL · +"+d.totalGems.toLocaleString()+" GEMS")))return;
+ const capNote="\n\nDaily burn cap: "+d.dailyCap.toLocaleString()+" Gems/day — only copies that fit today's remaining cap burn, the rest stay for tomorrow.";
+ const what=cardId?("Burn "+row.excess+" excess "+CARDS[cardId].name+" ("+row.rar+")?\n\nYou keep "+d.keep+" copies. Payout: up to +"+Math.min(row.gems,d.dailyCap).toLocaleString()+" Gems."+capNote)
+  :("Burn "+d.totalCards+" excess duplicate cards?\n\nYou keep "+d.keep+" copies of every card. Payout: up to +"+Math.min(d.totalGems,d.dailyCap).toLocaleString()+" Gems today."+capNote);
+ if(!(await lfConfirm(what,cardId?"BURN · UP TO +"+Math.min(row.gems,d.dailyCap).toLocaleString()+" GEMS":"BURN · UP TO +"+Math.min(d.totalGems,d.dailyCap).toLocaleString()+" GEMS")))return;
  _burnBusy=true;
  try{
   const r=await lfEcon("/api/econ/burn-duplicates",cardId?{cardId,currency:"gems"}:{currency:"gems"});
   sfx("gacha");renderCollection();updateHomeBadges();
-  toast("🔥 Burned "+r.totalBurned+" duplicate card"+(r.totalBurned>1?"s":"")+" → +"+r.payout.toLocaleString()+" Gems");
+  toast("🔥 Burned "+r.totalBurned+" duplicate card"+(r.totalBurned>1?"s":"")+" → +"+r.payout.toLocaleString()+" Gems"+(r.remainingToday!=null?" · "+r.remainingToday.toLocaleString()+" Gems burn cap left today":""));
  }catch(e){sfx("error");toast("Burn failed: "+((e&&e.message)||e))}
  finally{_burnBusy=false}
 }

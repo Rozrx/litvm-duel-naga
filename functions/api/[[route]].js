@@ -473,7 +473,8 @@ function publicConfig() {
     packCost: PACK_COST,
     packRates: { normal: { UR: 2, SR: 25, R: 73 }, premium: { UR: 15, SR: 45, R: 40 } },
     gachaPity: { limit: PITY_LIMIT, coinOnly: true, boxCounts: 10 },
-    dupeBurn: { keep: DUPE_KEEP, rates: DUPE_BURN_RATES },
+    dupeBurn: { keep: DUPE_KEEP, rates: DUPE_BURN_RATES,
+      dailyCap: DUPE_BURN_DAILY_CAP },
     exchange: { gemsCost: EXCHANGE_GEMS_COST, gemsCoin: EXCHANGE_GEMS_COIN,
       gemsFeePct: EXCHANGE_GEMS_FEE_PCT, gemsDailyCap: EXCHANGE_GEMS_DAILY_CAP,
       aegisCost: EXCHANGE_AEGIS_COST_TENTHS / 10, aegisCoin: EXCHANGE_AEGIS_COIN,
@@ -1666,6 +1667,7 @@ const SELL_PRICE = { UR: 350, SR: 140, R: 50 }; // matches frontend sellPrice()
    NFT burn is separate and still pays 10,000 AEGIS. */
 const DUPE_KEEP = 3;
 const DUPE_BURN_RATES = { R: 10, SR: 50, UR: 200 }; // Gems per excess copy (Bos approved 18 Des)
+const DUPE_BURN_DAILY_CAP = 500; // max Gems/day from duplicate burn (Bos 19 Des)
 /* Exchange (owner decision 2026-12-19): Coin must stay scarce for
    premium gacha. 100 Gems = 5 Coin, 10% fee burned,
    max 1,000 Gems/day/account (= max 50 Coin/day). AEGIS->Coin: 10 = 50 Coin. */
@@ -2168,6 +2170,12 @@ async function claimCounterRelease(db, userId, key, amount) {
   if (!(amount > 0)) return;
   await db.prepare(`UPDATE claims SET created_at = MAX(0, created_at - ?)
     WHERE user_id = ? AND claim_key = ?`).bind(amount, userId, key).run();
+}
+async function claimCounterUsed(db, userId, key) {
+  const row = await db.prepare(
+    "SELECT created_at FROM claims WHERE user_id = ? AND claim_key = ?")
+    .bind(userId, key).first();
+  return row ? Math.max(0, Number(row.created_at) || 0) : 0;
 }
 // New positions: free = Gems, NFT holder = $AEGIS + Gems bonus 2x.
 // Currency/bonus_currency are recorded per position, so older Coin
@@ -6802,33 +6810,81 @@ export async function onRequest(context) {
         const onlyCard = body.cardId ? String(body.cardId) : null;
         if (onlyCard && !CARD_INFO[onlyCard])
           return json({ error: "Invalid card." }, 400);
-        const ownedMap = await loadOwned(db, user.id);
-        const targets = (onlyCard ? [onlyCard] : Object.keys(ownedMap))
-          .filter((id) => CARD_INFO[id] && (ownedMap[id] || 0) > DUPE_KEEP);
-        const details = [];
-        let totalBurned = 0, payout = 0;
-        for (const cardId of targets) {
-          const excess = ownedMap[cardId] - DUPE_KEEP;
-          // Guarded: qty can never drop below DUPE_KEEP, even racing.
-          const upd = await db.prepare(
-            "UPDATE cards_owned SET qty = qty - ? WHERE user_id = ? AND card_id = ? AND qty - ? >= ?")
-            .bind(excess, user.id, cardId, excess, DUPE_KEEP).run();
-          if (!upd.meta || upd.meta.changes !== 1) continue;
-          const rar = CARD_INFO[cardId].rar;
-          const rate = DUPE_BURN_RATES[rar];
-          details.push({ cardId, rar, qty: excess, rate, payout: excess * rate });
-          totalBurned += excess;
-          payout += excess * rate;
+        /* Batas burn duplikat 500 Gems/hari WIB (Bos 19 Des): payout
+           direservasi atomik (CAS) SEBELUM kartu dibakar, jadi request
+           bersamaan tidak bisa menembus cap. Burn parsial: hanya
+           salinan yang muat sisa kuota hari itu yang dibakar, sisanya
+           tetap di koleksi untuk besok. Urutan R -> SR -> UR supaya
+           salinan UR (bahan Combine) paling akhir ikut terbakar. */
+        const capKey = `dupe_burn_gems|${serverDay()}`;
+        for (let attempt = 0; attempt < 3; attempt++) {
+          const usedToday = await claimCounterUsed(db, user.id, capKey);
+          const remaining = DUPE_BURN_DAILY_CAP - usedToday;
+          if (remaining <= 0)
+            return json({ error: `Daily duplicate burn cap reached (${DUPE_BURN_DAILY_CAP} Gems/day). Burn again tomorrow.`,
+              dailyCap: DUPE_BURN_DAILY_CAP, burnedToday: usedToday,
+              remainingToday: 0 }, 429);
+          const ownedMap = await loadOwned(db, user.id);
+          const targets = (onlyCard ? [onlyCard] : Object.keys(ownedMap))
+            .filter((id) => CARD_INFO[id] && (ownedMap[id] || 0) > DUPE_KEEP)
+            .sort((a, b) => DUPE_BURN_RATES[CARD_INFO[a].rar] -
+                            DUPE_BURN_RATES[CARD_INFO[b].rar]);
+          if (!targets.length)
+            return json({ error: onlyCard
+              ? `No excess copies to burn — you keep your first ${DUPE_KEEP}.`
+              : `No duplicate copies above ${DUPE_KEEP} to burn.` }, 400);
+          // Rencana burn sebatas sisa kuota (salinan utuh saja).
+          const plan = [];
+          let planPayout = 0;
+          for (const cardId of targets) {
+            const rar = CARD_INFO[cardId].rar;
+            const rate = DUPE_BURN_RATES[rar];
+            const excess = ownedMap[cardId] - DUPE_KEEP;
+            const copies = Math.min(excess,
+              Math.floor((remaining - planPayout) / rate));
+            if (copies > 0) {
+              plan.push({ cardId, rar, qty: copies, rate,
+                payout: copies * rate });
+              planPayout += copies * rate;
+            }
+          }
+          if (!planPayout)
+            return json({ error: `Daily duplicate burn cap almost reached — only ${remaining} Gems left today, not enough for these copies. Burn again tomorrow.`,
+              dailyCap: DUPE_BURN_DAILY_CAP, burnedToday: usedToday,
+              remainingToday: remaining }, 429);
+          const reservedTotal = await claimCounterReserve(db, user.id,
+            capKey, planPayout, DUPE_BURN_DAILY_CAP);
+          if (reservedTotal < 0) continue; // kalah race: hitung ulang sisa kuota
+          const details = [];
+          let totalBurned = 0, payout = 0;
+          for (const step of plan) {
+            // Guarded: qty can never drop below DUPE_KEEP, even racing.
+            const upd = await db.prepare(
+              "UPDATE cards_owned SET qty = qty - ? WHERE user_id = ? AND card_id = ? AND qty - ? >= ?")
+              .bind(step.qty, user.id, step.cardId, step.qty, DUPE_KEEP).run();
+            if (!upd.meta || upd.meta.changes !== 1) continue;
+            details.push(step);
+            totalBurned += step.qty;
+            payout += step.payout;
+          }
+          if (payout < planPayout)
+            await claimCounterRelease(db, user.id, capKey, planPayout - payout);
+          if (!totalBurned)
+            return json({ error: onlyCard
+              ? `No excess copies to burn — you keep your first ${DUPE_KEEP}.`
+              : `No duplicate copies above ${DUPE_KEEP} to burn.` }, 400);
+          await adjustBalance(db, user.id, currency, payout);
+          const burnedToday = reservedTotal - (planPayout - payout);
+          await ledger(db, user.id, "dupe_burn",
+            { currency, totalBurned, payout, keep: DUPE_KEEP, details,
+              dailyCap: DUPE_BURN_DAILY_CAP, burnedToday });
+          return json({ ok: true, currency, totalBurned, payout, details,
+            dailyCap: DUPE_BURN_DAILY_CAP, burnedToday,
+            remainingToday: DUPE_BURN_DAILY_CAP - burnedToday,
+            state: await syncMirror(db, user) });
         }
-        if (!totalBurned)
-          return json({ error: onlyCard
-            ? `No excess copies to burn — you keep your first ${DUPE_KEEP}.`
-            : `No duplicate copies above ${DUPE_KEEP} to burn.` }, 400);
-        await adjustBalance(db, user.id, currency, payout);
-        await ledger(db, user.id, "dupe_burn",
-          { currency, totalBurned, payout, keep: DUPE_KEEP, details });
-        return json({ ok: true, currency, totalBurned, payout, details,
-          state: await syncMirror(db, user) });
+        return json({ error: `Daily duplicate burn cap reached (${DUPE_BURN_DAILY_CAP} Gems/day). Burn again tomorrow.`,
+          dailyCap: DUPE_BURN_DAILY_CAP, remainingToday: 0 }, 429);
       }
 
       if (route === "econ/exchange" && method === "POST") {
