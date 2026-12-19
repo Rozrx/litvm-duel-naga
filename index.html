@@ -9965,6 +9965,63 @@ function duelLogOpen(){
   <div class="actrow" style="justify-content:center"><button class="actbtn" style="flex:none;width:auto;padding:9px 34px;border-radius:10px;background:linear-gradient(180deg,#123a6e,#0a2247);border:1.5px solid #d9b45c;color:#ffe9b0;font-size:14px;letter-spacing:1px" onclick="document.getElementById('duellogov').classList.remove('on')">CLOSE</button></div></div>`;
  ov.classList.add("on");sfx("click");
  const box=ov.querySelector(".resultbox");if(box)box.scrollTop=box.scrollHeight}
+/* Hint duel selalu dari keadaan nyata (Bos 19 Des): sesudah summon
+   tidak lagi menyuruh summon, Battle tanpa monster tidak lagi
+   menyuruh tap monster. Satu sumber untuk render + tap attacker. */
+function duelHint(){
+ if(!D)return "";
+ if(D.over)return "Duel finished.";
+ if(D.pending)return D.pending.fx==="stkill"?"Tap a glowing enemy Set card or Field Spell to destroy it."
+  :D.pending.fx==="boost"?"Tap YOUR glowing monster — it gains +700 ATK."
+  :D.pending.fx==="destroy"?"Tap a glowing ENEMY monster to destroy it."
+  :"Tap a glowing target.";
+ const mine=D.me.monsters.filter(Boolean),foeEmpty=!D.ai.monsters.some(Boolean);
+ const ready=mine.filter(m=>m.faceup&&m.pos==="atk"&&!m.attacked);
+ const canBattle=D.pvpServer?!D.firstTurn:D.turn>1;
+ const next=canBattle?"Battle Phase or End Turn":"End Turn";
+ if(D.phase==="battle"){
+  const att=D.attacker!==null?D.me.monsters[D.attacker]:null;
+  if(att&&att.faceup&&att.pos==="atk"&&!att.attacked)
+   return foeEmpty?"Enemy field is empty — tap DIRECT ATTACK!":"Tap an enemy monster to attack!";
+  if(ready.length)return foeEmpty?"Enemy field is empty — DIRECT ATTACK!":"Tap your monster, then tap a target.";
+  if(!mine.length)return "No monster to attack with — End Turn. Summon one in your next Main Phase.";
+  if(mine.every(m=>!m.faceup))return "Your monster is face-down — End Turn, Flip Summon next Main Phase.";
+  if(mine.every(m=>m.pos==="def"))return "Defense Position only — End Turn, switch to Attack next Main Phase.";
+  if(mine.filter(m=>m.faceup&&m.pos==="atk").every(m=>m.attacked))
+   return "All your Attack Position monsters have attacked — End Turn when ready.";
+  return "No monster can attack right now — End Turn when ready.";
+ }
+ /* Main Phase */
+ if(!D.me.extraUsed&&(D.me.extra||[]).some(id=>fusionZones(D.me,id)))
+  return "Fusion ready — tap your Extra Deck!";
+ const own=mine.length,free=D.me.monsters.some(m=>!m),stFree=D.me.st.some(x=>!x);
+ const summonable=!D.summonUsed&&D.me.hand.some(h=>{const c=CARDS[h.id];
+  if(!c||c.kind!=="monster"||c.ritual)return false;
+  const need=tributeNeeded(c);return need<=own&&(free||need>0)});
+ if(summonable)return "Tap a hand card to summon.";
+ const rite=D.me.hand.find(h=>CARDS[h.id]&&CARDS[h.id].fx==="ritual");
+ const ritualable=rite&&D.me.hand.some(h=>{const c=CARDS[h.id];
+  return c&&c.kind==="monster"&&c.ritual&&ritualPlan(D.me,[rite.uid,h.uid],c.lv)});
+ if(ritualable)return "Tap your Ritual Spell to Ritual Summon.";
+ const playable=D.me.hand.some(h=>{const c=CARDS[h.id];if(!c)return false;
+  if(c.field)return true;
+  if(c.kind==="trap")return stFree;
+  if(c.kind!=="spell")return false;
+  if(c.fx==="ritual")return false;
+  if(c.fx==="destroy")return D.ai.monsters.some(Boolean)||stFree;
+  if(c.fx==="boost")return mine.some(m=>m.faceup)||stFree;
+  if(c.fx==="stkill")return D.ai.st.some(Boolean)||(D.field&&D.field.side==="ai")||stFree;
+  return true});
+ if(playable)return D.summonUsed?`Summon used — play a Spell/Trap, ${next}.`:"Tap a Spell/Trap in hand, or "+next+".";
+ if(mine.some(m=>m.pos==="def"&&canSwitchPos(m)))
+  return "Tap your Defense monster — switch it to Attack Position.";
+ if(D.summonUsed)return `Normal Summon used — ${next}.`;
+ if(!D.me.hand.length)return `Hand is empty — ${next}.`;
+ if(!free)return `Monster Zones are full — ${next}.`;
+ if(D.me.hand.some(h=>{const c=CARDS[h.id];return c&&c.kind==="monster"&&!c.ritual}))
+  return `No monster can be Summoned yet (Tribute needed) — ${next}.`;
+ return `Nothing to play — ${next}.`;
+}
 function renderDuel(){
  try{if(D&&!D.pvpServer&&!D.over)localStorage.setItem("lf_casual_duel_"+(typeof lfUsername!=="undefined"&&lfUsername?lfUsername.toLowerCase():"guest"),JSON.stringify(D))}catch(e){}
  if(!D)return;
@@ -9987,25 +10044,7 @@ function renderDuel(){
  const _directReady=D.me.monsters.find(m=>m&&m.faceup&&m.pos==="atk"&&!m.attacked);
  const directBtn2=canDirect&&D.attacker===null&&_directReady
   ?_directBtnHTML("directAttackPick()",CARDS[_directReady.id].name):"";
- const _directWhy=(()=>{const ms=D.me.monsters.filter(Boolean);
-   if(!D.myTurn)return "it is your opponent's turn";
-   if(!ms.length)return "you control no monster — Summon one in your next Main Phase";
-   if(ms.every(m=>!m.faceup))return "your monster is face-down — Flip Summon it in your next Main Phase";
-   if(ms.every(m=>m.pos==="def"))return "your monsters are in Defense Position — switch one to Attack in your next Main Phase";
-   if(ms.filter(m=>m.faceup&&m.pos==="atk").every(m=>m.attacked))return "your Attack Position monsters have already attacked this turn — End Turn when ready";
-   return "no Attack Position monster can attack right now"})();
- const hint=D.over?"Duel finished."
-  :D.pending?(D.pending.fx==="stkill"?"Tap a glowing enemy Set card or Field Spell to destroy it."
-    :D.pending.fx==="boost"?"Tap YOUR glowing monster — it gains +700 ATK."
-    :D.pending.fx==="destroy"?"Tap a glowing ENEMY monster to destroy it."
-    :"Tap a glowing target.")
-  :D.phase==="battle"?(foeEmpty?(canDirect?"Enemy field is empty — DIRECT ATTACK!":"Enemy field is empty, but you cannot attack directly: "+_directWhy+".")
-    :(D.me.monsters.filter(m=>m&&m.faceup&&m.pos==="atk").length&&D.me.monsters.filter(m=>m&&m.faceup&&m.pos==="atk").every(m=>m.attacked)
-      ?"All your Attack Position monsters have attacked — End Turn when ready."
-      :D.attacker!==null?D.ai.monsters.some(Boolean)?"Tap an enemy monster to attack!":"Enemy field is empty — tap DIRECT ATTACK!":"Tap your monster, then tap a target."))
-  :D.me.monsters.some(m=>m&&m.pos==="def"&&canSwitchPos(m))
-    ?"Tap your Defense monster — switch it to Attack Position."
-    :"Tap a hand card to summon.";
+ const hint=duelHint();
  /* anti glitch: simpan node hologram lama per zona+kartu, pasang lagi
     sesudah render — animasi float tidak restart dari nol dan gambar
     tidak decode ulang tiap renderDuel (penyebab kedap-kedip/kejang) */
@@ -10125,7 +10164,7 @@ function handTap(i){
   }
  }else if(D.phase==="battle"){
   acts=isQuickPlay(c)?`<button class="actbtn" onclick="activateSpell(${i})">ACTIVATE QUICK-PLAY</button><span class="nftnote">Quick-Play Spells may activate from hand on YOUR turn. To use one on your opponent's turn, Set it first.</span>`
-   :`<span style="font-weight:800;color:#ffd28a">Battle Phase — summons and Normal Spells wait for your next Main Phase. Tap your monster to attack${!D.ai.monsters.some(Boolean)?", or DIRECT ATTACK (enemy field empty)":""}.</span>`;
+:`<span style="font-weight:800;color:#ffd28a">Battle Phase — summons and Normal Spells wait for your next Main Phase. ${duelHint()}</span>`;
  }
  showDetail(h.id,acts);
 }
@@ -10617,7 +10656,7 @@ async function zoneTap(side,i){
     if(D.attacker!==null){const ae=zoneEl("me",i);if(ae)ae.classList.add("attacker");
      D.ai.monsters.forEach((t,j)=>{if(t){const te=zoneEl("ai",j);if(te)te.classList.add("targetable")}});
      if(!D.ai.monsters.some(Boolean))renderDuel()}
-    const hl=document.querySelector(".hintline");if(hl)hl.textContent=D.attacker!==null?D.ai.monsters.some(Boolean)?"Tap an enemy monster to attack!":"Enemy field is empty — tap DIRECT ATTACK!":"Tap your monster, then tap a target."}
+    const hl=document.querySelector(".hintline");if(hl&&hl.firstChild)hl.firstChild.textContent=duelHint()}
    else if(m&&m.pos==="def")ownMonsterDetail(i);
    else if(m)toast("That monster already attacked");
    return}
