@@ -1757,6 +1757,42 @@ const CARD_INFO = Object.fromEntries(CARD_POOL.map(([id, rar, pack]) => [id, { r
 const CARD_LIMITS = { veilfallenstar: 2, callancestors: 2,
   moonlitshackles: 2, mirrorbackgolem: 2, twinemberservants: 2 };
 function cardLimit(id) { return CARD_LIMITS[id] || 3; }
+/* Pasangan Ritual per seri (Mat 20 Des): Ritual Monster tanpa Ritual
+   Spell pasangannya adalah kartu mati di deck (Fenrir tanpa Rite of
+   the Ancient Labyrinth). Repair deck lama aman: pasangan yang
+   dimiliki dimasukkan (deck penuh: ganti satu kopi duplikat/aman),
+   pasangan yang tidak dimiliki -> potongan Ritual keluar DECK saja,
+   koleksi tidak pernah dihapus. */
+const RITUAL_PAIRS = { fenrir: "ritelabyrinth", odin: "ritepantheon",
+  aurelion: "riteofdawn", aegisprime: "riteofforge" };
+function repairRitualDeck(deck, owned) {
+  if (!deck || typeof deck !== "object") return deck;
+  const total = () => Object.values(deck).reduce((a, b) => a + (b || 0), 0);
+  const rarRank = { R: 0, SR: 1, UR: 2 };
+  const ritualIds = new Set([...Object.keys(RITUAL_PAIRS),
+    ...Object.values(RITUAL_PAIRS)]);
+  const addPair = (id) => {
+    if ((deck[id] || 0) > 0) return true;
+    if (!owned || !(owned[id] > 0)) return false;
+    if (total() >= 30) {
+      const cand = Object.keys(deck)
+        .filter((x) => deck[x] > 0 && !ritualIds.has(x))
+        .sort((a, b) => ((deck[b] > 1) - (deck[a] > 1)) ||
+          ((rarRank[CARD_INFO[a]?.rar] ?? 1) - (rarRank[CARD_INFO[b]?.rar] ?? 1)) ||
+          a.localeCompare(b))[0];
+      if (!cand) return false;
+      deck[cand]--; if (!deck[cand]) delete deck[cand];
+    }
+    deck[id] = 1; return true;
+  };
+  for (const [mon, spell] of Object.entries(RITUAL_PAIRS)) {
+    if ((deck[mon] || 0) > 0 && !(deck[spell] > 0) && !addPair(spell))
+      delete deck[mon];
+    if ((deck[spell] || 0) > 0 && !(deck[mon] > 0) && !addPair(mon))
+      delete deck[spell];
+  }
+  return deck;
+}
 const PACK_COST = { normal: { 1: 17, 10: 150 }, premium: { 1: 30, 10: 400 } }; // coin (Bos 18 Des: box 150, single 17)
 const PITY_LIMIT = 30; // Coin packs without UR -> next Coin pack/box guarantees UR (Bos 18 Des)
 /* Bos 19 Des: Gems/Coin terlalu gampang — misi total 300 Gems +
@@ -2219,6 +2255,8 @@ async function syncMirror(db, user) {
       state.deck[k] = Math.min(state.deck[k] || 0, owned[k] || 0, cardLimit(k));
       if (!state.deck[k]) delete state.deck[k];
     }
+  if (state.deck && typeof state.deck === "object")
+    repairRitualDeck(state.deck, state.owned || owned);
   const text = JSON.stringify(state);
   if (text !== user.state)
     await db.prepare("UPDATE users SET state = ? WHERE id = ?").bind(text, user.id).run();
@@ -3401,6 +3439,8 @@ async function pvpBuildDeck(db, user) {
       clampInt(qty, 0, cardLimit(cardId)));
     if (q > 0) { deck[cardId] = q; total += q; }
   }
+  repairRitualDeck(deck, owned);
+  total = Object.values(deck).reduce((a, b) => a + b, 0);
   if (total < 20) {
     const rarRank = { UR: 0, SR: 1, R: 2 };
     // Balanced curve, not just strongest cards: a deck of only Lv7-8
@@ -3423,6 +3463,8 @@ async function pvpBuildDeck(db, user) {
       if (total >= 20) break;
     }
   }
+  repairRitualDeck(deck, owned);
+  total = Object.values(deck).reduce((a, b) => a + b, 0);
   if (total < 20) {
     const ownedTotal = Object.values(owned).reduce((a, b) => a + b, 0);
     return { error: `Ranked PvP needs a deck of 20+ cards from your collection (you own ${ownedTotal}). Open packs in the Shop first.` };
@@ -6219,7 +6261,7 @@ export async function onRequest(context) {
           const q = clampInt(qty, 0, Math.min(cardLimit(cardId), serverState.owned[cardId] || 0));
           if (q > 0) { deck[cardId] = q; deckTotal += q; }
         }
-        if (deckTotal <= 30) next.deck = deck;
+        if (deckTotal <= 30) next.deck = repairRitualDeck(deck, serverState.owned);
       }
       delete next.extra; delete next.extraTouched; // Extra Deck dari kepemilikan server, bukan pilihan klien
       for (const f of ["history", "predHist"])
