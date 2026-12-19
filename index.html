@@ -6801,14 +6801,16 @@ function buildScreens(){
    </div>
    <div class="homehero">
     <div class="herocard" id="herocard" role="button" aria-label="View featured NFT detail" tabindex="0"></div>
-    <div class="deckpanel fusionpanel">
-     <div class="deckstack" aria-hidden="true">
-      <img src="assets/fusion-frame-typhon.webp" alt=""><img src="assets/fusion-frame-eclipsedragon.webp" alt=""><img src="assets/fusion-frame-omegaforge.webp" alt="">
+    <div class="heroright">
+     <div class="deckpanel fusionpanel">
+      <div class="deckstack" aria-hidden="true">
+       <img src="assets/fusion-frame-typhon.webp" alt=""><img src="assets/fusion-frame-eclipsedragon.webp" alt=""><img src="assets/fusion-frame-omegaforge.webp" alt="">
+      </div>
+      <b>NFT FUSION</b>
+      <small class="fusionpanel-sub">1,000 AEGIS · 100% · 4x Gems</small>
+      <button class="fusionhomebtn" onclick="S.colTab='fusion';go('collection',true)">FUSION</button>
      </div>
-     <b>NFT FUSION</b>
-     <small class="fusionpanel-sub">1,000 AEGIS · 100% · 4x Gems</small>
-     <button class="fusionhomebtn" onclick="S.colTab='fusion';go('collection',true)">FUSION</button>
-     <button class="deckbuilder" onclick="go('deck')"><span class="lfic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg></span>DECK BUILDER</button>
+     <button class="deckbuilder deckbuilderpanel" onclick="go('deck')" aria-label="Deck Builder"><span class="lfic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg></span><span class="dbtext"><b>DECK BUILDER</b><small>Build your deck</small></span><span class="dbchev" aria-hidden="true">›</span></button>
     </div>
    </div>
    <div class="herodots" id="herodots" aria-hidden="true"></div>
@@ -18534,6 +18536,49 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
 @media(min-width:768px){
  #scr-home .fusionhomebtn{width:58%;max-width:260px;height:36px;font-size:13px}
  #scr-home .deckbuilder{width:48%;max-width:240px;height:28px;font-size:10.5px}
+}
+</style>
+<style id="lf-deckbuilder-pisah">
+/* lf-deckbuilder-pisah (Bos 19 Des 21:09): Deck Builder dipisah dari
+   kotak NFT Fusion — panel sendiri di bawah panel Fusion, beda warna
+   (Fusion emas, Deck Builder biru-cyan). Tumpukan kartu Fusion
+   dipangkas supaya tinggi total kolom kanan tetap sama, Home tidak
+   overflow di HP. */
+#scr-home .heroright{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+#scr-home .heroright .fusionpanel{flex:1 1 auto;min-height:0;justify-content:center}
+#scr-home .fusionpanel .deckstack{width:94px;height:72px}
+#scr-home .fusionpanel .deckstack img{width:50px;height:70px}
+#scr-home .fusionpanel .deckstack img:nth-child(2){left:22px}
+#scr-home .fusionpanel .deckstack img:nth-child(3){left:44px}
+#scr-home .deckbuilder.deckbuilderpanel{flex:0 0 44px;width:100%;height:44px;min-height:0;
+ margin:0;padding:6px 12px;box-sizing:border-box;display:flex;align-items:center;gap:9px;
+ text-align:left;border-radius:16px;background:var(--hd-panel);
+ border:1px solid rgba(126,224,255,.55);box-shadow:var(--hd-shadow);color:#fff;cursor:pointer}
+#scr-home .deckbuilderpanel .lfic{flex:none;display:inline-flex;font-size:19px;color:#8fd8ff}
+#scr-home .deckbuilderpanel .lfic svg{width:1em;height:1em}
+#scr-home .deckbuilderpanel .dbtext{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+#scr-home .deckbuilderpanel .dbtext b{font-size:12px;letter-spacing:.1em;line-height:1.15;white-space:nowrap}
+#scr-home .deckbuilderpanel .dbtext small{font-size:9.5px;font-weight:700;color:#a9c8e8;line-height:1.15}
+#scr-home .deckbuilderpanel .dbchev{flex:none;font-size:19px;font-weight:900;color:#8fd8ff;line-height:1}
+#scr-home .deckbuilderpanel:active{transform:scale(.97);filter:brightness(1.2)}
+@media(max-width:370px){
+ #scr-home .heroright{gap:7px}
+ #scr-home .fusionpanel .deckstack{width:78px;height:56px}
+ #scr-home .fusionpanel .deckstack img{width:40px;height:54px}
+ #scr-home .fusionpanel .deckstack img:nth-child(2){left:19px}
+ #scr-home .fusionpanel .deckstack img:nth-child(3){left:38px}
+ #scr-home .deckbuilder.deckbuilderpanel{flex-basis:42px;height:42px;padding:5px 10px}
+ #scr-home .deckbuilderpanel .dbtext b{font-size:11px}
+}
+@media(min-width:768px){
+ #scr-home .heroright{gap:10px}
+ #scr-home .fusionpanel .deckstack{width:124px;height:106px}
+ #scr-home .fusionpanel .deckstack img{width:76px;height:104px}
+ #scr-home .fusionpanel .deckstack img:nth-child(2){left:24px}
+ #scr-home .fusionpanel .deckstack img:nth-child(3){left:48px}
+ #scr-home .deckbuilder.deckbuilderpanel{flex-basis:52px;height:52px;padding:8px 16px}
+ #scr-home .deckbuilderpanel .dbtext b{font-size:14px}
+ #scr-home .deckbuilderpanel .dbtext small{font-size:11px}
 }
 </style>
 </body>
