@@ -5879,7 +5879,7 @@ const LF_ICONS={
  info:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><circle cx="12" cy="7.6" r=".7" fill="currentColor"/></svg>',
  coin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="8.6"/><path d="M15.4 8.6a4.6 4.6 0 1 0 0 6.8"/></svg>',
  gem:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M7 4h10l3.5 5L12 20 3.5 9Z"/><path d="M3.5 9h17M12 20 8.6 9 12 4l3.4 5Z"/></svg>',
- flame:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c1 3.2-.6 4.8-2 6.4C8.7 10.9 8 12.2 8 14a4.4 4.4 0 0 0 8.8 0c0-1.6-.7-2.8-1.5-4-.3 1-.9 1.7-1.8 2.2.4-3.2-.3-6.4-1.5-9.2Z"/><path d="M6.5 13.5A6.8 6.8 0 0 0 5.6 17a6.6 6.6 0 0 0 13 0c0-2.4-1-4.3-2.2-6"/></svg>',
+ flame:'<svg viewBox="0 0 24 24"><defs><linearGradient id="lfflame" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#e63b00"/><stop offset=".55" stop-color="#ff7a00"/><stop offset="1" stop-color="#ffc21c"/></linearGradient></defs><path fill="url(#lfflame)" d="M12.6 1.8c.5 3.4-.9 5.2-2.6 7C8.4 10.5 7 12 7 14.3A5.2 5.2 0 0 0 17.4 14c0-2.1-1-3.7-2.1-5.2-.4 1.2-1.1 2-2.2 2.6.7-3.5.2-6.7-.5-9.6Z"/><path fill="#ffe27a" d="M12 10.2c.8 1.5 2.4 2.7 2.4 4.6a2.7 2.7 0 1 1-5.4 0c0-1.2.6-2.1 1.3-3 .2.7.6 1.2 1.2 1.6-.2-1.1 0-2.2.5-3.2Z"/><path fill="#ff5a00" opacity=".85" d="M4.6 15.2c-.4 1-.5 2-.2 3A7.4 7.4 0 0 0 12 22a7.4 7.4 0 0 0 7.6-3.8c.3-1 .2-2-.2-3-.5 1.3-1.4 2.3-2.7 3 .6-1.6.6-3.3 0-5-.3 1.9-1.2 3.4-2.7 4.6.8-2 .7-4.2-.4-6.3-.5 2.3-1.7 4-3.5 5.2.4-1.8.1-3.6-.9-5.2-.4 1.6-1.3 2.9-2.7 3.8-.8.6-1.5 1.3-1.9 2.9Z" transform="translate(0,-1.2) scale(.92) translate(1,1)"/></svg>',
  wallet:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H19v3"/><path d="M4 7.5V17a2.5 2.5 0 0 0 2.5 2.5H20v-10H6.5A2.5 2.5 0 0 1 4 7.5Z"/><circle cx="16.4" cy="14.6" r="1.1" fill="currentColor" stroke="none"/></svg>',
  cart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 5h2.2l2 11h10.4l2-8H7"/><circle cx="9" cy="20" r="1.4"/><circle cx="17.4" cy="20" r="1.4"/></svg>',
  trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6.5h15M9.5 6V4.2A1.2 1.2 0 0 1 10.7 3h2.6a1.2 1.2 0 0 1 1.2 1.2V6M6.5 6.5l.8 13A1.6 1.6 0 0 0 8.9 21h6.2a1.6 1.6 0 0 0 1.6-1.5l.8-13"/><path d="M10 10.5v6.5M14 10.5v6.5"/></svg>',
@@ -5914,7 +5914,7 @@ function lfConfirm(msg,okLabel){
   const isPack=/\b(single pack|booster box|premium pack|premium box)\b/.test(head);
   if(isPack){kind="cart";title=/box/.test(head)?"BUY BOX":"BUY PACK"}
   else if(/^buy\b|pay \d|purchase/.test(head)){kind="cart";title="Confirm Purchase"}
-  else if(/^burn\b/.test(head)){kind="flame";title="Burn this NFT?"}
+  else if(/^burn\b/.test(head)){kind="flame";title=/excess|duplicate/.test(head)?"Burn duplicates?":"Burn this NFT?"}
   else if(/^withdraw\b/.test(head)){kind="wallet";title="Confirm Withdrawal"}
   else if(/^clear\b|^delete\b|^remove\b/.test(head)){kind="trash";title="Are you sure?"}
   else if(/^sell\b|^list\b/.test(head)){kind="coin";title="Confirm Sale"}
@@ -6822,7 +6822,7 @@ function buildScreens(){
     <button class="on" onclick="go('home')"><span class="bnic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6.5 9.5V20h11V9.5"/><path d="M10 20v-5h4v5"/></svg></span>LOBBY</button>
     <button onclick="go('rank')" aria-label="Leaderboard"><span class="bnic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><!-- lf-leaderboard-nav: trofi leaderboard gaya sama --><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 5H5.5a2.5 2.5 0 0 0 2.6 4.4M16 5h2.5a2.5 2.5 0 0 1-2.6 4.4"/><path d="M12 13v3M8.5 20h7M10 16h4l.7 4H9.3z"/></svg></span>LEADERBOARD</button>
     <button onclick="go('market')" aria-label="Marketplace"><span class="bnic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><!-- lf-market-store-icon: toko + tag harga, bukan trofi --><path d="M4.5 10.5V20h15v-9.5"/><path d="M3.5 6.5 5 3.5h14l1.5 3c0 1.7-1.3 3-3 3-1.2 0-2.3-.7-2.8-1.8-.5 1.1-1.6 1.8-2.7 1.8s-2.2-.7-2.7-1.8C8.8 8.8 7.7 9.5 6.5 9.5c-1.7 0-3-1.3-3-3z"/><path d="M9.5 20v-5h5v5"/><circle cx="17.2" cy="16.8" r="2.3"/><path d="M17.2 15.9v1.8M16.6 16.4h1.2"/></svg></span>MARKETPLACE</button>
-    <button class="burnnav" onclick="S.colTab='burn';go('collection',true)" aria-label="Burn cards"><span class="bnic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><!-- lf-burn-wallet-nav: ikon premium Burn/Wallet dekat Profile --><path d="M12 3.2c.7 2.6 2 4.4 3.6 6.1 1.5 1.6 2.4 3.2 2.4 5.2a6 6 0 0 1-12 0c0-1.5.5-2.9 1.4-4.2.5 1 1.2 1.7 2.1 2.1-.3-3 .7-6.2 2.5-9.2z"/><path d="M12 20.4a3.2 3.2 0 0 1-3.2-3.2c0-1.9 1.4-3 3.2-5 1.8 2 3.2 3.1 3.2 5A3.2 3.2 0 0 1 12 20.4z"/></svg></span>BURN</button>
+    <button class="burnnav" onclick="S.colTab='burn';go('collection',true)" aria-label="Burn cards"><span class="bnic"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="lfflame2" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#e63b00"/><stop offset=".55" stop-color="#ff7a00"/><stop offset="1" stop-color="#ffc21c"/></linearGradient></defs><path fill="url(#lfflame2)" d="M12.6 1.8c.5 3.4-.9 5.2-2.6 7C8.4 10.5 7 12 7 14.3A5.2 5.2 0 0 0 17.4 14c0-2.1-1-3.7-2.1-5.2-.4 1.2-1.1 2-2.2 2.6.7-3.5.2-6.7-.5-9.6Z"/><path fill="#ffe27a" d="M12 10.2c.8 1.5 2.4 2.7 2.4 4.6a2.7 2.7 0 1 1-5.4 0c0-1.2.6-2.1 1.3-3 .2.7.6 1.2 1.2 1.6-.2-1.1 0-2.2.5-3.2Z"/></svg></span>BURN</button>
     <button class="walletnav" onclick="go('wallet')" aria-label="Wallet"><span class="bnic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.2A2.7 2.7 0 0 1 6.7 4.5H19v3"/><path d="M4 7.2V17a3 3 0 0 0 3 3h13v-8.5H7.2A3.2 3.2 0 0 1 4 8.3z"/><path d="M15.5 11.5H20v5h-4.5a2.5 2.5 0 0 1 0-5z"/><circle cx="17.2" cy="14" r=".9" fill="currentColor" stroke="none"/></svg></span>WALLET</button>
     <button onclick="go('profile')"><span class="bnic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20.5a7.5 7.5 0 0 1 14 0"/></svg></span>PROFILE</button>
    </nav>
@@ -8739,7 +8739,7 @@ async function burnDupes(cardId){
  const capNote="\n\nDaily burn cap: "+d.dailyCap.toLocaleString()+" Gems/day — only copies that fit today's remaining cap burn, the rest stay for tomorrow.";
  const what=cardId?("Burn "+row.excess+" excess "+CARDS[cardId].name+" ("+row.rar+")?\n\nYou keep "+d.keep+" copies. Payout: up to +"+Math.min(row.gems,d.dailyCap).toLocaleString()+" Gems."+capNote)
   :("Burn "+d.totalCards+" excess duplicate cards?\n\nYou keep "+d.keep+" copies of every card. Payout: up to +"+Math.min(d.totalGems,d.dailyCap).toLocaleString()+" Gems today."+capNote);
- if(!(await lfConfirm(what,cardId?"BURN · UP TO +"+Math.min(row.gems,d.dailyCap).toLocaleString()+" GEMS":"BURN · UP TO +"+Math.min(d.totalGems,d.dailyCap).toLocaleString()+" GEMS")))return;
+ if(!(await lfConfirm(what,cardId?"BURN +"+Math.min(row.gems,d.dailyCap).toLocaleString()+" GEMS":"BURN +"+Math.min(d.totalGems,d.dailyCap).toLocaleString()+" GEMS")))return;
  _burnBusy=true;
  try{
   const r=await lfEcon("/api/econ/burn-duplicates",cardId?{cardId,currency:"gems"}:{currency:"gems"});
@@ -8930,7 +8930,7 @@ async function fusionCombineNft(fid){
   "and can sell the Fusion NFT in the Marketplace. Material burns pay no AEGIS.\n\n"+
   "Your wallet will ask 3 times: burn material 1, burn material 2, mint Fusion NFT. "+
   "Each is value 0 zkLTC (gas only), never an approval. This cannot be undone.",
-  "BURN 2 NFT + "+cfg.cost.toLocaleString()+" AEGIS → FUSION NFT")))return;
+  "FUSION · "+cfg.cost.toLocaleString()+" AEGIS")))return;
  LF_FUSION.busy=true;S.minting=true;renderCollection();
  try{
   const d=await fusionApi("/api/fusion-combine/order",
@@ -8973,7 +8973,7 @@ async function cancelFusionOrder(orderId){
  const amt=ord?(ord.cost??(cur==="AEGIS"?1000:100)):1000;
  if(!(await lfConfirm(
   "Cancel this Fusion order?\n\nNo material NFT has been burned yet, so your "+amt.toLocaleString()+" "+cur+" is refunded in full and both material NFTs are released.",
-  "CANCEL · REFUND "+cur.toUpperCase())))return;
+  "REFUND "+cur.toUpperCase())))return;
  LF_FUSION.busy=true;
  try{
   await fusionApi("/api/fusion-combine/cancel",{orderId});
@@ -15608,7 +15608,7 @@ body.fx-low #scr-shop .pricebtn .coin{animation-duration:7s}
 .lfmodal-ic.k-flame,.lfmodal-ic.k-trash{color:#ffd9c4;border-color:rgba(251,146,60,.85);
  background:radial-gradient(circle at 32% 26%,rgba(249,115,22,.5),rgba(56,18,6,.94) 72%);
  box-shadow:0 10px 26px rgba(0,0,0,.48),0 0 26px rgba(249,115,22,.36),inset 0 1.5px 0 rgba(255,255,255,.35)}
-.lfmodal-title{margin:0 0 8px;font-family:Cinzel,serif;font-size:21px;font-weight:900;letter-spacing:.4px;color:#ffe9a8;
+.lfmodal-title{margin:0 0 6px;font-family:Cinzel,serif;font-size:17.5px;font-weight:900;letter-spacing:.4px;color:#ffe9a8;
  text-shadow:0 2px 12px rgba(0,0,0,.65)}
 .lfmodal-msg{margin:0;font-size:15.5px;font-weight:600;line-height:1.52;color:#eaf2ff;white-space:pre-line;overflow-wrap:anywhere}
 .lfmodal-detail{margin:14px auto 0;width:fit-content;max-width:100%;padding:8px 15px;border-radius:999px;
@@ -17818,8 +17818,8 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
 .overlay{background:rgba(2,6,23,.78)!important;
  backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
 .lfmodal,.overlay .resultbox,.storybox,.matchbox,.overlay .panel{
- position:relative;width:min(92vw,400px);max-height:calc(100dvh - 28px);overflow-y:auto;scrollbar-width:none;
- padding:22px 20px 18px;border-radius:18px!important;text-align:center;color:#eaf2ff;
+ position:relative;width:min(88vw,338px);max-height:calc(100dvh - 24px);overflow-y:auto;scrollbar-width:none;
+ padding:16px 15px 13px;border-radius:16px!important;text-align:center;color:#eaf2ff;
  background:linear-gradient(180deg,rgba(16,38,92,.88) 0%,rgba(10,28,70,.86) 55%,rgba(7,20,52,.90) 100%)!important;
  border:1px solid rgba(255,210,122,.55)!important;
  box-shadow:0 22px 54px rgba(0,0,0,.68),inset 0 1px 0 rgba(200,228,255,.22)!important;
@@ -17827,24 +17827,27 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
 .lfmodal::before,.lfmodal::after,.resultbox::before,.resultbox::after{display:none!important;content:none!important}
 .lfmodal::-webkit-scrollbar,.resultbox::-webkit-scrollbar{display:none}
 .lfmodal-corner{display:none}
-.lfmodal-ic{width:52px;height:52px;margin:0 auto 12px;border-radius:14px;color:#ffe9a8;
+.lfmodal-ic{width:42px;height:42px;margin:0 auto 8px;border-radius:12px;color:#ffe9a8;
  display:grid;place-items:center;background:rgba(255,255,255,.06);
  border:1px solid rgba(255,210,122,.55);box-shadow:none}
-.lfmodal-ic svg{width:27px;height:27px}
+.lfmodal-ic svg{width:24px;height:24px}
+.lfmodal-ic.k-flame{background:radial-gradient(circle at 50% 72%,rgba(255,122,0,.38),rgba(255,90,0,.10) 62%,rgba(255,255,255,.04));border-color:rgba(255,150,40,.75)}
+.lfmodal-ic.k-flame svg{width:31px;height:31px;filter:drop-shadow(0 2px 5px rgba(255,90,0,.55))}
+#scr-home .bottomnav .burnnav .bnic svg{width:25px;height:25px;filter:drop-shadow(0 1px 4px rgba(255,90,0,.6))}
 .lfmodal-title{margin:0 0 8px;font-family:Cinzel,serif;font-size:21px;font-weight:900;
  letter-spacing:.8px;color:#fff}
-.lfmodal-msg{margin:0;font-size:14.5px;font-weight:600;line-height:1.5;color:#dbe9ff;
+.lfmodal-msg{margin:0;font-size:13px;font-weight:600;line-height:1.42;color:#dbe9ff;
  white-space:pre-line;overflow-wrap:anywhere}
-.lfmodal-detail{margin:14px 0 0;width:auto;padding:10px 12px;border-radius:12px;
+.lfmodal-detail{margin:10px 0 0;width:auto;padding:7px 9px;border-radius:10px;
  display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;
- font-size:13px;font-weight:800;color:#bfe9ff;background:rgba(255,255,255,.06);
+ font-size:12px;font-weight:800;color:#bfe9ff;background:rgba(255,255,255,.06);
  border:1px solid rgba(125,211,252,.4);box-shadow:none}
-.lfcur-logo{display:inline-block;width:20px;height:20px;object-fit:contain;vertical-align:-5px}
+.lfcur-logo{display:inline-block;width:17px;height:17px;object-fit:contain;vertical-align:-5px}
 .lfcur-amt{white-space:nowrap}
-.lfmodal-ok .lfcur-logo{width:19px;height:19px;flex:none}
-.lfmodal-row{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:10px;margin-top:18px}
-.lfmodal-ok,.lfmodal-no{min-height:50px;padding:10px 12px;border-radius:12px;cursor:pointer;
- font-size:14.5px;font-weight:900;letter-spacing:.3px;display:flex;align-items:center;
+.lfmodal-ok .lfcur-logo{width:16px;height:16px;flex:none}
+.lfmodal-row{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:8px;margin-top:13px}
+.lfmodal-ok,.lfmodal-no{min-height:42px;padding:7px 8px;border-radius:11px;cursor:pointer;
+ font-size:12.5px;font-weight:900;letter-spacing:.3px;display:flex;align-items:center;
  justify-content:center;gap:6px;line-height:1.2;white-space:normal;flex-wrap:wrap;
  min-width:0;width:100%;box-sizing:border-box;text-align:center;overflow-wrap:anywhere}
 .lfmodal-ok{background:linear-gradient(180deg,#ffc95e,#ff8a1e 55%,#f25400);color:#fff;
@@ -17853,35 +17856,35 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
 .lfmodal-no{background:rgba(10,23,54,.75);color:#cfe6ff;border:1px solid rgba(125,211,252,.55);box-shadow:none}
 /* Victory / Defeat — navy awal, rapi */
 .resultbox .rt{font-family:Cinzel,serif;font-style:italic;font-weight:900;
- font-size:38px!important;letter-spacing:2px;line-height:1.1;margin:0;animation:none}
+ font-size:30px!important;letter-spacing:1.6px;line-height:1.1;margin:0;animation:none}
 #result .resultbox{background:linear-gradient(180deg,rgba(16,38,92,.88) 0%,rgba(10,28,70,.86) 55%,rgba(7,20,52,.90) 100%)!important;
  backdrop-filter:blur(6px) saturate(1.15)!important;-webkit-backdrop-filter:blur(6px) saturate(1.15)!important}
 .resultbox.win .rt{color:#ffe27a;text-shadow:0 2px 0 rgba(90,50,0,.8)}
 .resultbox.lose .rt{color:#ff3b30;background:none;-webkit-background-clip:initial;background-clip:initial;text-shadow:0 2px 0 rgba(90,0,0,.9),0 0 22px rgba(255,59,48,.45)}
-.resultbox .ressub{margin:10px auto 0;max-width:34ch;font-size:14.5px;line-height:1.45;
+.resultbox .ressub{margin:7px auto 0;max-width:34ch;font-size:13px;line-height:1.4;
  color:#dbe9ff;font-weight:600}
-.reschips{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 0}
+.reschips{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:11px 0 0}
 .reschip{width:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:center;
- gap:7px;min-height:48px;padding:8px 10px;border-radius:12px;
+ gap:6px;min-height:40px;padding:6px 8px;border-radius:11px;
  background:rgba(255,255,255,.06);border:1px solid rgba(255,205,90,.5);box-shadow:none}
 .reschip.gem{border-color:rgba(126,224,255,.55)}
 .reschip:nth-child(3){grid-column:1/-1}
-.reschip b{font-size:16px}
+.reschip b{font-size:14.5px}
 .reschip small{font-size:12px;letter-spacing:.4px;opacity:.92}
-.reslogo{width:25px;height:25px;object-fit:contain}
-.resultbox .resrank{margin:14px 0 0;font-size:13px!important;font-weight:800;color:#ffe9a8;line-height:1.45}
-.resultbox .resnote{margin:12px 0 0;padding:10px 12px;border-radius:12px;font-size:12.5px!important;
+.reslogo{width:21px;height:21px;object-fit:contain}
+.resultbox .resrank{margin:10px 0 0;font-size:12px!important;font-weight:800;color:#ffe9a8;line-height:1.45}
+.resultbox .resnote{margin:9px 0 0;padding:7px 9px;border-radius:10px;font-size:11.5px!important;
  line-height:1.45;font-weight:700;color:#ffd28a;background:rgba(255,180,60,.08);
  border:1px solid rgba(255,205,90,.4)}
-.resultbox .card{width:124px!important;margin:12px auto 2px}
+.resultbox .card{width:96px!important;margin:9px auto 2px}
 .resrankup{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:14px;
  padding:10px 14px;border-radius:12px;background:rgba(255,205,90,.1);
  border:1px solid rgba(255,205,90,.5);font-weight:900}
 .resrankup small{display:block;font-size:12px;color:#dbe9ff}
 .resultbox .actrow{position:sticky;bottom:-18px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;
- margin-top:18px;padding:12px 0 2px;background:linear-gradient(180deg,transparent,rgba(7,20,52,.92) 34%)}
-.resultbox .actbtn{min-width:0;width:100%;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;text-align:center;min-height:50px;padding:10px;border-radius:12px;
- font-size:14px;font-weight:900;letter-spacing:.3px;line-height:1.2;display:grid;place-items:center;
+ margin-top:13px;padding:9px 0 1px;background:linear-gradient(180deg,transparent,rgba(7,20,52,.92) 34%)}
+.resultbox .actbtn{min-width:0;width:100%;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;text-align:center;min-height:42px;padding:7px 8px;border-radius:11px;
+ font-size:12.5px;font-weight:900;letter-spacing:.3px;line-height:1.2;display:grid;place-items:center;
  background:linear-gradient(180deg,#ffc95e,#ff8a1e 55%,#f25400);color:#fff;
  border:1px solid #ffd28a;box-shadow:0 8px 20px rgba(242,84,0,.3)}
 .resultbox .actbtn.blue{background:linear-gradient(180deg,#2ea8ff,#1478e8 55%,#083f9e);
@@ -17895,13 +17898,13 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
    ringkas glass navy emas-cyan di #lf-trap-prompt-compact. */
 .overlay .panel h3,.storybox h3,.matchbox h3{color:#ffe9a8}
 @media(max-width:360px){
- .lfmodal,.overlay .resultbox{padding:18px 16px 14px}
- .resultbox .rt{font-size:32px!important}
- .lfmodal-ok,.lfmodal-no,.resultbox .actbtn{font-size:13.5px}
+ .lfmodal,.overlay .resultbox{padding:14px 13px 11px}
+ .resultbox .rt{font-size:27px!important}
+ .lfmodal-ok,.lfmodal-no,.resultbox .actbtn{font-size:12px}
 }
 @media(min-width:700px){
- .lfmodal,.overlay .resultbox{width:min(92vw,440px)}
- .resultbox .rt{font-size:44px!important}
+ .lfmodal,.overlay .resultbox{width:min(90vw,400px)}
+ .resultbox .rt{font-size:36px!important}
 }
 </style>
 </body>
