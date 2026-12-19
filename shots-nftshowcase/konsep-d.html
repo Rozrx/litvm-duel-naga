@@ -1,0 +1,56 @@
+<!doctype html><html><head><meta charset=utf-8><style>
+*{margin:0;box-sizing:border-box;font-family:Georgia,serif}
+body{width:390px;height:844px;overflow:hidden;color:#f5e9c9;background:#0a0618;position:relative}
+.bg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 18%,#3a2a6b 0%,#171038 45%,#07040f 100%)}
+.pillar{position:absolute;top:0;width:44px;height:560px;background:linear-gradient(90deg,#241a3d,#6b5a94 30%,#2c2149 60%,#120c26);border-left:2px solid #d4af37;border-right:2px solid #d4af37}
+.pillar:before{content:"";position:absolute;top:54px;left:-6px;right:-6px;height:16px;background:linear-gradient(180deg,#ffe9a8,#8a6414)}
+.banner{position:absolute;top:70px;width:52px;height:170px;background:linear-gradient(180deg,#7a1020,#4d0812);clip-path:polygon(0 0,100% 0,100% 100%,50% 86%,0 100%);border-top:4px solid #d4af37;text-align:center;color:#ffd76a;font-size:26px;padding-top:22px}
+.torch{position:absolute;top:300px;width:10px;height:90px;background:linear-gradient(180deg,#8a6414,#3a2a08)}
+.flame{position:absolute;top:262px;width:34px;height:52px;background:radial-gradient(ellipse at 50% 80%,#fff3b0 0%,#ffb52e 45%,#e65c00 75%,transparent 100%);border-radius:50% 50% 50% 50%/62% 62% 38% 38%;filter:blur(1px)}
+.wrap{position:relative;padding:16px}
+.top{display:flex;justify-content:space-between;font-family:Arial}
+.pill{background:rgba(10,8,30,.45);border:1px solid rgba(212,175,55,.6);border-radius:999px;padding:6px 12px;font-size:12px}
+h1{font-size:27px;letter-spacing:3px;text-align:center;margin:14px 0 2px;color:#ffe9a8;text-shadow:0 0 22px rgba(255,180,0,.65),0 2px 8px #000}
+.sub{text-align:center;font-family:Arial;font-size:12px;color:#d8ccff;margin-bottom:10px}
+.throne{position:relative;margin:6px auto 0;width:300px;height:430px}
+.arch{position:absolute;left:50%;top:0;transform:translateX(-50%);width:272px;height:400px;border:5px solid #d4af37;border-bottom:none;border-radius:150px 150px 0 0;background:radial-gradient(ellipse at 50% 30%,rgba(255,215,106,.4),rgba(60,20,90,.55) 65%,rgba(10,4,30,.9));box-shadow:0 0 46px rgba(255,190,40,.5),inset 0 0 60px rgba(255,190,40,.35)}
+.crown{position:absolute;left:50%;top:-16px;transform:translateX(-50%);font-size:40px;color:#ffd76a;text-shadow:0 0 18px #ffb52e;z-index:3}
+.card{position:absolute;left:50%;top:44px;transform:translateX(-50%);width:196px;height:276px;border:3px solid #ffd76a;border-radius:14px;overflow:hidden;background:#0a1228;box-shadow:0 0 40px rgba(255,200,60,.75),0 22px 44px rgba(0,0,0,.8);z-index:2}
+.card img{width:100%;height:100%;object-fit:cover;object-position:50% 12%}
+.plate{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent,rgba(0,0,0,.92));padding:30px 8px 8px;text-align:center}
+.plate b{font-size:14px;color:#ffe9a8}.plate span{display:block;font-family:Arial;font-size:11px;color:#d8ccff}
+.seat{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);width:252px;height:44px;background:linear-gradient(180deg,#a31628,#5c0a16);border:3px solid #d4af37;border-radius:10px;box-shadow:0 14px 30px rgba(0,0,0,.75)}
+.steps{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:320px}
+.steps div{margin:0 auto;background:linear-gradient(180deg,#4a3a72,#1c1436);border:1px solid #d4af37;border-bottom:none}
+.carpet{position:relative;margin:-2px auto 0;width:210px;height:78px;background:linear-gradient(180deg,#a31628,#6d0d1c);clip-path:polygon(24% 0,76% 0,100% 100%,0 100%);border-top:3px solid #ffd76a}
+.carpet:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(180deg,transparent 0 16px,rgba(255,215,106,.35) 16px 18px)}
+.row{position:relative;display:flex;gap:12px;align-items:center;margin-top:-44px;padding:0 6px}
+.mini{width:82px;height:116px;border:2px solid #d4af37;border-radius:12px;overflow:hidden;position:relative;flex:none;box-shadow:0 10px 26px rgba(0,0,0,.7)}
+.mini img{width:100%;height:100%;object-fit:cover;object-position:50% 12%}
+.mini .plate{padding:20px 4px 5px}.mini .plate b{font-size:11px}
+.txt{font-family:Arial;font-size:13px;line-height:1.55;color:#efe8ff;text-shadow:0 2px 8px #000}
+.txt b{color:#ffe9a8;font-family:Georgia}
+.slot{width:82px;height:116px;border:1.5px dashed rgba(212,175,55,.65);border-radius:12px;display:flex;align-items:center;justify-content:center;color:#ffd76a;font-size:22px;flex:none;background:rgba(20,10,40,.35)}
+.btn{margin-top:16px;text-align:center;background:linear-gradient(90deg,#8a6414,#ffd76a,#a31628);color:#160a02;font-family:Arial;font-weight:700;border-radius:999px;padding:14px;box-shadow:0 10px 28px rgba(255,180,0,.4)}
+</style></head><body>
+<div class=bg></div>
+<div class=pillar style="left:6px"></div><div class=pillar style="right:6px"></div>
+<div class=banner style="left:56px">⚡</div><div class=banner style="right:56px">⚡</div>
+<div class=flame style="left:64px"></div><div class=torch style="left:76px"></div>
+<div class=flame style="right:64px"></div><div class=torch style="right:76px"></div>
+<div class=wrap>
+<div class=top><span class=pill>‹ Profile</span><span class=pill>2 NFT · UR only</span></div>
+<h1>THRONE ROOM</h1><div class=sub>NFT Showcase · rozrx · Silver Duelist</div>
+<div class=throne><div class=arch></div><div class=crown>♛</div>
+<div class=card><img src="../assets/zeus.webp"><div class=plate><b>ZEUS, KING OF OLYMPUS</b><span>NFT #0003 · ATK 2900 / DEF 2500</span></div></div>
+<div class=seat></div>
+<div class=steps><div style="width:250px;height:12px"></div><div style="width:292px;height:12px"></div><div style="width:320px;height:12px"></div></div>
+</div>
+<div class=carpet></div>
+<div class=row>
+<div class=mini><img src="../assets/hydra.webp"><div class=plate><b>HYDRA</b><span style="font-family:Arial;font-size:10px;color:#d8ccff">NFT #0001</span></div></div>
+<div class=txt><b>Seat of Legends</b><br>Your mightiest UR takes the throne. Tap a card to view it up close.</div>
+<div class=slot>✦</div>
+</div>
+<div class=btn>Gacha Box · 100% NFT</div>
+</div></body></html>

@@ -1,0 +1,27 @@
+<!doctype html><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#050816}iframe{border:0;width:100%;height:100%}</style>
+<iframe id="f" src="../index.html"></iframe>
+<script>
+const q=new URLSearchParams(location.search),screen=q.get('s')||'shop',tab=q.get('tab')||'';
+const f=document.getElementById('f');let tries=0,clicked=false;
+const iv=setInterval(()=>{
+ tries++;const w=f.contentWindow,d=f.contentDocument;if(!d)return;
+ const g=d.querySelector('#lf-guest,.authguest');
+ const lf0=d.getElementById('lfauth');if(g&&!clicked&&lf0&&getComputedStyle(lf0).display==='flex'&&!d.body.classList.contains('lf-boot')){clicked=true;try{w.eval('lfPlayGuest()')}catch(e){g.click()}}
+ let ready=false;
+ try{ready=w.eval("typeof S!=='undefined' && !!document.querySelector('#scr-home')")}catch(e){}
+ const lf=d.getElementById('lfauth');const authVisible=lf&&getComputedStyle(lf).display!=='none';
+ if(ready&&!authVisible&&tries>4){
+  clearInterval(iv);
+  try{
+   w.eval("S.coin=544;S.gems=9300;S.token=123.4;syncGems()");
+   if(screen==='shop'){w.eval("go('shop',true)");if(tab)w.eval(`shopTab('${tab}')`);}
+   else w.eval(`go('${screen}',true)`);
+   setTimeout(()=>{
+    if(screen==='shop'&&!tab){const b=[...d.querySelectorAll('.pricebtn')].find(x=>x.textContent.includes('150 Coin'));if(b)b.scrollIntoView({block:'center'});}
+    document.title='ready';
+   },600);
+  }catch(e){document.title='err '+e.message}
+ }
+ if(tries>60)clearInterval(iv);
+},500);
+</script>

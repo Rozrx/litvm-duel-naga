@@ -1,0 +1,1370 @@
+[
+ {
+  "id": "hydra",
+  "name": "Lernaean Hydra",
+  "kind": "monster",
+  "rar": "UR",
+  "img": "hydra",
+  "pack": "myth",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/hydra.webp",
+  "exists": true,
+  "size": [
+   576,
+   576
+  ],
+  "kb": 87,
+  "bright": 81,
+  "darkpct": 24,
+  "sat": 47,
+  "contrast": 44
+ },
+ {
+  "id": "fenrir",
+  "name": "Fenrir, the World Wolf",
+  "kind": "monster",
+  "rar": "UR",
+  "img": "fenrir",
+  "pack": "myth",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/fenrir.webp",
+  "exists": true,
+  "size": [
+   576,
+   576
+  ],
+  "kb": 78,
+  "bright": 59,
+  "darkpct": 42,
+  "sat": 30,
+  "contrast": 34
+ },
+ {
+  "id": "medusa",
+  "name": "Medusa, the Gorgon Queen",
+  "kind": "monster",
+  "rar": "SR",
+  "img": "medusa",
+  "pack": "myth",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/medusa.webp",
+  "exists": true,
+  "size": [
+   576,
+   576
+  ],
+  "kb": 84,
+  "bright": 51,
+  "darkpct": 55,
+  "sat": 38,
+  "contrast": 33
+ },
+ {
+  "id": "cerberus",
+  "name": "Cerberus, Hound of Hades",
+  "kind": "monster",
+  "rar": "UR",
+  "img": "cerberus",
+  "pack": "myth",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/cerberus.webp",
+  "exists": true,
+  "size": [
+   576,
+   576
+  ],
+  "kb": 75,
+  "bright": 43,
+  "darkpct": 64,
+  "sat": 63,
+  "contrast": 29
+ },
+ {
+  "id": "minotaur",
+  "name": "Minotaur of the Labyrinth",
+  "kind": "monster",
+  "rar": "R",
+  "img": "minotaur",
+  "pack": "myth",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/minotaur.webp",
+  "exists": true,
+  "size": [
+   576,
+   576
+  ],
+  "kb": 65,
+  "bright": 51,
+  "darkpct": 54,
+  "sat": 68,
+  "contrast": 31
+ },
+ {
+  "id": "pegasus",
+  "name": "Pegasus, Winged Steed",
+  "kind": "monster",
+  "rar": "R",
+  "img": "pegasus",
+  "pack": "myth",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/pegasus.webp",
+  "exists": true,
+  "size": [
+   576,
+   576
+  ],
+  "kb": 51,
+  "bright": 135,
+  "darkpct": 2,
+  "sat": 26,
+  "contrast": 49
+ },
+ {
+  "id": "griffin",
+  "name": "Griffin of the Marble Cliffs",
+  "kind": "monster",
+  "rar": "R",
+  "img": "griffin",
+  "pack": "myth",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/griffin.webp",
+  "exists": true,
+  "size": [
+   576,
+   576
+  ],
+  "kb": 58,
+  "bright": 118,
+  "darkpct": 3,
+  "sat": 28,
+  "contrast": 51
+ },
+ {
+  "id": "sphinx",
+  "name": "Sphinx of the Golden Sands",
+  "kind": "monster",
+  "rar": "R",
+  "img": "sphinx",
+  "pack": "myth",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/sphinx.webp",
+  "exists": true,
+  "size": [
+   576,
+   576
+  ],
+  "kb": 61,
+  "bright": 74,
+  "darkpct": 29,
+  "sat": 58,
+  "contrast": 42
+ },
+ {
+  "id": "harpy",
+  "name": "Harpy of the Storm Cliffs",
+  "kind": "monster",
+  "rar": "R",
+  "img": "harpy",
+  "pack": "myth",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/harpy.webp",
+  "exists": true,
+  "size": [
+   576,
+   576
+  ],
+  "kb": 58,
+  "bright": 62,
+  "darkpct": 43,
+  "sat": 34,
+  "contrast": 39
+ },
+ {
+  "id": "ritelabyrinth",
+  "name": "Rite of the Ancient Labyrinth",
+  "kind": "spell",
+  "rar": "SR",
+  "img": "rite-labyrinth",
+  "pack": "myth",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/rite-labyrinth.webp",
+  "exists": true,
+  "size": [
+   576,
+   576
+  ],
+  "kb": 91,
+  "bright": 78,
+  "darkpct": 32,
+  "sat": 59,
+  "contrast": 53
+ },
+ {
+  "id": "wratholympus",
+  "name": "Wrath of Olympus",
+  "kind": "spell",
+  "rar": "SR",
+  "img": "wrath-olympus",
+  "pack": "myth",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/wrath-olympus.webp",
+  "exists": true,
+  "size": [
+   576,
+   576
+  ],
+  "kb": 78,
+  "bright": 90,
+  "darkpct": 25,
+  "sat": 38,
+  "contrast": 59
+ },
+ {
+  "id": "shattersnare",
+  "name": "Shatter the Snare",
+  "kind": "spell",
+  "rar": "R",
+  "img": "shatter-snare",
+  "pack": "myth",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/shatter-snare.webp",
+  "exists": true,
+  "size": [
+   576,
+   576
+  ],
+  "kb": 77,
+  "bright": 53,
+  "darkpct": 52,
+  "sat": 40,
+  "contrast": 40
+ },
+ {
+  "id": "ambrosia",
+  "name": "Ambrosia Blessing",
+  "kind": "spell",
+  "rar": "R",
+  "img": "ambrosia",
+  "pack": "myth",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/ambrosia.webp",
+  "exists": true,
+  "size": [
+   576,
+   576
+  ],
+  "kb": 80,
+  "bright": 96,
+  "darkpct": 23,
+  "sat": 67,
+  "contrast": 58
+ },
+ {
+  "id": "oracledelphi",
+  "name": "Oracle of Delphi",
+  "kind": "spell",
+  "rar": "R",
+  "img": "oracle-delphi",
+  "pack": "myth",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/oracle-delphi.webp",
+  "exists": true,
+  "size": [
+   576,
+   576
+  ],
+  "kb": 65,
+  "bright": 51,
+  "darkpct": 55,
+  "sat": 56,
+  "contrast": 36
+ },
+ {
+  "id": "mirrormedusa",
+  "name": "Mirror of Medusa",
+  "kind": "trap",
+  "rar": "SR",
+  "img": "mirror-medusa",
+  "pack": "myth",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/mirror-medusa.webp",
+  "exists": true,
+  "size": [
+   576,
+   576
+  ],
+  "kb": 65,
+  "bright": 48,
+  "darkpct": 52,
+  "sat": 24,
+  "contrast": 25
+ },
+ {
+  "id": "sealfates",
+  "name": "Seal of the Fates",
+  "kind": "trap",
+  "rar": "SR",
+  "img": "seal-fates",
+  "pack": "myth",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/seal-fates.webp",
+  "exists": true,
+  "size": [
+   576,
+   576
+  ],
+  "kb": 65,
+  "bright": 44,
+  "darkpct": 64,
+  "sat": 69,
+  "contrast": 37
+ },
+ {
+  "id": "webarachne",
+  "name": "Web of Arachne",
+  "kind": "trap",
+  "rar": "R",
+  "img": "web-arachne",
+  "pack": "myth",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/web-arachne.webp",
+  "exists": true,
+  "size": [
+   576,
+   576
+  ],
+  "kb": 71,
+  "bright": 36,
+  "darkpct": 75,
+  "sat": 41,
+  "contrast": 27
+ },
+ {
+  "id": "curselabyrinth",
+  "name": "Curse of the Labyrinth",
+  "kind": "trap",
+  "rar": "R",
+  "img": "curse-labyrinth",
+  "pack": "myth",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/curse-labyrinth.webp",
+  "exists": true,
+  "size": [
+   576,
+   576
+  ],
+  "kb": 65,
+  "bright": 31,
+  "darkpct": 81,
+  "sat": 63,
+  "contrast": 24
+ },
+ {
+  "id": "zeus",
+  "name": "Zeus, King of Olympus",
+  "kind": "monster",
+  "rar": "UR",
+  "img": "zeus",
+  "pack": "gods",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/zeus.webp",
+  "exists": true,
+  "size": [
+   576,
+   576
+  ],
+  "kb": 65,
+  "bright": 117,
+  "darkpct": 9,
+  "sat": 30,
+  "contrast": 58
+ },
+ {
+  "id": "odin",
+  "name": "Odin, the All-Father",
+  "kind": "monster",
+  "rar": "UR",
+  "img": "odin",
+  "pack": "gods",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/odin.webp",
+  "exists": true,
+  "size": [
+   576,
+   576
+  ],
+  "kb": 67,
+  "bright": 49,
+  "darkpct": 57,
+  "sat": 39,
+  "contrast": 36
+ },
+ {
+  "id": "poseidon",
+  "name": "Poseidon, Lord of the Seas",
+  "kind": "monster",
+  "rar": "UR",
+  "img": "poseidon",
+  "pack": "gods",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/poseidon.webp",
+  "exists": true,
+  "size": [
+   576,
+   576
+  ],
+  "kb": 101,
+  "bright": 93,
+  "darkpct": 19,
+  "sat": 43,
+  "contrast": 51
+ },
+ {
+  "id": "hades",
+  "name": "Hades, King of the Dead",
+  "kind": "monster",
+  "rar": "SR",
+  "img": "hades",
+  "pack": "gods",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/hades.webp",
+  "exists": true,
+  "size": [
+   576,
+   576
+  ],
+  "kb": 78,
+  "bright": 45,
+  "darkpct": 60,
+  "sat": 58,
+  "contrast": 35
+ },
+ {
+  "id": "athena",
+  "name": "Athena, Goddess of Wisdom",
+  "kind": "monster",
+  "rar": "R",
+  "img": "athena",
+  "pack": "gods",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/athena.webp",
+  "exists": true,
+  "size": [
+   576,
+   576
+  ],
+  "kb": 76,
+  "bright": 72,
+  "darkpct": 30,
+  "sat": 24,
+  "contrast": 39
+ },
+ {
+  "id": "ares",
+  "name": "Ares, God of War",
+  "kind": "monster",
+  "rar": "R",
+  "img": "ares",
+  "pack": "gods",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/ares.webp",
+  "exists": true,
+  "size": [
+   576,
+   576
+  ],
+  "kb": 63,
+  "bright": 46,
+  "darkpct": 59,
+  "sat": 55,
+  "contrast": 25
+ },
+ {
+  "id": "artemis",
+  "name": "Artemis, Goddess of the Hunt",
+  "kind": "monster",
+  "rar": "R",
+  "img": "artemis",
+  "pack": "gods",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/artemis.webp",
+  "exists": true,
+  "size": [
+   576,
+   576
+  ],
+  "kb": 59,
+  "bright": 52,
+  "darkpct": 49,
+  "sat": 56,
+  "contrast": 35
+ },
+ {
+  "id": "anubis",
+  "name": "Anubis, Judge of Souls",
+  "kind": "monster",
+  "rar": "R",
+  "img": "anubis",
+  "pack": "gods",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/anubis.webp",
+  "exists": true,
+  "size": [
+   576,
+   576
+  ],
+  "kb": 69,
+  "bright": 35,
+  "darkpct": 76,
+  "sat": 38,
+  "contrast": 23
+ },
+ {
+  "id": "amaterasu",
+  "name": "Amaterasu, Sun Goddess",
+  "kind": "monster",
+  "rar": "R",
+  "img": "amaterasu",
+  "pack": "gods",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/amaterasu.webp",
+  "exists": true,
+  "size": [
+   576,
+   576
+  ],
+  "kb": 89,
+  "bright": 126,
+  "darkpct": 5,
+  "sat": 55,
+  "contrast": 53
+ },
+ {
+  "id": "ritepantheon",
+  "name": "Rite of the Pantheon",
+  "kind": "spell",
+  "rar": "SR",
+  "img": "rite-pantheon",
+  "pack": "gods",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/rite-pantheon.webp",
+  "exists": true,
+  "size": [
+   576,
+   576
+  ],
+  "kb": 78,
+  "bright": 160,
+  "darkpct": 0,
+  "sat": 40,
+  "contrast": 45
+ },
+ {
+  "id": "divinethunderbolt",
+  "name": "Divine Thunderbolt",
+  "kind": "spell",
+  "rar": "SR",
+  "img": "divine-thunderbolt",
+  "pack": "gods",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/divine-thunderbolt.webp",
+  "exists": true,
+  "size": [
+   576,
+   576
+  ],
+  "kb": 73,
+  "bright": 112,
+  "darkpct": 14,
+  "sat": 54,
+  "contrast": 65
+ },
+ {
+  "id": "banishomen",
+  "name": "Banish the Omen",
+  "kind": "spell",
+  "rar": "R",
+  "img": "banish-omen",
+  "pack": "gods",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/banish-omen.webp",
+  "exists": true,
+  "size": [
+   576,
+   576
+  ],
+  "kb": 78,
+  "bright": 73,
+  "darkpct": 47,
+  "sat": 49,
+  "contrast": 62
+ },
+ {
+  "id": "blessingathena",
+  "name": "Blessing of Athena",
+  "kind": "spell",
+  "rar": "R",
+  "img": "blessing-athena",
+  "pack": "gods",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/blessing-athena.webp",
+  "exists": true,
+  "size": [
+   576,
+   576
+  ],
+  "kb": 81,
+  "bright": 127,
+  "darkpct": 6,
+  "sat": 45,
+  "contrast": 55
+ },
+ {
+  "id": "nectargods",
+  "name": "Nectar of the Gods",
+  "kind": "spell",
+  "rar": "R",
+  "img": "nectar-gods",
+  "pack": "gods",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/nectar-gods.webp",
+  "exists": true,
+  "size": [
+   576,
+   576
+  ],
+  "kb": 82,
+  "bright": 107,
+  "darkpct": 11,
+  "sat": 62,
+  "contrast": 51
+ },
+ {
+  "id": "mirroraegis",
+  "name": "Mirror Aegis",
+  "kind": "trap",
+  "rar": "SR",
+  "img": "mirror-aegis",
+  "pack": "gods",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/mirror-aegis.webp",
+  "exists": true,
+  "size": [
+   576,
+   576
+  ],
+  "kb": 68,
+  "bright": 91,
+  "darkpct": 25,
+  "sat": 46,
+  "contrast": 60
+ },
+ {
+  "id": "decreefate",
+  "name": "Decree of Fate",
+  "kind": "trap",
+  "rar": "SR",
+  "img": "decree-fate",
+  "pack": "gods",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/decree-fate.webp",
+  "exists": true,
+  "size": [
+   576,
+   576
+  ],
+  "kb": 80,
+  "bright": 70,
+  "darkpct": 51,
+  "sat": 63,
+  "contrast": 60
+ },
+ {
+  "id": "chainshades",
+  "name": "Chains of Hades",
+  "kind": "trap",
+  "rar": "R",
+  "img": "chains-hades",
+  "pack": "gods",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/chains-hades.webp",
+  "exists": true,
+  "size": [
+   576,
+   576
+  ],
+  "kb": 77,
+  "bright": 41,
+  "darkpct": 65,
+  "sat": 75,
+  "contrast": 32
+ },
+ {
+  "id": "cursetartarus",
+  "name": "Curse of Tartarus",
+  "kind": "trap",
+  "rar": "R",
+  "img": "curse-tartarus",
+  "pack": "gods",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/curse-tartarus.webp",
+  "exists": true,
+  "size": [
+   576,
+   576
+  ],
+  "kb": 68,
+  "bright": 46,
+  "darkpct": 61,
+  "sat": 72,
+  "contrast": 37
+ },
+ {
+  "id": "aurelion",
+  "name": "Aurelion, Dawnforged Dragon",
+  "kind": "monster",
+  "rar": "UR",
+  "img": "aurelion",
+  "pack": "dragon",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/aurelion.webp",
+  "exists": true,
+  "size": [
+   480,
+   480
+  ],
+  "kb": 65,
+  "bright": 122,
+  "darkpct": 9,
+  "sat": 30,
+  "contrast": 49
+ },
+ {
+  "id": "voidragon",
+  "name": "Vexalith, the Void Dragon",
+  "kind": "monster",
+  "rar": "UR",
+  "img": "voidragon",
+  "pack": "dragon",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/voidragon.webp",
+  "exists": true,
+  "size": [
+   576,
+   576
+  ],
+  "kb": 89,
+  "bright": 39,
+  "darkpct": 68,
+  "sat": 69,
+  "contrast": 28
+ },
+ {
+  "id": "voltragon",
+  "name": "Voltragon, Stormscale Tyrant",
+  "kind": "monster",
+  "rar": "UR",
+  "img": "voltragon",
+  "pack": "dragon",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/voltragon.webp",
+  "exists": true,
+  "size": [
+   480,
+   480
+  ],
+  "kb": 41,
+  "bright": 94,
+  "darkpct": 14,
+  "sat": 45,
+  "contrast": 45
+ },
+ {
+  "id": "aurorawing",
+  "name": "Aurorawing, Prism Serpent",
+  "kind": "monster",
+  "rar": "SR",
+  "img": "aurorawing",
+  "pack": "dragon",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/aurorawing.webp",
+  "exists": true,
+  "size": [
+   480,
+   480
+  ],
+  "kb": 38,
+  "bright": 95,
+  "darkpct": 18,
+  "sat": 50,
+  "contrast": 48
+ },
+ {
+  "id": "nerion",
+  "name": "Nerion, Tidebound Dragon",
+  "kind": "monster",
+  "rar": "R",
+  "img": "nerion",
+  "pack": "dragon",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/nerion.webp",
+  "exists": true,
+  "size": [
+   576,
+   576
+  ],
+  "kb": 67,
+  "bright": 75,
+  "darkpct": 30,
+  "sat": 61,
+  "contrast": 43
+ },
+ {
+  "id": "thornwyrm",
+  "name": "Thornwyrm of the Deepwood",
+  "kind": "monster",
+  "rar": "R",
+  "img": "thornwyrm",
+  "pack": "dragon",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/thornwyrm.webp",
+  "exists": true,
+  "size": [
+   576,
+   576
+  ],
+  "kb": 67,
+  "bright": 39,
+  "darkpct": 76,
+  "sat": 41,
+  "contrast": 23
+ },
+ {
+  "id": "dunefang",
+  "name": "Dunefang, Ashen Marauder",
+  "kind": "monster",
+  "rar": "R",
+  "img": "dunefang",
+  "pack": "dragon",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/dunefang.webp",
+  "exists": true,
+  "size": [
+   576,
+   576
+  ],
+  "kb": 49,
+  "bright": 59,
+  "darkpct": 46,
+  "sat": 64,
+  "contrast": 35
+ },
+ {
+  "id": "pyrewing",
+  "name": "Pyrewing, the Ashen Dragon",
+  "kind": "monster",
+  "rar": "R",
+  "img": "pyrewing",
+  "pack": "dragon",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/pyrewing.webp",
+  "exists": true,
+  "size": [
+   576,
+   576
+  ],
+  "kb": 50,
+  "bright": 60,
+  "darkpct": 31,
+  "sat": 61,
+  "contrast": 25
+ },
+ {
+  "id": "emberwhelp",
+  "name": "Emberwhelp, Hoardling Spark",
+  "kind": "monster",
+  "rar": "R",
+  "img": "emberwhelp",
+  "pack": "dragon",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/emberwhelp.webp",
+  "exists": true,
+  "size": [
+   576,
+   576
+  ],
+  "kb": 79,
+  "bright": 55,
+  "darkpct": 47,
+  "sat": 81,
+  "contrast": 33
+ },
+ {
+  "id": "riteofdawn",
+  "name": "Rite of the First Dawn",
+  "kind": "spell",
+  "rar": "SR",
+  "img": "riteofdawn",
+  "pack": "dragon",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/riteofdawn.webp",
+  "exists": true,
+  "size": [
+   480,
+   480
+  ],
+  "kb": 52,
+  "bright": 63,
+  "darkpct": 49,
+  "sat": 61,
+  "contrast": 52
+ },
+ {
+  "id": "dragonfirejudgment",
+  "name": "Dragonfire Judgment",
+  "kind": "spell",
+  "rar": "SR",
+  "img": "thunder",
+  "pack": "dragon",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/thunder.webp",
+  "exists": true,
+  "size": [
+   480,
+   480
+  ],
+  "kb": 39,
+  "bright": 88,
+  "darkpct": 35,
+  "sat": 52,
+  "contrast": 66
+ },
+ {
+  "id": "shatterthechain",
+  "name": "Shatter the Chain",
+  "kind": "spell",
+  "rar": "R",
+  "img": "staticcage",
+  "pack": "dragon",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/staticcage.webp",
+  "exists": true,
+  "size": [
+   480,
+   480
+  ],
+  "kb": 42,
+  "bright": 51,
+  "darkpct": 58,
+  "sat": 52,
+  "contrast": 37
+ },
+ {
+  "id": "scaleancients",
+  "name": "Scale of the Ancients",
+  "kind": "spell",
+  "rar": "R",
+  "img": "shield",
+  "pack": "dragon",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/shield.webp",
+  "exists": true,
+  "size": [
+   480,
+   480
+  ],
+  "kb": 39,
+  "bright": 99,
+  "darkpct": 21,
+  "sat": 60,
+  "contrast": 55
+ },
+ {
+  "id": "calldragonwood",
+  "name": "Call of the Dragonwood",
+  "kind": "spell",
+  "rar": "R",
+  "img": "verdant",
+  "pack": "dragon",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/verdant.webp",
+  "exists": true,
+  "size": [
+   480,
+   480
+  ],
+  "kb": 49,
+  "bright": 68,
+  "darkpct": 27,
+  "sat": 64,
+  "contrast": 34
+ },
+ {
+  "id": "mirrordragonglass",
+  "name": "Mirror of Dragon Glass",
+  "kind": "trap",
+  "rar": "SR",
+  "img": "mirror",
+  "pack": "dragon",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/mirror.webp",
+  "exists": true,
+  "size": [
+   480,
+   480
+  ],
+  "kb": 44,
+  "bright": 61,
+  "darkpct": 41,
+  "sat": 67,
+  "contrast": 40
+ },
+ {
+  "id": "voidscaledecree",
+  "name": "Voidscale Decree",
+  "kind": "trap",
+  "rar": "SR",
+  "img": "voidtrap",
+  "pack": "dragon",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/voidtrap.webp",
+  "exists": true,
+  "size": [
+   480,
+   480
+  ],
+  "kb": 30,
+  "bright": 42,
+  "darkpct": 71,
+  "sat": 58,
+  "contrast": 53
+ },
+ {
+  "id": "lotussnare",
+  "name": "Lotus Snare",
+  "kind": "trap",
+  "rar": "R",
+  "img": "lotus",
+  "pack": "dragon",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/lotus.webp",
+  "exists": true,
+  "size": [
+   480,
+   480
+  ],
+  "kb": 32,
+  "bright": 110,
+  "darkpct": 19,
+  "sat": 39,
+  "contrast": 62
+ },
+ {
+  "id": "fallingstarcurse",
+  "name": "Falling Star Curse",
+  "kind": "trap",
+  "rar": "R",
+  "img": "starfall",
+  "pack": "dragon",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/starfall.webp",
+  "exists": true,
+  "size": [
+   480,
+   480
+  ],
+  "kb": 43,
+  "bright": 91,
+  "darkpct": 19,
+  "sat": 44,
+  "contrast": 45
+ },
+ {
+  "id": "aegisprime",
+  "name": "Aegis Prime, Forgeheart Titan",
+  "kind": "monster",
+  "rar": "UR",
+  "img": "aegisprime",
+  "pack": "mecha",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/aegisprime.webp",
+  "exists": true,
+  "size": [
+   640,
+   1120
+  ],
+  "kb": 117,
+  "bright": 105,
+  "darkpct": 4,
+  "sat": 49,
+  "contrast": 41
+ },
+ {
+  "id": "voidreaper",
+  "name": "Voidreaper, Eclipse Engine",
+  "kind": "monster",
+  "rar": "UR",
+  "img": "voidreaper",
+  "pack": "mecha",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/voidreaper.webp",
+  "exists": true,
+  "size": [
+   640,
+   800
+  ],
+  "kb": 116,
+  "bright": 35,
+  "darkpct": 76,
+  "sat": 73,
+  "contrast": 27
+ },
+ {
+  "id": "stormtitan",
+  "name": "Stormtitan, Railgun Colossus",
+  "kind": "monster",
+  "rar": "UR",
+  "img": "stormtitan",
+  "pack": "mecha",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/stormtitan.webp",
+  "exists": true,
+  "size": [
+   640,
+   800
+  ],
+  "kb": 93,
+  "bright": 70,
+  "darkpct": 36,
+  "sat": 46,
+  "contrast": 42
+ },
+ {
+  "id": "prismara",
+  "name": "Prismara, Crystal Seraph Mech",
+  "kind": "monster",
+  "rar": "SR",
+  "img": "prismara",
+  "pack": "mecha",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/prismara.webp",
+  "exists": true,
+  "size": [
+   640,
+   1120
+  ],
+  "kb": 112,
+  "bright": 185,
+  "darkpct": 0,
+  "sat": 19,
+  "contrast": 31
+ },
+ {
+  "id": "hydrojuggernaut",
+  "name": "Hydrojuggernaut, Tidebreaker",
+  "kind": "monster",
+  "rar": "R",
+  "img": "hydrojuggernaut",
+  "pack": "mecha",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/hydrojuggernaut.webp",
+  "exists": true,
+  "size": [
+   640,
+   960
+  ],
+  "kb": 114,
+  "bright": 92,
+  "darkpct": 15,
+  "sat": 29,
+  "contrast": 45
+ },
+ {
+  "id": "thornmech",
+  "name": "Thornmech of the Deepwood",
+  "kind": "monster",
+  "rar": "R",
+  "img": "thornmech",
+  "pack": "mecha",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/thornmech.webp",
+  "exists": true,
+  "size": [
+   640,
+   800
+  ],
+  "kb": 106,
+  "bright": 65,
+  "darkpct": 45,
+  "sat": 30,
+  "contrast": 47
+ },
+ {
+  "id": "dunestriker",
+  "name": "Dunestriker, Scorpion Engine",
+  "kind": "monster",
+  "rar": "R",
+  "img": "dunestriker",
+  "pack": "mecha",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/dunestriker.webp",
+  "exists": true,
+  "size": [
+   640,
+   800
+  ],
+  "kb": 108,
+  "bright": 84,
+  "darkpct": 19,
+  "sat": 73,
+  "contrast": 44
+ },
+ {
+  "id": "pyrejet",
+  "name": "Pyrejet, Ashwing Interceptor",
+  "kind": "monster",
+  "rar": "R",
+  "img": "pyrejet",
+  "pack": "mecha",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/pyrejet.webp",
+  "exists": true,
+  "size": [
+   640,
+   800
+  ],
+  "kb": 93,
+  "bright": 73,
+  "darkpct": 30,
+  "sat": 55,
+  "contrast": 45
+ },
+ {
+  "id": "emberbot",
+  "name": "Emberbot, Hoardling Spark",
+  "kind": "monster",
+  "rar": "R",
+  "img": "emberbot",
+  "pack": "mecha",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/emberbot.webp",
+  "exists": true,
+  "size": [
+   640,
+   800
+  ],
+  "kb": 104,
+  "bright": 41,
+  "darkpct": 73,
+  "sat": 77,
+  "contrast": 30
+ },
+ {
+  "id": "riteofforge",
+  "name": "Rite of the Forgeheart",
+  "kind": "spell",
+  "rar": "SR",
+  "img": "riteofforge",
+  "pack": "mecha",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/riteofforge.webp",
+  "exists": true,
+  "size": [
+   640,
+   800
+  ],
+  "kb": 107,
+  "bright": 67,
+  "darkpct": 44,
+  "sat": 62,
+  "contrast": 51
+ },
+ {
+  "id": "orbitaljudgment",
+  "name": "Orbital Judgment",
+  "kind": "spell",
+  "rar": "SR",
+  "img": "orbitaljudgment",
+  "pack": "mecha",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/orbitaljudgment.webp",
+  "exists": true,
+  "size": [
+   640,
+   800
+  ],
+  "kb": 106,
+  "bright": 54,
+  "darkpct": 64,
+  "sat": 65,
+  "contrast": 55
+ },
+ {
+  "id": "shattercircuit",
+  "name": "Shatter the Circuit",
+  "kind": "spell",
+  "rar": "R",
+  "img": "shattercircuit",
+  "pack": "mecha",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/shattercircuit.webp",
+  "exists": true,
+  "size": [
+   640,
+   800
+  ],
+  "kb": 117,
+  "bright": 70,
+  "darkpct": 33,
+  "sat": 79,
+  "contrast": 44
+ },
+ {
+  "id": "titanplating",
+  "name": "Titan Plating",
+  "kind": "spell",
+  "rar": "R",
+  "img": "titanplating",
+  "pack": "mecha",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/titanplating.webp",
+  "exists": true,
+  "size": [
+   640,
+   800
+  ],
+  "kb": 113,
+  "bright": 52,
+  "darkpct": 54,
+  "sat": 33,
+  "contrast": 36
+ },
+ {
+  "id": "callforge",
+  "name": "Call of the Forge",
+  "kind": "spell",
+  "rar": "R",
+  "img": "callforge",
+  "pack": "mecha",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/callforge.webp",
+  "exists": true,
+  "size": [
+   640,
+   1120
+  ],
+  "kb": 113,
+  "bright": 52,
+  "darkpct": 63,
+  "sat": 64,
+  "contrast": 48
+ },
+ {
+  "id": "mirrormech",
+  "name": "Mirror Mech Aegis",
+  "kind": "trap",
+  "rar": "SR",
+  "img": "mirrormech",
+  "pack": "mecha",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/mirrormech.webp",
+  "exists": true,
+  "size": [
+   640,
+   800
+  ],
+  "kb": 115,
+  "bright": 74,
+  "darkpct": 33,
+  "sat": 34,
+  "contrast": 50
+ },
+ {
+  "id": "voidcircuitdecree",
+  "name": "Void Circuit Decree",
+  "kind": "trap",
+  "rar": "SR",
+  "img": "voidcircuitdecree",
+  "pack": "mecha",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/voidcircuitdecree.webp",
+  "exists": true,
+  "size": [
+   640,
+   800
+  ],
+  "kb": 104,
+  "bright": 40,
+  "darkpct": 68,
+  "sat": 73,
+  "contrast": 34
+ },
+ {
+  "id": "magnetsnare",
+  "name": "Magnet Snare",
+  "kind": "trap",
+  "rar": "R",
+  "img": "magnetsnare",
+  "pack": "mecha",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/magnetsnare.webp",
+  "exists": true,
+  "size": [
+   640,
+   800
+  ],
+  "kb": 99,
+  "bright": 73,
+  "darkpct": 30,
+  "sat": 24,
+  "contrast": 40
+ },
+ {
+  "id": "orbitalcurse",
+  "name": "Orbital Curse",
+  "kind": "trap",
+  "rar": "R",
+  "img": "orbitalcurse",
+  "pack": "mecha",
+  "path": "/home/hatch/workspace/litvm-duel-naga/assets/orbitalcurse.webp",
+  "exists": true,
+  "size": [
+   640,
+   800
+  ],
+  "kb": 120,
+  "bright": 74,
+  "darkpct": 28,
+  "sat": 46,
+  "contrast": 42
+ }
+]

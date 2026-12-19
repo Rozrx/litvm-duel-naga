@@ -1,0 +1,110 @@
+<!doctype html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=390,initial-scale=1">
+<style>
+*{box-sizing:border-box;margin:0}body{width:390px;height:760px;overflow:hidden;
+background:radial-gradient(120% 70% at 50% 0%,#1b2a52,#050914 62%);font-family:Arial,Helvetica,sans-serif;
+display:flex;flex-direction:column;align-items:center;padding:26px 0}
+h1{color:#f5d67b;font-size:15px;letter-spacing:3px;margin-bottom:16px;text-shadow:0 2px 10px #000}
+/* slab */
+.slab{width:330px;border-radius:18px;padding:12px 12px 14px;position:relative;overflow:hidden;
+background:linear-gradient(160deg,#1a2748,#050a18 70%);border:1px solid rgba(240,199,94,.55);
+box-shadow:0 24px 50px rgba(0,0,0,.7),inset 0 0 0 3px rgba(255,255,255,.04)}
+.label{display:flex;align-items:center;gap:10px;padding:2px 4px 10px;border-bottom:2px solid #d9a83f}
+.label img{width:40px;height:40px}
+.label .b{color:#fff;font-weight:900;font-size:13px;letter-spacing:2px}
+.label .b small{display:block;color:#38bdf8;font-size:8px;letter-spacing:2.4px;margin-top:2px}
+.label .n{color:#fff;font-style:italic;font-weight:900;font-size:26px;line-height:1}
+.label .s{color:#9fd8ff;font-size:9px;font-weight:800;letter-spacing:.6px}
+.label .g{margin-left:auto;text-align:right}
+.label .g .ur{font-style:italic;font-weight:900;font-size:34px;
+background:linear-gradient(180deg,#a5f3fc,#0284c7);-webkit-background-clip:text;background-clip:text;color:transparent}
+.label .g small{display:block;color:#e0f2fe;font-size:8px;font-weight:900;letter-spacing:1.6px}
+/* card */
+.card{position:relative;margin-top:12px;border-radius:12px;overflow:hidden;aspect-ratio:63/88;
+border:2px solid #f0c75e;box-shadow:0 0 0 3px #05070f,0 0 26px rgba(240,199,94,.45),0 0 44px rgba(56,189,248,.30);
+isolation:isolate;background:#04060f}
+.art{position:absolute;inset:0;overflow:hidden}
+.art img{width:100%;height:100%;object-fit:cover;object-position:50% 18%;
+transform:scale(1.04);animation:artlive 7s ease-in-out infinite alternate;will-change:transform}
+@keyframes artlive{0%{transform:scale(1.03) translate(-1.8%,-.8%)}
+50%{transform:scale(1.09) translate(1.4%,1.2%)}
+100%{transform:scale(1.05) translate(-.8%,2%)}}
+/* cahaya mengalir */
+.flow{position:absolute;inset:-30% -70%;z-index:3;pointer-events:none;opacity:.22;
+background:repeating-linear-gradient(105deg,transparent 0 46px,rgba(255,255,255,.10) 48px 50px,transparent 52px 96px);
+-webkit-mask-image:radial-gradient(80% 62% at 50% 44%,transparent 62%,#000 98%);
+mask-image:radial-gradient(80% 62% at 50% 44%,transparent 62%,#000 98%);
+animation:flowmove 5.5s ease-in-out infinite alternate;will-change:transform,opacity}
+@keyframes flowmove{from{transform:translate(-14px,-22px);opacity:.34}to{transform:translate(14px,22px);opacity:.62}}
+.sweep{position:absolute;top:-25%;bottom:-25%;left:0;width:110px;z-index:4;pointer-events:none;
+background:linear-gradient(90deg,transparent,rgba(255,225,150,.12) 42%,rgba(190,240,255,.20) 55%,transparent);
+transform:translateX(-190px) skewX(-18deg);animation:sweepmove 6.5s ease-in-out infinite;will-change:transform,opacity}
+@keyframes sweepmove{0%,52%{transform:translateX(-190px) skewX(-18deg);opacity:0}
+62%{opacity:1}84%,100%{transform:translateX(430px) skewX(-18deg);opacity:0}}
+/* partikel cahaya naik */
+.parts{position:absolute;inset:0;z-index:3;overflow:hidden;pointer-events:none}
+.parts i{position:absolute;bottom:-12px;border-radius:50%;display:block;
+background:radial-gradient(circle,#fff 0 22%,rgba(255,220,140,.75) 48%,transparent 74%);
+animation:rise var(--t) ease-in infinite;animation-delay:var(--d);opacity:0;will-change:transform,opacity}
+@keyframes rise{0%{transform:translate(0,0) scale(.7);opacity:0}
+14%{opacity:.55}55%{transform:translate(var(--x),-230px) scale(1)}
+100%{transform:translate(calc(var(--x)*-.6),-430px) scale(.45);opacity:0}}
+.bolt{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}
+.bolt svg{position:absolute;left:6%;top:16%;width:34%;height:58%;opacity:.85;filter:drop-shadow(0 0 6px rgba(125,211,252,.9))}
+.bolt path{fill:none;stroke:#bae6fd;stroke-width:3;stroke-linecap:round;stroke-dasharray:14 26;animation:boltflow 1.6s linear infinite}
+.bolt path.b2{stroke:#fde68a;stroke-width:1.6;stroke-dasharray:8 32;animation-duration:2.3s}
+@keyframes boltflow{to{stroke-dashoffset:-80}}
+/* bingkai mewah bernapas */
+.frame{position:absolute;inset:5px;z-index:5;border:1.5px solid rgba(240,199,94,.95);border-radius:9px;
+pointer-events:none;box-shadow:inset 0 0 18px rgba(0,0,0,.55),inset 0 0 0 2px rgba(4,6,15,.7);
+animation:framebreath 4.5s ease-in-out infinite alternate}
+@keyframes framebreath{from{opacity:.72}to{opacity:1}}
+.vig{position:absolute;inset:0;z-index:2;pointer-events:none;
+background:linear-gradient(180deg,rgba(2,4,16,.18),transparent 20%,transparent 52%,rgba(2,4,16,.5) 78%,rgba(2,4,16,.86))}
+/* plat teks diam di atas */
+.plate{position:absolute;z-index:6;left:12px;right:12px;top:12px;display:flex;align-items:center;gap:8px;
+background:linear-gradient(180deg,rgba(12,16,44,.62),rgba(3,5,18,.45));border:1.5px solid #f0c75e;border-radius:8px;
+padding:5px 9px;color:#fff;font-style:italic;font-weight:900;font-size:15px;letter-spacing:.4px}
+.plate .at{margin-left:auto;width:24px;height:24px;border-radius:50%;background:#e8b400;color:#231a00;
+display:flex;align-items:center;justify-content:center;font-style:normal;font-size:14px}
+.stars{position:absolute;z-index:6;left:12px;top:50px;color:#ffb340;font-size:13px;letter-spacing:2px;
+background:rgba(3,6,20,.62);border:1px solid rgba(240,199,94,.75);border-radius:99px;padding:3px 9px}
+.badge{position:absolute;z-index:30;left:12px;top:80px;color:#ffe9a8;font-size:10px;font-weight:900;letter-spacing:1.6px;
+background:rgba(3,6,20,.78);border:1px solid #f0c75e;border-radius:99px;padding:4px 10px}
+.cbox{position:absolute;z-index:6;left:12px;right:12px;bottom:12px;color:#eaf2ff;
+background:linear-gradient(180deg,rgba(10,14,40,.68),rgba(3,5,18,.92));border:1.5px solid #f0c75e;border-radius:8px;padding:9px 11px 0}
+.cbox .t{color:#f3d98a;font-size:11px;font-weight:800}
+.cbox .d{font-size:11.5px;line-height:1.45;margin-top:3px}
+.cbox .st{display:flex;justify-content:space-between;margin:8px -11px 0;padding:6px 11px;
+border-top:1.5px solid rgba(240,199,94,.85);color:#ffe9a8;font-weight:900;font-size:17px;
+background:linear-gradient(90deg,transparent,rgba(240,199,94,.24) 55%,rgba(240,199,94,.4))}
+.note{margin-top:16px;color:#cbd5e1;font-size:12px;letter-spacing:1px}
+</style></head><body>
+<h1>PREVIEW · ZEUS SAJA</h1>
+<div class="slab">
+ <div class="label"><img src="../assets/aegis-token.svg" alt="">
+  <div><div class="b">LITEFORGE<small>TRADING CARD</small></div>
+  <div class="n">ZEUS</div><div class="s">PANTHEON SERIES · #0003</div></div>
+  <div class="g"><span class="ur">UR10</span><small>ULTRA RARE</small></div></div>
+ <div class="card">
+  <div class="art"><img src="../assets/zeus.webp" alt="Zeus"></div>
+  <div class="vig"></div><div class="flow"></div><div class="parts" id="parts"></div><div class="sweep"></div>
+  <div class="bolt"><svg viewBox="0 0 100 200" preserveAspectRatio="none"><path d="M55 0 L30 70 L52 72 L22 150 L60 92 L38 90 L70 20 Z"/><path class="b2" d="M70 10 L45 80 L66 82 L36 170"/></svg></div><div class="frame"></div>
+  <div class="plate">ZEUS, KING OF OLYMPUS<span class="at">☀</span></div>
+  <div class="stars">★★★★★★★★</div>
+  <span class="badge">◈ NFT · FULL ART</span>
+  <div class="cbox"><div class="t">[Divine-Beast / Effect]</div>
+   <div class="d">When summoned: inflict 200 damage. The sky itself kneels when he raises his bolt.</div>
+   <div class="st"><span>ATK/2900</span><span>DEF/2500</span></div></div>
+ </div>
+</div>
+<div class="note">Zeus hidup · parallax bernapas · petir mengalir</div>
+<script>
+// partikel deterministik (posisi tetap, delay negatif) — ringan, transform saja
+const P=document.getElementById('parts');
+for(let i=0;i<14;i++){const e=document.createElement('i');
+ const x=(i%2?88+((i*7)%10):2+((i*7)%10)), s=2+((i*13)%3), t=4.6+((i*7)%40)/10;
+ e.style.left=x+'%';e.style.width=s+'px';e.style.height=s+'px';
+ e.style.setProperty('--t',t+'s');e.style.setProperty('--d',(-((i*29)%50)/10)+'s');
+ e.style.setProperty('--x',(((i*17)%41)-20)+'px');P.appendChild(e);}
+</script></body></html>

@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#050816}iframe{border:0;width:100%;height:100%}</style>
+<iframe id="f" src="../index.html"></iframe>
+<script>
+const f=document.getElementById('f');let tries=0,done=false;
+const iv=setInterval(()=>{
+ tries++;const w=f.contentWindow,d=f.contentDocument;if(!d||done)return;
+ try{
+  if(w.eval("typeof lfPlayGuest==='function' && typeof S!=='undefined'")){
+   done=true;clearInterval(iv);
+   w.eval("lfPlayGuest();S.coin=544;S.gems=9300;syncGems();go('shop',true)");
+   setTimeout(()=>{document.title='ready'},800);
+  }
+ }catch(e){}
+ if(tries>80)clearInterval(iv);
+},400);
+</script>

@@ -1,0 +1,47 @@
+<!doctype html><meta charset="utf-8"><style>
+*{box-sizing:border-box}body{margin:0;width:780px;background:radial-gradient(ellipse at 50% 0,#2a1a08,#0a0d1c 55%,#05070f);font-family:system-ui;color:#fff;padding:22px}
+h1{text-align:center;font-size:24px;letter-spacing:3px;color:#ffd98a;margin:0}
+p{text-align:center;font-size:15px;color:#cfe6ff;margin:6px 0 18px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{border:1px solid rgba(255,210,130,.4);border-radius:18px;background:linear-gradient(180deg,rgba(24,20,44,.55),rgba(8,12,28,.75));padding:14px;position:relative;overflow:hidden}
+.tag{font-weight:800;letter-spacing:1px;color:#ffd98a;font-size:17px}
+.desc{font-size:13px;color:#cfe6ff;margin:3px 0 8px;min-height:34px}
+.zone{height:300px;border:1px solid rgba(160,220,255,.25);border-radius:14px;background:radial-gradient(ellipse at 50% 85%,rgba(70,50,20,.55),rgba(10,14,34,.35) 65%);position:relative;overflow:hidden}
+.holo{position:absolute;left:50%;bottom:34px;width:250px;height:250px;transform:translateX(-50%)}
+.holo img{position:absolute;left:50%;bottom:14px;width:238px;height:238px;object-fit:contain;transform:translateX(-50%);z-index:3}
+.beam{position:absolute;left:50%;bottom:0;width:52%;height:92%;transform:translateX(-50%);clip-path:polygon(38% 0,62% 0,100% 100%,0 100%);filter:blur(5px);z-index:1}
+.base{position:absolute;left:50%;bottom:-8px;width:76%;height:28px;transform:translateX(-50%);border-radius:50%;z-index:2}
+.dot{position:absolute;border-radius:50%;z-index:4}
+.plate{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:5;background:rgba(5,10,24,.72);border:1px solid rgba(255,210,130,.55);border-radius:999px;padding:4px 14px;font-size:13px;white-space:nowrap}
+.plate b{color:#ffd98a}
+/* A solid premium */
+.a img{filter:brightness(1.35) saturate(1.25) drop-shadow(0 0 14px rgba(150,220,255,.55))}
+.a .beam{background:linear-gradient(180deg,transparent,rgba(140,220,255,.14) 55%,rgba(185,240,255,.38))}
+.a .base{background:radial-gradient(ellipse,rgba(195,242,255,.65),rgba(120,210,255,.2) 55%,transparent 72%)}
+/* B crystal cyan hologram */
+.b img{filter:brightness(1.5) saturate(.75) hue-rotate(18deg) drop-shadow(0 0 16px rgba(80,220,255,.8));opacity:.96}
+.b .beam{background:linear-gradient(180deg,transparent,rgba(80,220,255,.2) 55%,rgba(140,240,255,.5))}
+.b .base{background:radial-gradient(ellipse,rgba(160,245,255,.8),rgba(60,200,255,.25) 55%,transparent 72%)}
+.b .scan{position:absolute;inset:0;z-index:4;background:repeating-linear-gradient(180deg,transparent 0 5px,rgba(140,235,255,.07) 5px 6px)}
+/* C gold divine */
+.c img{filter:brightness(1.4) saturate(1.3) drop-shadow(0 0 16px rgba(255,200,80,.75))}
+.c .beam{background:linear-gradient(180deg,transparent,rgba(255,205,100,.16) 55%,rgba(255,225,160,.45))}
+.c .base{background:radial-gradient(ellipse,rgba(255,230,170,.8),rgba(255,190,70,.25) 55%,transparent 72%)}
+.c .ring{position:absolute;left:50%;bottom:2px;width:190px;height:44px;transform:translateX(-50%);border:2px solid rgba(255,215,130,.75);border-radius:50%;z-index:2;box-shadow:0 0 18px rgba(255,200,80,.55),inset 0 0 18px rgba(255,200,80,.35)}
+/* D void cosmic */
+.d img{filter:brightness(1.45) saturate(1.35) drop-shadow(0 0 18px rgba(150,120,255,.8))}
+.d .beam{background:linear-gradient(180deg,transparent,rgba(150,120,255,.18) 55%,rgba(190,170,255,.42))}
+.d .base{background:radial-gradient(ellipse,rgba(200,185,255,.75),rgba(130,100,255,.25) 55%,transparent 72%)}
+.d .halo{position:absolute;left:50%;top:26px;width:150px;height:150px;transform:translateX(-50%);border:2px solid rgba(190,170,255,.5);border-radius:50%;z-index:1;box-shadow:0 0 24px rgba(150,120,255,.45)}
+</style>
+<h1>UR HOLOGRAM MODELS</h1><p>Contoh: Vexalith · besar, terang, jelas · partikel kecil transparan</p>
+<div class="grid" id="g"></div>
+<script>
+const styles=[
+ ['a','A · SOLID PREMIUM','Monster solid besar terang, beam cyan transparan, partikel kecil'],
+ ['b','B · CRYSTAL CYAN','Hologram kristal cyan bercahaya, garis scan tipis'],
+ ['c','C · GOLD DIVINE','Aura emas mewah, cincin podium emas'],
+ ['d','D · VOID COSMIC','Aura ungu kosmik, halo di belakang monster']];
+const dots=[[18,70,4,.55],[30,45,2,.4],[72,62,3,.5],[82,38,2,.35],[24,24,2,.3],[78,18,4,.45],[50,82,2,.35],[64,30,2,.3]];
+document.getElementById('g').innerHTML=styles.map(([k,t,d])=>`<div class="card ${k}"><div class="tag">${t}</div><div class="desc">${d}</div><div class="zone"><div class="holo"><div class="beam"></div><div class="base"></div>${k=='b'?'<div class="scan"></div>':''}${k=='c'?'<div class="ring"></div>':''}${k=='d'?'<div class="halo"></div>':''}<img src="../assets/holo/voidragon.webp">${dots.map(([x,y,s,o])=>`<span class="dot" style="left:${x}%;bottom:${y}%;width:${s}px;height:${s}px;opacity:${o};background:#eaf8ff;box-shadow:0 0 7px #9fe6ff"></span>`).join('')}</div><div class="plate">★★★★★★★★ <b>Vexalith</b> ATK/2850 DEF/2400</div></div></div>`).join('');
+</script>

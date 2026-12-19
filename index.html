@@ -5729,6 +5729,13 @@ body.fx-low .lfslab .artfx{display:none!important}
 #scr-duel .fieldzone .fzcard .card{width:100%;height:100%;max-height:none;aspect-ratio:auto;transform:scale(.90)}
 #scr-duel .extrazone .exlab,#scr-duel .pile .pilelabel{max-width:calc(100% - 4px);font-size:7px;letter-spacing:0;padding:0 2px}
 @media(min-width:700px){#scr-duel .board .zrow{gap:10px}}
+@media(min-width:700px) and (max-width:1100px){
+ #scr-home .scroll{max-width:860px;margin:0 auto;width:100%}
+ .homepanels{grid-template-columns:1fr 1fr!important}
+ .hpanel{min-width:0;overflow:hidden}
+ .hpanel .hp-t,.hpanel .hp-s{white-space:normal;overflow-wrap:anywhere}
+ .overlay .resultbox,.overlay .modal{max-width:min(92vw,560px)}
+}
 </style>
 </head>
 <body class="lf-boot">
@@ -6248,7 +6255,7 @@ function topbar(back){
  <span class="pill" title="$AEGIS — our token on LitVM testnet">${AEGIS_IC}<b class="tokennum">${S.token.toLocaleString()}</b></span>
  <button class="iconbtn" onclick="go('wallet')" aria-label="Wallet" title="Wallet"><svg class="walletic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg></button>
  <button class="iconbtn featmenubtn" onclick="openFeatureMenu()" aria-label="Features menu" title="Features">☰</button>
- <button class="iconbtn soundbtn" onclick="toggleSound(this)" aria-label="Sound">${S.sound?"♪":"—"}</button></div>`;
+ <button class="iconbtn soundbtn" onclick="toggleSound(this)" aria-label="Sound on/off" title="Sound on/off">${S.sound?"♪":"—"}</button></div>`;
 }
 
 /* ===== lf-feature-menu: semua fitur ekonomi satu menu terkelompok ===== */
@@ -6287,8 +6294,13 @@ function playerXP(){return S.wins*200+S.losses*80+S.rp+S.story*150}
 function playerLevel(){return 1+Math.floor(playerXP()/1000)}
 function playerXPInLevel(){return playerXP()%1000}
 /* ================= SCREENS ================= */
+let _lfNavStack=[],_lfNavBack=false;
+window.addEventListener("popstate",()=>{const prev=_lfNavStack.pop()||"home";_lfNavBack=true;go(prev,true);_lfNavBack=false});
 function go(name,keepTab){
  try{sfx("click");setBgm("menu")}catch(e){}
+ const _cur=document.querySelector(".screen.on");
+ if(!_lfNavBack&&_cur&&_cur.id!=="scr-"+name){_lfNavStack.push(_cur.id.replace("scr-",""));
+  try{history.pushState({lf:name},"","#"+name)}catch(e){}}
  if(name!=="duel"&&typeof clearDuelPrompts==="function")clearDuelPrompts(); /* prompt duel tidak ikut ke menu lain (Bos 18 Des) */
  if(name==="missions")window._misAnimDone=false;
  toastClear(); /* toast basi tidak menempel antarhalaman (Sam) */
@@ -6379,7 +6391,8 @@ function pickAvatar(img){S.avatar=A+img+".webp";sfx("confirm");syncProfile();ren
 function saveName(){
  const inp=$("#profname");if(!inp)return;
  const v=inp.value.trim().replace(/\s+/g," ").slice(0,16);
- if(v.length<2){toast("Name needs at least 2 characters");return}
+ if(v.length<2){toast("Name needs at least 2 characters");sfx("error");return}
+ if(!/^[A-Za-z0-9 _.-]+$/.test(v)){toast("Name: letters, numbers, space, _ . - only");sfx("error");return}
  S.name=v;sfx("confirm");syncProfile();renderProfile();updateHomeBadges();toast("Name saved — "+v);
 }
 function uploadAvatar(input){
@@ -6709,7 +6722,7 @@ function buildScreens(){
     <button class="homeava${activeProfileBorder()?" hasborder":""}" onclick="go('profile',true)" aria-label="Profile"><img class="pava" src="${S.avatar}" alt="">${profileBorderHTML()}</button>
     <span class="homecurr"><span class="homecoin" title="Coin — premium gacha & combine"><span class="coinic">C</span><b class="coinnum">${S.coin.toLocaleString()}</b></span>
     <span class="homegem" style="margin-left:0"><span class="dia">◆</span><b class="gemnum">${S.gems.toLocaleString()}</b><button class="gemplus" onclick="getGems()" aria-label="Get Gems">+</button></span></span>
-    <span class="homeright"><button class="iconbtn soundbtn homesound" onclick="toggleSound(this)" aria-label="Sound">${S.sound?"♪":"—"}</button>
+    <span class="homeright"><button class="iconbtn soundbtn homesound" onclick="toggleSound(this)" aria-label="Sound on/off" title="Sound on/off">${S.sound?"♪":"—"}</button>
     <button class="iconbtn homegear" onclick="S.profTab='settings';go('profile',true)" aria-label="Settings">⚙</button></span>
    </div>
    <div class="hometitle">
@@ -6717,7 +6730,7 @@ function buildScreens(){
     <div class="homemeta"><span>Season 1</span><b id="sub-rank"></b><span class="litvmlabel">LitVM Testnet</span></div>
    </div>
    <div class="homehero">
-    <div class="herocard" id="herocard" role="button" aria-label="Featured NFT card" tabindex="0"></div>
+    <div class="herocard" id="herocard" role="button" aria-label="Featured NFT card" tabindex="0" onclick="S.colTab='fusion';go('collection',true)"></div>
     <div class="deckpanel fusionpanel">
      <div class="deckstack" aria-hidden="true">
       <img src="assets/fusion-frame-typhon.webp" alt=""><img src="assets/fusion-frame-eclipsedragon.webp" alt=""><img src="assets/fusion-frame-omegaforge.webp" alt="">
@@ -8824,7 +8837,7 @@ async function fusionCombineNft(fid){
   const want=LF_FUSION.sel[fid+":"+i];
   return owned.find(n=>n.token===want)||owned[0]});
  if(mats.some(m=>!m)){toast("You need both material NFTs, unlisted, in your linked wallet");sfx("error");return}
- if(S.token<cfg.cost){toast("Need "+cfg.cost.toLocaleString()+" AEGIS for Fusion");sfx("error");return}
+ if(S.token<cfg.cost){toast("Need "+cfg.cost.toLocaleString("en-US")+" AEGIS for Fusion");sfx("error");return}
  if(!S.wallet||!S.wallet.linked){
   const ok=await connectWallet();if(!ok)return;
   renderCollection();toast("Wallet linked — tap FUSION again");return}
@@ -9071,11 +9084,12 @@ async function autoBuildDeck(){
   .forEach(id=>add(id,3));
  /* deck masih kurang (koleksi kecil): baru boleh potongan Ritual */
  if(total<TARGET)owned.slice().sort(byScore).filter(id=>!CARDS[id].ritual&&CARDS[id].fx!=="ritualsearch").forEach(id=>add(id,3));
+ if(total<TARGET&&ritualPairIn)owned.slice().sort(byScore).filter(id=>CARDS[id].ritual||CARDS[id].fx==="ritualsearch").forEach(id=>add(id,3));
  S.deck=deck;
  sfx("pack");setTimeout(()=>sfx("confirm"),180);deckTouched();
  renderDeck();updateHomeBadges();
  const sc=$("#scr-deck .scroll");if(sc)sc.scrollTo({top:0,behavior:"smooth"});
- toast("✦ Deck built — "+total+" cards, ready to duel!");
+ toast("✦ Deck built — "+total+"/30 cards"+(total>=30?", ready to duel!":", legal (20–30), add "+(30-total)+" more for a full deck"));
 }
 /* ================= MARKETPLACE · jual beli antar pemain (live) =================
    Listing pemain sungguhan lewat broker MQTT publik yang sama dengan
@@ -10031,7 +10045,7 @@ function quitDuel(){
  if(D&&D.pvpServer&&!D.over){if(!confirmQuit())return;clearDuelPrompts();pvpAction({type:"surrender"});return}
  if(D&&!D.over&&!confirmQuit())return;clearDuelPrompts();D=null;go("home")}
 let quitArmed=false;
-function confirmQuit(){if(quitArmed){quitArmed=false;return true}quitArmed=true;toast("Tap ✕ again to surrender the duel");setTimeout(()=>quitArmed=false,2600);return false}
+function confirmQuit(){if(quitArmed){quitArmed=false;return true}quitArmed=true;toast("Tap ✕ again to surrender — you lose, opponent wins. Duel mission still counts, win mission does not.",5000);setTimeout(()=>quitArmed=false,2600);return false}
 function tributeNeeded(c){return c.lv>=7?2:c.lv>=5?1:0}
 function handTap(i){
  if(!D||D.busy||D.over)return;
@@ -10353,7 +10367,7 @@ async function activateField(i){
   D.log=`Counter Trap! ${foeName()}'s ${CARDS[ctr.id].name} negates your Field Spell ${CARDS[id].name}!`;
   renderDuel();await sleep(650);D.trapFx=null;renderDuel();return}
  if(D.field)D[D.field.side].grave++;
- D.field={id,side:"me"};
+ D.field={id,side:"me"};missionTrack("spell");
  D.log=`✦ You activated the Field Spell ${CARDS[id].name} — ${CARDS[id].desc}`;
  renderDuel();D.busy=true;await fieldActivateFx(id,"me");D.busy=false;renderDuel();
 }
@@ -11900,7 +11914,7 @@ async function pvpAction(action){
   const d=await pvpApi("/api/pvp/action","POST",
    {matchId:PVP.matchId,version:PVP.version,action});
   PVP.busy=false;
-  if(action.type==="spell"||action.type==="ritual")missionTrack("spell");
+  if(action.type==="spell"||action.type==="ritual"||action.type==="field")missionTrack("spell");
   if(action.type==="summon"||action.type==="set")missionTrack("summon");
   if(action.type==="attack")missionTrack("attack");
   await pvpApplyView(d.view,true);

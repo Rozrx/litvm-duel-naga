@@ -1,0 +1,25 @@
+<!doctype html><meta charset=utf-8><style>
+*{box-sizing:border-box}body{margin:0;width:390px;height:700px;background:radial-gradient(120% 80% at 50% 0%,#2a1408,#0a0618 70%);font-family:system-ui;color:#fff;overflow:hidden}
+.hud{display:flex;align-items:center;gap:10px;padding:10px 14px;background:rgba(8,16,44,.92);border-bottom:2px solid #d9a83f}
+.hud .nm{font-weight:900;letter-spacing:2px;flex:1}
+.hud .lp b{font-size:30px;color:#8fd8ff}
+.zones{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:70px 18px 0}
+.zone{height:120px;border:1.5px solid rgba(110,200,255,.6);border-radius:10px;background:rgba(5,22,72,.5);display:flex;align-items:center;justify-content:center;color:#9fc6ff;font-size:11px;letter-spacing:.5px}
+.atkfx-dmg{font-family:Cinzel,serif;font-weight:900;font-size:34px;color:#ffdf6b;
+ text-shadow:0 0 14px #ff5a00,0 3px 0 #7a1e00;white-space:nowrap}
+.atkfx-dmg.crit{font-size:44px;color:#fff}
+.atkfx-dmg.small{font-size:21px;color:#fff;text-shadow:0 0 12px var(--atk),0 2px 0 #1a0b33}
+/* lf-direct-dmg-nopill (Bos 18 Des 19:13): TANPA kurung/pill — angka
+   damage direct saja, besar keren bercahaya emas-oranye, outline gelap
+   biar jelas di atas arena, tahan 1,65 dtk. Nol pink. */
+.atkfx-dmg.directdmg,.atkfx-dmg.crit.directdmg{position:fixed;z-index:90;pointer-events:none;
+ font-size:38px;line-height:1;font-style:italic;letter-spacing:.5px;color:rgba(255,226,122,.82);
+ padding:0;background:none;border:none;border-radius:0;box-shadow:none;
+ -webkit-text-stroke:1.2px rgba(122,30,0,.78);
+ text-shadow:0 0 6px rgba(255,243,176,.85),0 0 16px rgba(255,179,0,.72),0 0 34px rgba(255,90,0,.62),
+  0 4px 0 rgba(122,30,0,.72),3px 3px 0 rgba(60,10,0,.62),-3px 3px 0 rgba(60,10,0,.62),
+  0 10px 26px rgba(0,0,0,.58);will-change:transform,opacity}
+</style>
+<div class=hud><span class=nm>VEYRA</span><span class=lp><b>1800</b></span></div>
+<div class=zones><div class=zone>MONSTER ZONE</div><div class=zone>MONSTER ZONE</div><div class=zone>MONSTER ZONE</div></div>
+<div class="atkfx-dmg crit directdmg" style="left:294px;top:96px;transform:translate(-50%,-50%);opacity:.88">-1800</div>

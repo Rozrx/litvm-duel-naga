@@ -1,0 +1,63 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:system-ui,sans-serif}
+body{width:390px;height:844px;overflow:hidden;background:#060b1e;color:#fff;position:relative}
+.half{position:absolute;left:0;width:390px;height:262px;background-size:cover;background-position:center}
+#top{top:44px;background-image:linear-gradient(rgba(0,0,0,.18),rgba(0,0,0,.05)),url(art/dragon-forge.webp)}
+#bot{top:306px;background-image:linear-gradient(rgba(0,0,0,.05),rgba(0,0,0,.22)),url(art/marble-temple.webp);background-position:center 62%}
+#bot.plain{background-image:radial-gradient(ellipse at 50% 30%,#12255c,#060b1e 75%)}
+.bar{position:absolute;left:0;width:390px;height:44px;display:flex;align-items:center;gap:8px;padding:0 12px;background:rgba(4,8,24,.92);z-index:5}
+#barTop{top:0}#barBot{top:568px;height:40px}
+.ava{width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#7dd3fc,#1e3a8a);border:2px solid #f5c451}
+.name{font-weight:800;letter-spacing:1px;font-size:16px}
+.lp{margin-left:auto;font-size:24px;font-weight:900}
+.lpbar{position:absolute;right:12px;bottom:4px;width:110px;height:5px;border-radius:3px;background:#22d3ee}
+.mini{display:flex;gap:3px;margin-left:auto}.mini i{width:16px;height:23px;border:1.5px solid #f5c451;border-radius:2px;background:linear-gradient(160deg,#1e40af,#0b1533)}
+.row{position:absolute;left:8px;width:374px;display:flex;gap:7px;z-index:4}
+.z{flex:1;height:104px;border:1.5px dashed rgba(255,255,255,.55);border-radius:12px;background:rgba(10,16,40,.18);backdrop-filter:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;font-size:10.5px;font-weight:800;letter-spacing:.6px;color:#fff;text-shadow:0 1px 4px #000,0 0 8px rgba(0,0,0,.8);padding:4px}
+.z .s{color:#f5c451;font-size:13px}
+.z.mon{border-color:rgba(244,114,182,.75)}
+.z.field{font-size:10px;color:#fde68a}
+.pile{flex:1;height:104px;border-radius:10px;border:2px solid #f5c451;background:linear-gradient(165deg,#274690,#0a1430 70%);position:relative;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:900;letter-spacing:1px;text-shadow:0 1px 4px #000}
+.pile.grave{border-color:rgba(255,255,255,.4);background:linear-gradient(165deg,#334155,#0a0f22 70%)}
+.pile b{position:absolute;right:4px;bottom:5px;background:#0284c7;border-radius:10px;padding:1px 7px;font-size:11px}
+#r1{top:52px}#r2{top:164px}#r3{top:314px}#r4{top:426px}
+.divider{position:absolute;top:300px;left:0;width:390px;height:12px;z-index:6;background:linear-gradient(90deg,transparent,#f5c451 18%,#fff7d6 50%,#f5c451 82%,transparent);clip-path:polygon(0 42%,50% 0,100% 42%,100% 58%,50% 100%,0 58%);filter:drop-shadow(0 0 6px rgba(245,196,81,.8))}
+.phases{display:flex;gap:5px;margin-left:14px}.phases span{width:34px;height:26px;border-radius:13px;border:1px solid rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#cbd5e1}
+.phases .on{background:#fff;color:#111}
+#hand{position:absolute;top:612px;left:0;width:390px;display:flex;justify-content:center;z-index:5}
+.card{width:86px;height:122px;border-radius:8px;border:2px solid #d4af37;overflow:hidden;margin:0 -7px;background:#0b1533;box-shadow:0 6px 16px rgba(0,0,0,.7)}
+.card img{width:100%;height:78px;object-fit:cover;display:block}
+.card p{font-size:7.5px;padding:3px 5px;color:#e2e8f0;line-height:1.25}
+#prompt{position:absolute;top:742px;left:10px;width:370px;background:rgba(10,16,40,.88);border:1px solid rgba(255,255,255,.25);border-radius:18px;padding:9px 16px;font-size:14px}
+#prompt small{display:block;color:#93c5fd;font-size:12.5px}
+#end{position:absolute;top:798px;left:64px;width:316px;height:40px;border-radius:20px;background:linear-gradient(90deg,#0369a1,#2563eb);display:flex;align-items:center;justify-content:center;font-weight:900;letter-spacing:1.5px;font-size:15px}
+#x{position:absolute;top:798px;left:10px;width:40px;height:40px;border-radius:50%;border:1.5px solid rgba(255,255,255,.5);display:flex;align-items:center;justify-content:center;font-size:17px}
+.tag{position:absolute;z-index:7;font-size:9.5px;font-weight:900;letter-spacing:1px;padding:3px 9px;border-radius:10px;text-shadow:none}
+#tagTop{top:48px;right:8px;background:rgba(124,45,18,.85);color:#fed7aa;border:1px solid #fb923c}
+#tagBot{top:536px;right:8px;background:rgba(69,49,8,.85);color:#fde68a;border:1px solid #f5c451}
+</style></head><body>
+<div class="half" id="top"></div><div class="half" id="bot"></div>
+<div class="bar" id="barTop"><div class="ava"></div><div class="name">VEYRA</div><div class="mini"><i></i><i></i><i></i><i></i></div><div class="lp">4000</div><div class="lpbar"></div></div>
+<div class="tag" id="tagTop">DRAGON FORGE · 800 COIN</div>
+<div class="row" id="r1"><div class="z"></div><div class="z"><span class="s">✦</span>SPELL &amp;<br>TRAP ZONE</div><div class="z"><span class="s">✦</span>SPELL &amp;<br>TRAP ZONE</div><div class="z"><span class="s">✦</span>SPELL &amp;<br>TRAP ZONE</div><div class="pile grave">GRAVE<b>×0</b></div></div>
+<div class="row" id="r2"><div class="z field">FIELD<br>ZONE</div><div class="z mon"><span class="s">◆</span>MONSTER<br>ZONE</div><div class="z mon"><span class="s">◆</span>MONSTER<br>ZONE</div><div class="z mon"><span class="s">◆</span>MONSTER<br>ZONE</div><div class="pile">DECK<b>×16</b></div></div>
+<div class="divider"></div>
+<div class="row" id="r3"><div class="z field">FIELD<br>ZONE</div><div class="z mon"><span class="s">◆</span>MONSTER<br>ZONE</div><div class="z mon"><span class="s">◆</span>MONSTER<br>ZONE</div><div class="z mon"><span class="s">◆</span>MONSTER<br>ZONE</div><div class="pile">DECK<b>×20</b></div></div>
+<div class="row" id="r4"><div class="z"></div><div class="z"><span class="s">✦</span>SPELL &amp;<br>TRAP ZONE</div><div class="z"><span class="s">✦</span>SPELL &amp;<br>TRAP ZONE</div><div class="z"><span class="s">✦</span>SPELL &amp;<br>TRAP ZONE</div><div class="pile grave">GRAVE<b>×0</b></div></div>
+<div class="tag" id="tagBot">MARBLE TEMPLE · 500 COIN</div>
+<div class="bar" id="barBot"><div class="ava"></div><div class="name">ROZRX</div><div class="phases"><span>DP</span><span class="on">MP</span><span>BP</span><span>EP</span></div><div class="lp">4000</div><div class="lpbar"></div></div>
+<div id="hand">
+<div class="card"><img src="../assets/oracle-delphi.webp"><p>ORACLE OF DELPHI<br>SPELL CARD</p></div>
+<div class="card"><img src="../assets/zeus.webp"><p>ZEUS, KING OF OLYMPUS<br>ATK 2800 / DEF 2400</p></div>
+<div class="card"><img src="../assets/poseidon.webp"><p>POSEIDON, LORD OF SEAS<br>ATK 2600 / DEF 2200</p></div>
+<div class="card"><img src="../assets/hydra.webp"><p>LERNAEAN HYDRA<br>ATK 2400 / DEF 2000</p></div>
+</div>
+<div id="prompt">Your move, Duelist.<small>Tap a hand card to summon.</small></div>
+<div id="x">✕</div><div id="end">END TURN ›</div>
+<script>
+if(new URLSearchParams(location.search).get('v')==='plain'){
+ document.getElementById('bot').classList.add('plain');
+ var t=document.getElementById('tagBot');t.textContent='NO THEME · FREE';
+ t.style.background='rgba(15,23,42,.85)';t.style.color='#cbd5e1';t.style.borderColor='rgba(255,255,255,.4)';
+}
+</script></body></html>

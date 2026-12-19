@@ -1,0 +1,98 @@
+<!doctype html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=390,initial-scale=1">
+<title>Preview Zeus Shader Aura</title>
+<style>
+*{box-sizing:border-box;margin:0}body{width:390px;height:760px;overflow:hidden;background:radial-gradient(120% 70% at 50% 0%,#1b2a52,#050914 62%);font-family:Arial,Helvetica,sans-serif;display:flex;flex-direction:column;align-items:center;padding:24px 0}
+h1{color:#f5d67b;font-size:15px;letter-spacing:3px;margin-bottom:14px;text-shadow:0 2px 10px #000}
+.slab{width:330px;border-radius:18px;padding:12px 12px 14px;position:relative;overflow:hidden;background:linear-gradient(160deg,#1a2748,#050a18 70%);border:1px solid rgba(240,199,94,.55);box-shadow:0 24px 50px rgba(0,0,0,.7),inset 0 0 0 3px rgba(255,255,255,.04)}
+.label{display:flex;align-items:center;gap:10px;padding:2px 4px 10px;border-bottom:2px solid #d9a83f}
+.label img{width:40px;height:40px}.label .b{color:#fff;font-weight:900;font-size:13px;letter-spacing:2px}
+.label .b small{display:block;color:#38bdf8;font-size:8px;letter-spacing:2.4px;margin-top:2px}
+.label .n{color:#fff;font-style:italic;font-weight:900;font-size:26px;line-height:1}
+.label .s{color:#9fd8ff;font-size:9px;font-weight:800;letter-spacing:.6px}
+.label .g{margin-left:auto;text-align:right}.label .g .ur{font-style:italic;font-weight:900;font-size:34px;background:linear-gradient(180deg,#a5f3fc,#0284c7);-webkit-background-clip:text;background-clip:text;color:transparent}
+.label .g small{display:block;color:#e0f2fe;font-size:8px;font-weight:900;letter-spacing:1.6px}
+.card{position:relative;margin-top:12px;border-radius:12px;overflow:hidden;aspect-ratio:63/88;border:2px solid #f0c75e;background:radial-gradient(90% 65% at 50% 38%,#274a86 0%,#10234d 45%,#040814 100%);isolation:isolate;box-shadow:0 0 0 3px #05070f,0 0 26px rgba(240,199,94,.35),0 0 44px rgba(56,189,248,.22)}
+#gl{position:absolute;inset:0;width:100%;height:100%;z-index:1}
+.clouds{position:absolute;inset:0;z-index:1;opacity:.34;background:radial-gradient(55% 22% at 18% 88%,rgba(219,234,254,.75),transparent 70%),radial-gradient(60% 24% at 84% 90%,rgba(191,219,254,.65),transparent 72%),radial-gradient(45% 18% at 50% 6%,rgba(254,243,199,.5),transparent 70%)}
+.aura{position:absolute;z-index:2;left:50%;top:45%;width:124%;transform:translate(-50%,-50%) scale(1.045);opacity:.5;filter:blur(14px) saturate(1.7) brightness(1.25);animation:auraPulse 4.8s ease-in-out infinite alternate;pointer-events:none}
+@keyframes auraPulse{from{opacity:.38}to{opacity:.58}}
+.zeus{position:absolute;z-index:4;left:50%;top:45%;width:121%;transform:translate(-50%,-50%);filter:drop-shadow(0 10px 18px rgba(0,0,0,.45));pointer-events:none}
+.particles{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}
+.particles i{position:absolute;border-radius:50%;background:radial-gradient(circle,#fff8d6 0%,#f5d67b 45%,transparent 72%);opacity:0;animation:rise linear infinite;will-change:transform,opacity}
+.particles i.c{background:radial-gradient(circle,#ecfeff 0%,#7dd3fc 45%,transparent 72%)}
+@keyframes rise{0%{transform:translate3d(0,18px,0);opacity:0}18%{opacity:.85}82%{opacity:.55}100%{transform:translate3d(var(--dx),-330px,0);opacity:0}}
+.foil{position:absolute;inset:-25%;z-index:5;pointer-events:none;opacity:.16;mix-blend-mode:screen;background:linear-gradient(115deg,transparent 32%,rgba(125,211,252,.55) 43%,rgba(255,240,180,.8) 50%,rgba(240,199,94,.45) 57%,transparent 68%);transform:translateX(-55%);animation:foilSweep 7s ease-in-out infinite;-webkit-mask-image:radial-gradient(72% 62% at 50% 46%,transparent 52%,#000 88%);mask-image:radial-gradient(72% 62% at 50% 46%,transparent 52%,#000 88%)}
+@keyframes foilSweep{0%,18%{transform:translateX(-55%)}58%,100%{transform:translateX(55%)}}
+.frame{position:absolute;inset:5px;z-index:6;border:1.5px solid rgba(240,199,94,.9);border-radius:9px;pointer-events:none;box-shadow:inset 0 0 18px rgba(0,0,0,.45)}
+.plate{position:absolute;z-index:7;left:12px;right:12px;top:12px;display:flex;align-items:center;gap:8px;background:linear-gradient(180deg,rgba(12,16,44,.58),rgba(3,5,18,.4));border:1.5px solid #f0c75e;border-radius:8px;padding:5px 9px;color:#fff;font-style:italic;font-weight:900;font-size:15px}
+.plate .at{margin-left:auto;width:24px;height:24px;border-radius:50%;background:#e8b400;color:#231a00;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:14px}
+.badge{position:absolute;z-index:30;left:12px;top:54px;color:#ffe9a8;font-size:10px;font-weight:900;letter-spacing:1.6px;background:rgba(3,6,20,.78);border:1px solid #f0c75e;border-radius:99px;padding:4px 10px}
+.stats{position:absolute;z-index:7;left:12px;right:12px;bottom:12px;display:flex;justify-content:space-between;color:#ffe9a8;font-weight:900;font-size:17px;background:linear-gradient(180deg,rgba(10,14,40,.55),rgba(3,5,18,.88));border:1.5px solid #f0c75e;border-radius:8px;padding:7px 11px}
+.note{margin-top:15px;color:#cbd5e1;font-size:12px;letter-spacing:.6px;text-align:center;line-height:1.5;padding:0 24px}
+@media (prefers-reduced-motion:reduce){.aura,.foil,.particles i{animation:none!important}}
+</style></head><body>
+<h1>PREVIEW · ZEUS SAJA</h1>
+<div class="slab">
+ <div class="label"><img src="../assets/aegis-token.svg" alt="">
+  <div><div class="b">LITEFORGE<small>TRADING CARD</small></div><div class="n">ZEUS</div><div class="s">PANTHEON SERIES · #0003</div></div>
+  <div class="g"><span class="ur">UR10</span><small>ULTRA RARE</small></div></div>
+ <div class="card" id="card">
+  <canvas id="gl" width="306" height="427"></canvas>
+  <div class="clouds"></div>
+  <img class="aura" src="../assets/holo/zeus.webp" alt="">
+  <div class="particles" id="particles"></div>
+  <img class="zeus" src="../assets/holo/zeus.webp" alt="Zeus">
+  <div class="foil"></div><div class="frame"></div>
+  <div class="plate">ZEUS, KING OF OLYMPUS<span class="at">☀</span></div>
+  <div class="badge">NFT · FULL ART</div>
+  <div class="stats"><span>ATK/2900</span><span>DEF/2500</span></div>
+ </div>
+</div>
+<div class="note">Shader aura + energy flow di belakang Zeus · foil tipis di pinggir · partikel halus naik</div>
+<script>
+// Partikel kecil hanya di pinggir kiri/kanan, tidak menutup Zeus
+const box=document.getElementById('particles');
+for(let i=0;i<26;i++){const p=document.createElement('i');const left=i%2===0;
+ p.style.left=(left?2+Math.random()*15:83+Math.random()*15)+'%';
+ p.style.bottom=(4+Math.random()*22)+'%';
+ const s=3+Math.random()*4;p.style.width=p.style.height=s+'px';
+ p.style.setProperty('--dx',((Math.random()*26)-13)+'px');
+ p.style.animationDuration=(5.5+Math.random()*4.5)+'s';
+ p.style.animationDelay=(-Math.random()*9)+'s';
+ if(i%3===0)p.className='c';box.appendChild(p);}
+// WebGL fragment shader: aura + energy flow (port konsep CC0/MIT ke GLSL web)
+const cv=document.getElementById('gl'),gl=cv.getContext('webgl',{alpha:true,antialias:false});
+const vs=`attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}`;
+const fs=`precision mediump float;uniform float uT;uniform vec2 uR;
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float v=0.,a=.55;for(int i=0;i<3;i++){v+=a*noise(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return v;}
+void main(){vec2 uv=gl_FragCoord.xy/uR;vec2 c=uv-vec2(.5,.52);c.x*=uR.x/uR.y;
+ float d=length(c);
+ float flow=fbm(vec2(uv.x*3.2,uv.y*3.2-uT*.055)+fbm(uv*2.4+uT*.03)*1.4);
+ float bands=smoothstep(.48,.92,sin((uv.y*7.0-flow*4.2-uT*.22))*0.5+0.5);
+ float edge=smoothstep(.18,.62,d);              // tengah bening: Zeus tidak ketutup
+ float aura=smoothstep(.72,.18,d)*.5;
+ float bottom=smoothstep(.55,.0,uv.y)*.35;
+ vec3 gold=vec3(1.,.78,.32),cyan=vec3(.35,.75,1.);
+ vec3 col=mix(cyan,gold,clamp(flow*1.25-.12,0.,1.));
+ float side=smoothstep(.28,.02,min(uv.x,1.-uv.x));
+ float a=(bands*.52*edge)+(aura*.30)+(flow*.24*edge)+(bottom*bands*.34)+(side*(.22+bands*.30));
+ a*=0.82+0.18*sin(uT*.7);
+ gl_FragColor=vec4(col*1.25,clamp(a,0.,.78));}`;
+function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o;}
+const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,vs));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(pr);gl.useProgram(pr);
+const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+const loc=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+const uT=gl.getUniformLocation(pr,'uT'),uR=gl.getUniformLocation(pr,'uR');
+gl.uniform2f(uR,cv.width,cv.height);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+const fixed=new URLSearchParams(location.search).get('t');
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function draw(t){gl.uniform1f(uT,t);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}
+if(fixed!==null){draw(parseFloat(fixed)||0);}
+else if(reduced){draw(1.2);}
+else{const t0=performance.now();(function loop(now){if(!document.hidden)draw((now-t0)/1000);requestAnimationFrame(loop);})(t0);}
+</script></body></html>

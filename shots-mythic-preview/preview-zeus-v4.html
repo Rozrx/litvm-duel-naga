@@ -1,0 +1,64 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=390,initial-scale=1">
+<title>Preview Zeus v4 — Background Asli Utuh</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{width:390px;height:700px;overflow:hidden;background:radial-gradient(120% 70% at 50% 0%,#1b2a52,#050914 62%);font-family:Arial,Helvetica,sans-serif;display:flex;flex-direction:column;align-items:center;padding:22px 0}
+h1{color:#f5d67b;font-size:15px;letter-spacing:3px;margin-bottom:13px;text-shadow:0 2px 10px #000}
+.slab{width:330px;border-radius:18px;padding:12px 12px 14px;background:linear-gradient(160deg,#16213c,#050a18 70%);border:1px solid rgba(240,199,94,.55);box-shadow:0 24px 50px rgba(0,0,0,.7)}
+.label{display:flex;align-items:center;gap:10px;padding:2px 4px 10px;border-bottom:2px solid #d9a83f}
+.label .b{color:#fff;font-weight:900;font-size:13px;letter-spacing:2px}
+.label .b small{display:block;color:#38bdf8;font-size:8px;letter-spacing:2.4px;margin-top:2px}
+.label .n{color:#fff;font-style:italic;font-weight:900;font-size:26px;line-height:1.05}
+.label .s{color:#9fd8ff;font-size:9px;font-weight:800;letter-spacing:.6px}
+.label .g{margin-left:auto;text-align:right}
+.label .g .ur{font-style:italic;font-weight:900;font-size:34px;color:#7dd3fc}
+.label .g small{display:block;color:#e0f2fe;font-size:8px;font-weight:900;letter-spacing:1.6px}
+/* Gambar asli utuh: jendela persegi sesuai rasio art 576x576, tidak di-crop, tidak diganti shader */
+.art{position:relative;margin-top:12px;border-radius:12px;overflow:hidden;aspect-ratio:1/1;border:2px solid #f0c75e;box-shadow:0 0 0 3px #05070f}
+.art>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+/* aura tipis hanya di tepi dalam, tengah bening total */
+.edge{position:absolute;inset:0;pointer-events:none;border-radius:10px;box-shadow:inset 0 0 0 1px rgba(240,199,94,.55),inset 0 0 22px rgba(125,211,252,.20),inset 0 0 46px rgba(240,199,94,.12);animation:edgeBreath 5.2s ease-in-out infinite alternate}
+@keyframes edgeBreath{from{opacity:.55}to{opacity:1}}
+.particles{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.particles i{position:absolute;border-radius:50%;opacity:0;animation:rise linear infinite;will-change:transform,opacity}
+@keyframes rise{0%{transform:translate3d(0,14px,0);opacity:0}16%{opacity:.8}84%{opacity:.5}100%{transform:translate3d(var(--dx),-292px,0);opacity:0}}
+.plate{margin-top:12px;display:flex;align-items:center;gap:8px;background:rgba(3,5,18,.55);border:1.5px solid #f0c75e;border-radius:8px;padding:7px 10px;color:#fff;font-style:italic;font-weight:900;font-size:15px}
+.plate .chip{margin-left:auto;font-style:normal;font-size:9px;letter-spacing:1.4px;color:#ffe9a8;border:1px solid #f0c75e;border-radius:99px;padding:3px 8px;white-space:nowrap}
+.stats{margin-top:8px;display:flex;justify-content:space-between;color:#ffe9a8;font-weight:900;font-size:17px;background:rgba(3,5,18,.55);border:1.5px solid #f0c75e;border-radius:8px;padding:7px 11px}
+.note{margin-top:14px;color:#cbd5e1;font-size:12px;text-align:center;line-height:1.5;padding:0 24px}
+@media (prefers-reduced-motion:reduce){.edge,.particles i{animation:none!important}}
+</style></head><body>
+<h1>PREVIEW · ZEUS SAJA</h1>
+<div class="slab">
+ <div class="label">
+  <div><div class="b">LITEFORGE<small>TRADING CARD</small></div><div class="n">ZEUS</div><div class="s">PANTHEON SERIES · #0003</div></div>
+  <div class="g"><span class="ur">UR10</span><small>ULTRA RARE</small></div>
+ </div>
+ <div class="art">
+  <img src="../assets/zeus.webp" alt="Zeus — gambar asli utuh">
+  <div class="particles" id="particles"></div>
+  <div class="edge"></div>
+ </div>
+ <div class="plate">ZEUS, KING OF OLYMPUS<span class="chip">NFT · FULL ART</span></div>
+ <div class="stats"><span>ATK/2900</span><span>DEF/2500</span></div>
+</div>
+<div class="note">Background asli utuh · Zeus jelas · partikel aura tipis di pinggir saja</div>
+<script>
+// Partikel kecil hanya di strip pinggir kiri/kanan (masing-masing 11% lebar), tengah bersih
+const box=document.getElementById('particles');
+for(let i=0;i<22;i++){
+  const p=document.createElement('i'), left=i%2===0;
+  const s=2.5+Math.random()*3;
+  p.style.width=p.style.height=s+'px';
+  p.style.left=(left?1.5+Math.random()*9.5:89+Math.random()*9.5)+'%';
+  p.style.bottom=(2+Math.random()*18)+'%';
+  p.style.background=i%3===0
+    ?'radial-gradient(circle,#ecfeff 0%,#7dd3fc 45%,transparent 72%)'
+    :'radial-gradient(circle,#fff8d6 0%,#f5d67b 45%,transparent 72%)';
+  p.style.setProperty('--dx',((Math.random()*16)-8)+'px');
+  p.style.animationDuration=(6.5+Math.random()*4)+'s';
+  p.style.animationDelay=(-Math.random()*10)+'s';
+  box.appendChild(p);
+}
+</script></body></html>

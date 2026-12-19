@@ -1,0 +1,152 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=390,initial-scale=1">
+<title>Preview Zeus v5 — Mythic Transparan Rapi</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{width:390px;height:700px;overflow:hidden;background:radial-gradient(120% 72% at 50% 0%,#1d2d59,#050914 64%);font-family:Arial,Helvetica,sans-serif;display:flex;flex-direction:column;align-items:center;padding:20px 0}
+h1{color:#f5d67b;font-size:15px;letter-spacing:3px;margin-bottom:12px;text-shadow:0 2px 10px #000}
+.slab{width:330px;border-radius:18px;padding:12px 12px 14px;background:linear-gradient(160deg,#16213c,#050a18 72%);border:1px solid rgba(240,199,94,.58);box-shadow:0 24px 50px rgba(0,0,0,.72),0 0 34px rgba(56,189,248,.12)}
+.label{display:flex;align-items:center;gap:10px;padding:2px 4px 10px;border-bottom:2px solid #d9a83f}
+.label .b{color:#fff;font-weight:900;font-size:13px;letter-spacing:2px}
+.label .b small{display:block;color:#38bdf8;font-size:8px;letter-spacing:2.4px;margin-top:2px}
+.label .n{color:#fff;font-style:italic;font-weight:900;font-size:26px;line-height:1.05}
+.label .s{color:#9fd8ff;font-size:9px;font-weight:800;letter-spacing:.6px}
+.label .g{margin-left:auto;text-align:right}
+.label .g .ur{font-style:italic;font-weight:900;font-size:34px;color:#7dd3fc}
+.label .g small{display:block;color:#e0f2fe;font-size:8px;font-weight:900;letter-spacing:1.6px}
+.art{position:relative;margin-top:12px;border-radius:12px;overflow:hidden;aspect-ratio:1/1;border:2px solid #f0c75e;box-shadow:0 0 0 3px #05070f,0 0 24px rgba(125,211,252,.20)}
+.art>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.edge{position:absolute;inset:0;pointer-events:none;border-radius:10px;box-shadow:inset 0 0 0 1px rgba(255,233,168,.48),inset 0 0 18px rgba(125,211,252,.16),inset 0 0 42px rgba(240,199,94,.10);animation:edgeBreath 5.6s ease-in-out infinite alternate}
+@keyframes edgeBreath{from{opacity:.58}to{opacity:1}}
+.plate{margin-top:12px;display:flex;align-items:center;gap:8px;background:rgba(3,5,18,.55);border:1.5px solid #f0c75e;border-radius:8px;padding:7px 10px;color:#fff;font-style:italic;font-weight:900;font-size:13.5px;white-space:nowrap}
+.plate .chip{margin-left:auto;font-style:normal;font-size:9px;letter-spacing:1.4px;color:#ffe9a8;border:1px solid #f0c75e;border-radius:99px;padding:3px 8px;white-space:nowrap}
+.stats{margin-top:8px;display:flex;justify-content:space-between;color:#ffe9a8;font-weight:900;font-size:17px;background:rgba(3,5,18,.55);border:1.5px solid #f0c75e;border-radius:8px;padding:7px 11px}
+.note{margin-top:13px;color:#cbd5e1;font-size:12px;text-align:center;line-height:1.5;padding:0 28px}
+@media (prefers-reduced-motion:reduce){.edge{animation:none!important}}
+</style></head><body>
+<h1>PREVIEW · ZEUS SAJA</h1>
+<div class="slab">
+ <div class="label">
+  <div><div class="b">LITEFORGE<small>TRADING CARD</small></div><div class="n">ZEUS</div><div class="s">PANTHEON SERIES · #0003</div></div>
+  <div class="g"><span class="ur">UR10</span><small>ULTRA RARE</small></div>
+ </div>
+ <div class="art">
+  <img src="../assets/zeus.webp" alt="Zeus — background asli utuh">
+  <canvas id="fx" width="612" height="612"></canvas>
+  <div class="edge"></div>
+ </div>
+ <div class="plate">ZEUS, KING OF OLYMPUS<span class="chip">NFT · FULL ART</span></div>
+ <div class="stats"><span>ATK/2900</span><span>DEF/2500</span></div>
+</div>
+<div class="note">Efek transparan tipis di tepi dan bawah · Zeus dan background tetap jelas</div>
+<script>
+const cv=document.getElementById('fx'),ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
+let seed=987654321; const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+const fog=[];
+for(let i=0;i<34;i++){
+  const zone=i%4; let x,y;
+  if(zone===0){x=rnd()*W;y=H*(.80+rnd()*.24)}          // kabut bawah
+  else if(zone===1){x=rnd()*W*.30;y=H*(.02+rnd()*.24)} // awan kiri atas
+  else if(zone===2){x=W*(.70+rnd()*.30);y=H*(.00+rnd()*.22)} // awan kanan atas
+  else{x=(i%2?W*(.88+rnd()*.14):W*(-.02+rnd()*.14));y=H*(.28+rnd()*.58)} // sisi
+  fog.push({x,y,r:42+rnd()*92,a:.065+rnd()*.105,sp:.16+rnd()*.30,ph:rnd()*6.28,gold:rnd()<.28});
+}
+const parts=[];
+for(let i=0;i<74;i++){
+  const edge=rnd()<.72;
+  const x=edge?(rnd()<.5?rnd()*.17:.83+rnd()*.17):.16+rnd()*.68;
+  parts.push({x,y:rnd(),s:1.1+rnd()*2.3,sp:.018+rnd()*.034,ph:rnd()*6.28,gold:rnd()<.46,edge});
+}
+function clearCenter(){
+  ctx.save();ctx.globalCompositeOperation='destination-out';
+  const g=ctx.createRadialGradient(W*.56,H*.43,20,W*.56,H*.43,W*.43);
+  g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(.58,'rgba(0,0,0,.96)');g.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(W*.56,H*.43,W*.42,H*.46,0,0,6.283);ctx.fill();ctx.restore();
+}
+function shaderLight(t){
+  // shader cahaya biru-emas sangat transparan, hanya terasa di tepi setelah tengah dibersihkan
+  const drift=(Math.sin(t*.00022)*.5+.5);
+  let g=ctx.createLinearGradient(-W*.25+drift*W*.5,0,W*.75+drift*W*.5,H);
+  g.addColorStop(0,'rgba(56,189,248,0)');g.addColorStop(.38,'rgba(56,189,248,.18)');
+  g.addColorStop(.55,'rgba(255,233,168,.14)');g.addColorStop(.72,'rgba(240,199,94,.07)');g.addColorStop(1,'rgba(240,199,94,0)');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  g=ctx.createRadialGradient(W*.88,H*.06,10,W*.88,H*.06,W*.58);
+  g.addColorStop(0,'rgba(255,222,130,.20)');g.addColorStop(1,'rgba(255,222,130,0)');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  g=ctx.createRadialGradient(W*.05,H*.48,10,W*.05,H*.48,W*.52);
+  g.addColorStop(0,'rgba(59,130,246,.17)');g.addColorStop(1,'rgba(59,130,246,0)');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+}
+function drawFog(t){
+  for(const f of fog){
+    const x=f.x+Math.sin(t*.00012*f.sp*4+f.ph)*22;
+    const y=f.y+Math.cos(t*.00010*f.sp*4+f.ph)*7;
+    const g=ctx.createRadialGradient(x,y,0,x,y,f.r);
+    const c=f.gold?'255,232,170':'219,242,255';
+    g.addColorStop(0,`rgba(${c},${f.a})`);g.addColorStop(.55,`rgba(${c},${f.a*.45})`);g.addColorStop(1,`rgba(${c},0)`);
+    ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(x,y,f.r*1.45,f.r*.55,0,0,6.283);ctx.fill();
+  }
+}
+function ribbon(points,width,color,alpha,t,phase){
+  ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+  for(let pass=0;pass<3;pass++){
+    ctx.beginPath();
+    points.forEach((p,i)=>{
+      const sway=Math.sin(t*.00055+phase+i*1.15)*(5+pass*2);
+      const x=p[0]*W+sway,y=p[1]*H+Math.cos(t*.00048+phase+i)*4;
+      if(i===0)ctx.moveTo(x,y);else{
+        const q=points[i-1],qx=q[0]*W+Math.sin(t*.00055+phase+(i-1)*1.15)*(5+pass*2),qy=q[1]*H+Math.cos(t*.00048+phase+i-1)*4;
+        ctx.quadraticCurveTo(qx,qy,(x+qx)/2,(y+qy)/2);
+      }
+    });
+    ctx.strokeStyle=color.replace('A',(alpha/(pass+1.35)).toFixed(3));
+    ctx.lineWidth=width/(pass+1);ctx.stroke();
+  }
+  ctx.restore();
+}
+function clothBand(t,base,amp,thick,c1,c2,phase){
+  ctx.save();ctx.beginPath();
+  for(let i=0;i<=40;i++){const x=i/40*W;const y=H*base+Math.sin(i/40*6.28*1.35+t*.00045+phase)*amp+Math.sin(i/40*12.56-t*.0003+phase)*amp*.28;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}
+  for(let i=40;i>=0;i--){const x=i/40*W;const y=H*base+thick+Math.sin(i/40*6.28*1.35+t*.00045+phase+.55)*amp*.72;ctx.lineTo(x,y)}
+  ctx.closePath();
+  const g=ctx.createLinearGradient(0,H*(base-.04),0,H*(base+.12));
+  g.addColorStop(0,c1);g.addColorStop(.55,c2);g.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.fillStyle=g;ctx.fill();ctx.restore();
+}
+function drawClothEnergy(t){
+  // kain/energi: pita kabut transparan berombak di bawah + cahaya lembut sisi, bukan garis neon
+  clothBand(t,.905,10,54,'rgba(37,99,235,.20)','rgba(125,211,252,.10)',0);
+  clothBand(t,.945,8,42,'rgba(245,214,123,.16)','rgba(255,233,168,.06)',2.2);
+  let g=ctx.createLinearGradient(0,0,W*.16,0);
+  g.addColorStop(0,'rgba(56,189,248,.20)');g.addColorStop(1,'rgba(56,189,248,0)');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W*.16,H);
+  g=ctx.createLinearGradient(W,0,W*.84,0);
+  g.addColorStop(0,'rgba(240,199,94,.18)');g.addColorStop(1,'rgba(240,199,94,0)');
+  ctx.fillStyle=g;ctx.fillRect(W*.84,0,W*.16,H);
+}
+function drawParticles(t){
+  for(const p of parts){
+    const yy=1-((p.y+t*.000001*p.sp*60)%1);
+    const x=(p.x+Math.sin(t*.00045+p.ph)*.008)*W,y=yy*H;
+    const tw=.35+.65*(Math.sin(t*.0011+p.ph)*.5+.5);
+    const a=(p.edge?.72:.38)*tw;
+    const g=ctx.createRadialGradient(x,y,0,x,y,p.s*4.2);
+    const c=p.gold?'255,233,168':'186,230,253';
+    g.addColorStop(0,`rgba(255,255,255,${a})`);g.addColorStop(.28,`rgba(${c},${a*.75})`);g.addColorStop(1,`rgba(${c},0)`);
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,p.s*4.2,0,6.283);ctx.fill();
+  }
+}
+function render(t){
+  ctx.clearRect(0,0,W,H);
+  ctx.globalCompositeOperation='screen';
+  shaderLight(t);clearCenter();
+  drawFog(t);drawClothEnergy(t);drawParticles(t);
+  ctx.globalCompositeOperation='source-over';
+}
+window.renderFrame=render;
+const fixed=new URLSearchParams(location.search).get('t');
+if(fixed!==null){render(Number(fixed)||0)}
+else if(matchMedia('(prefers-reduced-motion: reduce)').matches){render(2400)}
+else{const loop=t=>{render(t);requestAnimationFrame(loop)};requestAnimationFrame(loop)}
+</script></body></html>

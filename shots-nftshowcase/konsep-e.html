@@ -1,0 +1,44 @@
+<!doctype html><html><head><meta charset=utf-8><style>
+*{margin:0;box-sizing:border-box;font-family:Georgia,serif}
+body{width:390px;height:844px;overflow:hidden;color:#eaf4ff;background:#02040f;position:relative}
+.bg{position:absolute;inset:0;background:radial-gradient(ellipse at 78% 12%,rgba(46,159,216,.4),transparent 42%),radial-gradient(ellipse at 14% 66%,rgba(90,60,200,.45),transparent 48%),radial-gradient(ellipse at 50% 42%,#0a1c44 0%,#040818 55%,#01020a 100%)}
+.star{position:absolute;border-radius:50%;background:#fff;box-shadow:0 0 8px #bfe3ff}
+.planet{position:absolute;left:50%;bottom:-190px;transform:translateX(-50%);width:520px;height:520px;border-radius:50%;background:radial-gradient(circle at 38% 26%,#9fd8ff 0%,#2e9fd8 30%,#14507e 58%,#04182e 88%);box-shadow:0 -18px 70px rgba(80,190,255,.55),inset -30px -30px 90px rgba(0,0,0,.75)}
+.planet:before{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(ellipse at 30% 34%,rgba(255,255,255,.5),transparent 34%),radial-gradient(ellipse at 62% 26%,rgba(255,255,255,.32),transparent 26%),radial-gradient(ellipse at 48% 44%,rgba(140,255,210,.25),transparent 30%)}
+.ring{position:absolute;left:50%;top:318px;width:560px;height:150px;border:5px solid rgba(255,215,106,.85);border-radius:50%;transform:translateX(-50%) rotate(-13deg);box-shadow:0 0 30px rgba(255,200,60,.55),inset 0 0 24px rgba(255,200,60,.4)}
+.ring2{position:absolute;left:50%;top:336px;width:500px;height:128px;border:2px solid rgba(140,220,255,.7);border-radius:50%;transform:translateX(-50%) rotate(-13deg)}
+.wrap{position:relative;padding:16px}
+.top{display:flex;justify-content:space-between;font-family:Arial}
+.pill{background:rgba(6,16,40,.5);border:1px solid rgba(140,220,255,.6);border-radius:999px;padding:6px 12px;font-size:12px}
+h1{font-size:27px;letter-spacing:3px;text-align:center;margin:14px 0 2px;color:#eaf7ff;text-shadow:0 0 24px rgba(80,190,255,.9)}
+.sub{text-align:center;font-family:Arial;font-size:12px;color:#bfe3ff;margin-bottom:8px}
+.stage{position:relative;height:468px}
+.card{position:absolute;left:50%;top:34px;transform:translateX(-50%) rotate(-2deg);width:204px;height:288px;border:3px solid #ffd76a;border-radius:14px;overflow:hidden;background:#0a1228;box-shadow:0 0 48px rgba(255,200,60,.8),0 0 90px rgba(80,190,255,.55);z-index:3}
+.card img{width:100%;height:100%;object-fit:cover;object-position:50% 12%}
+.plate{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent,rgba(0,0,0,.92));padding:30px 8px 8px;text-align:center}
+.plate b{font-size:14px;color:#ffe9a8}.plate span{display:block;font-family:Arial;font-size:11px;color:#bfe3ff}
+.moon{position:absolute;right:26px;top:6px;width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 36% 32%,#ffffff,#b9c9dd 55%,#5d7189);box-shadow:0 0 26px rgba(220,240,255,.8)}
+.moon2{position:absolute;left:20px;top:150px;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 36% 32%,#ffe9a8,#d4a017 60%,#7a5606);box-shadow:0 0 18px rgba(255,200,60,.8)}
+.mini{position:absolute;width:88px;height:124px;border:2px solid #8cdcff;border-radius:12px;overflow:hidden;box-shadow:0 0 30px rgba(80,190,255,.75);z-index:4}
+.mini img{width:100%;height:100%;object-fit:cover;object-position:50% 12%}
+.mini .plate{padding:20px 4px 5px}.mini .plate b{font-size:11px}
+.slot{position:absolute;width:88px;height:124px;border:1.5px dashed rgba(255,215,106,.8);border-radius:12px;display:flex;align-items:center;justify-content:center;color:#ffd76a;font-size:24px;background:rgba(6,16,40,.4);z-index:4}
+.panel{position:relative;background:rgba(6,16,40,.42);border:1px solid rgba(140,220,255,.45);border-radius:18px;padding:14px 16px;font-family:Arial;font-size:13px;line-height:1.55;color:#eaf4ff}
+.panel b{color:#ffe9a8;font-family:Georgia;font-size:15px}
+.btn{position:relative;margin-top:14px;text-align:center;background:linear-gradient(90deg,#14507e,#2e9fd8,#ffd76a);color:#04101e;font-family:Arial;font-weight:700;border-radius:999px;padding:14px;box-shadow:0 10px 30px rgba(46,159,216,.55)}
+</style></head><body>
+<div class=bg></div>
+<script>for(let i=0;i<110;i++){let s=document.createElement('div');s.className='star';let z=Math.random()*2.6+.8;s.style.cssText=`left:${Math.random()*390}px;top:${Math.random()*640}px;width:${z}px;height:${z}px;opacity:${.35+Math.random()*.65}`;document.body.appendChild(s)}</script>
+<div class=ring></div><div class=ring2></div><div class=planet></div>
+<div class=wrap>
+<div class=top><span class=pill>‹ Profile</span><span class=pill>2 NFT · UR only</span></div>
+<h1>CELESTIAL ORBIT</h1><div class=sub>NFT Showcase · rozrx · Silver Duelist</div>
+<div class=stage>
+<div class=moon></div><div class=moon2></div>
+<div class=card><img src="../assets/zeus.webp"><div class=plate><b>ZEUS, KING OF OLYMPUS</b><span>NFT #0003 · ATK 2900 / DEF 2500</span></div></div>
+<div class=mini style="left:8px;bottom:18px;transform:rotate(-9deg)"><img src="../assets/hydra.webp"><div class=plate><b>HYDRA</b><span>NFT #0001</span></div></div>
+<div class=slot style="right:8px;bottom:34px;transform:rotate(8deg)">✦</div>
+</div>
+<div class=panel><b>Legends in Orbit</b><br>Your UR cards circle the realm like newborn stars. Tap a card to view it up close.</div>
+<div class=btn>Gacha Box · 100% NFT</div>
+</div></body></html>

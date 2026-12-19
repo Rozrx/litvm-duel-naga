@@ -1,0 +1,87 @@
+# Audit 72 Kartu LiteForge — 18 Des 2026
+
+Kategori: A = prioritas redesign (gelap/jelek/pasaran), B = sedang (gelap/kusam/generik, redesign belakangan), C = bagus pertahankan. A* = Vexalith, redesign sudah disetujui Bos & sedang dipasang terpisah.
+
+Ringkasan: A 22 kartu (monster 14, spell/trap 8), A* 1 (Vexalith), B 23, C 26. Total 72 (36 monster, 20 spell, 16 trap).
+
+## A — Prioritas redesign: monster
+- Voidreaper, Eclipse Engine (UR, mecha) — UR tapi siluet ungu gelap, badan tidak terbaca [bright 35, gelap 76%]
+- Cerberus, Hound of Hades (UR, myth) — UR ungu pasaran, 3 kepala blur menyatu background [bright 43, gelap 64%]
+- Anubis, Judge of Souls (R, gods) — sangat gelap, figur tenggelam [bright 35, gelap 76%]
+- Thornwyrm of the Deepwood (R, dragon) — hijau gelap kamuflase, bentuk naga hilang [bright 39, gelap 76%]
+- Hades, King of the Dead (SR, gods) — gelap ungu, duduk pasaran [bright 45, gelap 60%]
+- Ares, God of War (R, gods) — ksatria merah gelap generik [bright 46, gelap 59%]
+- Minotaur of the Labyrinth (R, myth) — cokelat gelap generik [bright 51, gelap 54%]
+- Harpy of the Storm Cliffs (R, myth) — ungu gelap generik, sayap menyatu [bright 62, gelap 43%]
+- Artemis, Goddess of the Hunt (R, gods) — biru gelap, figur kecil jauh [bright 52, gelap 49%]
+- Thornmech of the Deepwood (R, mecha) — hijau gelap kamuflase hutan [bright 65, gelap 45%]
+- Emberbot, Hoardling Spark (R, mecha) — robot kecil gelap, kurang terbaca [bright 41, gelap 73%]
+- Pyrewing, the Ashen Dragon (R, dragon) — naga merah generik langit gelap [bright 60, gelap 31%]
+- Dunefang, Ashen Marauder (R, dragon) — kepala naga generik pasaran [bright 59, gelap 46%]
+- Emberwhelp, Hoardling Spark (R, dragon) — naga lucu generik, agak gelap [bright 55, gelap 47%]
+
+## A — Prioritas redesign: spell/trap
+- Curse of the Labyrinth (R, myth) — lorong ungu sangat gelap [bright 31, gelap 81%]
+- Web of Arachne (R, myth) — sangat gelap, laba-laba kecil [bright 36, gelap 75%]
+- Chains of Hades (R, gods) — rantai biru gelap abstrak [bright 41, gelap 65%]
+- Curse of Tartarus (R, gods) — tangan ungu gelap pasaran [bright 46, gelap 61%]
+- Voidscale Decree (SR, dragon) — lubang hitam ungu abstrak [bright 42, gelap 71%]
+- Void Circuit Decree (SR, mecha) — pusaran ungu abstrak [bright 40, gelap 68%]
+- Seal of the Fates (SR, myth) — gunting kosmik aneh/tidak nyambung [bright 44, gelap 64%]
+- Mirror of Medusa (SR, myth) — cermin kusam gelap [bright 48, gelap 52%]
+
+## B — Sedang
+- Fenrir, the World Wolf (monster UR, myth) — bagus tapi gelap [bright 59, gelap 42%]
+- Sphinx of the Golden Sands (monster R, myth) — bagus, agak gelap [bright 74, gelap 29%]
+- Rite of the Ancient Labyrinth (spell SR, myth) [bright 78, gelap 32%]
+- Shatter the Snare (spell R, myth) [bright 53, gelap 52%]
+- Oracle of Delphi (spell R, myth) [bright 51, gelap 55%]
+- Odin, the All-Father (monster UR, gods) — premium tapi gelap [bright 49, gelap 57%]
+- Athena, Goddess of Wisdom (monster R, gods) — abu kusam generik [bright 72, gelap 30%]
+- Banish the Omen (spell R, gods) [bright 73, gelap 47%]
+- Decree of Fate (trap SR, gods) [bright 70, gelap 51%]
+- Rite of the First Dawn (spell SR, dragon) [bright 63, gelap 49%]
+- Dragonfire Judgment (spell SR, dragon) [bright 88, gelap 35%]
+- Shatter the Chain (spell R, dragon) [bright 51, gelap 58%]
+- Mirror of Dragon Glass (trap SR, dragon) [bright 61, gelap 41%]
+- Stormtitan, Railgun Colossus (monster UR, mecha) — bagus, agak gelap [bright 70, gelap 36%]
+- Prismara, Crystal Seraph Mech (monster SR, mecha) — terlalu terang pucat washed-out [bright 185, gelap 0%]
+- Rite of the Forgeheart (spell SR, mecha) [bright 67, gelap 44%]
+- Orbital Judgment (spell SR, mecha) [bright 54, gelap 64%]
+- Shatter the Circuit (spell R, mecha) [bright 70, gelap 33%]
+- Titan Plating (spell R, mecha) [bright 52, gelap 54%]
+- Call of the Forge (spell R, mecha) [bright 52, gelap 63%]
+- Mirror Mech Aegis (trap SR, mecha) [bright 74, gelap 33%]
+- Magnet Snare (trap R, mecha) [bright 73, gelap 30%]
+- Orbital Curse (trap R, mecha) [bright 74, gelap 28%]
+
+## C — Bagus pertahankan
+- Lernaean Hydra (monster UR, myth) [bright 81, gelap 24%]
+- Medusa, the Gorgon Queen (monster SR, myth) [bright 51, gelap 55%]
+- Pegasus, Winged Steed (monster R, myth) [bright 135, gelap 2%]
+- Griffin of the Marble Cliffs (monster R, myth) [bright 118, gelap 3%]
+- Wrath of Olympus (spell SR, myth) [bright 90, gelap 25%]
+- Ambrosia Blessing (spell R, myth) [bright 96, gelap 23%]
+- Zeus, King of Olympus (monster UR, gods) [bright 117, gelap 9%]
+- Poseidon, Lord of the Seas (monster UR, gods) [bright 93, gelap 19%]
+- Amaterasu, Sun Goddess (monster R, gods) [bright 126, gelap 5%]
+- Rite of the Pantheon (spell SR, gods) [bright 160, gelap 0%]
+- Divine Thunderbolt (spell SR, gods) [bright 112, gelap 14%]
+- Blessing of Athena (spell R, gods) [bright 127, gelap 6%]
+- Nectar of the Gods (spell R, gods) [bright 107, gelap 11%]
+- Mirror Aegis (trap SR, gods) [bright 91, gelap 25%]
+- Aurelion, Dawnforged Dragon (monster UR, dragon) [bright 122, gelap 9%]
+- Voltragon, Stormscale Tyrant (monster UR, dragon) [bright 94, gelap 14%]
+- Aurorawing, Prism Serpent (monster SR, dragon) [bright 95, gelap 18%]
+- Nerion, Tidebound Dragon (monster R, dragon) [bright 75, gelap 30%]
+- Scale of the Ancients (spell R, dragon) [bright 99, gelap 21%]
+- Call of the Dragonwood (spell R, dragon) [bright 68, gelap 27%]
+- Lotus Snare (trap R, dragon) [bright 110, gelap 19%]
+- Falling Star Curse (trap R, dragon) [bright 91, gelap 19%]
+- Aegis Prime, Forgeheart Titan (monster UR, mecha) [bright 105, gelap 4%]
+- Hydrojuggernaut, Tidebreaker (monster R, mecha) [bright 92, gelap 15%]
+- Dunestriker, Scorpion Engine (monster R, mecha) [bright 84, gelap 19%]
+- Pyrejet, Ashwing Interceptor (monster R, mecha) [bright 73, gelap 30%]
+
+## A* — Sudah ditangani
+- Vexalith, the Void Dragon (UR, dragon) — redesign baru disetujui Bos 18 Des, pemasangan terpisah.

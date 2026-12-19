@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><style>html,body{margin:0;height:100%}iframe{width:100%;height:100%;border:0}</style>
+<iframe id="f" src="../index.html"></iframe>
+<script>
+f.onload=()=>setTimeout(()=>{
+ const w=f.contentWindow,d=w.document;
+ d.querySelector('#result').innerHTML=w.resultHTML({win:true,title:'CHAPTER CLEAR!',
+  sub:'“The shard, and beware the Hound below.” — Nyxara',
+  extra:'<p class="resnote">★ New card reward — added to your Collection</p>'+w.cardHTML('medusa'),
+  chips:[{icon:'<span class="dia">◆</span>',val:'+300',label:'Gems',cls:'gem'},
+   {icon:'<span class="coinic">C</span>',val:'+15',label:'Coin',cls:'coin'},
+   {icon:'<span class="dia">◆</span>',val:'+250',label:'Chapter bonus',cls:'gem'}],
+  rankLine:'Story duel — no RP. Ranked duels earn RP.',
+  acts:'<button class="actbtn" onclick="document.querySelector(\'#result\').classList.remove(\'on\');document.title=\'CLICKED_NEXT\'">NEXT CHAPTER ›</button><button class="actbtn blue" onclick="document.querySelector(\'#result\').classList.remove(\'on\');document.title=\'CLICKED_MAP\'">STORY MAP</button><button class="actbtn ghost" onclick="document.querySelector(\'#result\').classList.remove(\'on\');document.title=\'CLICKED_HOME\'">HOME</button>'});
+ setInterval(()=>{const a=d.querySelector('#auth');if(a)a.style.display='none'},200);d.querySelectorAll('.overlay').forEach(e=>{if(e.id!=='result')e.style.display='none'});const r=d.querySelector('#result');r.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center';d.body.appendChild(r);r.classList.add('on');
+ const box=d.querySelector('.resultbox'),btns=[...d.querySelectorAll('.actbtn')];
+ document.title='READY boxH='+box.clientHeight+' scrollH='+box.scrollHeight+' btnBottom='+Math.round(btns[0].getBoundingClientRect().bottom)+' vh='+w.innerHeight;
+ if(location.search.includes('click')){btns[2].click();document.title+=' afterClickOn='+d.querySelector('#result').classList.contains('on')}
+},2500);
+</script>

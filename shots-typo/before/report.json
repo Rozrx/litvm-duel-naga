@@ -1,0 +1,1418 @@
+{
+ "home": [
+  {
+   "fs": 18,
+   "tag": "button",
+   "cls": "playbtn",
+   "id": "",
+   "txt": "PLAY",
+   "w": 334,
+   "h": 50,
+   "overflow": false
+  }
+ ],
+ "collection": [
+  {
+   "fs": 20,
+   "tag": "h2",
+   "cls": "screentitle",
+   "id": "",
+   "txt": "COLLECTION",
+   "w": 358,
+   "h": 23,
+   "overflow": false
+  },
+  {
+   "fs": 18,
+   "tag": "span",
+   "cls": "dia",
+   "id": "",
+   "txt": "◆",
+   "w": 14,
+   "h": 26,
+   "overflow": false
+  }
+ ],
+ "deck": [
+  {
+   "fs": 20,
+   "tag": "h2",
+   "cls": "",
+   "id": "",
+   "txt": "MY DECK",
+   "w": 88,
+   "h": 29,
+   "overflow": false
+  },
+  {
+   "fs": 18,
+   "tag": "span",
+   "cls": "dia",
+   "id": "",
+   "txt": "◆",
+   "w": 14,
+   "h": 26,
+   "overflow": false
+  },
+  {
+   "fs": 16,
+   "tag": "span",
+   "cls": "deckcount",
+   "id": "deckcount",
+   "txt": "0 / 30 cards",
+   "w": 123,
+   "h": 39,
+   "overflow": false
+  }
+ ],
+ "shop": [
+  {
+   "fs": 24,
+   "tag": "div",
+   "cls": "hb-title",
+   "id": "",
+   "txt": "Get RareCards!",
+   "w": 238,
+   "h": 49,
+   "overflow": false
+  },
+  {
+   "fs": 22,
+   "tag": "button",
+   "cls": "shopback",
+   "id": "",
+   "txt": "‹",
+   "w": 38,
+   "h": 38,
+   "overflow": false
+  },
+  {
+   "fs": 21,
+   "tag": "span",
+   "cls": "secic",
+   "id": "",
+   "txt": "★",
+   "w": 40,
+   "h": 40,
+   "overflow": false
+  },
+  {
+   "fs": 19,
+   "tag": "div",
+   "cls": "shoptitle",
+   "id": "",
+   "txt": "Shop",
+   "w": 47,
+   "h": 28,
+   "overflow": false
+  },
+  {
+   "fs": 19,
+   "tag": "button",
+   "cls": "shopback home",
+   "id": "",
+   "txt": "⌂",
+   "w": 38,
+   "h": 38,
+   "overflow": false
+  },
+  {
+   "fs": 18,
+   "tag": "button",
+   "cls": "plusbtn",
+   "id": "",
+   "txt": "+",
+   "w": 27,
+   "h": 36,
+   "overflow": false
+  },
+  {
+   "fs": 17,
+   "tag": "div",
+   "cls": "secname",
+   "id": "",
+   "txt": "Booster Box",
+   "w": 217,
+   "h": 18,
+   "overflow": false
+  },
+  {
+   "fs": 16,
+   "tag": "span",
+   "cls": "dia",
+   "id": "",
+   "txt": "◆",
+   "w": 12,
+   "h": 23,
+   "overflow": false
+  },
+  {
+   "fs": 16,
+   "tag": "b",
+   "cls": "gemnum",
+   "id": "",
+   "txt": "1,000",
+   "w": 42,
+   "h": 23,
+   "overflow": false
+  }
+ ],
+ "predict": [
+  {
+   "fs": 20,
+   "tag": "h2",
+   "cls": "screentitle",
+   "id": "",
+   "txt": "Prediction Markets",
+   "w": 390,
+   "h": 23,
+   "overflow": false
+  },
+  {
+   "fs": 18,
+   "tag": "span",
+   "cls": "dia",
+   "id": "",
+   "txt": "◆",
+   "w": 14,
+   "h": 26,
+   "overflow": false
+  },
+  {
+   "fs": 17,
+   "tag": "div",
+   "cls": "v",
+   "id": "",
+   "txt": "0",
+   "w": 153,
+   "h": 25,
+   "overflow": false
+  },
+  {
+   "fs": 16.4,
+   "tag": "h3",
+   "cls": "",
+   "id": "",
+   "txt": "Live markets loading…",
+   "w": 336,
+   "h": 24,
+   "overflow": false
+  }
+ ],
+ "rank": [
+  {
+   "fs": 23,
+   "tag": "div",
+   "cls": "lpos",
+   "id": "",
+   "txt": "1",
+   "w": 36,
+   "h": 33,
+   "overflow": false
+  },
+  {
+   "fs": 20,
+   "tag": "h2",
+   "cls": "screentitle",
+   "id": "",
+   "txt": "RANKING",
+   "w": 358,
+   "h": 23,
+   "overflow": false
+  },
+  {
+   "fs": 19,
+   "tag": "div",
+   "cls": "rhtier",
+   "id": "",
+   "txt": "BRONZE",
+   "w": 253,
+   "h": 20,
+   "overflow": false
+  },
+  {
+   "fs": 19,
+   "tag": "b",
+   "cls": "",
+   "id": "",
+   "txt": "2,840",
+   "w": 49,
+   "h": 21,
+   "overflow": false
+  },
+  {
+   "fs": 19,
+   "tag": "div",
+   "cls": "lpos",
+   "id": "",
+   "txt": "2",
+   "w": 36,
+   "h": 28,
+   "overflow": false
+  },
+  {
+   "fs": 19,
+   "tag": "b",
+   "cls": "",
+   "id": "",
+   "txt": "2,310",
+   "w": 49,
+   "h": 21,
+   "overflow": false
+  },
+  {
+   "fs": 19,
+   "tag": "div",
+   "cls": "lpos",
+   "id": "",
+   "txt": "3",
+   "w": 36,
+   "h": 28,
+   "overflow": false
+  },
+  {
+   "fs": 19,
+   "tag": "b",
+   "cls": "",
+   "id": "",
+   "txt": "1,985",
+   "w": 49,
+   "h": 21,
+   "overflow": false
+  },
+  {
+   "fs": 19,
+   "tag": "div",
+   "cls": "lpos",
+   "id": "",
+   "txt": "4",
+   "w": 36,
+   "h": 28,
+   "overflow": false
+  },
+  {
+   "fs": 19,
+   "tag": "b",
+   "cls": "",
+   "id": "",
+   "txt": "1,640",
+   "w": 49,
+   "h": 21,
+   "overflow": false
+  },
+  {
+   "fs": 19,
+   "tag": "div",
+   "cls": "lpos",
+   "id": "",
+   "txt": "5",
+   "w": 36,
+   "h": 28,
+   "overflow": false
+  },
+  {
+   "fs": 19,
+   "tag": "b",
+   "cls": "",
+   "id": "",
+   "txt": "1,395",
+   "w": 49,
+   "h": 21,
+   "overflow": false
+  },
+  {
+   "fs": 19,
+   "tag": "div",
+   "cls": "lpos",
+   "id": "",
+   "txt": "6",
+   "w": 36,
+   "h": 28,
+   "overflow": false
+  },
+  {
+   "fs": 19,
+   "tag": "b",
+   "cls": "",
+   "id": "",
+   "txt": "1,120",
+   "w": 49,
+   "h": 21,
+   "overflow": false
+  },
+  {
+   "fs": 19,
+   "tag": "div",
+   "cls": "lpos",
+   "id": "",
+   "txt": "7",
+   "w": 36,
+   "h": 28,
+   "overflow": false
+  },
+  {
+   "fs": 19,
+   "tag": "b",
+   "cls": "",
+   "id": "",
+   "txt": "905",
+   "w": 33,
+   "h": 21,
+   "overflow": false
+  },
+  {
+   "fs": 18,
+   "tag": "span",
+   "cls": "dia",
+   "id": "",
+   "txt": "◆",
+   "w": 14,
+   "h": 26,
+   "overflow": false
+  },
+  {
+   "fs": 17,
+   "tag": "b",
+   "cls": "",
+   "id": "",
+   "txt": "Veyra",
+   "w": 172,
+   "h": 20,
+   "overflow": false
+  },
+  {
+   "fs": 17,
+   "tag": "b",
+   "cls": "",
+   "id": "",
+   "txt": "Kaelith",
+   "w": 172,
+   "h": 20,
+   "overflow": false
+  },
+  {
+   "fs": 17,
+   "tag": "b",
+   "cls": "",
+   "id": "",
+   "txt": "Seraphine",
+   "w": 172,
+   "h": 20,
+   "overflow": false
+  },
+  {
+   "fs": 17,
+   "tag": "b",
+   "cls": "",
+   "id": "",
+   "txt": "Dorian",
+   "w": 172,
+   "h": 20,
+   "overflow": false
+  },
+  {
+   "fs": 17,
+   "tag": "b",
+   "cls": "",
+   "id": "",
+   "txt": "Nyxara",
+   "w": 172,
+   "h": 20,
+   "overflow": false
+  },
+  {
+   "fs": 17,
+   "tag": "b",
+   "cls": "",
+   "id": "",
+   "txt": "Theron",
+   "w": 172,
+   "h": 20,
+   "overflow": false
+  },
+  {
+   "fs": 17,
+   "tag": "b",
+   "cls": "",
+   "id": "",
+   "txt": "Isolde",
+   "w": 188,
+   "h": 20,
+   "overflow": false
+  }
+ ],
+ "profile": [
+  {
+   "fs": 20,
+   "tag": "h2",
+   "cls": "screentitle",
+   "id": "",
+   "txt": "Profile",
+   "w": 390,
+   "h": 23,
+   "overflow": false
+  },
+  {
+   "fs": 20,
+   "tag": "div",
+   "cls": "pn",
+   "id": "",
+   "txt": "typo908752",
+   "w": 250,
+   "h": 21,
+   "overflow": false
+  },
+  {
+   "fs": 19,
+   "tag": "span",
+   "cls": "eic",
+   "id": "",
+   "txt": "◈",
+   "w": 44,
+   "h": 44,
+   "overflow": false
+  },
+  {
+   "fs": 18,
+   "tag": "span",
+   "cls": "dia",
+   "id": "",
+   "txt": "◆",
+   "w": 14,
+   "h": 26,
+   "overflow": false
+  },
+  {
+   "fs": 18,
+   "tag": "b",
+   "cls": "",
+   "id": "",
+   "txt": "0",
+   "w": 86,
+   "h": 20,
+   "overflow": false
+  },
+  {
+   "fs": 18,
+   "tag": "b",
+   "cls": "",
+   "id": "",
+   "txt": "—",
+   "w": 85,
+   "h": 20,
+   "overflow": false
+  },
+  {
+   "fs": 18,
+   "tag": "b",
+   "cls": "",
+   "id": "",
+   "txt": "0/54",
+   "w": 85,
+   "h": 20,
+   "overflow": false
+  },
+  {
+   "fs": 18,
+   "tag": "b",
+   "cls": "",
+   "id": "",
+   "txt": "◈ 0",
+   "w": 85,
+   "h": 20,
+   "overflow": false
+  },
+  {
+   "fs": 17,
+   "tag": "button",
+   "cls": "profgear",
+   "id": "",
+   "txt": "⚙",
+   "w": 38,
+   "h": 38,
+   "overflow": false
+  }
+ ],
+ "wallet": [
+  {
+   "fs": 20,
+   "tag": "h2",
+   "cls": "screentitle",
+   "id": "",
+   "txt": "WALLET",
+   "w": 358,
+   "h": 23,
+   "overflow": false
+  },
+  {
+   "fs": 18,
+   "tag": "span",
+   "cls": "dia",
+   "id": "",
+   "txt": "◆",
+   "w": 14,
+   "h": 26,
+   "overflow": false
+  },
+  {
+   "fs": 18,
+   "tag": "h3",
+   "cls": "",
+   "id": "",
+   "txt": "◆ In-Game Assets",
+   "w": 328,
+   "h": 26,
+   "overflow": false
+  },
+  {
+   "fs": 18,
+   "tag": "b",
+   "cls": "",
+   "id": "",
+   "txt": "1,000",
+   "w": 131,
+   "h": 26,
+   "overflow": false
+  },
+  {
+   "fs": 18,
+   "tag": "b",
+   "cls": "",
+   "id": "",
+   "txt": "0",
+   "w": 131,
+   "h": 26,
+   "overflow": false
+  },
+  {
+   "fs": 18,
+   "tag": "b",
+   "cls": "",
+   "id": "",
+   "txt": "◈ 0",
+   "w": 131,
+   "h": 26,
+   "overflow": false
+  },
+  {
+   "fs": 18,
+   "tag": "h4",
+   "cls": "",
+   "id": "",
+   "txt": "⬆ Withdraw $AEGIS to Wallet",
+   "w": 328,
+   "h": 26,
+   "overflow": false
+  },
+  {
+   "fs": 17,
+   "tag": "b",
+   "cls": "",
+   "id": "",
+   "txt": "typo908752",
+   "w": 131,
+   "h": 25,
+   "overflow": false
+  },
+  {
+   "fs": 16,
+   "tag": "button",
+   "cls": "walletbtn",
+   "id": "",
+   "txt": "WITHDRAW AEGIS",
+   "w": 184,
+   "h": 48,
+   "overflow": false
+  },
+  {
+   "fs": 15.5,
+   "tag": "button",
+   "cls": "walletbtn",
+   "id": "",
+   "txt": "CONNECT WALLET",
+   "w": 328,
+   "h": 44,
+   "overflow": false
+  }
+ ],
+ "market": [
+  {
+   "fs": 20,
+   "tag": "h2",
+   "cls": "",
+   "id": "",
+   "txt": "MARKETPLACE",
+   "w": 142,
+   "h": 29,
+   "overflow": false
+  },
+  {
+   "fs": 18,
+   "tag": "span",
+   "cls": "dia",
+   "id": "",
+   "txt": "◆",
+   "w": 14,
+   "h": 26,
+   "overflow": false
+  }
+ ],
+ "missions": [
+  {
+   "fs": 25,
+   "tag": "div",
+   "cls": "mic",
+   "id": "",
+   "txt": "★",
+   "w": 50,
+   "h": 50,
+   "overflow": false
+  },
+  {
+   "fs": 25,
+   "tag": "div",
+   "cls": "mic",
+   "id": "",
+   "txt": "⚔",
+   "w": 50,
+   "h": 50,
+   "overflow": false
+  },
+  {
+   "fs": 25,
+   "tag": "div",
+   "cls": "mic",
+   "id": "",
+   "txt": "✦",
+   "w": 50,
+   "h": 50,
+   "overflow": false
+  },
+  {
+   "fs": 25,
+   "tag": "div",
+   "cls": "mic",
+   "id": "",
+   "txt": "➤",
+   "w": 50,
+   "h": 50,
+   "overflow": false
+  },
+  {
+   "fs": 25,
+   "tag": "div",
+   "cls": "mic",
+   "id": "",
+   "txt": "✧",
+   "w": 50,
+   "h": 50,
+   "overflow": false
+  },
+  {
+   "fs": 25,
+   "tag": "div",
+   "cls": "mic",
+   "id": "",
+   "txt": "◆",
+   "w": 50,
+   "h": 50,
+   "overflow": false
+  },
+  {
+   "fs": 20,
+   "tag": "h2",
+   "cls": "screentitle",
+   "id": "",
+   "txt": "DAILY MISSIONS",
+   "w": 358,
+   "h": 23,
+   "overflow": false
+  },
+  {
+   "fs": 18,
+   "tag": "span",
+   "cls": "dia",
+   "id": "",
+   "txt": "◆",
+   "w": 14,
+   "h": 26,
+   "overflow": false
+  },
+  {
+   "fs": 17.5,
+   "tag": "b",
+   "cls": "",
+   "id": "",
+   "txt": "First Victory",
+   "w": 130,
+   "h": 20,
+   "overflow": false
+  },
+  {
+   "fs": 17.5,
+   "tag": "b",
+   "cls": "",
+   "id": "",
+   "txt": "Arena Regular",
+   "w": 130,
+   "h": 20,
+   "overflow": false
+  },
+  {
+   "fs": 17.5,
+   "tag": "b",
+   "cls": "",
+   "id": "",
+   "txt": "Summoner",
+   "w": 130,
+   "h": 20,
+   "overflow": false
+  },
+  {
+   "fs": 17.5,
+   "tag": "b",
+   "cls": "",
+   "id": "",
+   "txt": "Battle Fury",
+   "w": 130,
+   "h": 20,
+   "overflow": false
+  },
+  {
+   "fs": 17.5,
+   "tag": "b",
+   "cls": "",
+   "id": "",
+   "txt": "Spellweaver",
+   "w": 130,
+   "h": 20,
+   "overflow": false
+  },
+  {
+   "fs": 17.5,
+   "tag": "b",
+   "cls": "",
+   "id": "",
+   "txt": "Pack Hunter",
+   "w": 130,
+   "h": 20,
+   "overflow": false
+  },
+  {
+   "fs": 17,
+   "tag": "h3",
+   "cls": "",
+   "id": "",
+   "txt": "◆ Daily Bonus Chest",
+   "w": 330,
+   "h": 25,
+   "overflow": false
+  },
+  {
+   "fs": 16,
+   "tag": "span",
+   "cls": "mprog",
+   "id": "",
+   "txt": "0/1",
+   "w": 130,
+   "h": 23,
+   "overflow": false
+  },
+  {
+   "fs": 16,
+   "tag": "span",
+   "cls": "mprog",
+   "id": "",
+   "txt": "0/3",
+   "w": 130,
+   "h": 23,
+   "overflow": false
+  },
+  {
+   "fs": 16,
+   "tag": "span",
+   "cls": "mprog",
+   "id": "",
+   "txt": "0/8",
+   "w": 130,
+   "h": 23,
+   "overflow": false
+  },
+  {
+   "fs": 16,
+   "tag": "span",
+   "cls": "mprog",
+   "id": "",
+   "txt": "0/10",
+   "w": 130,
+   "h": 23,
+   "overflow": false
+  },
+  {
+   "fs": 16,
+   "tag": "span",
+   "cls": "mprog",
+   "id": "",
+   "txt": "0/2",
+   "w": 130,
+   "h": 23,
+   "overflow": false
+  }
+ ],
+ "story": [
+  {
+   "fs": 20,
+   "tag": "h2",
+   "cls": "screentitle",
+   "id": "",
+   "txt": "STORY",
+   "w": 358,
+   "h": 23,
+   "overflow": false
+  },
+  {
+   "fs": 18,
+   "tag": "span",
+   "cls": "dia",
+   "id": "",
+   "txt": "◆",
+   "w": 14,
+   "h": 26,
+   "overflow": false
+  },
+  {
+   "fs": 17,
+   "tag": "h3",
+   "cls": "",
+   "id": "",
+   "txt": "✦ The Shattered Pantheon",
+   "w": 330,
+   "h": 25,
+   "overflow": false
+  }
+ ],
+ "pvp": [
+  {
+   "fs": 30,
+   "tag": "span",
+   "cls": "",
+   "id": "",
+   "txt": "VS",
+   "w": 39,
+   "h": 44,
+   "overflow": false
+  },
+  {
+   "fs": 20,
+   "tag": "h2",
+   "cls": "screentitle",
+   "id": "",
+   "txt": "PVP RANKED",
+   "w": 358,
+   "h": 23,
+   "overflow": false
+  },
+  {
+   "fs": 19,
+   "tag": "div",
+   "cls": "rhtier",
+   "id": "",
+   "txt": "BRONZE",
+   "w": 237,
+   "h": 20,
+   "overflow": false
+  },
+  {
+   "fs": 18,
+   "tag": "span",
+   "cls": "dia",
+   "id": "",
+   "txt": "◆",
+   "w": 14,
+   "h": 26,
+   "overflow": false
+  },
+  {
+   "fs": 17,
+   "tag": "b",
+   "cls": "",
+   "id": "",
+   "txt": "1",
+   "w": 102,
+   "h": 22,
+   "overflow": false
+  },
+  {
+   "fs": 17,
+   "tag": "b",
+   "cls": "",
+   "id": "",
+   "txt": "2",
+   "w": 102,
+   "h": 22,
+   "overflow": false
+  },
+  {
+   "fs": 17,
+   "tag": "b",
+   "cls": "",
+   "id": "",
+   "txt": "3",
+   "w": 102,
+   "h": 22,
+   "overflow": false
+  },
+  {
+   "fs": 16,
+   "tag": "h3",
+   "cls": "",
+   "id": "rankedtitle",
+   "txt": "Ranked Match",
+   "w": 324,
+   "h": 23,
+   "overflow": false
+  }
+ ],
+ "shop-nft": [
+  {
+   "fs": 22,
+   "tag": "button",
+   "cls": "shopback",
+   "id": "",
+   "txt": "‹",
+   "w": 38,
+   "h": 38,
+   "overflow": false
+  },
+  {
+   "fs": 20,
+   "tag": "h3",
+   "cls": "",
+   "id": "",
+   "txt": "LitVM Wallet — LiteForge Testnet",
+   "w": 324,
+   "h": 63,
+   "overflow": false
+  },
+  {
+   "fs": 19,
+   "tag": "div",
+   "cls": "shoptitle",
+   "id": "",
+   "txt": "Shop",
+   "w": 47,
+   "h": 28,
+   "overflow": false
+  },
+  {
+   "fs": 19,
+   "tag": "button",
+   "cls": "shopback home",
+   "id": "",
+   "txt": "⌂",
+   "w": 38,
+   "h": 38,
+   "overflow": false
+  },
+  {
+   "fs": 18,
+   "tag": "button",
+   "cls": "plusbtn",
+   "id": "",
+   "txt": "+",
+   "w": 27,
+   "h": 36,
+   "overflow": false
+  },
+  {
+   "fs": 17,
+   "tag": "div",
+   "cls": "secname",
+   "id": "",
+   "txt": "NFT Gacha",
+   "w": 330,
+   "h": 18,
+   "overflow": false
+  },
+  {
+   "fs": 16,
+   "tag": "span",
+   "cls": "dia",
+   "id": "",
+   "txt": "◆",
+   "w": 12,
+   "h": 23,
+   "overflow": false
+  },
+  {
+   "fs": 16,
+   "tag": "b",
+   "cls": "gemnum",
+   "id": "",
+   "txt": "1,000",
+   "w": 42,
+   "h": 23,
+   "overflow": false
+  },
+  {
+   "fs": 15.5,
+   "tag": "button",
+   "cls": "walletbtn",
+   "id": "",
+   "txt": "CONNECT WALLET",
+   "w": 182,
+   "h": 44,
+   "overflow": false
+  }
+ ],
+ "shop-item": [
+  {
+   "fs": 22,
+   "tag": "button",
+   "cls": "shopback",
+   "id": "",
+   "txt": "‹",
+   "w": 38,
+   "h": 38,
+   "overflow": false
+  },
+  {
+   "fs": 21,
+   "tag": "span",
+   "cls": "secic",
+   "id": "",
+   "txt": "▦",
+   "w": 40,
+   "h": 40,
+   "overflow": false
+  },
+  {
+   "fs": 19,
+   "tag": "div",
+   "cls": "shoptitle",
+   "id": "",
+   "txt": "Shop",
+   "w": 47,
+   "h": 28,
+   "overflow": false
+  },
+  {
+   "fs": 19,
+   "tag": "button",
+   "cls": "shopback home",
+   "id": "",
+   "txt": "⌂",
+   "w": 38,
+   "h": 38,
+   "overflow": false
+  },
+  {
+   "fs": 18,
+   "tag": "button",
+   "cls": "plusbtn",
+   "id": "",
+   "txt": "+",
+   "w": 27,
+   "h": 36,
+   "overflow": false
+  },
+  {
+   "fs": 17,
+   "tag": "div",
+   "cls": "secname",
+   "id": "",
+   "txt": "Arena Themes",
+   "w": 330,
+   "h": 18,
+   "overflow": false
+  },
+  {
+   "fs": 16,
+   "tag": "span",
+   "cls": "dia",
+   "id": "",
+   "txt": "◆",
+   "w": 12,
+   "h": 23,
+   "overflow": false
+  },
+  {
+   "fs": 16,
+   "tag": "b",
+   "cls": "gemnum",
+   "id": "",
+   "txt": "1,000",
+   "w": 42,
+   "h": 23,
+   "overflow": false
+  }
+ ],
+ "shop-resource": [
+  {
+   "fs": 22,
+   "tag": "button",
+   "cls": "shopback",
+   "id": "",
+   "txt": "‹",
+   "w": 38,
+   "h": 38,
+   "overflow": false
+  },
+  {
+   "fs": 21,
+   "tag": "span",
+   "cls": "secic",
+   "id": "",
+   "txt": "◆",
+   "w": 40,
+   "h": 40,
+   "overflow": false
+  },
+  {
+   "fs": 19,
+   "tag": "div",
+   "cls": "shoptitle",
+   "id": "",
+   "txt": "Shop",
+   "w": 47,
+   "h": 28,
+   "overflow": false
+  },
+  {
+   "fs": 19,
+   "tag": "button",
+   "cls": "shopback home",
+   "id": "",
+   "txt": "⌂",
+   "w": 38,
+   "h": 38,
+   "overflow": false
+  },
+  {
+   "fs": 18,
+   "tag": "button",
+   "cls": "plusbtn",
+   "id": "",
+   "txt": "+",
+   "w": 27,
+   "h": 36,
+   "overflow": false
+  },
+  {
+   "fs": 17,
+   "tag": "div",
+   "cls": "secname",
+   "id": "",
+   "txt": "Resource",
+   "w": 259,
+   "h": 18,
+   "overflow": false
+  },
+  {
+   "fs": 16,
+   "tag": "span",
+   "cls": "dia",
+   "id": "",
+   "txt": "◆",
+   "w": 12,
+   "h": 23,
+   "overflow": false
+  },
+  {
+   "fs": 16,
+   "tag": "b",
+   "cls": "gemnum",
+   "id": "",
+   "txt": "1,000",
+   "w": 42,
+   "h": 23,
+   "overflow": false
+  }
+ ],
+ "shop-special": [
+  {
+   "fs": 22,
+   "tag": "button",
+   "cls": "shopback",
+   "id": "",
+   "txt": "‹",
+   "w": 38,
+   "h": 38,
+   "overflow": false
+  },
+  {
+   "fs": 21,
+   "tag": "span",
+   "cls": "secic",
+   "id": "",
+   "txt": "★",
+   "w": 40,
+   "h": 40,
+   "overflow": false
+  },
+  {
+   "fs": 19,
+   "tag": "div",
+   "cls": "shoptitle",
+   "id": "",
+   "txt": "Shop",
+   "w": 47,
+   "h": 28,
+   "overflow": false
+  },
+  {
+   "fs": 19,
+   "tag": "button",
+   "cls": "shopback home",
+   "id": "",
+   "txt": "⌂",
+   "w": 38,
+   "h": 38,
+   "overflow": false
+  },
+  {
+   "fs": 18,
+   "tag": "button",
+   "cls": "plusbtn",
+   "id": "",
+   "txt": "+",
+   "w": 27,
+   "h": 36,
+   "overflow": false
+  },
+  {
+   "fs": 17,
+   "tag": "div",
+   "cls": "secname",
+   "id": "",
+   "txt": "Special",
+   "w": 302,
+   "h": 18,
+   "overflow": false
+  },
+  {
+   "fs": 16,
+   "tag": "span",
+   "cls": "dia",
+   "id": "",
+   "txt": "◆",
+   "w": 12,
+   "h": 23,
+   "overflow": false
+  },
+  {
+   "fs": 16,
+   "tag": "b",
+   "cls": "gemnum",
+   "id": "",
+   "txt": "1,000",
+   "w": 42,
+   "h": 23,
+   "overflow": false
+  }
+ ],
+ "shop-history": [
+  {
+   "fs": 22,
+   "tag": "button",
+   "cls": "shopback",
+   "id": "",
+   "txt": "‹",
+   "w": 38,
+   "h": 38,
+   "overflow": false
+  },
+  {
+   "fs": 21,
+   "tag": "span",
+   "cls": "secic",
+   "id": "",
+   "txt": "☰",
+   "w": 40,
+   "h": 40,
+   "overflow": false
+  },
+  {
+   "fs": 19,
+   "tag": "div",
+   "cls": "shoptitle",
+   "id": "",
+   "txt": "Shop",
+   "w": 47,
+   "h": 28,
+   "overflow": false
+  },
+  {
+   "fs": 19,
+   "tag": "button",
+   "cls": "shopback home",
+   "id": "",
+   "txt": "⌂",
+   "w": 38,
+   "h": 38,
+   "overflow": false
+  },
+  {
+   "fs": 18,
+   "tag": "button",
+   "cls": "plusbtn",
+   "id": "",
+   "txt": "+",
+   "w": 27,
+   "h": 36,
+   "overflow": false
+  },
+  {
+   "fs": 17,
+   "tag": "div",
+   "cls": "secname",
+   "id": "",
+   "txt": "Purchase History",
+   "w": 168,
+   "h": 18,
+   "overflow": false
+  },
+  {
+   "fs": 16,
+   "tag": "span",
+   "cls": "dia",
+   "id": "",
+   "txt": "◆",
+   "w": 12,
+   "h": 23,
+   "overflow": false
+  },
+  {
+   "fs": 16,
+   "tag": "b",
+   "cls": "gemnum",
+   "id": "",
+   "txt": "1,000",
+   "w": 42,
+   "h": 23,
+   "overflow": false
+  }
+ ],
+ "duel": [
+  {
+   "fs": 20,
+   "tag": "b",
+   "cls": "",
+   "id": "",
+   "txt": "4000",
+   "w": 46,
+   "h": 27,
+   "overflow": false
+  },
+  {
+   "fs": 18,
+   "tag": "button",
+   "cls": "quitbtn",
+   "id": "",
+   "txt": "✕",
+   "w": 36,
+   "h": 36,
+   "overflow": false
+  }
+ ]
+}

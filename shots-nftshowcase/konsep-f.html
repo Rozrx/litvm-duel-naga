@@ -1,0 +1,56 @@
+<!doctype html><html><head><meta charset=utf-8><style>
+*{margin:0;box-sizing:border-box;font-family:Georgia,serif}
+body{width:390px;height:844px;overflow:hidden;color:#f5e9c9;background:#050302;position:relative}
+.bg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 30%,rgba(255,170,40,.28),transparent 46%),radial-gradient(ellipse at 50% 100%,#3a2406 0%,#140b02 55%,#030201 100%)}
+.rock{position:absolute;background:linear-gradient(160deg,#2c2118,#0d0805);clip-path:polygon(0 0,100% 12%,82% 100%,14% 88%)}
+.eye{position:absolute;width:13px;height:7px;border-radius:50%;background:radial-gradient(ellipse,#ffe9a8,#ff8c00 60%,transparent);box-shadow:0 0 18px #ff8c00}
+.wrap{position:relative;padding:16px}
+.top{display:flex;justify-content:space-between;font-family:Arial}
+.pill{background:rgba(24,14,2,.55);border:1px solid rgba(212,175,55,.65);border-radius:999px;padding:6px 12px;font-size:12px}
+h1{font-size:27px;letter-spacing:3px;text-align:center;margin:14px 0 2px;color:#ffd76a;text-shadow:0 0 26px rgba(255,150,0,.8),0 2px 8px #000}
+.sub{text-align:center;font-family:Arial;font-size:12px;color:#e8d5a8;margin-bottom:6px}
+.stage{position:relative;height:470px}
+.card{position:absolute;left:50%;top:8px;transform:translateX(-50%) rotate(3deg);width:202px;height:284px;border:3px solid #ffd76a;border-radius:14px;overflow:hidden;background:#0a1228;box-shadow:0 0 46px rgba(255,180,40,.85),0 24px 44px rgba(0,0,0,.85);z-index:3}
+.card img{width:100%;height:100%;object-fit:cover;object-position:50% 12%}
+.plate{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent,rgba(0,0,0,.92));padding:30px 8px 8px;text-align:center}
+.plate b{font-size:14px;color:#ffe9a8}.plate span{display:block;font-family:Arial;font-size:11px;color:#e8d5a8}
+.hoard{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);width:390px;height:150px;z-index:4;background:
+radial-gradient(circle at 12% 78%,#ffe9a8 0 9px,#d4a017 10px 15px,transparent 16px),
+radial-gradient(circle at 26% 62%,#fff3b0 0 8px,#e0aa12 9px 14px,transparent 15px),
+radial-gradient(circle at 42% 72%,#ffe9a8 0 10px,#c9920e 11px 16px,transparent 17px),
+radial-gradient(circle at 58% 60%,#fff3b0 0 8px,#d4a017 9px 14px,transparent 15px),
+radial-gradient(circle at 74% 70%,#ffe9a8 0 9px,#c9920e 10px 15px,transparent 16px),
+radial-gradient(circle at 88% 80%,#fff3b0 0 8px,#d4a017 9px 14px,transparent 15px),
+radial-gradient(ellipse at 50% 118%,#ffd76a 0%,#d4a017 34%,#8a6414 58%,#3a2a08 82%,transparent 100%)}
+.gem{position:absolute;z-index:5;font-size:22px;text-shadow:0 0 14px currentColor}
+.chest{position:absolute;right:14px;bottom:30px;width:96px;height:64px;z-index:5;background:linear-gradient(180deg,#6d4210,#3a2206);border:3px solid #d4af37;border-radius:12px 12px 8px 8px;transform:rotate(-5deg);box-shadow:0 14px 30px rgba(0,0,0,.8)}
+.chest:before{content:"";position:absolute;left:-3px;right:-3px;top:-20px;height:26px;background:linear-gradient(180deg,#8a5a18,#54340a);border:3px solid #d4af37;border-bottom:none;border-radius:48px 48px 0 0}
+.chest:after{content:"◆";position:absolute;left:50%;top:16px;transform:translateX(-50%);color:#ffd76a;font-size:22px;text-shadow:0 0 12px #ffb52e}
+.mini{position:absolute;left:14px;bottom:22px;width:88px;height:124px;border:2px solid #d4af37;border-radius:12px;overflow:hidden;transform:rotate(-8deg);box-shadow:0 0 30px rgba(255,180,40,.7);z-index:5}
+.mini img{width:100%;height:100%;object-fit:cover;object-position:50% 12%}
+.mini .plate{padding:20px 4px 5px}.mini .plate b{font-size:11px}
+.panel{position:relative;z-index:6;background:rgba(24,14,2,.5);border:1px solid rgba(212,175,55,.5);border-radius:18px;padding:14px 16px;font-family:Arial;font-size:13px;line-height:1.55;color:#f5e9c9}
+.panel b{color:#ffd76a;font-family:Georgia;font-size:15px}
+.btn{position:relative;z-index:6;margin-top:14px;text-align:center;background:linear-gradient(90deg,#8a6414,#ffd76a,#e65c00);color:#1c0e02;font-family:Arial;font-weight:700;border-radius:999px;padding:14px;box-shadow:0 10px 30px rgba(255,150,0,.5)}
+</style></head><body>
+<div class=bg></div>
+<div class=rock style="left:-30px;top:0;width:130px;height:340px"></div>
+<div class=rock style="right:-36px;top:0;width:140px;height:380px"></div>
+<div class=eye style="left:44px;top:150px"></div><div class=eye style="left:72px;top:150px"></div>
+<div class=eye style="right:48px;top:196px"></div><div class=eye style="right:76px;top:196px"></div>
+<div class=wrap>
+<div class=top><span class=pill>‹ Profile</span><span class=pill>2 NFT · UR only</span></div>
+<h1>DRAGON HOARD</h1><div class=sub>NFT Showcase · rozrx · Silver Duelist</div>
+<div class=stage>
+<div class=card><img src="../assets/zeus.webp"><div class=plate><b>ZEUS, KING OF OLYMPUS</b><span>NFT #0003 · ATK 2900 / DEF 2500</span></div></div>
+<div class=hoard></div>
+<div class=gem style="left:118px;bottom:96px;color:#3ee6c4">◆</div>
+<div class=gem style="left:238px;bottom:118px;color:#ff5c39">◆</div>
+<div class=gem style="left:186px;bottom:66px;color:#8cdcff">◆</div>
+<div class=gem style="right:52px;bottom:132px;color:#3ee6c4">✦</div>
+<div class=mini><img src="../assets/hydra.webp"><div class=plate><b>HYDRA</b><span>NFT #0001</span></div></div>
+<div class=chest></div>
+</div>
+<div class=panel><b>Treasure of the Wyrm</b><br>Your UR legends rest atop a dragon's gold. Tap a card to view it up close.</div>
+<div class=btn>Gacha Box · 100% NFT</div>
+</div></body></html>

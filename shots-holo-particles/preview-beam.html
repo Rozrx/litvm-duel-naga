@@ -1,0 +1,23 @@
+<!doctype html><meta charset="utf-8"><style>
+*{box-sizing:border-box}body{margin:0;width:390px;height:620px;background:radial-gradient(ellipse at 50% 30%,#2a1a08,#120b04 55%,#05070f);font-family:system-ui;color:#fff;overflow:hidden}
+h1{text-align:center;font-size:15px;letter-spacing:2px;color:#ffd98a;margin:16px 0 4px}
+p{text-align:center;font-size:12px;color:#cfe6ff;margin:0 0 18px}
+.row{display:flex;gap:10px;padding:0 14px}
+.zone{flex:1;height:300px;border:1px solid rgba(255,210,130,.35);border-radius:14px;background:rgba(10,16,34,.45);position:relative}
+.holo{position:absolute;left:50%;bottom:52px;width:150%;height:210px;transform:translateX(-50%)}
+.beam{position:absolute;left:50%;bottom:-6px;width:62%;height:92%;transform:translateX(-50%);clip-path:polygon(38% 0,62% 0,100% 100%,0 100%);background:linear-gradient(180deg,rgba(140,225,255,0) 0%,rgba(140,225,255,.14) 35%,rgba(140,225,255,.38) 78%,rgba(190,240,255,.55) 100%);filter:blur(3px)}
+.gold .beam{background:linear-gradient(180deg,rgba(255,205,110,0) 0%,rgba(255,205,110,.14) 35%,rgba(255,190,90,.38) 78%,rgba(255,225,160,.55) 100%)}
+.base{position:absolute;left:50%;bottom:-12px;width:78%;height:26px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse,rgba(190,240,255,.75),rgba(120,210,255,.28) 55%,transparent 72%)}
+.gold .base{background:radial-gradient(ellipse,rgba(255,230,170,.8),rgba(255,190,90,.3) 55%,transparent 72%)}
+.holo img{position:absolute;left:50%;bottom:8px;width:112px;height:112px;object-fit:contain;transform:translateX(-50%);z-index:2}
+.dot{position:absolute;width:5px;height:5px;border-radius:50%;background:#dff6ff;box-shadow:0 0 7px #8fe3ff;z-index:3}
+.gold .dot{background:#fff0c8;box-shadow:0 0 7px #ffc86e}
+.plate{position:absolute;left:8px;right:8px;bottom:10px;text-align:center;background:rgba(4,10,26,.82);border:1px solid rgba(255,210,130,.4);border-radius:9px;padding:5px;font-size:12px;font-weight:700}
+.plate small{display:block;color:#9fd8ff;font-weight:600}
+</style>
+<h1>PREVIEW BEAM HOLOGRAM</h1><p>Beam transparan halus, terlihat di bawah monster</p>
+<div class="row">
+<div class="zone"><div class="holo"><i class="beam"></i><i class="base"></i><img src="../assets/holo/odin.webp"><i class="dot" style="left:38%;bottom:26px"></i><i class="dot" style="left:58%;bottom:58px;width:4px;height:4px"></i><i class="dot" style="left:46%;bottom:96px;width:3.5px;height:3.5px"></i><i class="dot" style="left:64%;bottom:132px;width:3px;height:3px"></i></div><div class="plate">Odin<small>ATK/2850 DEF/2600</small></div></div>
+<div class="zone gold"><div class="holo"><i class="beam"></i><i class="base"></i><img src="../assets/holo/pyrejet.webp"><i class="dot" style="left:40%;bottom:30px"></i><i class="dot" style="left:60%;bottom:66px;width:4px;height:4px"></i><i class="dot" style="left:48%;bottom:104px;width:3.5px;height:3.5px"></i><i class="dot" style="left:36%;bottom:140px;width:3px;height:3px"></i></div><div class="plate">Pyrejet<small>ATK/1800 DEF/1400</small></div></div>
+<div class="zone"><div class="holo"><i class="beam"></i><i class="base"></i><img src="../assets/holo/zeus.webp"><i class="dot" style="left:42%;bottom:24px"></i><i class="dot" style="left:62%;bottom:54px;width:4px;height:4px"></i><i class="dot" style="left:50%;bottom:92px;width:3.5px;height:3.5px"></i><i class="dot" style="left:38%;bottom:128px;width:3px;height:3px"></i></div><div class="plate">Zeus<small>ATK/2900 DEF/2500</small></div></div>
+</div>
