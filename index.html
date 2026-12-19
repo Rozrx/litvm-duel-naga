@@ -6156,12 +6156,22 @@ function setBgmStyle(style){
  bgmApply();renderProfile();
  toast("♪ "+BGM_STYLES[style].label+" — "+BGM_STYLES[style][bgmWant]);
 }
-function bgmApply(){
+function bgmApply(explicit){
+ /* Layar duel aktif (belum result) = battle saja, apa pun jalur masuknya.
+    explicit=setBgm() baru saja memilih (keluar duel/result -> menu),
+    jangan ditimpa paksa walau layar duel masih .on sesaat. */
+ if(!explicit&&document.querySelector("#scr-duel.on")&&!document.querySelector("#result.on"))bgmWant="duel";
  const on=S.sound&&S.music&&bgmStarted&&!document.hidden;
+ /* Satu track terdengar saja (Bos 19 Des): track yang tidak dipilih
+    dimatikan SEKETIKA, bukan crossfade — dulu musik Home masih bunyi
+    menumpuk battle tiap masuk duel. Track priming volume 0 dibiarkan. */
+ const stopOther=()=>Object.entries(BGM).forEach(([k,a])=>{
+  if(k!==bgmWant&&a.volume>0){a.pause();a.volume=0}});
+ stopOther();
  Object.entries(BGM).forEach(([k,a])=>{if(on&&k===bgmWant&&a.paused){const pr=a.play();if(pr)pr.catch(()=>{bgmStarted=false})}});
  clearInterval(bgmFade);
  bgmFade=setInterval(()=>{
-  let done=true;
+  let done=true;stopOther();
   Object.entries(BGM).forEach(([k,a])=>{
    const t=(on&&k===bgmWant)?(k==="duel"?.52:.36):0;
    if(Math.abs(a.volume-t)>.02){done=false;a.volume=Math.max(0,Math.min(1,a.volume+Math.sign(t-a.volume)*.03))}
@@ -6172,7 +6182,9 @@ function bgmApply(){
 }
 function setBgm(w){
  const entering=w==="duel"&&bgmWant!=="duel";
- bgmWant=w;bgmApply();
+ bgmWant=w;
+ Object.entries(BGM).forEach(([k,a])=>{if(k!==w){a.pause();a.volume=0}});
+ bgmApply(true);
  if(entering&&S.sound&&S.music)sfxPremium("battle");
 }
 /* Unlock track duel di dalam gestur sentuh: play() pertama di luar gestur
@@ -6192,6 +6204,9 @@ function primeBgmDuel(){
 let sfxPrimed=false;
 function unlockBgm(){
  if(!S.sound||!S.music||document.hidden)return;
+ if(document.querySelector("#scr-duel.on")&&!document.querySelector("#result.on"))bgmWant="duel";
+ /* tap di duel tidak boleh menyalakan/membiarkan musik Home */
+ Object.entries(BGM).forEach(([k,a])=>{if(k!==bgmWant&&a.volume>0){a.pause();a.volume=0}});
  if(AC&&AC.state==="suspended")AC.resume().catch(()=>{});
  if(!sfxPrimed){sfxPrimed=true;
   ["click","summon","spell","destroy","tear","sparkle","gacha","flip"].forEach(k=>{if(!sfxCache[k])sfxCache[k]=new Audio("assets/audio/"+SFX_FILES[k][0]+".mp3")});}
@@ -6331,7 +6346,7 @@ function playerXPInLevel(){return playerXP()%1000}
 let _lfNavStack=[],_lfNavBack=false;
 window.addEventListener("popstate",()=>{const prev=_lfNavStack.pop()||"home";_lfNavBack=true;go(prev,true);_lfNavBack=false});
 function go(name,keepTab){
- try{sfx("click");setBgm("menu")}catch(e){}
+ try{sfx("click");setBgm(name==="duel"?"duel":"menu")}catch(e){}
  const _cur=document.querySelector(".screen.on");
  if(!_lfNavBack&&_cur&&_cur.id!=="scr-"+name){_lfNavStack.push(_cur.id.replace("scr-",""));
   try{history.pushState({lf:name},"","#"+name)}catch(e){}}
