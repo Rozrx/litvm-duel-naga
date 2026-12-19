@@ -7307,7 +7307,22 @@ function openInMetaMask(){
    document.removeEventListener("visibilitychange",h)}});
  location.href="https://metamask.app.link/dapp/"+location.host+location.pathname;
 }
+/* Guest lock (Bos 19 Des 2026): tanpa akun tidak bisa mint, NFT gacha,
+   withdraw, connect wallet, dan Prediction. Server juga menolak 401
+   karena guest tidak punya sesi login. */
+function lfGuestBlock(what){
+ if(typeof lfAuthed!=="undefined"&&lfAuthed)return false;
+ toast("Guests cannot "+what+" — register or login to your game account first",5500);
+ sfx("error");return true}
+function lfGuestLockedHTML(what){
+ return `<div class="pm-card" style="text-align:center;padding:30px 18px">
+  <div style="font-size:34px">🔒</div>
+  <h3 style="margin:8px 0 6px">${what} needs an account</h3>
+  <p style="opacity:.85;margin:0 0 16px">Guests can duel and collect cards, but ${what.toLowerCase()} is locked. Register or login first — your guest progress carries over.</p>
+  <button class="logoutbtn blue" onclick="showAuth('register',true)">Register</button>
+  <button class="logoutbtn" onclick="showAuth('login',true)">Login</button></div>`}
 async function connectWallet(){
+ if(lfGuestBlock("connect a wallet"))return false;
  if(!window.ethereum||!window.ethereum.request){openInMetaMask();return false}
  let stage="connect account";
  try{
@@ -7362,6 +7377,7 @@ function disconnectWallet(){S.wallet=null;sfx("click");toast("Wallet disconnecte
  if(typeof renderProfile==="function")try{renderProfile()}catch(e){}}
 const AEGIS_TOKEN_ADDRESS="0x211cA1aa9c5eB62CEC0561f9c4c7688B7320deD9";
 async function addAegisToWallet(){
+ if(lfGuestBlock("connect a wallet"))return false;
  if(!window.ethereum||!window.ethereum.request){openInMetaMask();return false}
  try{
   await ensureLiteForgeChain();
@@ -7384,7 +7400,9 @@ function walletPanelHTML(){
    ?`<span class="walletaddr addr">${shortAddr(w.addr)}</span>
      <button class="walletbtn ghost" onclick="disconnectWallet()">Disconnect</button>
      <button class="walletbtn ghost" onclick="addAegisToWallet()">${AEGIS_IC} Add $AEGIS</button>`
-   :`<button class="walletbtn" onclick="connectWallet()">CONNECT WALLET</button>`}
+   :(typeof lfAuthed==="undefined"||!lfAuthed)
+    ?`<span class="wnote">🔒 Guests cannot connect a wallet — <button class="walletbtn ghost" onclick="showAuth('register',true)">Register</button> <button class="walletbtn ghost" onclick="showAuth('login',true)">Login</button></span>`
+    :`<button class="walletbtn" onclick="connectWallet()">CONNECT WALLET</button>`}
   </div></div>
   <div class="wchips">
    <span>Combine ${LF_CFG.combineRequired??"…"} UR · ${LF_CFG.combineOdds??"…"}%</span>
@@ -7576,6 +7594,11 @@ function fallbackCopy(text,done){
 function refreshWallet(){sfx("click");loadWalletChain(true);loadWithdrawals()}
 /* ---- Withdraw AEGIS: in-game ledger -> linked on-chain wallet ---- */
 function withdrawHTML(){
+ if(typeof lfAuthed==="undefined"||!lfAuthed)
+  return `<div class="wdbox"><h4>🔒 Withdraw $AEGIS needs an account</h4>
+   <p>Guests cannot withdraw. Register or login first, then connect your wallet.</p>
+   <button class="walletbtn" onclick="showAuth('register',true)">Register</button>
+   <button class="walletbtn ghost" onclick="showAuth('login',true)">Login</button></div>`;
  const info=lfWithdraw.info;
  const min=info?info.min:((LF_CFG.aegisWithdraw||{}).min??10);
  const cap=info?info.dailyCap:((LF_CFG.aegisWithdraw||{}).dailyCap??10000);
@@ -7625,6 +7648,7 @@ async function loadWithdrawals(){
  paintWalletChain();
 }
 async function doWithdraw(){
+ if(lfGuestBlock("withdraw AEGIS"))return;
  if(lfWithdraw.busy)return;
  const inp=document.getElementById("wd-amount");
  const amount=inp?inp.value.trim():"";
@@ -7795,6 +7819,7 @@ async function verifyGachaOrder(orderId,txHash){
  throw new Error("Payment sent but not verified yet — reopen NFT Gacha, your order is saved");
 }
 async function mintGachaVoucher(v){
+ if(lfGuestBlock("mint NFTs"))throw new Error("Guests cannot mint NFTs — register or login first");
  const acc=await window.ethereum.request({method:"eth_requestAccounts"});
  if(!acc||acc[0].toLowerCase()!==v.to.toLowerCase())
   throw new Error("Switch your wallet to the linked address "+shortAddr(v.to)+" to mint");
@@ -7813,8 +7838,7 @@ async function buyNftGacha(kind,series,cardId){
  if(lfGachaBusy)return;
  const price=kind==="box"?NFT_BOX_PRICE:kind==="single"?NFT_PACK_PRICE:NFT_DIRECT_PRICE;
  const odds=kind==="box"?NFT_BOX_ODDS:kind==="single"?NFT_PACK_ODDS:NFT_DIRECT_ODDS;
- if(typeof lfAuthed!=="undefined"&&!lfAuthed){
-  toast("Login to your game account first, then buy NFT gacha",5000);sfx("error");return}
+ if(lfGuestBlock("buy NFT gacha"))return;
  if(!S.wallet||!S.wallet.linked){
   const ok=await connectWallet();
   if(!ok)return;
@@ -8586,6 +8610,7 @@ async function confirmMint(voucherId,txHash){
  throw new Error("Mint sent but not confirmed yet — reopen the game to finish confirming");
 }
 async function combineNft(id){
+ if(lfGuestBlock("combine and mint NFTs"))return;
  if(!CARDS[id]||CARDS[id].rar!=="UR"||S.minting)return;
  await loadLfConfig();
  const req=LF_CFG.combineRequired,cost=LF_CFG.combineCost;
@@ -8861,6 +8886,7 @@ async function runFusionOrder(order){
  return order;
 }
 async function fusionCombineNft(fid){
+ if(lfGuestBlock("use Fusion"))return;
  if(LF_FUSION.busy||S.minting)return;
  await loadLfConfig();
  const cfg=fusionCfg(),c=CARDS[fid];
@@ -12305,6 +12331,7 @@ function predPay(stake,mult,label,holder){
  return {win:true,text:label+" — payout is settled by the server"};
 }
 async function placeMarketBet(dir){
+ if(lfGuestBlock("use Prediction"))return;
  const idx=PRED.eventIdx%PRED_EVENTS.length;
  if(PRED.bets[idx]){toast("You already have an open position on this market");return}
  const holder=predIsHolder(),stake=predStakeAmt();
@@ -12347,6 +12374,7 @@ function settleEvent(i){
  if(predOnScreen())renderPredict();
 }
 async function placeDuelBet(side){
+ if(lfGuestBlock("use Prediction"))return;
  const d=PRED.duel;
  if(d.phase!=="open"){toast("A simulation is already running — wait for the next one");return}
  if(PRED.duelBet){toast("Your AI Duel prediction is already placed");return}
@@ -12565,6 +12593,7 @@ document.addEventListener("scroll",e=>{
     e.target.closest&&e.target.closest("#scr-predict"))PRED.live.lastScroll=Date.now();
 },true);
 async function lmBet(pick){
+ if(lfGuestBlock("use Prediction"))return;
  const m=PRED.live.markets.find(x=>x.id===PRED.live.sel);if(!m)return;
  const holder=PRED.live.holder,stake=predStakeAmt();
  if(holder?S.token<stake:S.gems<stake){toast(holder?"Not enough $AEGIS":"Not enough Gems — win duels or claim missions");sfx("error");return}
@@ -12665,6 +12694,7 @@ async function pdFetch(force){
 function pdSel(matchId,side){PRED.player.sel[matchId]=side;sfx("click");renderPredict()}
 function pdStake(v){PRED.player.stake=v;sfx("click");renderPredict()}
 async function pdBet(matchId){
+ if(lfGuestBlock("use Prediction"))return;
  const side=PRED.player.sel[matchId]||"p1",stake=PRED.player.stake,holder=PRED.player.holder;
  if(holder?S.token<stake:S.gems<stake){toast(holder?"Not enough $AEGIS":"Not enough Gems — win duels or claim missions");sfx("error");return}
  try{
@@ -12722,6 +12752,8 @@ function pdMainHTML(){
  return `<div class="pm-main" style="display:block">${live}${recent}</div>`;
 }
 function renderPredict(){
+ if(typeof lfAuthed==="undefined"||!lfAuthed){
+  $("#predwrap").innerHTML=`<div class="pm-wrap">${lfGuestLockedHTML("Prediction")}</div>`;return}
  predStart();
  const holder=predIsHolder();
  /* stake jangan melebihi saldo: turun ke chip terbesar yang mampu */
