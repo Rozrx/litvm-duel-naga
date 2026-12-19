@@ -6303,40 +6303,15 @@ function cardHTML(id,opt){
 }
 const AEGIS_IC='<img class="aegisic" src="assets/aegis-token.svg" alt="AEGIS">';
 const AEGIS_IC_LG='<img class="aegisic lg" src="assets/aegis-token.svg" alt="AEGIS">';
-function topbar(back,hideFeature){
+function topbar(back){
  return `<div class="topbar">${back?`<button class="iconbtn backbtn" onclick="go('home')" aria-label="Back">‹</button>`:""}
  <span class="pill gem"><span class="dia">◆</span><b class="gemnum">${S.gems.toLocaleString()}</b></span>
  <span class="pill" title="Coin — premium gacha & combine"><span class="coinic">C</span><b class="coinnum">${S.coin.toLocaleString()}</b></span>
  <span class="pill" title="$AEGIS — our token on LitVM testnet">${AEGIS_IC}<b class="tokennum">${S.token.toLocaleString()}</b></span>
  <button class="iconbtn" onclick="go('wallet')" aria-label="Wallet" title="Wallet"><svg class="walletic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg></button>
- ${hideFeature?"":`<button class="iconbtn featmenubtn" onclick="openFeatureMenu()" aria-label="Features menu" title="Features">☰</button>`}
  <button class="iconbtn soundbtn" onclick="toggleSound(this)" aria-label="Sound on/off" title="Sound on/off">${S.sound?"♪":"—"}</button></div>`;
 }
 
-/* ===== lf-feature-menu: semua fitur ekonomi satu menu terkelompok ===== */
-function closeFeatureMenu(){const m=document.getElementById("featuremenu");if(m)m.remove()}
-function openFeatureMenu(){
- closeFeatureMenu();try{sfx("click")}catch(e){}
- const item=(ic,label,sub,fn)=>`<button class="fmitem" onclick="closeFeatureMenu();${fn}"><span class="fmic">${ic}</span><span class="fmtxt"><b>${label}</b><small>${sub}</small></span><span class="fmgo">›</span></button>`;
- const m=document.createElement("div");m.id="featuremenu";m.className="featuremenu";
- m.innerHTML=`<div class="fmbackdrop" onclick="closeFeatureMenu()"></div>
-  <div class="fmsheet" role="dialog" aria-label="Features">
-   <div class="fmhead"><b>FEATURES</b><button onclick="closeFeatureMenu()" aria-label="Close">✕</button></div>
-   <div class="fmgroup">Cards</div>
-   ${item("▦","Collection","Coin Cards · NFT Foil","go('collection')")}
-   ${item("▤","Deck Builder","Build your 30-card deck","go('deck')")}
-   ${item("🔥","Burn","Duplicates → Gems · NFT → AEGIS","S.colTab='burn';go('collection',true)")}
-   <div class="fmgroup">Shop &amp; Rewards</div>
-   ${item("🛒","Shop","Booster Box · Packs · NFT Gacha","go('shop')")}
-   <div class="fmgroup">Trade &amp; Earn</div>
-   ${item("⇄","Marketplace","Buy &amp; sell cards and NFTs","go('market')")}
-   ${item("🔒","Rent NFT","Coming soon — Fusion NFT rental","toast('Rent NFT coming soon — Fusion NFT rental opens later.',6000)")}
-   ${item("📈","Prediction","BTC · ETH · live markets","go('predict')")}
-   ${item("▣","Wallet","Balances · withdraw $AEGIS","go('wallet')")}
-  </div>`;
- document.body.appendChild(m);
- requestAnimationFrame(()=>m.classList.add("on"));
-}
 function toggleSound(el){S.sound=!S.sound;if(S.sound)bgmStarted=true;syncSoundBtns();bgmApply();if(S.sound)sfx("click");toast(S.sound?"Sound on":"Sound off")}
 function syncGems(){document.querySelectorAll(".lvlnum").forEach(e=>e.textContent="Lv. "+playerLevel());document.querySelectorAll(".coinnum").forEach(e=>e.textContent=S.coin.toLocaleString());
  document.querySelectorAll(".tokennum").forEach(e=>e.textContent=S.token.toLocaleString());
@@ -6906,7 +6881,7 @@ function buildScreens(){
     <div class="deckgrid" id="deckgrid"></div>
    </div></div></section>
  <section class="screen" id="scr-market">
-   ${topbar(true,true)}
+   ${topbar(true)}
    <div class="deckhead"><h2>MARKETPLACE</h2></div>
    <p class="sub">Live player market — buy cards other duelists listed, or sell yours for Gems.</p>
    <div class="scroll"><div class="mktwrap">
@@ -16851,9 +16826,7 @@ body.fx-low #scr-shop .boosterbox .bb-front::after{animation-duration:9s}
 #scr-pvp .tourneybtn{opacity:.75;filter:saturate(.55);cursor:not-allowed;width:100%}
 </style>
 <style id="lf-feature-menu">
-/* Menu fitur rapi (Bos 18 Des): menu ☰ terkelompok di semua layar.
-   Burn/Wallet pindah ke panel bawah dekat Profile dengan ikon premium;
-   strip Home dihapus. Nol pink, statis anti-lag. */
+/* Panel bawah Home (Bos 19 Des): ikon hamburger/menu fitur dibuang dari semua layar. */
 /* lf-bottomnav-rapi: 6 tombol (DUEL dihapus), semua ikon satu gaya medali
    ukuran sama sejajar, label muat 390/360. Nol pink, statis. */
 #scr-home .bottomnav{align-items:stretch}
@@ -16868,33 +16841,6 @@ body.fx-low #scr-shop .boosterbox .bb-front::after{animation-duration:9s}
 #scr-home .bottomnav button .bnic svg{width:19px;height:19px}
 #scr-home .bottomnav button.on .bnic{color:#fff;border-color:rgba(255,215,106,.75);
  background:linear-gradient(180deg,rgba(255,190,70,.32),rgba(30,48,105,.8))}
-.featmenubtn{color:#ffd76a!important;font-weight:900}
-.featuremenu{position:fixed;inset:0;z-index:1200;display:flex;align-items:flex-end;justify-content:center}
-.featuremenu .fmbackdrop{position:absolute;inset:0;background:rgba(2,5,16,.66)}
-.featuremenu .fmsheet{position:relative;width:min(430px,100%);max-height:88dvh;overflow:auto;
- margin:0 10px calc(10px + env(safe-area-inset-bottom,0px));padding:14px 14px 16px;
- border-radius:20px;border:1px solid rgba(240,185,62,.4);
- background:linear-gradient(180deg,#101a3a,#060b1e);color:#eef3ff;
- box-shadow:0 -12px 44px rgba(0,0,0,.55);transform:translateY(14px);opacity:0;
- transition:transform .22s ease,opacity .22s ease}
-.featuremenu.on .fmsheet{transform:none;opacity:1}
-.featuremenu .fmhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
-.featuremenu .fmhead b{letter-spacing:2px;font-size:14px;color:#ffd76a}
-.featuremenu .fmhead button{width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,.25);
- background:rgba(255,255,255,.06);color:#fff;font-size:14px}
-.featuremenu .fmgroup{margin:12px 2px 6px;font-size:10.5px;font-weight:900;letter-spacing:1.6px;
- text-transform:uppercase;color:#8fc9ee}
-.featuremenu .fmitem{display:flex;align-items:center;gap:11px;width:100%;text-align:left;
- padding:11px 12px;margin:0 0 7px;border-radius:14px;border:1px solid rgba(120,170,240,.22);
- background:rgba(14,24,52,.72);color:#eef3ff}
-.featuremenu .fmitem:active{transform:scale(.985)}
-.featuremenu .fmic{flex:none;width:36px;height:36px;display:grid;place-items:center;border-radius:11px;
- background:rgba(240,185,62,.14);color:#ffd76a;font-size:17px}
-.featuremenu .fmtxt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
-.featuremenu .fmtxt b{font-size:14.5px}
-.featuremenu .fmtxt small{font-size:11px;color:#a9bce0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.featuremenu .fmgo{color:#8fc9ee;font-size:19px;font-weight:900}
-@media (prefers-reduced-motion:reduce){.featuremenu .fmsheet{transition:none}}
 </style>
 <style id="lf-duel-lag-v2">
 /* ===== DUEL LAG V2 (Bos 18 Des 16:37: masih lag pas main) =====
