@@ -10267,7 +10267,7 @@ async function spellCastFx(id,ms){
  $("#spellstage").innerHTML=`
   <div class="magiccircle"><i></i><i></i><i></i><b>✦</b></div>
   <div class="spellcard">${cardHTML(id)}</div>
-  <div class="spelllabel"><div class="sk">${c.kind==="trap"?"⚡ TRAP ACTIVATED ⚡":"✦ SPELL ACTIVATED ✦"}</div><div class="sn">${c.name}</div></div>`;
+  <div class="spelllabel"><div class="sk">${c.kind==="trap"?"⚡ TRAP ACTIVATED ⚡":"✦ SPELL ACTIVATED ✦"}</div><div class="sn">${c.name}</div><div class="sd">${c.desc||""}</div></div>`;
  const stage=$("#spellstage");stage._lfTok=(stage._lfTok||0)+1;
  $("#spellfx").classList.add("on");sfx("spell");
  await sleep(reducedMotion()?220:Math.max(420,(ms||1180)-160));
@@ -11156,7 +11156,7 @@ async function resolveAttack(attSide,attIdx,defIdx){
   D.trapFx={side:defSide,i:trapIdx};D.log=CARDS[trap.id].kind==="trap"?"A Trap Card springs from behind the monsters!":"A Set Quick-Play Spell activates!";renderDuel();sfx("trap");
   fxImpact(document.querySelector(`[data-st="${defSide}-${trapIdx}"]`),"#d9a6ff");fxShake(false);await sleep(520);
   D.trapFx=null;B.st[trapIdx]=null;B.grave++;renderDuel();
-  await summonFx(trap.id);
+  await spellCastFx(trap.id,1050);
   /* Allfather / Counter Trap: attacker side may negate this Spell/Trap */
   let ctrIdx=CARDS[trap.id].kind==="trap"?A.st.findIndex(s=>s&&CARDS[s.id].fx==="counter"):-1;
   const af=allfatherOf(attSide);let useAf=false;
@@ -11180,7 +11180,7 @@ async function resolveAttack(attSide,attIdx,defIdx){
    renderDuel();sfx("spell");
    fxImpact(document.querySelector(`[data-st="${attSide}-${ctrIdx}"]`),"#7dffce");fxShake(false);await sleep(520);
    D.trapFx=null;A.st[ctrIdx]=null;A.grave++;renderDuel();
-   await summonFx(ctr.id);
+   await spellCastFx(ctr.id,1050);
    D.log=`${CARDS[trap.id].name} is negated — the attack continues!`;renderDuel();await sleep(380);
   }  else if(CARDS[trap.id].fx==="destroy"){
    if(omegaProtect(attSide,attIdx)){renderDuel();
@@ -17521,6 +17521,20 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
 .shopmissing button em{font-style:normal;font-weight:900;color:#ffd28a}
 .colmissing{grid-column:1/-1;margin:0 0 4px;color:#9fc0e8}
 .colmissing b{color:#ffd28a}
+
+/* Trap DEF jelas + posisi hologram HP pas zona (Bos 19 Des):
+   nama+efek trap tampil besar; ukuran hologram TIDAK berubah,
+   hanya posisi dikunci tengah zona. */
+.spelllabel .sd{max-width:min(88vw,430px);margin:7px auto 0;padding:7px 12px;
+ border:1px solid rgba(255,210,122,.65);border-radius:11px;
+ background:rgba(5,10,28,.88);color:#ffe9a8;font-size:14px;
+ font-weight:800;line-height:1.35;text-shadow:none}
+@media(max-width:767px){
+ #scr-duel .zone .holo{left:50%!important;right:auto!important;
+  margin-left:0!important;margin-right:0!important;top:auto!important;
+  bottom:31%!important;transform-origin:50% 100%}
+ #scr-duel .zone.urzone .holo{bottom:28%!important}
+}
 </style>
 </body>
 </html>
