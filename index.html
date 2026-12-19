@@ -5969,7 +5969,7 @@ function sfxSynth(kind){if(!S.sound)return;try{AC=AC||new (window.AudioContext||
 }catch(e){}}
 
 /* ---- sampled audio: Kenney (CC0) · Mixkit (Free License) · Freesound (CC0) ----
-   BGM Home: tiga file pilihan Bos sendiri (upload 19 Des malam) digabung
+   BGM Home: dua file pilihan Bos sendiri (upload 19 Des malam) digabung
    jadi satu (crossfade antarlagu + loop crossfade 2 dtk), treble
    dijinakkan dan volume file diturunkan supaya halus; BGM Home lama
    (Dark Pantheon) dihapus atas perintah Bos. BGM duel: file pilihan Bos sendiri
@@ -6154,7 +6154,7 @@ const BGM_STYLES={
  dark:{label:"LITEFORGE THEME",menu:"Soft home theme",duel:"Soft duel theme"}};
 function makeBgm(style){style="dark";S.bgmStyle="dark";
  /* Nama file baru anti-cache HP. */
- const pair={menu:new Audio("assets/audio/bgm-home-bos-soft.mp3"),
+ const pair={menu:new Audio("assets/audio/bgm-home-bos-soft-v2.mp3"),
   duel:new Audio("assets/audio/bgm-duel-bos-soft.mp3")};
  Object.values(pair).forEach(a=>{a.preload="auto";a.loop=true;a.volume=0}); /* lf-bgm-first-touch */
  return pair;
