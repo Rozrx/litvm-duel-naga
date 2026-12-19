@@ -10453,37 +10453,39 @@ function fxRuneRing(el,color){
   {opacity:0,transform:"translate(-50%,-50%) scale(1.07) rotate(68deg)"}
  ],{duration:940,easing:"cubic-bezier(.22,1,.36,1)"});lfFxRemove(ring,ringAnim,940);
 }
-async function divineSmokeFx(el){
+
+async function chainBindFx(el){
+ if(!el||reducedMotion()){await sleep(200);return}
+ /* Bos 19 Des 19:34: trap rantai MENGIKAT kartu/monster penyerang:
+    rantai ungu melilit menyilang badan monster lalu mengencang,
+    label kecil TRAP ACTIVATED. SVG stroke saja, ringan HP. */
+ const wrap=document.createElement("span");wrap.className="fx-chainbind";
+ wrap.innerHTML=`<svg viewBox="0 0 200 200" preserveAspectRatio="none" aria-hidden="true">
+  <g fill="none" stroke-linecap="round">
+   <path class="cb-glow" d="M8 42 Q100 118 192 158 M192 42 Q100 118 8 158 M4 104 Q100 140 196 104"/>
+   <path class="cb-dark" d="M8 42 Q100 118 192 158 M192 42 Q100 118 8 158 M4 104 Q100 140 196 104"/>
+   <path class="cb-body" d="M8 42 Q100 118 192 158 M192 42 Q100 118 8 158 M4 104 Q100 140 196 104"/>
+   <path class="cb-links" d="M8 42 Q100 118 192 158 M192 42 Q100 118 8 158 M4 104 Q100 140 196 104"/>
+  </g></svg><b>TRAP ACTIVATED</b>`;
+ el.appendChild(wrap);
+ lfFxRemove(wrap,wrap.animate([
+  {opacity:0,transform:"translate(-50%,-54%) scale(1.28)"},
+  {opacity:1,transform:"translate(-50%,-54%) scale(.97)",offset:.38},
+  {opacity:1,transform:"translate(-50%,-54%) scale(1)",offset:.55},
+  {opacity:1,transform:"translate(-50%,-54%) scale(1)",offset:.82},
+  {opacity:0,transform:"translate(-50%,-54%) scale(1.03)"}
+ ],{duration:1150,easing:"cubic-bezier(.22,1,.36,1)"}),1150);
+ await sleep(900);
+}
+async function divineFx(el){
  if(!el){await sleep(200);return}
  sfx("lightning");
- const phone=LF_PHONE();
- if(!reducedMotion()){
-  /* Bos 19 Des 19:24-19:30: Divine Strike = asap hitam SEDANG
-     bergerak turun dari atas, hanya di sekitar kartu/monster,
-     menutupi lalu kartu hancur (destroyMonster dipanggil sesudah
-     fungsi ini). Tanpa petir, tanpa partikel emas, tanpa shake.
-     Radial-gradient lembut + transform/opacity saja: ringan HP. */
-  const smoke=document.createElement("span");smoke.className="fx-divine-smoke";
-  const puffs=[[18,8,72],[50,2,84],[82,10,68],[24,34,80],[58,30,90],[86,38,66],[34,62,82],[68,66,78]];
-  const count=phone?7:puffs.length;
-  for(let k=0;k<count;k++){
-   const puff=document.createElement("i");const [x,y,w]=puffs[k];
-   puff.style.left=x+"%";puff.style.top=y+"%";puff.style.width=w+"%";
-   smoke.appendChild(puff);
-   const drift=k%2?7:-7;
-   lfFxRemove(puff,puff.animate([
-    {opacity:0,transform:"translate(-50%,-135%) scale(.7) rotate(0deg)"},
-    {opacity:.58,transform:`translate(calc(-50% + ${drift}px),-48%) scale(.94) rotate(${drift}deg)`,offset:.36},
-    {opacity:.8,transform:`translate(calc(-50% - ${drift}px),8%) scale(1.08) rotate(${-drift}deg)`,offset:.74},
-    {opacity:0,transform:"translate(-50%,42%) scale(1.18) rotate(0deg)"}
-   ],{duration:940,easing:"cubic-bezier(.22,1,.36,1)",delay:k*55}),940+k*55);
-  }
-  el.appendChild(smoke);
-  lfFxRemove(smoke,smoke.animate([{opacity:1},{opacity:1,offset:.78},{opacity:0}],{duration:1120,easing:"ease-out"}),1120);
- }
- const pop=document.createElement("div");pop.className="spellpop divine";pop.textContent="DIVINE STRIKE";pop.style.animationDelay=".28s";el.appendChild(pop);
- setTimeout(()=>pop.remove(),1550);
- await sleep(reducedMotion()?200:980);
+ /* Bos 19 Des 19:34: asap hitam Divine DIHAPUS. Tinggal tulisan
+    DIVINE STRIKE kecil + suara, lalu kartu hancur. Tanpa petir,
+    tanpa asap, tanpa partikel emas. */
+ const pop=document.createElement("div");pop.className="spellpop divine";pop.textContent="DIVINE STRIKE";el.appendChild(pop);
+ setTimeout(()=>pop.remove(),1300);
+ await sleep(reducedMotion()?200:650);
 }
 async function shieldFx(el){
  if(!el){await sleep(200);return}
@@ -10828,7 +10830,7 @@ async function zoneTap(side,i){
    return}
   if(p.fx==="destroy"&&side==="ai"&&D.ai.monsters[i]){
    if(p.setZone===undefined){const _hi=D.me.hand.findIndex(x=>x.uid===p.handUid);if(_hi>=0)D.me.hand.splice(_hi,1)}D.me.grave++;D.pending=null;D.busy=true;missionTrack("spell");renderDuel();
-   await divineSmokeFx(zoneEl("ai",i));
+   await divineFx(zoneEl("ai",i));
    await destroyMonster("ai",i,`${CARDS[p.id].name} destroys ${CARDS[D.ai.monsters[i].id].name}!`);busyDone();checkEnd();return}
   if(p.fx==="boost"&&side==="me"&&D.me.monsters[i]&&D.me.monsters[i].faceup){
    if(p.setZone===undefined){const _hi=D.me.hand.findIndex(x=>x.uid===p.handUid);if(_hi>=0)D.me.hand.splice(_hi,1)}D.me.grave++;D.pending=null;D.busy=true;missionTrack("spell");renderDuel();
@@ -11392,7 +11394,7 @@ async function resolveAttack(attSide,attIdx,defIdx){
     destroyed:[{side:attSide,i:attIdx,id:att.id}],label:"DESTROYED",noFlash:true});
    busyDone();checkEnd();return}
   else if(CARDS[trap.id].fx==="weaken"){const _before=atkOf(att);att.atkMod=(att.atkMod||0)-800;D.log=`${CARDS[trap.id].name}: ${CARDS[att.id].name} loses 800 ATK (${_before} → ${atkOf(att)})!`;renderDuel();fxParticles(zoneEl(attSide,attIdx),"#d9a6ff",12,54);await sleep(460)}
-  else if(CARDS[trap.id].fx==="snare"){att.pos="def";drawCard(B);D.log=D.deckOut?`${CARDS[trap.id].name} negates the attack — ${defSide==="me"?"your deck is":"opponent deck is"} empty, cannot draw!`:`${CARDS[trap.id].name} negates the attack, switches ${CARDS[att.id].name} to Defense Position, and ${defSide==="me"?"you draw":"opponent draws"} 1 card!`;renderDuel();
+  else if(CARDS[trap.id].fx==="snare"){await chainBindFx(zoneEl(attSide,attIdx));att.pos="def";drawCard(B);D.log=D.deckOut?`${CARDS[trap.id].name} negates the attack — ${defSide==="me"?"your deck is":"opponent deck is"} empty, cannot draw!`:`${CARDS[trap.id].name} negates the attack, switches ${CARDS[att.id].name} to Defense Position, and ${defSide==="me"?"you draw":"opponent draws"} 1 card!`;renderDuel();
    await attackFx({attSide,attIdx,attId:att.id,defSide,defIdx,half:true,label:"NEGATED",noFlash:true});
    busyDone();checkEnd();return}
  }
@@ -11555,7 +11557,7 @@ async function aiTurnInner(){
   D.ai.hand.splice(si,1);D.ai.grave++;renderDuel();await sleep(400)}
  else if(si>=0&&strong!==undefined&&atkOf(D.me.monsters[strong])>=1900){
   const sp=D.ai.hand.splice(si,1)[0];D.ai.grave++;renderDuel();await spellCastFx(sp.id);
-  await divineSmokeFx(zoneEl("me",strong));
+  await divineFx(zoneEl("me",strong));
   await destroyMonster("me",strong,`${foeName()}'s ${CARDS[sp.id].name} destroys your monster!`);renderDuel();if(checkEnd())return;await sleep(500)}
  _go(5);renderDuel()}
  /* trap-breaker spell on player's Set card */
@@ -12242,6 +12244,7 @@ async function pvpTrapFx(ev,next,sim,view){
    destroyed:[{side:attSide,i:attIdx,id:attId}],label:"DESTROYED",noFlash:true});
   sim[attSide].monsters[attIdx]=null;
  }else{ /* snare */
+  await chainBindFx(zoneEl(attSide,attIdx));
   await attackFx({attSide,attIdx,attId,defSide,defIdx:defIdx<0?null:defIdx,
    half:true,label:"NEGATED",noFlash:true});
   const am=sim[attSide].monsters[attIdx];
@@ -18272,31 +18275,39 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
 .atkfx-dmg:not(.small)::before,.atkfx-dmg:not(.small)::after{content:none;display:none}
 </style>
 <style id="lf-divine-strike">
-/* lf-divine-strike (Bos 19 Des 19:30): asap hitam sedang bergerak
-   turun hanya di sekitar kartu, menutupi lalu kartu hancur.
-   Tanpa petir/partikel emas. Tulisan kecil emas tipis rapi. */
+/* lf-divine-strike (Bos 19 Des 19:34): asap hitam dihapus —
+   tinggal tulisan kecil emas tipis rapi, tanpa petir/asap. */
 .spellpop.divine{font-family:Rajdhani,system-ui,sans-serif;font-weight:600;
  font-style:italic;letter-spacing:1.2px;font-size:21px;top:-24%;
  color:#ffd24d;-webkit-text-stroke:0;
  text-shadow:0 0 5px rgba(255,190,40,.4),0 1px 2px rgba(40,20,0,.65)}
-.fx-divine-smoke{position:absolute;z-index:26;left:50%;top:-62%;
- width:150%;height:175%;transform:translateX(-50%);
- pointer-events:none}
-.fx-divine-smoke i{position:absolute;display:block;aspect-ratio:1;
- border-radius:50%;opacity:0;will-change:transform,opacity;
- background:radial-gradient(circle at 42% 38%,rgba(76,76,88,.74),
-  rgba(20,20,27,.68) 46%,rgba(6,6,10,.36) 68%,transparent 74%)}
-.fx-divine-smoke i:nth-child(2n){background:radial-gradient(circle at 58% 42%,
-  rgba(62,62,74,.72),rgba(14,14,20,.68) 48%,rgba(4,4,8,.34) 69%,transparent 75%)}
 @media(max-width:767px){
  .spellpop.divine{font-size:15px;letter-spacing:.7px;top:-20%;
   text-shadow:0 0 4px rgba(255,190,40,.32),0 1px 2px rgba(40,20,0,.6);
   animation:lfdivinepop 1.15s cubic-bezier(.22,1,.36,1) forwards}
- .fx-divine-smoke{top:-58%;width:142%;height:168%}
-}
+ }
 @keyframes lfdivinepop{0%{opacity:0;transform:translate(-50%,5px) scale(.96)}
  30%{opacity:1;transform:translate(-50%,0) scale(1)}
  72%{opacity:1}100%{opacity:0;transform:translate(-50%,-14px) scale(1)}}
+</style>
+
+<style id="lf-chainbind">
+/* lf-chainbind (Bos 19 Des 19:34): rantai ungu melilit mengikat
+   monster penyerang saat trap snare aktif, lalu mengencang. */
+.fx-chainbind{position:absolute;z-index:27;left:50%;top:54%;width:168%;height:150%;
+ transform:translate(-50%,-54%);pointer-events:none;will-change:transform,opacity}
+.fx-chainbind svg{width:100%;height:100%;overflow:visible}
+.fx-chainbind .cb-glow{stroke:rgba(168,85,247,.45);stroke-width:17}
+.fx-chainbind .cb-dark{stroke:#2a0a4a;stroke-width:11}
+.fx-chainbind .cb-body{stroke:#9333ea;stroke-width:7.5}
+.fx-chainbind .cb-links{stroke:#e9d5ff;stroke-width:7.5;stroke-dasharray:3 11;opacity:.85}
+.fx-chainbind b{position:absolute;left:50%;bottom:-4%;transform:translateX(-50%);
+ font-family:Rajdhani,system-ui,sans-serif;font-weight:700;font-style:italic;
+ font-size:13px;letter-spacing:.8px;color:#fff;white-space:nowrap;
+ background:rgba(45,8,80,.88);border:1px solid #c084fc;border-radius:999px;
+ padding:2px 10px;text-shadow:0 0 6px rgba(192,132,252,.8)}
+@media(max-width:767px){.fx-chainbind{width:160%;height:142%}
+ .fx-chainbind b{font-size:11px;padding:1px 8px}}
 </style>
 </body>
 </html>
