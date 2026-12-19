@@ -703,24 +703,60 @@ async function waitReceipt(txHash, tries = 10) {
    already recorded, verify it instead of sending again. A failed tx
    clears the field so the next poke resends; a pending tx just waits. */
 async function escrowStep(db, listing, field, txParams) {
-  if (listing[field]) {
+  /* Re-read fresh + claim the step atomically BEFORE broadcast, so two
+     concurrent settle/cancel pokes can never both pay out (audit
+     19 Des: stale listing object + unguarded hash write double-paid). */
+  const fresh = await db.prepare(
+    "SELECT * FROM nft_market_listings WHERE id = ?").bind(listing.id).first();
+  if (fresh) Object.assign(listing, fresh);
+  if (listing[field] && !String(listing[field]).startsWith("claim:")) {
     const receipt = await waitReceipt(listing[field], 6);
     if (!receipt) return { pending: true, txHash: listing[field] };
     if (receipt.status === "0x1") return { ok: true, txHash: listing[field] };
-    await db.prepare(`UPDATE nft_market_listings SET ${field} = NULL,
-      updated_at = ? WHERE id = ?`).bind(Date.now(), listing.id).run();
+    const clr = await db.prepare(`UPDATE nft_market_listings SET ${field} = NULL,
+      updated_at = ? WHERE id = ? AND ${field} = ?`)
+      .bind(Date.now(), listing.id, listing[field]).run();
+    if (!clr.meta || clr.meta.changes !== 1)
+      return { pending: true, txHash: listing[field] };
     listing[field] = null;
   }
-  const txHash = await escrowBroadcast(db, txParams);
+  const claim = "claim:" + Date.now() + ":" + randomHex(8);
+  let claimUpd;
+  if (!listing[field]) {
+    claimUpd = await db.prepare(`UPDATE nft_market_listings SET ${field} = ?,
+      updated_at = ? WHERE id = ? AND ${field} IS NULL`)
+      .bind(claim, Date.now(), listing.id).run();
+  } else {
+    /* Stale claim (crashed poke >2 min): take over only that exact value. */
+    const claimAt = Number(String(listing[field]).split(":")[1]) || 0;
+    if (Date.now() - claimAt < 120000) return { pending: true };
+    claimUpd = await db.prepare(`UPDATE nft_market_listings SET ${field} = ?,
+      updated_at = ? WHERE id = ? AND ${field} = ?`)
+      .bind(claim, Date.now(), listing.id, listing[field]).run();
+  }
+  if (!claimUpd.meta || claimUpd.meta.changes !== 1)
+    return { pending: true };
+  listing[field] = claim;
+  let txHash;
+  try {
+    txHash = await escrowBroadcast(db, txParams);
+  } catch (e) {
+    await db.prepare(`UPDATE nft_market_listings SET ${field} = NULL,
+      updated_at = ? WHERE id = ? AND ${field} = ?`)
+      .bind(Date.now(), listing.id, claim).run();
+    listing[field] = null;
+    throw e;
+  }
   await db.prepare(`UPDATE nft_market_listings SET ${field} = ?,
-    updated_at = ? WHERE id = ?`).bind(txHash, Date.now(), listing.id).run();
+    updated_at = ? WHERE id = ? AND ${field} = ?`)
+    .bind(txHash, Date.now(), listing.id, claim).run();
   listing[field] = txHash;
   const receipt = await waitReceipt(txHash);
   if (!receipt) return { pending: true, txHash };
   if (receipt.status !== "0x1") {
     await db.prepare(`UPDATE nft_market_listings SET ${field} = NULL,
-      error = ?, updated_at = ? WHERE id = ?`)
-      .bind(field + " tx failed on-chain", Date.now(), listing.id).run();
+      error = ?, updated_at = ? WHERE id = ? AND ${field} = ?`)
+      .bind(field + " tx failed on-chain", Date.now(), listing.id, txHash).run();
     listing[field] = null;
     return { failed: true, txHash };
   }
@@ -1400,6 +1436,15 @@ async function wdProcess(db, row) {
     return wdRefund(db, row, "Withdrawals are not configured yet; AEGIS returned.");
   if (!(await wdLock(db)))
     return row; // stays pending; a retry resumes it
+  /* Re-read inside the lock: a concurrent resume may already have sent
+     (audit 19 Des: stale row double-broadcast treasury transfer). */
+  const freshRow = await db.prepare(
+    "SELECT * FROM aegis_withdrawals WHERE id = ?").bind(row.id).first();
+  if (freshRow) Object.assign(row, freshRow);
+  if (row.status === "confirmed" || row.status === "refunded") {
+    await wdUnlock(db);
+    return row;
+  }
   let txHash = row.tx_hash;
   try {
     if (!txHash) {
@@ -1417,10 +1462,17 @@ async function wdProcess(db, row) {
       const raw = wdSignLegacyTx(treasury.key, { nonce, gasPrice,
         gasLimit: 200000, to: AEGIS_TOKEN_ADDRESS, value: 0n, data });
       txHash = "0x" + bytesToHex(keccak256(hexToBytes(raw)));
-      await db.prepare(
+      const cas = await db.prepare(
         `UPDATE aegis_withdrawals SET tx_hash = ?, status = 'sent', updated_at = ?
-         WHERE id = ? AND status = 'pending'`)
+         WHERE id = ? AND status = 'pending' AND tx_hash IS NULL`)
         .bind(txHash, Date.now(), row.id).run();
+      if (!cas.meta || cas.meta.changes !== 1) {
+        /* Someone else already sent: never broadcast ours. */
+        const cur = await db.prepare(
+          "SELECT * FROM aegis_withdrawals WHERE id = ?").bind(row.id).first();
+        await wdUnlock(db);
+        return cur || row;
+      }
       row.tx_hash = txHash; row.status = "sent";
       try {
         await rpcCall("eth_sendRawTransaction", [raw]);
@@ -1457,7 +1509,7 @@ async function playmatState(db, userId) {
       .bind(userId).all();
     const owned = [], equipped = { v: null };
     for (const r of rows.results || []) {
-      if (!(r.mat_id in PLAYMATS)) continue;
+      if (!Object.hasOwn(PLAYMATS, r.mat_id)) continue;
       owned.push(r.mat_id);
       if (r.equipped) equipped.v = r.mat_id;
     }
@@ -2568,8 +2620,21 @@ async function gachaVoucher(db, user, order) {
     VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, ?)`)
     .bind(user.id, order.wallet, order.result_card_id, nonce, expiry, signature,
       Date.now(), contractAddress).run();
-  await db.prepare("UPDATE nft_gacha_orders SET voucher_id = ? WHERE id = ?")
+  const cas = await db.prepare(
+    "UPDATE nft_gacha_orders SET voucher_id = ? WHERE id = ? AND voucher_id IS NULL")
     .bind(ins.meta.last_row_id, order.id).run();
+  if (!cas.meta || cas.meta.changes !== 1) {
+    /* Lost the race: void our voucher, return the winner's. */
+    await db.prepare("UPDATE mint_vouchers SET status = 'void' WHERE id = ?")
+      .bind(ins.meta.last_row_id).run();
+    const freshOrder = await db.prepare(
+      "SELECT * FROM nft_gacha_orders WHERE id = ?").bind(order.id).first();
+    if (freshOrder && freshOrder.voucher_id) {
+      order.voucher_id = freshOrder.voucher_id;
+      return gachaVoucher(db, user, order);
+    }
+    return null;
+  }
   order.voucher_id = ins.meta.last_row_id;
   return { id: ins.meta.last_row_id, contractAddress, chainId: CHAIN_ID,
     to: order.wallet, cardId: order.result_card_id, nonce, expiry, signature,
@@ -2765,9 +2830,23 @@ async function fulfillGachaOrder(db, user, order) {
     return { order: gachaOrderPublic(order), voucher, already: true };
   }
   const claim = await db.prepare(`UPDATE nft_gacha_orders SET status = 'fulfilling'
-    WHERE id = ? AND status IN ('paid','fulfilling')`).bind(order.id).run();
-  if (!claim.meta || claim.meta.changes !== 1)
-    return { error: "Order is not paid yet.", status: 409 };
+    WHERE id = ? AND status = 'paid'`).bind(order.id).run();
+  if (!claim.meta || claim.meta.changes !== 1) {
+    /* Another request is fulfilling (or it just finished): wait for it
+       instead of fulfilling twice (audit 19 Des: 2 vouchers / order). */
+    for (let i = 0; i < 10; i++) {
+      await sleepMs(500);
+      const cur = await db.prepare(
+        "SELECT * FROM nft_gacha_orders WHERE id = ?").bind(order.id).first();
+      if (cur && cur.status === "fulfilled") {
+        const voucher = cur.result_card_id ? await gachaVoucher(db, user, cur) : null;
+        return { order: gachaOrderPublic(cur), voucher, already: true };
+      }
+      if (cur && cur.status === "paid")
+        return fulfillGachaOrder(db, user, cur);
+    }
+    return { error: "Order is being fulfilled — retry in a few seconds.", status: 409 };
+  }
   order = await db.prepare("SELECT * FROM nft_gacha_orders WHERE id = ?").bind(order.id).first();
   if (order.roll === null || order.roll === undefined) {
     const def = NFT_GACHA[order.kind];
@@ -5050,6 +5129,20 @@ export async function onRequest(context) {
            created_at, updated_at)
          VALUES (?, ?, ?, ?, 'pending', 0, NULL, ?, ?, NULL, ?, ?)`)
         .bind(row.id, user.id, dest, tenths, idem, row.day, now, now).run();
+      /* Race guard: two concurrent new withdrawals both passed the
+         in-flight + cap checks; the older row wins, ours is removed
+         before any debit so the daily cap cannot be doubled. */
+      const rival = await db.prepare(
+        `SELECT id FROM aegis_withdrawals WHERE user_id = ? AND id != ?
+         AND status IN ('pending','sent')
+         AND (created_at < ? OR (created_at = ? AND id < ?)) LIMIT 1`)
+        .bind(user.id, row.id, now, now, row.id).first();
+      if (rival) {
+        await db.prepare("DELETE FROM aegis_withdrawals WHERE id = ? AND debited = 0")
+          .bind(row.id).run();
+        return json({ error: "Your previous withdrawal is still processing. " +
+          "Wait for it to finish before starting another." }, 409);
+      }
       /* Debit the ledger (atomic: balance can never go negative). */
       const debited = await adjustBalance(db, user.id, "token_tenths", -tenths);
       if (!debited) {
@@ -5148,7 +5241,7 @@ export async function onRequest(context) {
         return json({ error: "Too many attempts. Try again in a few minutes." }, 429);
       const body = await request.json().catch(() => ({}));
       const fusionCardId = String(body.fusionCardId || "");
-      const recipe = FUSION_RECIPES[fusionCardId];
+      const recipe = Object.hasOwn(FUSION_RECIPES, fusionCardId) ? FUSION_RECIPES[fusionCardId] : null;
       if (!recipe) return json({ error: "Pick a Fusion monster." }, 400);
       const matsIn = Array.isArray(body.materials) ? body.materials : [];
       if (matsIn.length !== 2)
@@ -5350,9 +5443,12 @@ export async function onRequest(context) {
         return json({ error: "That material burn was already recorded." }, 409);
       }
       const col = slot === 1 ? "mat1_burn_tx" : "mat2_burn_tx";
-      await db.prepare(`UPDATE fusion_combine_orders
-        SET ${col} = ?, updated_at = ? WHERE id = ? AND ${col} IS NULL`)
+      const matUpd = await db.prepare(`UPDATE fusion_combine_orders
+        SET ${col} = ?, updated_at = ? WHERE id = ? AND ${col} IS NULL
+        AND status IN ('awaiting_burns','voucher_issued')`)
         .bind(txHash, Date.now(), order.id).run();
+      if (!matUpd.meta || matUpd.meta.changes !== 1)
+        return json({ error: "This Fusion order was cancelled — the burn is recorded and cannot be reused." }, 409);
       await ledger(db, user.id, "fusion_material_burned",
         { orderId: order.id, fusionCardId: order.fusion_card_id, slot,
           cardId, contract, tokenId, txHash, aegis: 0 });
@@ -5728,8 +5824,8 @@ export async function onRequest(context) {
       const kind = String(body.kind || "");
       const series = String(body.series || "");
       const cardId = body.cardId ? String(body.cardId) : null;
-      if (!NFT_GACHA[kind]) return json({ error: "Invalid gacha kind." }, 400);
-      if (!NFT_GACHA_SERIES[series]) return json({ error: "Invalid series." }, 400);
+      if (!Object.hasOwn(NFT_GACHA, kind)) return json({ error: "Invalid gacha kind." }, 400);
+      if (!Object.hasOwn(NFT_GACHA_SERIES, series)) return json({ error: "Invalid series." }, 400);
       if (kind === "direct" && !NFT_GACHA_SERIES[series].includes(cardId))
         return json({ error: "Pick one of the 3 UR NFT of that series." }, 400);
       const wallet = await linkedWallet(db, user.id);
@@ -6700,7 +6796,7 @@ export async function onRequest(context) {
         if (await econRate("playmat", 30))
           return json({ error: "Too many shop actions. Try again in a few minutes." }, 429);
         const mat = String(body.mat || "");
-        if (!(mat in PLAYMATS)) return json({ error: "Unknown arena theme." }, 400);
+        if (!Object.hasOwn(PLAYMATS, mat)) return json({ error: "Unknown arena theme." }, 400);
         const price = PLAYMATS[mat];
         const before = await playmatState(db, user.id);
         if (before.owned.includes(mat))
@@ -6723,7 +6819,7 @@ export async function onRequest(context) {
         if (await econRate("playmat", 30))
           return json({ error: "Too many shop actions. Try again in a few minutes." }, 429);
         const mat = body.mat === null ? null : String(body.mat || "");
-        if (mat !== null && !(mat in PLAYMATS))
+        if (mat !== null && !Object.hasOwn(PLAYMATS, mat))
           return json({ error: "Unknown arena theme." }, 400);
         const st = await playmatState(db, user.id);
         if (mat !== null && !st.owned.includes(mat))
@@ -6808,7 +6904,7 @@ export async function onRequest(context) {
           return json({ error: "Duplicate burn pays Gems only." }, 400);
         const currency = "gems";
         const onlyCard = body.cardId ? String(body.cardId) : null;
-        if (onlyCard && !CARD_INFO[onlyCard])
+        if (onlyCard && !Object.hasOwn(CARD_INFO, onlyCard))
           return json({ error: "Invalid card." }, 400);
         /* Batas burn duplikat 500 Gems/hari WIB (Bos 19 Des): payout
            direservasi atomik (CAS) SEBELUM kartu dibakar, jadi request
@@ -7150,6 +7246,23 @@ export async function onRequest(context) {
             chance, settleAfter, Date.now(), holder ? "aegis" : "gems",
             holder ? (holderInfo.bonusMult || PRED_BONUS_MULT) : PRED_BONUS_MULT,
             simWon === null ? null : (simWon ? "win" : "lose")).run();
+        /* Race guard: concurrent bets on same event all passed the
+           open-position check; earliest row wins, later rows refund. */
+        const earlier = await db.prepare(`SELECT id FROM pred_bets
+          WHERE user_id = ? AND kind = ? AND event_idx = ? AND status = 'open'
+          AND id < ? LIMIT 1`)
+          .bind(user.id, kind, eventIdx, ins.meta.last_row_id).first();
+        if (earlier) {
+          await db.prepare("DELETE FROM pred_bets WHERE id = ? AND status = 'open'")
+            .bind(ins.meta.last_row_id).run();
+          if (holder) {
+            await aegisIssue(db, stake * 10, "prediction");
+            await adjustBalance(db, user.id, "token_tenths", stake * 10);
+          } else {
+            await adjustBalance(db, user.id, "gems", stake);
+          }
+          return json({ error: "You already have an open position here." }, 409);
+        }
         await ledger(db, user.id, "pred_bet",
           { betId: ins.meta.last_row_id, kind, eventIdx, pick, stake, holder, mult,
             fusion: !!holderInfo.fusion,
@@ -7295,7 +7408,7 @@ export async function onRequest(context) {
         if (await econRate("market", 60))
           return json({ error: "Too many market actions." }, 429);
         const cardId = String(body.cardId || "");
-        if (!CARD_INFO[cardId]) return json({ error: "Invalid card." }, 400);
+        if (!Object.hasOwn(CARD_INFO, cardId)) return json({ error: "Invalid card." }, 400);
         const price = SELL_PRICE[CARD_INFO[cardId].rar];
         if (!(await adjustCards(db, user.id, cardId, -1)))
           return json({ error: "You do not own that card on the server." }, 400);
