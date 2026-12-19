@@ -61,6 +61,22 @@ const ALL_UR_CARDS = [...UR_CARDS, ...DRAGON_CARDS, ...MECHA_CARDS];
    Server-authoritative order + on-chain burn verification + ledger;
    Fusion NFTs are sellable in the marketplace escrow like UR NFTs. */
 const FUSION_CARDS = ["typhon", "allfather", "eclipsedragon", "omegaforge"];
+/* Ordinary Fusion cards (Bos 19 Des 22:48): no longer free for every
+   player. Each one is a chase card in Coin packs of its material
+   series only. Odds are per eligible card slot; the guaranteed
+   SR/UR slot in a box (and a pity UR slot) can never become Fusion,
+   so box chances use 14 / 29 eligible slots. Premium is 4x normal.
+   A Fusion NFT of the same monster also unlocks the ordinary card. */
+const FUSION_SERIES = { typhon: "myth", allfather: "gods",
+  eclipsedragon: "dragon", omegaforge: "mecha" };
+const FUSION_BY_SERIES = { myth: "typhon", gods: "allfather",
+  dragon: "eclipsedragon", mecha: "omegaforge" };
+const FUSION_PACK_ODDS = { normal: 0.5, premium: 2 }; // % per eligible card
+const FUSION_DUPE_BURN_GEMS = 200; // excess above the 1 Extra Deck copy
+function fusionPackChance(premium, eligibleSlots) {
+  const per = (premium ? FUSION_PACK_ODDS.premium : FUSION_PACK_ODDS.normal) / 100;
+  return Math.round((1 - Math.pow(1 - per, eligibleSlots)) * 10000) / 100;
+}
 const FUSION_RECIPES = {
   typhon: ["hydra", "cerberus"],
   allfather: ["zeus", "odin"],
@@ -146,6 +162,7 @@ function emptyState(username) {
   const starter = starterCounts();
   return {
     gems: WELCOME_GEMS, coin: WELCOME_COIN, token: 0, owned: { ...starter }, deck: { ...starter }, extra: {}, wins: 0, losses: 0, nfts: [],
+    fusionOwned: {}, fusionUnlocked: [],
     pack: "myth", sound: true, music: true, bgmStyle: "epic",
     filter: "all", shopTab: "shop", shopRar: "all", banner: "myth",
     history: [], rp: 0, story: 0, missions: null,
@@ -471,7 +488,19 @@ function publicConfig() {
       missions: MISSIONS_DEF, missionBonusGems: MISSION_BONUS_GEMS,
       missionBonusCoin: MISSION_BONUS_COIN, freeCoinDailyCap: FREE_COIN_DAILY_CAP },
     packCost: PACK_COST,
-    packRates: { normal: { UR: 2, SR: 25, R: 73 }, premium: { UR: 15, SR: 45, R: 40 } },
+    packRates: { normal: { UR: 2, SR: 25, R: 73, FUSION: FUSION_PACK_ODDS.normal },
+      premium: { UR: 15, SR: 45, R: 40, FUSION: FUSION_PACK_ODDS.premium } },
+    fusionPack: { cards: FUSION_CARDS, series: FUSION_SERIES,
+      bySeries: FUSION_BY_SERIES,
+      oddsPerCard: FUSION_PACK_ODDS,
+      chance: {
+        normal: { single: fusionPackChance(false, 3),
+          box: fusionPackChance(false, 14) },
+        premium: { single: fusionPackChance(true, 3),
+          box: fusionPackChance(true, 29) },
+      },
+      guaranteeSlotExcluded: true, duplicateKeep: 1,
+      duplicateBurnGems: FUSION_DUPE_BURN_GEMS, nftUnlocks: true },
     gachaPity: { limit: PITY_LIMIT, coinOnly: true, boxCounts: 10 },
     dupeBurn: { keep: DUPE_KEEP, rates: DUPE_BURN_RATES,
       dailyCap: DUPE_BURN_DAILY_CAP },
@@ -1253,6 +1282,22 @@ const MIGRATIONS = [
       created_at INTEGER NOT NULL,
       PRIMARY KEY (match_id, user_id))`,
   ]},
+  { version: 18, statements: [
+    // ORDINARY FUSION OWNERSHIP (Bos 19 Des 22:48): Fusion cards are
+    // pulled from Coin packs of their series, not free for everyone.
+    // Separate from cards_owned so a Fusion can never enter the main
+    // deck, marketplace card listings, or Combine by accident. Qty
+    // above 1 is a duplicate (Extra Deck still holds exactly one).
+    // Additive only; existing accounts start with no ordinary Fusion
+    // unless a Fusion NFT unlocks it at read time.
+    `CREATE TABLE IF NOT EXISTS fusion_cards_owned (
+      user_id INTEGER NOT NULL, card_id TEXT NOT NULL,
+      qty INTEGER NOT NULL DEFAULT 0 CHECK (qty >= 0),
+      obtained_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
+      PRIMARY KEY (user_id, card_id))`,
+    `CREATE INDEX IF NOT EXISTS idx_fusion_cards_owned_user
+     ON fusion_cards_owned (user_id, qty)`,
+  ]},
 ];
 
 let schemaReady = null;
@@ -1839,6 +1884,66 @@ async function adjustCards(db, userId, cardId, delta) {
     .bind(delta, userId, cardId, delta).run();
   return !!(upd.meta && upd.meta.changes === 1);
 }
+async function loadFusionOwned(db, userId) {
+  try {
+    const rows = await db.prepare(
+      "SELECT card_id, qty FROM fusion_cards_owned WHERE user_id = ? AND qty > 0")
+      .bind(userId).all();
+    const owned = {};
+    for (const r of rows.results || [])
+      if (FUSION_CARDS.includes(r.card_id)) owned[r.card_id] = r.qty;
+    return owned;
+  } catch (e) { return {}; } // pre-v18 database during migration
+}
+async function adjustFusionCards(db, userId, cardId, delta) {
+  if (!FUSION_CARDS.includes(cardId)) return false;
+  if (delta > 0) {
+    const now = Date.now();
+    await db.prepare(`INSERT INTO fusion_cards_owned
+        (user_id, card_id, qty, obtained_at, updated_at) VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT(user_id, card_id) DO UPDATE
+        SET qty = qty + ?, updated_at = ?`)
+      .bind(userId, cardId, delta, now, now, delta, now).run();
+    return true;
+  }
+  const upd = await db.prepare(
+    `UPDATE fusion_cards_owned SET qty = qty + ?, updated_at = ?
+     WHERE user_id = ? AND card_id = ? AND qty + ? >= 0`)
+    .bind(delta, Date.now(), userId, cardId, delta).run();
+  return !!(upd.meta && upd.meta.changes === 1);
+}
+/* A confirmed, unburned Fusion NFT unlocks the ordinary Fusion card
+   of the same monster. Listed/escrow-held NFTs do not unlock while
+   the seller no longer holds them on-chain; after a sale the buyer
+   record unlocks it instead. */
+async function fusionNftUnlocked(db, userId) {
+  try {
+    const rows = await db.prepare(
+      `SELECT DISTINCT v.card_id FROM mint_vouchers v
+       WHERE v.user_id = ? AND v.status = 'confirmed'
+         AND v.card_id IN ('typhon','allfather','eclipsedragon','omegaforge')
+         AND COALESCE(v.contract_address, ?) = ?
+         AND NOT EXISTS (SELECT 1 FROM nft_burn_claims_v2 b
+           WHERE b.contract_address = ? AND b.token_id = v.token_id
+             AND b.status = 'credited')
+         AND NOT EXISTS (SELECT 1 FROM nft_market_listings l
+           WHERE l.seller_id = v.user_id
+             AND l.contract_address = ?
+             AND l.token_id = v.token_id
+             AND l.status IN ('awaiting_escrow','open','reserved',
+                              'sold_pending_release','returning'))`)
+      .bind(userId, FUSION_CONTRACT_ADDRESS, FUSION_CONTRACT_ADDRESS,
+        FUSION_CONTRACT_ADDRESS, FUSION_CONTRACT_ADDRESS).all();
+    return (rows.results || []).map((r) => r.card_id)
+      .filter((id) => FUSION_CARDS.includes(id));
+  } catch (e) { return []; }
+}
+async function fusionExtraForUser(db, userId) {
+  const [owned, nft] = await Promise.all([
+    loadFusionOwned(db, userId), fusionNftUnlocked(db, userId)]);
+  const unlocked = new Set([...Object.keys(owned), ...nft]);
+  return FUSION_CARDS.filter((id) => unlocked.has(id));
+}
 /* AEGIS finite pool: issue = treasury -> player, return = player -> treasury. */
 async function aegisIssue(db, tenths, pool = "ecosystem") {
   if (tenths <= 0) return true;
@@ -2031,6 +2136,7 @@ async function syncMirror(db, user) {
         hist.push({ pack: d.pack, n: d.n, cost: d.cost, premium: !!d.premium,
           cards: cards.length, cardIds: cards,
           ur: cards.filter((id) => CARD_INFO[id] && CARD_INFO[id].rar === "UR").length,
+          fusion: cards.filter((id) => FUSION_CARDS.includes(id)).length,
           at: r.created_at });
       } else if (r.kind === "exchange") {
         hist.push({ kind: "exchange",
@@ -2078,6 +2184,8 @@ async function syncMirror(db, user) {
       : FUSION_PACK[v.card_id] || null,
     fusion: FUSION_CARDS.includes(v.card_id),
   }));
+  state.fusionOwned = await loadFusionOwned(db, user.id);
+  state.fusionUnlocked = await fusionExtraForUser(db, user.id);
   // Marketplace: mark NFTs this account has listed (escrow-held ones
   // cannot be burned or re-listed until cancelled/sold).
   try {
@@ -2103,7 +2211,14 @@ async function syncMirror(db, user) {
   user.state = text;
   return state;
 }
-function rollCardServer(pack, guarantee, queue, premium) {
+function rollCardServer(pack, guarantee, queue, premium, allowFusion = true) {
+  /* Ordinary Fusion chase slot (Coin packs only): rolled first, so
+     the displayed per-card odds are exact. Guarantee slots pass
+     allowFusion=false and always stay SR/UR as promised. */
+  if (allowFusion && FUSION_BY_SERIES[pack] &&
+      rand01() * 100 < (premium ? FUSION_PACK_ODDS.premium
+                                : FUSION_PACK_ODDS.normal))
+    return FUSION_BY_SERIES[pack];
   const pool = CARD_POOL.filter((c) => c[2] === pack);
   const r = rand01() * 100;
   /* Bos 19 Des: UR normal 2% (SR 25%, R 73%), premium tetap UR 15%. */
@@ -2871,7 +2986,7 @@ async function fulfillGachaOrder(db, user, order) {
       : order.kind === "direct" ? order.card_id
       : NFT_GACHA_SERIES[order.series][Math.floor(rand01() * 3)];
     const cards = [];
-    for (let i = 0; i < def.cards; i++) cards.push(rollCardServer(order.series, false, cards, false));
+    for (let i = 0; i < def.cards; i++) cards.push(rollCardServer(order.series, false, cards, false, false));
     await db.prepare(`UPDATE nft_gacha_orders SET roll = ?, result_card_id = ?,
       result_cards = ? WHERE id = ?`)
       .bind(roll, resultCardId, JSON.stringify(cards), order.id).run();
@@ -3057,7 +3172,8 @@ const PVP_CARDS = {
 };
 const FUSION_IDS = FUSION_CARDS;
 const FUSION_MATS = FUSION_RECIPES;
-const FUSION_PACK = { typhon: "myth", allfather: "gods", eclipsedragon: "dragon", omegaforge: "mecha" };
+const FUSION_PACK = FUSION_SERIES;
+const PVP_BOT_EXTRA = ["allfather", "eclipsedragon"]; // both material pairs are in PVP_BOT_DECK
 function pvpFusionZones(p, id) {
   const mats = FUSION_MATS[id]; if (!mats) return null;
   const zones = [];
@@ -3070,8 +3186,14 @@ function pvpFusionZones(p, id) {
 function pvpNormalizeExtra(state) {
   for (const id of state.order) {
     const p = state.players[id];
-    if (!Array.isArray(p.extra) || p.extra.some((x) => !FUSION_IDS.includes(x)))
-      p.extra = [...FUSION_IDS];
+    /* Never refill from nothing: a missing/corrupt Extra Deck stays
+       empty. Ownership is snapshotted at match creation (and pruned
+       once for matches created before ordinary Fusion ownership). */
+    p.extra = Array.isArray(p.extra)
+      ? [...new Set(p.extra.filter((x) => FUSION_IDS.includes(x)))] : [];
+    p.extraOwned = Array.isArray(p.extraOwned)
+      ? [...new Set(p.extraOwned.filter((x) => FUSION_IDS.includes(x)))]
+      : [...p.extra];
   }
 }
 function pvpEffReady(state, m, id) {
@@ -3149,7 +3271,7 @@ async function pvpBuildDeck(db, user) {
   }
   const list = [];
   for (const [id, q] of Object.entries(deck)) for (let i = 0; i < q; i++) list.push(id);
-  const extra = [...FUSION_IDS];
+  const extra = await fusionExtraForUser(db, user.id);
   return { deck: list.slice(0, 30), extra };
 }
 /* Deck queue/invite adalah snapshot: kartu bisa dijual/dibakar
@@ -3166,17 +3288,23 @@ async function pvpFreshDeck(db, userId) {
 function pvpStoredDeck(json) {
   try {
     const v = JSON.parse(json || "[]");
-    if (Array.isArray(v)) return { deck: v.filter((id) => !FUSION_IDS.includes(id)), extra: [...FUSION_IDS] };
-    return { deck: (Array.isArray(v.deck) ? v.deck : []).filter((id) => !FUSION_IDS.includes(id)), extra: [...FUSION_IDS] };
-  } catch { return { deck: [], extra: [...FUSION_IDS] }; }
+    if (Array.isArray(v)) return { deck: v.filter((id) => !FUSION_IDS.includes(id)), extra: [] };
+    return { deck: (Array.isArray(v.deck) ? v.deck : []).filter((id) => !FUSION_IDS.includes(id)),
+      extra: Array.isArray(v.extra)
+        ? [...new Set(v.extra.filter((id) => FUSION_IDS.includes(id)))] : [] };
+  } catch { return { deck: [], extra: [] }; }
 }
-function pvpNewPlayerState(deckList, uidSeq) {
+function pvpNewPlayerState(deckList, uidSeq, extra) {
   const deck = pvpShuffle([...deckList]);
   const hand = [];
   for (let i = 0; i < 4 && deck.length; i++) hand.push({ uid: uidSeq.v++, id: deck.pop() });
   return { lp: 5000, deck, hand, grave: 0,
            monsters: [null, null, null], st: [null, null, null], timeouts: 0,
-           extra: [...FUSION_IDS], extraUsed: false };
+           extra: [...new Set((extra || []).filter((id) =>
+             FUSION_IDS.includes(id)))],
+           extraOwned: [...new Set((extra || []).filter((id) =>
+             FUSION_IDS.includes(id)))],
+           extraUsed: false };
 }
 async function pvpCreateMatch(db, a, b, mode) {
   // a/b: {userId, username, deck:[ids]} — first player is a coin flip.
@@ -3186,8 +3314,8 @@ async function pvpCreateMatch(db, a, b, mode) {
   const now = Date.now();
   const state = {
     players: {
-      [a.userId]: pvpNewPlayerState(a.deck, uidSeq),
-      [b.userId]: pvpNewPlayerState(b.deck, uidSeq),
+      [a.userId]: pvpNewPlayerState(a.deck, uidSeq, a.extra),
+      [b.userId]: pvpNewPlayerState(b.deck, uidSeq, b.extra),
     },
     names: { [a.userId]: a.username, [b.userId]: b.username },
     order: [first.userId, second.userId],
@@ -3196,7 +3324,7 @@ async function pvpCreateMatch(db, a, b, mode) {
     uidSeq: uidSeq.v, eventSeq: 0, events: [],
     log: `${first.username} goes first.`,
     winner: null, endReason: null, rewards: null, startedAt: now,
-    mode: mode || "ranked",
+    mode: mode || "ranked", extraOwnershipV: 1,
     mats: { [a.userId]: await playmatEquipped(db, a.userId),
             [b.userId]: await playmatEquipped(db, b.userId) },
   };
@@ -3564,6 +3692,25 @@ async function pvpApplyTimeout(db, match) {
   if (!match || match.status !== "active") return match;
   const state = JSON.parse(match.state);
   if (state.winner) return match;
+  if (state.extraOwnershipV !== 1) {
+    /* Match created before ordinary Fusion ownership: prune the old
+       free-for-everyone Extra Deck to what each human really owns
+       (pack copy or Fusion NFT) exactly once. Bot keeps only the
+       Fusion monsters whose material pairs are in its deck. */
+    pvpNormalizeExtra(state);
+    for (const uid of state.order) {
+      const owned = uid === PVP_BOT_ID ? PVP_BOT_EXTRA
+        : await fusionExtraForUser(db, uid);
+      const pl = state.players[uid];
+      pl.extra = (pl.extra || []).filter((id) => owned.includes(id));
+      pl.extraOwned = [...owned];
+    }
+    state.extraOwnershipV = 1;
+    await pvpPersist(db, match, state);
+    match = await db.prepare("SELECT * FROM pvp_matches WHERE id = ?")
+      .bind(match.id).first() || match;
+    return pvpApplyTimeout(db, match);
+  }
   if (Object.keys(pvpReadingPauses(state)).length) {
     const shift = pvpFinalizeReadingPauses(state, Date.now());
     if (pvpReadingPauseActive(state)) {
@@ -3669,7 +3816,9 @@ function pvpView(match, userId) {
       mat: (state.mats || {})[userId] || null,
       lp: me.lp, hand: me.hand, deckCount: me.deck.length, grave: me.grave,
       monsters: me.monsters.map((m) => monsterView(m, true)),
-      extra: [...(me.extra || [])], extraUsed: !!me.extraUsed,
+      extra: [...(me.extra || [])],
+      extraOwned: [...(me.extraOwned || me.extra || [])],
+      extraUsed: !!me.extraUsed,
       ritualDeckIds: {
         monster: me.deck.find((id) => pvpCard(id).ritual && pvpCard(id).kind === "monster") || null,
         spell: me.deck.find((id) => pvpCard(id).fx === "ritual") || null,
@@ -4466,7 +4615,14 @@ function pvpApplyAction(state, userId, action) {
     if (me.extraUsed) return "Fusion Summon already used this turn.";
     const id = action.cardId;
     if (!FUSION_IDS.includes(id)) return "That is not a Fusion monster.";
-    if (!(me.extra || []).includes(id)) return "That Fusion monster has already been summoned.";
+    if (!(me.extra || []).includes(id)) {
+      if (!(me.extraOwned || []).includes(id)) {
+        const seriesName = { myth: "Mythic Legends", gods: "Pantheon of Gods",
+          dragon: "Dragonforge", mecha: "Mecha Forge" }[FUSION_PACK[id]];
+        return `You do not own ${pvpCard(id).name}. Find the ordinary Fusion card in ${seriesName} Coin packs in the Shop, or unlock it with its Fusion NFT.`;
+      }
+      return "That Fusion monster has already been summoned.";
+    }
     const zones = pvpFusionZones(me, id);
     if (!zones) {
       const need = FUSION_MATS[id].map((m) => pvpCard(m).name.split(",")[0]).join(" + ");
@@ -5278,7 +5434,7 @@ async function pvpRoute(db, request, route, method) {
     await db.prepare("DELETE FROM pvp_queue WHERE user_id = ?").bind(user.id).run();
     match = await pvpCreateMatch(db,
       { userId: user.id, username: user.username, deck: built.deck, extra: built.extra },
-      { userId: PVP_BOT_ID, username: PVP_BOT_NAME, deck: [...PVP_BOT_DECK], extra: [...FUSION_IDS] },
+      { userId: PVP_BOT_ID, username: PVP_BOT_NAME, deck: [...PVP_BOT_DECK], extra: [...PVP_BOT_EXTRA] },
       "bot");
     /* Giliran pertama bot TIDAK dijalankan sinkron: view pertama papan
        bersih, poll klien memicu bot + animasinya (rematch Mat). */
@@ -5553,14 +5709,15 @@ export async function onRequest(context) {
         }
         if (deckTotal <= 30) next.deck = deck;
       }
-      delete next.extra; delete next.extraTouched; // Fusion Extra Deck tetap, bukan pilihan pemain
+      delete next.extra; delete next.extraTouched; // Extra Deck dari kepemilikan server, bukan pilihan klien
       for (const f of ["history", "predHist"])
         if (Array.isArray(client[f])) next[f] = client[f].slice(0, 60);
       const text = JSON.stringify(next);
       if (text.length > 512000) return json({ error: "State too large." }, 413);
       await db.prepare("UPDATE users SET state = ? WHERE id = ?").bind(text, user.id).run();
       user.state = text;
-      const attempted = ["gems", "coin", "token", "owned", "wins", "losses", "rp", "story"]
+      const attempted = ["gems", "coin", "token", "owned", "wins", "losses", "rp", "story",
+        "fusionOwned", "fusionUnlocked"]
         .some((f) => client[f] !== undefined &&
           JSON.stringify(client[f]) !== JSON.stringify(serverState[f]));
       return json({ ok: true, state: next, economyIgnored: attempted });
@@ -7558,10 +7715,13 @@ export async function onRequest(context) {
         }
         const cards = [];
         const totalCards = n === 10 ? (premium ? 30 : 15) : 3; // Bos 18 Des: normal box 15 kartu
-        for (let i = 0; i < totalCards; i++)
-          cards.push(rollCardServer(pack,
-            i === totalCards - 1 && (pityTriggered || (n === 10 && premium)) ? "UR"
-              : n === 10 && i === totalCards - 1 ? true : false, cards, premium));
+        for (let i = 0; i < totalCards; i++) {
+          const guarantee = i === totalCards - 1 &&
+              (pityTriggered || (n === 10 && premium)) ? "UR"
+            : n === 10 && i === totalCards - 1 ? true : false;
+          cards.push(rollCardServer(pack, guarantee, cards, premium,
+            !guarantee));
+        }
         const gotUR = cards.some((id) => CARD_INFO[id] && CARD_INFO[id].rar === "UR");
         if (gotUR) {
           await db.prepare(`UPDATE gacha_pity SET counter = 0, updated_at = ?
@@ -7578,10 +7738,15 @@ export async function onRequest(context) {
         const pity = { counter: pityAfter, limit: PITY_LIMIT,
           remaining: Math.max(0, PITY_LIMIT - pityAfter),
           due: pityAfter >= PITY_LIMIT, triggered: pityTriggered, before: pityBefore };
-        for (const cardId of cards) await adjustCards(db, user.id, cardId, 1);
+        const fusionCards = cards.filter((id) => FUSION_CARDS.includes(id));
+        for (const cardId of cards) {
+          if (FUSION_CARDS.includes(cardId))
+            await adjustFusionCards(db, user.id, cardId, 1);
+          else await adjustCards(db, user.id, cardId, 1);
+        }
         await missionProgress(db, user.id, "pack", n);
         await ledger(db, user.id, "pack_open",
-          { pack, n, premium, cost, currency: field, cards,
+          { pack, n, premium, cost, currency: field, cards, fusionCards,
             pityBefore, pityAfter, pityTriggered });
         // history comes from the ledger via syncMirror — no manual
         // prepend (that duplicated the newest entry).
@@ -7589,7 +7754,8 @@ export async function onRequest(context) {
         await db.prepare("UPDATE users SET state = ? WHERE id = ?")
           .bind(JSON.stringify(state), user.id).run();
         user.state = JSON.stringify(state);
-        return json({ ok: true, cards, cost, currency: field, pity, state });
+        return json({ ok: true, cards, fusionCards, cost,
+          currency: field, pity, state });
       }
 
       if (route === "econ/burn-duplicates" && method === "POST") {
@@ -7599,7 +7765,8 @@ export async function onRequest(context) {
           return json({ error: "Duplicate burn pays Gems only." }, 400);
         const currency = "gems";
         const onlyCard = body.cardId ? String(body.cardId) : null;
-        if (onlyCard && !Object.hasOwn(CARD_INFO, onlyCard))
+        if (onlyCard && !Object.hasOwn(CARD_INFO, onlyCard) &&
+            !FUSION_CARDS.includes(onlyCard))
           return json({ error: "Invalid card." }, 400);
         /* Batas burn duplikat 500 Gems/hari WIB (Bos 19 Des): payout
            direservasi atomik (CAS) SEBELUM kartu dibakar, jadi request
@@ -7616,27 +7783,35 @@ export async function onRequest(context) {
               dailyCap: DUPE_BURN_DAILY_CAP, burnedToday: usedToday,
               remainingToday: 0 }, 429);
           const ownedMap = await loadOwned(db, user.id);
-          const targets = (onlyCard ? [onlyCard] : Object.keys(ownedMap))
-            .filter((id) => CARD_INFO[id] && (ownedMap[id] || 0) > DUPE_KEEP)
-            .sort((a, b) => DUPE_BURN_RATES[CARD_INFO[a].rar] -
-                            DUPE_BURN_RATES[CARD_INFO[b].rar]);
+          const fusionOwnedMap = await loadFusionOwned(db, user.id);
+          const targetInfo = (id) => FUSION_CARDS.includes(id)
+            ? { id, rar: "FUSION", rate: FUSION_DUPE_BURN_GEMS, keep: 1,
+                have: fusionOwnedMap[id] || 0, fusion: true }
+            : { id, rar: CARD_INFO[id].rar,
+                rate: DUPE_BURN_RATES[CARD_INFO[id].rar], keep: DUPE_KEEP,
+                have: ownedMap[id] || 0, fusion: false };
+          const targets = (onlyCard ? [onlyCard]
+              : [...Object.keys(ownedMap), ...Object.keys(fusionOwnedMap)])
+            .filter((id) => CARD_INFO[id] || FUSION_CARDS.includes(id))
+            .map(targetInfo)
+            .filter((t) => t.have > t.keep)
+            .sort((a, b) => a.rate - b.rate);
           if (!targets.length)
             return json({ error: onlyCard
-              ? `No excess copies to burn — you keep your first ${DUPE_KEEP}.`
-              : `No duplicate copies above ${DUPE_KEEP} to burn.` }, 400);
+              ? `No excess copies to burn — you keep your first ${targetInfo(onlyCard).keep}.`
+              : `No duplicate copies above the keep limit to burn.` }, 400);
           // Rencana burn sebatas sisa kuota (salinan utuh saja).
           const plan = [];
           let planPayout = 0;
-          for (const cardId of targets) {
-            const rar = CARD_INFO[cardId].rar;
-            const rate = DUPE_BURN_RATES[rar];
-            const excess = ownedMap[cardId] - DUPE_KEEP;
+          for (const t of targets) {
+            const excess = t.have - t.keep;
             const copies = Math.min(excess,
-              Math.floor((remaining - planPayout) / rate));
+              Math.floor((remaining - planPayout) / t.rate));
             if (copies > 0) {
-              plan.push({ cardId, rar, qty: copies, rate,
-                payout: copies * rate });
-              planPayout += copies * rate;
+              plan.push({ cardId: t.id, rar: t.rar, qty: copies,
+                rate: t.rate, keep: t.keep, fusion: t.fusion,
+                payout: copies * t.rate });
+              planPayout += copies * t.rate;
             }
           }
           if (!planPayout)
@@ -7649,10 +7824,19 @@ export async function onRequest(context) {
           const details = [];
           let totalBurned = 0, payout = 0;
           for (const step of plan) {
-            // Guarded: qty can never drop below DUPE_KEEP, even racing.
-            const upd = await db.prepare(
-              "UPDATE cards_owned SET qty = qty - ? WHERE user_id = ? AND card_id = ? AND qty - ? >= ?")
-              .bind(step.qty, user.id, step.cardId, step.qty, DUPE_KEEP).run();
+            // Guarded: qty can never drop below the keep limit
+            // (3 normal cards, 1 ordinary Fusion), even racing.
+            const upd = step.fusion
+              ? await db.prepare(
+                  `UPDATE fusion_cards_owned
+                   SET qty = qty - ?, updated_at = ?
+                   WHERE user_id = ? AND card_id = ? AND qty - ? >= ?`)
+                  .bind(step.qty, Date.now(), user.id, step.cardId,
+                    step.qty, step.keep).run()
+              : await db.prepare(
+                  "UPDATE cards_owned SET qty = qty - ? WHERE user_id = ? AND card_id = ? AND qty - ? >= ?")
+                  .bind(step.qty, user.id, step.cardId, step.qty,
+                    step.keep).run();
             if (!upd.meta || upd.meta.changes !== 1) continue;
             details.push(step);
             totalBurned += step.qty;

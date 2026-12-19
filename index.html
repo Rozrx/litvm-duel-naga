@@ -5424,6 +5424,11 @@ html.gyro-on .lfslab .glitter{animation:none;opacity:.7;
 .xcell.ready{border-color:#3ddc84;box-shadow:0 0 0 1px rgba(61,220,132,.5),0 0 16px rgba(61,220,132,.45)}
 .xcell.ready .xreq{color:#3ddc84;font-weight:800}
 .xcell:disabled{opacity:.45;filter:grayscale(.55);cursor:default}
+.xcell.locked{opacity:.72;border-style:dashed}
+.xcell.locked img{filter:grayscale(.9) brightness(.55)}
+.xcell.locked .xreq{color:#ffd28a;font-weight:800}
+.traycard.fusionlocked img{filter:grayscale(.9) brightness(.55)}
+.traycard.fusionlocked .tatk{color:#ffd28a}
 
 @media(max-height:700px){
  #detail{padding-top:50px}
@@ -5902,8 +5907,10 @@ const CARDS={
  orbitalcurse:{name:"Orbital Curse",kind:"trap",attr:"TRAP",ac:"#a02a8f",type:"Trap Card",rar:"R",img:"orbitalcurse",desc:"When an opponent's monster declares an attack: it loses 800 ATK.",pack:"mecha",fx:"weaken"},
  fieldmecha:{name:"Mecha Forgeworks",kind:"spell",field:true,attr:"SPELL",ac:"#0b8a6e",type:"Field Spell Card",rar:"SR",img:"field-mecha",desc:"Field Spell: Mecha Forge monsters gain 300 ATK but lose 200 DEF. Only 1 can be active — a different Field Spell replaces the old one; the same Field Spell cannot be activated again while it is active.",pack:"mecha",fx:"field"},
  counterfieldmecha:{name:"Circuit Breaker Decree",kind:"trap",attr:"TRAP",ac:"#a02a8f",type:"Counter Trap Card",rar:"SR",img:"counterfieldmecha",desc:"Counter Trap: when your opponent activates a Field Spell, negate it and destroy it. If your opponent's Field Spell is already active, activate this Set card to destroy it.",pack:"mecha",fx:"fieldcounter"},
- /* ===== FUSION EXTRA DECK (Bos 19 Des): 4 monster Fusion yang sama
-    untuk semua pemain. Tidak masuk box/deck utama/Collection 80. ===== */
+ /* ===== FUSION EXTRA DECK (Bos 19 Des 22:48): kartu Fusion biasa
+    didapat dari pack Coin seri bahannya, BUKAN gratis untuk semua.
+    Belum punya tetap terlihat terkunci; tidak bisa di-summon dari
+    ketiadaan. NFT Fusion yang sama juga membuka kartu biasanya. ===== */
  typhon:{name:"Typhon, Labyrinth Chimera",kind:"monster",fusion:true,lv:9,atk:3400,def:3000,attr:"DARK",ac:"#5b2ea6",type:"Beast / Fusion / Effect",rar:"FUSION",img:"typhon",desc:"Fusion: Lernaean Hydra + Cerberus, Hound of Hades. Once per turn, this card cannot be destroyed by battle.",pack:"myth",fx:"fusionbattle",materials:["hydra","cerberus"]},
  allfather:{name:"Allfather Storm King",kind:"monster",fusion:true,lv:9,atk:3500,def:3200,attr:"LIGHT",ac:"#e8b400",type:"Divine-Beast / Fusion / Effect",rar:"FUSION",img:"allfather",desc:"Fusion: Zeus, King of Olympus + Odin, the All-Father. Once per turn, negate an opponent Spell/Trap activation.",pack:"gods",fx:"fusionnegate",materials:["zeus","odin"]},
  eclipsedragon:{name:"Eclipse Dragon",kind:"monster",fusion:true,lv:9,atk:3600,def:3000,attr:"DARK",ac:"#5b2ea6",type:"Dragon / Fusion / Effect",rar:"FUSION",img:"eclipsedragon",desc:"Fusion: Aurelion, Dawnforged Dragon + Vexalith, the Void Dragon. When Fusion Summoned: inflict 500 damage.",pack:"dragon",fx:"fusionburn",materials:["aurelion","voidragon"]},
@@ -5918,9 +5925,34 @@ const PACKS={
 const STARTER={pegasus:2,harpy:2,amaterasu:2,pyrewing:2,emberwhelp:2,pyrejet:2,emberbot:1,griffin:1,ares:1,cerberus:1,fenrir:1,ritelabyrinth:1,wratholympus:1,shattersnare:1,ambrosia:1,mirrormedusa:1,sealfates:1,nectargods:1,fieldmyth:1,fieldgods:1,fielddragon:1,fieldmecha:1}; /* 28 kartu: 13 monster Lv1-4 (anti-brick Mat ronde 4), 2 tribute Lv5-6, Cerberus, pasangan Ritual Fenrir, 6 spell/trap */
 
 const ATTR_ICON={LIGHT:"☀",DARK:"☾",FIRE:"♨",WATER:"≈",EARTH:"◆",SPELL:"✦",TRAP:"✧"};
-let S={gems:1000,coin:50,owned:{...STARTER},deck:{...STARTER},extra:{},wins:0,losses:0,pack:"myth",sound:true,music:true,bgmStyle:"dark",filter:"all",deckFilter:"all",marketTab:"buy",shopTab:"shop",shopRar:"all",banner:"myth",history:[],colTab:"coin",wallet:null,nfts:[],nftSeq:0,minting:false,rp:0,story:0,missions:null,name:"Guest",avatar:"assets/default-avatar.webp",profTab:"overview",predTab:"market",token:0,predStake:50,predTokenStake:50,predHist:[]};
+let S={gems:1000,coin:50,owned:{...STARTER},deck:{...STARTER},fusionOwned:{},fusionUnlocked:[],wins:0,losses:0,pack:"myth",sound:true,music:true,bgmStyle:"dark",filter:"all",deckFilter:"all",marketTab:"buy",shopTab:"shop",shopRar:"all",banner:"myth",history:[],colTab:"coin",wallet:null,nfts:[],nftSeq:0,minting:false,rp:0,story:0,missions:null,name:"Guest",avatar:"assets/default-avatar.webp",profTab:"overview",predTab:"market",token:0,predStake:50,predTokenStake:50,predHist:[]};
 const FUSION_IDS=["typhon","allfather","eclipsedragon","omegaforge"];
-const BASE_CARD_IDS=Object.keys(CARDS).filter(id=>!CARDS[id].fusion); /* 80 kartu box/Collection */
+const BASE_CARD_IDS=Object.keys(CARDS).filter(id=>!CARDS[id].fusion); /* 80 kartu utama; +4 Fusion chase per seri */
+const FUSION_BY_SERIES={myth:"typhon",gods:"allfather",dragon:"eclipsedragon",mecha:"omegaforge"};
+function fusionOrdinaryQty(id){return Math.max(0,Math.floor(+((S.fusionOwned||{})[id])||0))}
+function fusionNftMine(id){return (S.nfts||[]).filter(n=>n&&n.id===id&&n.onchain&&!n.listed)}
+function fusionUnlocked(id){
+ /* Server state is the truth for logged-in accounts: fusionOwned is
+    the pack copy, fusionUnlocked also includes Fusion NFT unlocks.
+    A forged local save cannot mint a server Extra Deck. */
+ return fusionOrdinaryQty(id)>0||(Array.isArray(S.fusionUnlocked)&&S.fusionUnlocked.includes(id));
+}
+function fusionUnlockedIds(){return FUSION_IDS.filter(fusionUnlocked)}
+function fusionPackName(id){return PACKS[CARDS[id].pack].name}
+function fusionOddsText(){
+ const f=(typeof LF_CFG!=="undefined"&&LF_CFG.fusionPack)||null;
+ const n=f&&f.oddsPerCard?f.oddsPerCard.normal:0.5;
+ const pr=f&&f.oddsPerCard?f.oddsPerCard.premium:2;
+ const ch=f&&f.chance?f.chance:{normal:{single:1.49,box:6.78},premium:{single:5.88,box:44.34}};
+ return {normal:n,premium:pr,chance:ch};
+}
+function fusionStatusText(id){
+ const q=fusionOrdinaryQty(id),nft=fusionNftMine(id).length;
+ if(q>0&&nft)return "Owned ×"+q+" · Fusion NFT ×"+nft;
+ if(q>0)return "Owned ×"+q;
+ if(nft)return "Unlocked by Fusion NFT ×"+nft;
+ return "🔒 Locked — find it in "+fusionPackName(id)+" packs";
+}
 let serial={};Object.keys(CARDS).forEach((k,i)=>serial[k]=CARDS[k].fusion?"LF-F"+(FUSION_IDS.indexOf(k)+1):"LF-"+String(BASE_CARD_IDS.indexOf(k)+1).padStart(3,"0"));
 const $=s=>document.querySelector(s), app=$("#app");
 const LF_ICONS={
@@ -7104,7 +7136,12 @@ function showDetail(id,acts,opt){
    if(typeof lfSlabObserve==="function")lfSlabObserve(dc);
   }
  }else dc.innerHTML=cardHTML(id,opt);
- $("#detailacts").innerHTML=(acts||"")+`<button class="actbtn ghost" onclick="closeDetail()">Close</button>`;
+ let _acts=acts||"";
+ if(CARDS[id]&&CARDS[id].fusion&&!(opt&&opt.nft)){
+  const o=fusionOddsText();
+  _acts+=`<span class="nftnote">${fusionUnlocked(id)?"✓":"🔒"} <b>${fusionStatusText(id)}</b><br>Ordinary Fusion card: ${fusionPackName(id)} Coin packs only · ${o.normal}% per card (${o.chance.normal.single}% Single Pack · ${o.chance.normal.box}% Booster Box) · Premium ${o.premium}% per card (${o.chance.premium.single}% Premium Pack · ${o.chance.premium.box}% Premium Box). A Fusion NFT of this monster also unlocks it. Extra Deck holds 1 copy; duplicates above 1 burn for 200 Gems.</span>`;
+ }
+ $("#detailacts").innerHTML=_acts+`<button class="actbtn ghost" onclick="closeDetail()">Close</button>`;
  $("#detail").classList.add("on");
  const dw=$("#detail .detailwrap");if(dw)dw.scrollTop=0; /* selalu mulai dari atas, kartu tidak kepotong */
  if(opt&&opt.nft)startGyro();else stopGyro();
@@ -8249,10 +8286,16 @@ function renderShop(){
  /* lf-shop-no-hscroll: JANGAN scrollIntoView tab aktif — 6 tab grid muat semua,
     scrollIntoView inline:center menggeser seluruh layout Shop ke kiri (Bos 18 Des) */
  const order={UR:0,SR:1,R:2};
- const insideGrid=k=>BASE_CARD_IDS.filter(id=>CARDS[id].pack===k&&(S.shopRar==="all"||CARDS[id].rar===S.shopRar))
+ const insideGrid=k=>{
+  const base=BASE_CARD_IDS.filter(id=>CARDS[id].pack===k&&(S.shopRar==="all"||CARDS[id].rar===S.shopRar))
    .sort((a,b)=>order[CARDS[a].rar]-order[CARDS[b].rar])
    .map((id,i)=>`<div class="cell ${S.owned[id]?"":"unowned"}" style="animation-delay:${(i*0.04).toFixed(2)}s" onclick="sfx('click');showDetail('${id}')">
      ${S.owned[id]?`<span class="ownbadge">×${S.owned[id]}</span>`:""}${cardHTML(id)}</div>`).join("");
+  if(S.shopRar!=="all")return base;
+  const fid=FUSION_BY_SERIES[k],q=fusionOrdinaryQty(fid);
+  return `<div class="cell ${fusionUnlocked(fid)?"":"unowned"}" onclick="sfx('click');showDetail('${fid}')" aria-label="${CARDS[fid].name}, ${fusionStatusText(fid)}">
+    <span class="ownbadge">${fusionUnlocked(fid)?"FUSION ×"+Math.max(1,q):"🔒 FUSION"}</span>${cardHTML(fid)}</div>`+base;
+ };
  let body="";
  if(S.shopTab==="nft"){
   body=nftShopHTML();
@@ -8290,7 +8333,7 @@ function renderShop(){
      const pk=PACKS[h.pack]||PACKS.myth;
      return `<div class="histrow" role="button" onclick="toast('${pk.name} ${h.nft?"NFT Gacha":h.premium?"Premium":""} ${h.n===10?"Box":"Pack"} — ${h.cards} cards${h.ur?", "+h.ur+" Ultra Rare":""} · paid ${h.cost} ${h.nft?"zkLTC":"Coin"} · recorded in your account ledger',6000)"><img src="${A}${pk.img}.webp" alt="">
      <div class="hn"><b>${pk.name} ${h.nft==="direct"?"◈ NFT Direct Buy":h.nft==="box"?"◈ NFT Booster Box":h.nft==="ecer"?"◈ NFT Single Pack":h.premium?(h.n===10?"Premium Box":"Premium Pack"):h.n===10?"Booster Box":"Single Pack"}</b>
-     <small>${h.nft==="direct"?(h.hit?"◈ HIT · 1 UR NFT foil":"missed · rate "+NFT_DIRECT_ODDS+"%"):h.nft?`${h.cards} coin cards · ${h.hit?"◈ NFT HIT!":"no NFT"}`:h.cards+" cards"}${h.ur?` · ★ ${h.ur} Ultra Rare`:""}${h.at?" · "+new Date(h.at).toLocaleDateString():""}</small></div>
+     <small>${h.nft==="direct"?(h.hit?"◈ HIT · 1 UR NFT foil":"missed · rate "+NFT_DIRECT_ODDS+"%"):h.nft?`${h.cards} coin cards · ${h.hit?"◈ NFT HIT!":"no NFT"}`:h.cards+" cards"}${h.ur?` · ★ ${h.ur} Ultra Rare`:""}${h.fusion?` · ◈ ${h.fusion} Fusion`:""}${h.at?" · "+new Date(h.at).toLocaleDateString():""}</small></div>
      <span class="hprice${h.nft?" nft":""}">${h.nft?h.cost+" zkLTC":'<span class="coinic">C</span> '+h.cost+" Coin"}</span></div>`}).join("")
     :`<div class="panel"><h3>No purchases yet</h3><p>Open a Booster Box or a Single Pack and it will appear here from your account ledger.</p></div>`}`;
  }else{
@@ -8298,14 +8341,14 @@ function renderShop(){
   const boxProd=([k,pk])=>`<div class="product boxprod" style="--acc:${pk.acc}">
        <div class="stage"><div class="boosterbox" onclick="buyPack('${k}',10)" role="button" aria-label="Open ${pk.name} booster box">${boxFace(pk,"15 CARDS","IN EVERY BOX","TRADING CARD GAME")}</div></div>
        <div class="nameplate2">${pk.name}<small>Booster Box</small></div>
-       <div class="metachips oneline"><span>15 Cards · SR+ Guaranteed</span></div>
+       <div class="metachips oneline"><span>15 Cards · SR+ · Fusion 6.78%</span></div>
        <button class="pricebtn gold" onclick="buyPack('${k}',10)"><span class="coinic">C</span>150 Coin</button>
        ${S.coin<150?`<div class="needmore">Need ${150-S.coin} more Coin — win duels or exchange Gems!</div>`:""}
      </div>`;
   const packProd=([k,pk])=>`<div class="product packprod" style="--acc:${pk.acc}">
        <div class="stage"><div class="foilpack" onclick="buyPack('${k}',1)" role="button" aria-label="Open ${pk.name} single pack">${packFace(pk,"TRADING CARD GAME")}</div></div>
        <div class="nameplate2">${pk.name}<small>Single Pack</small></div>
-       <div class="metachips oneline"><span>3 Cards · UR 2%</span></div>
+       <div class="metachips oneline"><span>3 Cards · UR 2% · Fusion 1.49%</span></div>
        <button class="pricebtn gold" onclick="buyPack('${k}',1)"><span class="coinic">C</span>17 Coin</button>
        ${S.coin<17?`<div class="needmore">Need ${17-S.coin} more Coin — win duels or exchange Gems!</div>`:""}
      </div>`;
@@ -8313,7 +8356,7 @@ function renderShop(){
    <div class="product packprod" style="--acc:#f0b93e">
     <div class="stage"><div class="foilpack" onclick="buyPack('${k}',1,true)" role="button" aria-label="Open ${pk.name} premium pack">${packFace(pk,"PREMIUM PACK")}</div></div>
     <div class="nameplate2">${pk.name}<small>Premium Pack · Coin Gacha</small></div>
-    <div class="metachips oneline"><span>3 Cards · UR 15% · SR 45%</span></div>
+    <div class="metachips oneline"><span>3 Cards · UR 15% · Fusion 5.88%</span></div>
     <button class="pricebtn gold" onclick="buyPack('${k}',1,true)"><span class="coinic">C</span>30 Coin</button>
     ${S.coin<30?`<div class="needmore">Need ${30-S.coin} more Coin — win duels or exchange Gems!</div>`:""}
    </div>`;
@@ -8321,7 +8364,7 @@ function renderShop(){
    <div class="product boxprod" style="--acc:#f0b93e">
     <div class="stage"><div class="boosterbox" onclick="buyPack('${k}',10,true)" role="button" aria-label="Open ${pk.name} premium box">${boxFace(pk,"30 CARDS","PREMIUM BOX","1 UR GUARANTEED")}</div></div>
     <div class="nameplate2">${pk.name}<small>Premium Box · Coin Gacha</small></div>
-    <div class="metachips oneline"><span>30 Cards · 1 UR Guaranteed</span></div>
+    <div class="metachips oneline"><span>30 Cards · 1 UR · Fusion 44.34%</span></div>
     <button class="pricebtn gold" onclick="buyPack('${k}',10,true)"><span class="coinic">C</span>400 Coin</button>
     ${S.coin<400?`<div class="needmore">Need ${400-S.coin} more Coin — win duels or exchange Gems!</div>`:""}
    </div>`;
@@ -8332,7 +8375,7 @@ function renderShop(){
       <div class="hb-pack">${bp.tag}</div>
       <div class="hb-title">Get Rare<br>Cards!</div>
       <div class="hb-sub">${bp.name} — power up your deck!</div>
-      <div class="hb-chips"><span>UR 2%</span><span>SR 25%</span><span>R 73%</span><span>★ ${CARDS[bp.chase].name.split(",")[0]}</span></div>
+      <div class="hb-chips"><span>UR 2%</span><span>SR 25%</span><span>R 73%</span><span>◈ Fusion 0.5%/card</span><span>★ ${CARDS[bp.chase].name.split(",")[0]}</span></div>
       <button class="hb-btn" onclick="document.getElementById('boxsec').scrollIntoView({behavior:'smooth'})">Shop Now »</button>
     </div>
     <div class="hb-cards" onclick="sfx('click');showDetail('${bp.chase}')">${cardHTML(bp.chase)}</div>
@@ -8346,33 +8389,40 @@ function renderShop(){
      <div class="pitysub">${pt.due?"<b>Next Coin pack/box: UR GUARANTEED!</b>":`${lim-c} more Coin packs without a UR, then the next one guarantees a UR.`} Box counts as 10 · any UR resets · NFT Gacha not included.</div>
     </div>`})()}
   <div class="shopsec2" id="boxsec"><span class="secic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 20 7v10l-8 4-8-4V7Z"/><path d="M4 7l8 4 8-4M12 11v10"/><path d="m12 6.2.7 1.5 1.6.2-1.2 1.1.3 1.6-1.4-.8-1.4.8.3-1.6-1.2-1.1 1.6-.2Z" fill="currentColor" stroke="none"/></svg></span>
-    <div><div class="secname">Booster Box</div><div class="secsub">15 cards · SR+ guaranteed</div></div>
+    <div><div class="secname">Booster Box</div><div class="secsub">15 cards · SR+ guaranteed · Fusion 6.78%</div></div>
     <span class="ribbon">BEST VALUE!</span></div>
   <div class="products">${Object.entries(PACKS).map(boxProd).join("")}</div>
   <div class="shopsec2"><span class="secic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M6 7.5h12M9.5 17.5h5"/><path d="m12 9.2.9 1.9 2.1.3-1.5 1.5.35 2.1L12 14l-1.85 1 .35-2.1L9 11.4l2.1-.3Z" fill="currentColor" stroke="none"/></svg></span>
-    <div><div class="secname">Single Pack</div><div class="secsub">3 cards · UR 2%</div></div>
+    <div><div class="secname">Single Pack</div><div class="secsub">3 cards · UR 2% · Fusion 1.49%</div></div>
     <span class="urchance">★ UR CARD<br>CHANCE!</span></div>
   <div class="products">${Object.entries(PACKS).map(packProd).join("")}</div>
   <div class="shopsec2 premsec"><span class="secic"><img class="cursecic" src="assets/coin-logo.webp" alt="Coin"></span>
-    <div><div class="secname">Premium Gacha — Coin</div><div class="secsub">UR 15% · SR 45% · Box: 1 UR guaranteed</div></div>
+    <div><div class="secname">Premium Gacha — Coin</div><div class="secsub">UR 15% · SR 45% · Fusion 2%/card · Box: 1 UR guaranteed</div></div>
     <span class="urchance">★ UR 15%<br>PREMIUM!</span></div>
-  <div class="shopsec premsec"><span>Premium Box — all series</span><small>30 cards · 1 UR guaranteed</small></div>
+  <div class="shopsec premsec"><span>Premium Box — all series</span><small>30 cards · 1 UR guaranteed · Fusion 44.34%</small></div>
   <div class="products">${Object.entries(PACKS).map(premBoxProd).join("")}</div>
-  <div class="shopsec premsec"><span>Premium Pack — all series</span><small>3 cards · UR 15% · SR 45%</small></div>
+  <div class="shopsec premsec"><span>Premium Pack — all series</span><small>3 cards · UR 15% · SR 45% · Fusion 5.88%</small></div>
   <div class="products">${Object.entries(PACKS).map(premPackProd).join("")}</div>
   <button class="nftlink" onclick="shopTab('nft')"><span>◈ NFT Gacha — Box 100% NFT</span><span>›</span></button>
+  ${(()=>{const o=fusionOddsText();return `<div class="panel premium shopfusion"><h3>◈ Ordinary Fusion Cards — Extra Deck</h3>
+   <p>Not free and not in the main deck: pull the Fusion card from <b>Coin packs of its own series</b>, then Fusion Summon it when both materials are face-up. Locked Fusion cards stay visible in Collection, Deck Builder and your Extra Deck, but cannot be summoned until you own the card.</p>
+   <p><b>Normal:</b> ${o.normal}% per card · Single Pack ${o.chance.normal.single}% · Booster Box ${o.chance.normal.box}%. <b>Premium:</b> ${o.premium}% per card · Premium Pack ${o.chance.premium.single}% · Premium Box ${o.chance.premium.box}%. The guaranteed SR/UR slot never becomes Fusion. UR pity is unchanged and Fusion does not reset it.</p>
+   <div class="shopfusion-recipes">${FUSION_IDS.map(id=>`<div class="shopfusion-row"><b>${CARDS[id].name.split(",")[0]}</b><span>${fusionPackName(id)} packs · ${fusionMatNames(id)}</span><em>${fusionStatusText(id)}</em></div>`).join("")}</div>
+   <p>Extra Deck holds <b>1 copy</b>. Duplicates above 1 burn for <b>200 Gems</b> each under the daily duplicate cap. Owning the matching <b>Fusion NFT</b> also unlocks the ordinary card.</p></div>`})()}
   <div class="panel premium shopfusion"><h3>◈ NFT Fusion — 4x Prediction Gems</h3>
    <p>Burn 2 material UR NFTs + <b>${AEGIS_IC} 1,000 AEGIS</b> → 1 Fusion NFT, <b>100% success</b>. Fusion holders win Prediction Gems <b>4x</b> (UR NFT 2x).</p>
    <div class="shopfusion-recipes">${FUSION_IDS.map(id=>`<div class="shopfusion-row"><b>${CARDS[id].name.split(",")[0]}</b><span>${fusionMatNames(id)}</span><em>ATK ${CARDS[id].atk.toLocaleString()}</em></div>`).join("")}</div>
    <button class="bigbtn shopfusion-btn" onclick="S.colTab='fusion';go('collection',true)">GO TO FUSION · 1,000 AEGIS · 100%</button></div>
   <div class="rarfilter" role="tablist" aria-label="Filter by rarity">${[["all","All Cards"],["UR","★ Ultra Rare"],["SR","Super Rare"],["R","Rare"]].map(([r,l])=>`<button class="${S.shopRar===r?"on":""}" onclick="S.shopRar='${r}';sfx('click');renderShop()">${l}</button>`).join("")}</div>
   ${Object.entries(PACKS).map(([k,pk])=>{const all=BASE_CARD_IDS.filter(id=>CARDS[id].pack===k);
-   const got=all.filter(id=>S.owned[id]>0).length;
+   const fid=FUSION_BY_SERIES[k],fGot=fusionUnlocked(fid)?1:0;
+   const got=all.filter(id=>S.owned[id]>0).length+fGot;
    const miss=all.filter(id=>!(S.owned[id]>0)).sort((a,b)=>order[CARDS[a].rar]-order[CARDS[b].rar]);
+   if(!fGot)miss.unshift(fid);
    return `
-   <div class="shopsec">INSIDE · ${pk.name.toUpperCase()} · 20 CARDS · ${got}/20 COLLECTED</div>
-   <div class="colprog" aria-label="${got} of 20 collected"><i style="width:${Math.round(got/20*100)}%"></i></div>
-   <div class="shopmissing">${miss.length?`<b>Missing ${miss.length}:</b> ${miss.map(id=>`<button onclick="sfx('click');showDetail('${id}')">${CARDS[id].name.split(",")[0]} <em>${CARDS[id].rar}</em></button>`).join("")}`:`<b class="complete">★ Series complete — 20/20!</b>`}</div>
+   <div class="shopsec">INSIDE · ${pk.name.toUpperCase()} · 20 CARDS + 1 FUSION · ${got}/21 COLLECTED</div>
+   <div class="colprog" aria-label="${got} of 21 collected"><i style="width:${Math.round(got/21*100)}%"></i></div>
+   <div class="shopmissing">${miss.length?`<b>Missing ${miss.length}:</b> ${miss.map(id=>`<button onclick="sfx('click');showDetail('${id}')">${CARDS[id].name.split(",")[0]} <em>${CARDS[id].rar}</em></button>`).join("")}`:`<b class="complete">★ Series complete — 21/21!</b>`}</div>
    <div class="shopcards">${insideGrid(k)}</div>`}).join("")}
   <div class="shopfoot">
     <span class="footic">✦</span>
@@ -8385,8 +8435,11 @@ function renderShop(){
  syncGems();
 }
 function rollCard(pack,guaranteeSR,queue,premium){
+ /* Display-only legacy helper; real Coin pack results are rolled
+    by the server. Odds mirror the server exactly. */
+ if(!guaranteeSR&&Math.random()*100<(premium?2:0.5))return FUSION_BY_SERIES[pack];
  const pool=BASE_CARD_IDS.filter(id=>CARDS[id].pack===pack);
- let r=Math.random()*100,rar=premium?(r<15?"UR":r<60?"SR":"R"):(r<5?"UR":r<30?"SR":"R");
+ let r=Math.random()*100,rar=premium?(r<15?"UR":r<60?"SR":"R"):(r<2?"UR":r<27?"SR":"R");
  if(guaranteeSR==="UR")rar="UR";
  else if(guaranteeSR&&rar==="R")rar="SR";
  let opts=pool.filter(id=>CARDS[id].rar===rar);
@@ -8401,9 +8454,20 @@ let packQueue=[],packIdx=0,packIsNFT=false,packTokens=[];
    (Mat ronde 4): server sudah mencatat, tampilan menyusul reveal. */
 let packHeld=[];
 function packHoldCards(cards){packReleaseCards();packHeld=(cards||[]).slice();
- packHeld.forEach(id=>{if(S.owned[id]>0)S.owned[id]--})}
+ packHeld.forEach(id=>{
+  if(CARDS[id]&&CARDS[id].fusion){
+   S.fusionOwned=S.fusionOwned||{};
+   if(S.fusionOwned[id]>0)S.fusionOwned[id]--;
+   if(!S.fusionOwned[id]&&!fusionNftMine(id).length)
+    S.fusionUnlocked=(S.fusionUnlocked||[]).filter(x=>x!==id);
+  }else if(S.owned[id]>0)S.owned[id]--})}
 function packReleaseCards(){if(!packHeld.length)return;
- packHeld.forEach(id=>{S.owned[id]=(S.owned[id]||0)+1});packHeld=[]}
+ packHeld.forEach(id=>{
+  if(CARDS[id]&&CARDS[id].fusion){
+   S.fusionOwned=S.fusionOwned||{};
+   S.fusionOwned[id]=(S.fusionOwned[id]||0)+1;
+   S.fusionUnlocked=[...new Set([...(S.fusionUnlocked||[]),id])];
+  }else S.owned[id]=(S.owned[id]||0)+1});packHeld=[]}
 let buyPackBusy=false;
 async function buyPack(pack,n,premium){
  if(buyPackBusy){toast("Purchase in progress — please wait");return}
@@ -8412,12 +8476,15 @@ async function buyPack(pack,n,premium){
   toast("Not enough Coin: need "+cost+", you have "+S.coin+". Win Casual/Ranked duels (+3 Coin; BOT +2), claim the daily mission chest, or exchange Gems in Shop > Resource.",6000);
   sfx("error");return}
  const pityDue=S.gachaPity&&S.gachaPity.due;
- if(!(await lfConfirm("Buy "+(premium?"Premium ":"")+(n===10?"Booster Box ("+(premium?"30":"15")+" cards)":"Single Pack (3 cards)")+" — "+PACKS[pack].name+" — for "+cost+" Coin?\nBalance after: "+(S.coin-cost)+" Coin."+(pityDue?"\n★ UR PITY: this opening guarantees a UR!":""),"BUY · "+cost+" COIN")))return;
+ const _fo=fusionOddsText(),_fch=premium?(n===10?_fo.chance.premium.box:_fo.chance.premium.single):(n===10?_fo.chance.normal.box:_fo.chance.normal.single);
+ const _fid=FUSION_BY_SERIES[pack];
+ if(!(await lfConfirm("Buy "+(premium?"Premium ":"")+(n===10?"Booster Box ("+(premium?"30":"15")+" cards)":"Single Pack (3 cards)")+" — "+PACKS[pack].name+" — for "+cost+" Coin?\nBalance after: "+(S.coin-cost)+" Coin.\n◈ Ordinary Fusion chase: "+CARDS[_fid].name+" — "+_fch+"% in this opening."+(pityDue?"\n★ UR PITY: this opening guarantees a UR!":""),"BUY · "+cost+" COIN")))return;
  buyPackBusy=true;
  let d;try{d=await lfEcon("/api/econ/pack",{pack,n,premium:!!premium})}
  catch(e){buyPackBusy=false;toast("Purchase failed: "+e.message,6000);sfx("error");renderShop();return}
  buyPackBusy=false;
  if(d.pity&&d.pity.triggered)setTimeout(()=>toast("★ UR PITY TRIGGERED — guaranteed Ultra Rare inside!",6000),600);
+ if(d.fusionCards&&d.fusionCards.length)setTimeout(()=>toast("◈ FUSION CARD PULLED — "+d.fusionCards.map(id=>CARDS[id].name).join(", ")+" joins your Extra Deck!",6000),900);
  packHoldCards(d.cards||[]);
  S.pack=pack;syncGems();sfx("pack");
  packCtx=null;clearTimeout(packAutoTear);clearTimeout(packTearTimer);clearTimeout(packFinalTimer);
@@ -8687,8 +8754,17 @@ function applyServerState(state){
  const localMis=S.missions;
  Object.assign(S,state);
  Object.assign(S,keep);
- if(typeof packHeld!=="undefined"&&packHeld.length&&S.owned)
-  packHeld.forEach(id=>{if(S.owned[id]>0)S.owned[id]--});
+ if(S.owned)FUSION_IDS.forEach(id=>delete S.owned[id]);
+ if(S.deck)FUSION_IDS.forEach(id=>delete S.deck[id]);
+ if(!S.fusionOwned||typeof S.fusionOwned!=="object")S.fusionOwned={};
+ if(!Array.isArray(S.fusionUnlocked))S.fusionUnlocked=[];
+ if(typeof packHeld!=="undefined"&&packHeld.length)
+  packHeld.forEach(id=>{
+   if(CARDS[id]&&CARDS[id].fusion){
+    if(S.fusionOwned[id]>0)S.fusionOwned[id]--;
+    if(!S.fusionOwned[id]&&!fusionNftMine(id).length)
+     S.fusionUnlocked=S.fusionUnlocked.filter(x=>x!==id);
+   }else if(S.owned&&S.owned[id]>0)S.owned[id]--});
  if(localDeck){S.deck=localDeck}
  /* misi: jangan sampai blob server kosong menghapus progres lokal hari sama */
  if(S.missions){normMissions(S.missions);
@@ -8796,11 +8872,18 @@ setTimeout(async()=>{
 function dupeExcess(){
  const cfg=LF_CFG.dupeBurn;if(!cfg)return null;
  const keep=cfg.keep,rates=cfg.rates;
- const rows=Object.keys(CARDS).filter(id=>(S.owned[id]||0)>keep)
-  .map(id=>({id,rar:CARDS[id].rar,have:S.owned[id],excess:S.owned[id]-keep,
-             gems:(S.owned[id]-keep)*(rates[CARDS[id].rar]||0)}))
-  .sort((a,b)=>({UR:0,SR:1,R:2}[a.rar]-{UR:0,SR:1,R:2}[b.rar])||b.excess-a.excess);
- return {keep,rates,rows,dailyCap:cfg.dailyCap??500,
+ const fusionRate=(LF_CFG.fusionPack&&LF_CFG.fusionPack.duplicateBurnGems)||200;
+ const rows=[
+  ...BASE_CARD_IDS.filter(id=>(S.owned[id]||0)>keep)
+   .map(id=>({id,rar:CARDS[id].rar,have:S.owned[id],keep,
+              excess:S.owned[id]-keep,
+              gems:(S.owned[id]-keep)*(rates[CARDS[id].rar]||0)})),
+  ...FUSION_IDS.filter(id=>fusionOrdinaryQty(id)>1)
+   .map(id=>({id,rar:"FUSION",have:fusionOrdinaryQty(id),keep:1,
+              excess:fusionOrdinaryQty(id)-1,
+              gems:(fusionOrdinaryQty(id)-1)*fusionRate})),
+ ].sort((a,b)=>({FUSION:0,UR:1,SR:2,R:3}[a.rar]-{FUSION:0,UR:1,SR:2,R:3}[b.rar])||b.excess-a.excess);
+ return {keep,rates,fusionRate,rows,dailyCap:cfg.dailyCap??500,
          totalCards:rows.reduce((a,r)=>a+r.excess,0),
          totalGems:rows.reduce((a,r)=>a+r.gems,0)};
 }
@@ -8808,8 +8891,8 @@ function burnMenuHTML(){
  const d=dupeExcess();
  const dupePanel=!d?`<div class="burnpanel"><h3>🔥 Burn Duplicates → Gems</h3><p>Loading burn rules from the server…</p></div>`
  :`<div class="burnpanel"><h3>🔥 Burn Duplicates → Gems</h3>
-  <p>You keep your first <b>${d.keep} copies</b> of every card. Excess copies burn for <b>Gems only</b>:
-  R <b><span class="dia">◆</span> +${d.rates.R}</b> · SR <b><span class="dia">◆</span> +${d.rates.SR}</b> · UR <b><span class="dia">◆</span> +${d.rates.UR}</b> Gems each.
+  <p>You keep your first <b>${d.keep} copies</b> of every main-deck card and <b>1 copy</b> of each ordinary Fusion card. Excess copies burn for <b>Gems only</b>:
+  R <b><span class="dia">◆</span> +${d.rates.R}</b> · SR <b><span class="dia">◆</span> +${d.rates.SR}</b> · UR <b><span class="dia">◆</span> +${d.rates.UR}</b> · Fusion <b><span class="dia">◆</span> +${d.fusionRate}</b> Gems each.
   UR copies also feed Combine (${LF_CFG.combineRequired??10} copies → NFT chance) — burn them only if you are sure.
   Daily cap: <b><span class="dia">◆</span> ${d.dailyCap.toLocaleString()} Gems/day</b> — excess beyond today's cap stays in your collection for tomorrow.</p>
   ${d.rows.length?`<button class="burnallbtn" onclick="burnDupes(null)">🔥 BURN EXCESS → UP TO +<span class="dia">◆</span> ${Math.min(d.totalGems,d.dailyCap).toLocaleString()} GEMS TODAY</button>`
@@ -8817,7 +8900,7 @@ function burnMenuHTML(){
      <div class="cbinfo"><b>${CARDS[r.id].name}</b>
      <small>${r.rar} · ×${r.have} owned · ${r.excess} excess</small></div>
      <button class="burndupebtn" onclick="burnDupes('${r.id}')">BURN ×${r.excess}<br>up to +<span class="dia">◆</span> ${Math.min(r.gems,d.dailyCap).toLocaleString()} Gems</button></div>`).join("")+'</div>' 
-  :`<p class="burnempty">No duplicate copies above ${d.keep} right now. Open packs and excess copies will appear here.</p>`}
+  :`<p class="burnempty">No excess duplicate copies right now. Open packs and excess copies will appear here.</p>`}
  </div>`;
  const nftPanel=`<div class="burnpanel"><h3>◈ Burn NFT Cards</h3>
   <p>Burning an NFT is permanent: UR NFT pays <b>${AEGIS_IC} 10,000 AEGIS</b>, Fusion NFT pays <b>${AEGIS_IC} 25,000 AEGIS</b> (in-game balance; withdraw to your wallet from the Wallet page). Your wallet signs the burn transaction on-chain.</p>
@@ -8832,10 +8915,10 @@ async function burnDupes(cardId){
  const d=dupeExcess();if(!d)return;
  const row=cardId?d.rows.find(r=>r.id===cardId):null;
  if(cardId&&!row){toast("No excess copies of that card to burn");return}
- if(!cardId&&!d.totalCards){toast("No duplicate copies above "+d.keep+" to burn");return}
+ if(!cardId&&!d.totalCards){toast("No excess duplicate copies to burn");return}
  const capNote="\n\nDaily burn cap: "+d.dailyCap.toLocaleString()+" Gems/day — only copies that fit today's remaining cap burn, the rest stay for tomorrow.";
- const what=cardId?("Burn "+row.excess+" excess "+CARDS[cardId].name+" ("+row.rar+")?\n\nYou keep "+d.keep+" copies. Payout: up to +"+Math.min(row.gems,d.dailyCap).toLocaleString()+" Gems."+capNote)
-  :("Burn "+d.totalCards+" excess duplicate cards?\n\nYou keep "+d.keep+" copies of every card. Payout: up to +"+Math.min(d.totalGems,d.dailyCap).toLocaleString()+" Gems today."+capNote);
+ const what=cardId?("Burn "+row.excess+" excess "+CARDS[cardId].name+" ("+row.rar+")?\n\nYou keep "+row.keep+" cop"+(row.keep===1?"y":"ies")+". Payout: up to +"+Math.min(row.gems,d.dailyCap).toLocaleString()+" Gems."+capNote)
+  :("Burn "+d.totalCards+" excess duplicate cards?\n\nYou keep "+d.keep+" copies of every main-deck card and 1 copy of each Fusion card. Payout: up to +"+Math.min(d.totalGems,d.dailyCap).toLocaleString()+" Gems today."+capNote);
  if(!(await lfConfirm(what,cardId?"BURN +"+Math.min(row.gems,d.dailyCap).toLocaleString()+" GEMS":"BURN +"+Math.min(d.totalGems,d.dailyCap).toLocaleString()+" GEMS")))return;
  _burnBusy=true;
  try{
@@ -9129,8 +9212,9 @@ function renderCollection(){
  /* Collection All dikelompokkan per series: judul series, kartu series
     itu, lanjut series berikutnya ke bawah (Bos 19 Des). */
  const fusionMine=id=>S.nfts.filter(n=>n.id===id&&nftIsFusion(n));
- const fusionOwned=FUSION_IDS.filter(id=>fusionMine(id).length).length;
- $("#colsub").textContent=`${ownedCount} / ${BASE_CARD_IDS.length} coin cards discovered · ${fusionOwned} / 4 Fusion NFT owned · tap to inspect`;
+ const fusionOwned=FUSION_IDS.filter(id=>fusionUnlocked(id)).length;
+ const fusionNftOwned=FUSION_IDS.filter(id=>fusionMine(id).length).length;
+ $("#colsub").textContent=`${ownedCount} / ${BASE_CARD_IDS.length} coin cards · ${fusionOwned} / 4 Fusion cards unlocked · ${fusionNftOwned} / 4 Fusion NFT · tap to inspect`;
  /* Extra Deck per series di Collection (Bos 19 Des): tiap series
     punya 1 monster Fusion Extra Deck (pack sama), ditampilkan jelas
     di bawah kartu series-nya sebagai kartu POLOS (cardHTML, bukan
@@ -9142,17 +9226,18 @@ function renderCollection(){
   if(!showExtra)return "";
   const id=FUSION_IDS.find(f=>CARDS[f].pack===pk);
   if(!id)return "";
-  const c=CARDS[id],mine=fusionMine(id);
+  const c=CARDS[id],mine=fusionMine(id),q=fusionOrdinaryQty(id),unlocked=fusionUnlocked(id);
   const mats=c.materials.map(m=>{
-   const have=S.nfts.some(n=>n.id===m);
-   return `<span class="${have?"matok":"matno"}">${have?"\u2713":"\u2715"} ${CARDS[m].name.split(",")[0]}</span>`}).join(" + ");
-  return `<div class="colextra"><span>EXTRA DECK \u00b7 FUSION</span><b>${c.name}</b><em>${mine.length?"Owned \u00d7"+mine.length:"Not owned yet"}</em></div>`
-   +`<div class="cell ${mine.length?"":"unowned"}" onclick="sfx('click');showDetail('${id}')">`
-   +(mine.length?`<span class="ownbadge">\u00d7${mine.length} \u00b7 #${String(mine[0].token).padStart(4,"0")}</span>`:"")
+   const have=(S.owned[m]||0)>0;
+   return `<span class="${have?"matok":"matno"}">${have?"\u2713":"\u2715"} ${CARDS[m].name.split(",")[0]}${have?" \u00d7"+S.owned[m]:""}</span>`}).join(" + ");
+  const o=fusionOddsText();
+  return `<div class="colextra"><span>EXTRA DECK \u00b7 FUSION</span><b>${c.name}</b><em>${fusionStatusText(id)}</em></div>`
+   +`<div class="cell ${unlocked?"":"unowned"}" onclick="sfx('click');showDetail('${id}')" aria-label="${c.name}, ${fusionStatusText(id)}">`
+   +`<span class="ownbadge">${unlocked?"FUSION"+(q?" \u00d7"+q:"")+(mine.length?" \u00b7 NFT #"+String(mine[0].token).padStart(4,"0"):""):"\uD83D\uDD12 LOCKED"}</span>`
    +cardHTML(id)+`</div>`
-   +`<div class="colextrainfo"><div><b>Extra Deck</b> \u2014 not in the main deck or boxes. Fusion Summon in your Main Phase when both materials are face-up on your field.</div>`
-   +`<div>Materials: ${mats}</div>`
-   +`<div>ATK ${c.atk.toLocaleString()} / DEF ${c.def.toLocaleString()} \u00b7 Fusion NFT: burn both material NFTs + 1,000 AEGIS in the <b>Fusion NFT</b> tab \u00b7 4x Prediction Gems.</div></div>`;
+   +`<div class="colextrainfo"><div><b>${unlocked?"In your Extra Deck":"Locked — visible, not summonable"}</b> \u2014 ordinary Fusion cards come from <b>${fusionPackName(id)} Coin packs</b>: ${o.normal}% per card (${o.chance.normal.single}% Single · ${o.chance.normal.box}% Box), Premium ${o.premium}% per card (${o.chance.premium.single}% Pack · ${o.chance.premium.box}% Box). The matching Fusion NFT also unlocks it.</div>`
+   +`<div>Fusion materials on your field: ${mats}</div>`
+   +`<div>ATK ${c.atk.toLocaleString()} / DEF ${c.def.toLocaleString()} \u00b7 Fusion NFT forge: burn both material NFTs + 1,000 AEGIS in the <b>Fusion NFT</b> tab \u00b7 4x Prediction Gems. Duplicates above 1 ordinary copy burn for 200 Gems.</div></div>`;
  };
  $("#colgrid").innerHTML=Object.keys(PACKS).map(pk=>{
   const list=ids.filter(id=>CARDS[id].pack===pk);
@@ -9160,7 +9245,7 @@ function renderCollection(){
   const all=BASE_CARD_IDS.filter(id=>CARDS[id].pack===pk);
   const got=all.filter(id=>S.owned[id]>0).length;
   const exId=FUSION_IDS.find(f=>CARDS[f].pack===pk);
-  const exGot=exId&&fusionMine(exId).length?1:0;
+  const exGot=exId&&fusionUnlocked(exId)?1:0;
   const miss=all.filter(id=>!(S.owned[id]>0));
   return `<div class="colseries" style="--acc:${PACKS[pk].acc}"><span>${PACKS[pk].tag}</span><b>${PACKS[pk].name}</b><em>${got} / ${all.length} cards${showExtra?" \u00b7 Extra Deck "+exGot+" / 1":""}</em></div>`
    +(miss.length&&miss.length<=4?`<div class="colmissing"><b>Missing ${miss.length}:</b> ${miss.map(id=>CARDS[id].name.split(",")[0]+" ("+CARDS[id].rar+")").join(" \u00b7 ")}</div>`:"")
@@ -9170,8 +9255,8 @@ function renderCollection(){
 /* ================= DECK BUILDER (Duel Links style) =================
    Deck tray di atas, AUTO BUILD satu ketuk, grid koleksi di bawah
    dengan stepper −/+ di tiap kartu. */
-/* FUSION EXTRA DECK: tetap 4 Fusion yang sama untuk semua pemain,
-   tidak dipilih di Deck Builder dan tidak masuk deck utama. */
+/* FUSION EXTRA DECK: 4 Fusion terlihat semua di Deck Builder, tetapi
+   hanya yang dimiliki (pack/NFT) yang masuk Extra Deck duel. */
 function fusionMatNames(id){return CARDS[id].materials.map(m=>CARDS[m].name.split(",")[0]).join(" + ")}
 function deckTotal(){return Object.values(S.deck).reduce((a,b)=>a+b,0)}
 const KIND_ORDER={monster:0,spell:1,trap:2};
@@ -9202,9 +9287,11 @@ function renderDeck(){
    :`<div class="trayempty">Your deck is empty.<br>Press <b>AUTO BUILD DECK</b> above — instant ready deck!</div>`}
   </div>`;
  const exTray=document.createElement("div");exTray.className="decktray extratray";
- exTray.innerHTML=`<div class="trayhead"><b>FUSION EXTRA DECK</b><span class="traychips"><span>4 FUSION · SAME FOR EVERYONE</span></span></div>
-  <div class="deckstatus">Fusion Summon in Main Phase when both materials are on your field. Materials go to the Grave. Once per turn, and the Fusion cannot attack the turn it is summoned.</div>
-  <div class="traygrid">${FUSION_IDS.map(id=>`<button class="traycard fusion" onclick="showDetail('${id}')" aria-label="${CARDS[id].name}, Fusion of ${fusionMatNames(id)}"><img src="${fusionFrameSrc(id)}" alt="${CARDS[id].name}" loading="lazy"><span class="tatk">${fusionMatNames(id).toUpperCase()}</span></button>`).join("")}</div>`;
+ const _fOwned=fusionUnlockedIds().length;
+ exTray.innerHTML=`<div class="trayhead"><b>FUSION EXTRA DECK</b><span class="traychips"><span>${_fOwned} / 4 OWNED</span></span></div>
+  <div class="deckstatus">Only Fusion cards you own enter your Extra Deck. Locked cards stay visible here — pull them from their series Coin packs in the Shop, or unlock them with the matching Fusion NFT. Fusion Summon in Main Phase when both materials are on your field. Once per turn, and the Fusion cannot attack the turn it is summoned.</div>
+  <div class="traygrid">${FUSION_IDS.map(id=>{const un=fusionUnlocked(id),q=fusionOrdinaryQty(id);
+   return `<button class="traycard fusion${un?"":" fusionlocked"}" onclick="showDetail('${id}')" aria-label="${CARDS[id].name}, ${fusionStatusText(id)}, Fusion of ${fusionMatNames(id)}"><img src="${fusionFrameSrc(id)}" alt="${CARDS[id].name}" loading="lazy"><span class="tatk">${un?"✓ OWNED"+(q>1?" ×"+q:""):"🔒 "+fusionPackName(id).toUpperCase()}</span></button>`}).join("")}</div>`;
  $("#decktray").after(exTray);
  const duel=$("#deckduel");
  duel.disabled=!ready;
@@ -9856,7 +9943,14 @@ function pickCasualAI(){
  return CASUAL_AI[idx];
 }
 const START_LP=5000; /* lf-lp-5000: LP awal semua mode */
-function newPlayer(deckObj,lp){lp=lp||START_LP;return{lp,maxLp:lp,deck:expandDeck(deckObj),hand:[],grave:0,monsters:[null,null,null],st:[null,null,null],extra:[...FUSION_IDS],extraUsed:false}}
+function fusionForDeck(deckObj){
+ /* AI/Story opponents only bring Fusion monsters whose two named
+    materials are actually in their deck — no ghost Fusion. */
+ return FUSION_IDS.filter(id=>CARDS[id].materials.every(m=>(deckObj||{})[m]>0));
+}
+function newPlayer(deckObj,lp,extra){lp=lp||START_LP;
+ const ex=[...new Set((extra||[]).filter(id=>FUSION_IDS.includes(id)))];
+ return{lp,maxLp:lp,deck:expandDeck(deckObj),hand:[],grave:0,monsters:[null,null,null],st:[null,null,null],extra:[...ex],extraOwned:[...ex],extraUsed:false}}
 let matchTimers=[];
 function startDuel(){
  closeDetail();$("#result").classList.remove("on");
@@ -9894,7 +9988,8 @@ function beginDuel(cfg){toastClear();quitArmed=false;if(typeof _duelGen!=="undef
   const take=Math.min(n,3,S.owned[id]||0,30-_legalTotal);
   if(take>0){_legalDeck[id]=take;_legalTotal+=take}}
  const myDeck=(_legalTotal>=20&&_legalTotal<=30)?_legalDeck:STARTER;
- D={field:null,me:newPlayer(myDeck),ai:newPlayer(cfg.deck||AI_DECK,cfg.lp),turn:1,turnSeq:1,phase:"main",myTurn:true,summonUsed:false,attacker:null,pending:null,busy:false,over:false,justSet:null,trapFx:null,aiStage:0,aiStageTurn:0,aiSetsDone:0,aiSummoned:false,aiSafe:true,log:"Your move, Duelist.",
+ D={field:null,me:newPlayer(myDeck,null,fusionUnlockedIds()),
+    ai:newPlayer(cfg.deck||AI_DECK,cfg.lp,cfg.extra||fusionForDeck(cfg.deck||AI_DECK)),turn:1,turnSeq:1,phase:"main",myTurn:true,summonUsed:false,attacker:null,pending:null,busy:false,over:false,justSet:null,trapFx:null,aiStage:0,aiStageTurn:0,aiSetsDone:0,aiSummoned:false,aiSafe:true,log:"Your move, Duelist.",
     foe:Object.assign({mat:FOE_MATS[(cfg.foe||{}).name||"Veyra"]||"forge"},cfg.foe||{name:"Veyra",title:"Testnet AI",img:"hades"}),story:(cfg.story===undefined?null:cfg.story),
     pvp:!!cfg.pvp,pvpHost:!!cfg.pvpHost,mode:cfg.mode||(cfg.story!==undefined&&cfg.story!==null?"story":"casual")};
  for(let i=0;i<4;i++){drawCard(D.me);drawCard(D.ai)}
@@ -10139,7 +10234,7 @@ function fieldHTML(side){
 function extraHTML(side){
  const p=D[side],n=(p.extra||[]).length;
  const ready=side==="me"&&D.myTurn&&D.phase==="main"&&!D.busy&&!D.over&&!p.extraUsed&&(p.extra||[]).some(id=>fusionZones(p,id));
- return `<div class="extrazone ${ready?"ready":""} ${p.extraUsed?"used":""}" data-extra="${side}" ${side==="me"?`onclick="extraTap()"`:""} aria-label="Extra Deck ${n} cards">${n?backHTML():""}<span class="exlab">EXTRA DECK</span><span class="excount">×${n}</span></div>`}
+ return `<div class="extrazone ${ready?"ready":""} ${p.extraUsed?"used":""}" data-extra="${side}" ${side==="me"?`onclick="extraTap()"`:""} aria-label="Extra Deck ${n} owned Fusion cards">${n?backHTML():""}<span class="exlab">EXTRA DECK</span><span class="excount">×${n}</span></div>`}
 function hudHTML(side){
  const p=D[side],me=side==="me";
  const mid=me?`<span style="flex:1"></span><div class="phases" aria-label="Turn ${D.turn}, ${D.phase} phase"><span>DP</span><span class="${D.phase==="main"?"on":""}">MP</span><span class="${D.phase==="battle"?"on":""}">BP</span><span>EP</span></div>`
@@ -10966,18 +11061,23 @@ function extraTap(){
  if(!D||D.over)return;
  const p=D.me;
  const canAct=D.myTurn&&D.phase==="main"&&!D.busy&&!D.pending&&!p.extraUsed;
+ const ownedIds=D.pvpServer?(p.extraOwned||p.extra||[]):fusionUnlockedIds();
  const cells=FUSION_IDS.map(id=>{
-   const c=CARDS[id],inExtra=(p.extra||[]).includes(id),mats=!!fusionZones(p,id),ok=canAct&&inExtra&&mats;
+   const c=CARDS[id],owned=ownedIds.includes(id),inExtra=(p.extra||[]).includes(id),mats=!!fusionZones(p,id),ok=canAct&&owned&&inExtra&&mats;
    const short=c.name.split(",")[0];
-   return `<button class="xcell${ok?" ready":""}${inExtra?"":" used"}" ${ok?"":"disabled"} onclick="extraSummon('${id}')" title="${c.name} — ${fusionMatNames(id)} · ${FUSION_EFF[id]}" aria-label="${c.name}, Fusion of ${fusionMatNames(id)}"><img class="fusionframe" src="${fusionFrameSrc(id)}" alt="${short}" decoding="async"><span class="xreq">${!inExtra?"SUMMONED":ok?"★ FUSION SUMMON":mats?"READY NEXT TURN":"NEEDS "+fusionMatNames(id).toUpperCase()}</span></button>`;
+   const label=!owned?"🔒 LOCKED · "+fusionPackName(id).toUpperCase()+" PACKS"
+     :!inExtra?"SUMMONED":ok?"★ FUSION SUMMON":mats?"READY NEXT TURN":"NEEDS "+fusionMatNames(id).toUpperCase();
+   return `<button class="xcell${ok?" ready":""}${owned?"":" locked"}${owned&&!inExtra?" used":""}" ${ok?"":"disabled"} onclick="extraSummon('${id}')" title="${c.name} — ${fusionMatNames(id)} · ${FUSION_EFF[id]}" aria-label="${c.name}, ${owned?"owned":"locked, find it in "+fusionPackName(id)+" Coin packs"}, Fusion of ${fusionMatNames(id)}"><img class="fusionframe" src="${fusionFrameSrc(id)}" alt="${short}" decoding="async"><span class="xname">${short}</span><span class="xreq">${label}</span></button>`;
  }).join("");
- $("#detailcard").innerHTML=`<div class="xpanel"><h3>FUSION EXTRA DECK</h3><div class="xsub">Both materials on your field → Fusion Summon. Once per turn · cannot attack the turn it is summoned</div><div class="xgrid">${cells}</div></div>`;
+ $("#detailcard").innerHTML=`<div class="xpanel"><h3>FUSION EXTRA DECK</h3><div class="xsub">${ownedIds.length} / 4 owned · Locked Fusion cards are visible but cannot be summoned. Pull them from their series Coin packs in the Shop, or unlock them with the matching Fusion NFT. Both materials on your field → Fusion Summon. Once per turn · cannot attack the turn it is summoned</div><div class="xgrid">${cells}</div></div>`;
  $("#detailacts").innerHTML=`<button class="actbtn ghost" onclick="closeDetail()">Close</button>`;
  $("#detail").classList.add("on");stopGyro();
 }
 async function extraSummon(id){
  const p=D.me,c=CARDS[id];if(!c||!c.fusion)return;
  const zones=fusionZones(p,id);
+ const ownedIds=D.pvpServer?(p.extraOwned||p.extra||[]):fusionUnlockedIds();
+ if(!ownedIds.includes(id)){toast("🔒 You do not own "+c.name+". Find the ordinary Fusion card in "+fusionPackName(id)+" Coin packs in the Shop, or unlock it with its Fusion NFT.",6000);sfx("error");return}
  if(!(p.extra||[]).includes(id)){toast(c.name+" has already been Fusion Summoned.");return}
  if(!zones){toast("Fusion needs "+fusionMatNames(id)+" on your field.");sfx("error");return}
  if(!D.myTurn||D.phase!=="main"||D.busy||D.over||D.pending){toast(D.pending?"Choose a spell target or cancel the spell first":"Fusion Summon only during your Main Phase.");return}
@@ -12564,7 +12664,9 @@ async function pvpApplyView(view,animate){
  D={field:view.field?{id:view.field.id,side:view.field.mine?"me":"ai"}:null,
     me:{lp:view.me.lp,hand:view.me.hand,deck:new Array(view.me.deckCount).fill(null),
      grave:view.me.grave,monsters:view.me.monsters,st:view.me.st,
-     extra:[...(view.me.extra||[])],extraUsed:!!view.me.extraUsed,
+     extra:[...(view.me.extra||[])],
+     extraOwned:[...(view.me.extraOwned||view.me.extra||[])],
+     extraUsed:!!view.me.extraUsed,
      ritualDeckIds:view.me.ritualDeckIds||null},
     ai:{lp:view.foe.lp,hand:new Array(view.foe.handCount).fill({}),
      deck:new Array(view.foe.deckCount).fill(null),grave:view.foe.grave,
@@ -13993,7 +14095,7 @@ function findAccountRecord(accounts,user,hash){
  if(!hash||acc.hash===hash)return{key:key,account:acc,conflictIndex:-1};
  const i=(acc.conflicts||[]).findIndex(c=>c.hash===hash);
  return i>=0?{key:key,account:acc.conflicts[i],conflictIndex:i}:null}
-function freshState(name){return{gems:1000,coin:50,owned:{...STARTER},deck:{...STARTER},wins:0,losses:0,
+function freshState(name){return{gems:1000,coin:50,owned:{...STARTER},deck:{...STARTER},fusionOwned:{},fusionUnlocked:[],wins:0,losses:0,
  pack:"myth",sound:true,music:true,bgmStyle:"dark",filter:"all",deckFilter:"all",marketTab:"buy",
  shopTab:"shop",shopRar:"all",banner:"myth",history:[],colTab:"coin",wallet:null,nfts:[],nftSeq:0,
  minting:false,rp:0,story:0,missions:null,name:name||"Guest",avatar:"assets/default-avatar.webp",
@@ -14019,8 +14121,15 @@ function applySave(data,name){
   Object.assign(S,keep);
  }
  S.owned=cleanCountMap(S.owned);
+ FUSION_IDS.forEach(id=>delete S.owned[id]);
  if(!Object.keys(S.owned).length)S.owned={...STARTER};
- S.deck=cleanCountMap(S.deck);delete S.extra;delete S.extraTouched;
+ S.deck=cleanCountMap(S.deck);
+ FUSION_IDS.forEach(id=>delete S.deck[id]);
+ delete S.extra;delete S.extraTouched;
+ /* Ordinary Fusion ownership is server-only. A local/guest save can
+    display the locked cards, but can never unlock them by editing
+    localStorage; login state replaces these fields from D1. */
+ S.fusionOwned={};S.fusionUnlocked=[];
  if(!Object.keys(S.deck).length)S.deck={...STARTER};
  if(!Array.isArray(S.nfts))S.nfts=[];
  const seenTok={};
@@ -14398,6 +14507,19 @@ function lfResumeDuel(){
    localStorage.removeItem(k);localStorage.removeItem(legacy)}
   else if(snap&&!snap.over&&snap.me&&snap.ai&&!snap.pvpServer){
    D=snap;D.busy=false;
+   /* Snapshot lama tidak boleh menghidupkan Fusion goib: Extra Deck
+      pemain dipangkas ke kepemilikan server sekarang; lawan hanya
+      Fusion yang bahan pasangannya ada di deck snapshot-nya. */
+   try{
+    const _owned=fusionUnlockedIds();
+    D.me.extra=(D.me.extra||[]).filter(id=>_owned.includes(id));
+    D.me.extraOwned=[..._owned];
+    const _aiDeck={};[...(D.ai.deck||[]),...(D.ai.hand||[]).map(h=>h&&h.id),
+      ...(D.ai.monsters||[]).map(m=>m&&m.id)].forEach(id=>{if(id)_aiDeck[id]=1});
+    const _aiOwned=fusionForDeck(_aiDeck);
+    D.ai.extra=(D.ai.extra||[]).filter(id=>_aiOwned.includes(id));
+    D.ai.extraOwned=[..._aiOwned];
+   }catch(e){}
    if(D.pending&&D.pending.card&&!D.me.hand.some(h=>h.uid===D.pending.card.uid))D.me.hand.push(D.pending.card);
    else if(D.pending&&D.pending.setZone!==undefined&&D.me.st[D.pending.setZone]===null&&D.pending.id)D.me.st[D.pending.setZone]={id:D.pending.id,setTurn:D.pending.setTurn};
    D.pending=null;D.attacker=null;D.aiRunning=false;D.justSet=null;D.trapFx=null;D.justSummoned=null;D.endQueued=false;D.directQueued=false;D.aiSafe=true;D._snapHold=false;
@@ -14686,7 +14808,7 @@ function lfMode(m){lfModeName=m;
  document.getElementById("lf-pass").autocomplete=m==="login"?"current-password":"new-password";
  document.getElementById("lf-err").textContent="";}
 function lfApply(data){
- const d={gems:1000,coin:50,token:0,owned:{},deck:{},wins:0,losses:0,pack:"myth",sound:true,music:true,bgmStyle:"dark",
+ const d={gems:1000,coin:50,token:0,owned:{},deck:{},fusionOwned:{},fusionUnlocked:[],wins:0,losses:0,pack:"myth",sound:true,music:true,bgmStyle:"dark",
   filter:"all",deckFilter:"all",marketTab:"buy",shopTab:"shop",shopRar:"all",banner:"myth",history:[],colTab:"coin",
   wallet:null,nfts:[],nftSeq:0,minting:false,rp:0,story:0,missions:null,profTab:"overview",
   predTab:"market",predStake:50,predTokenStake:50,predHist:[],
@@ -14779,11 +14901,17 @@ async function lfSaveInner(force,retry){
    body:JSON.stringify({state:clean}),keepalive:true});
   if(r.ok){const d=await r.json().catch(()=>null);
    lfLastSaved=text;markSaveOk();
-   if(d&&d.state){for(const f of["gems","coin","token","owned","wins","losses","rp","story","missions","nfts","profileBorder","showcaseNft","showcaseManual"])
+   if(d&&d.state){for(const f of["gems","coin","token","owned","fusionOwned","fusionUnlocked","wins","losses","rp","story","missions","nfts","profileBorder","showcaseNft","showcaseManual"])
      S[f]=d.state[f];
     normMissions(S.missions);
-    if(typeof packHeld!=="undefined"&&packHeld.length&&S.owned)
-     packHeld.forEach(id=>{if(S.owned[id]>0)S.owned[id]--});
+    if(typeof packHeld!=="undefined"&&packHeld.length)
+     packHeld.forEach(id=>{
+      if(CARDS[id]&&CARDS[id].fusion){
+       S.fusionOwned=S.fusionOwned||{};
+       if(S.fusionOwned[id]>0)S.fusionOwned[id]--;
+       if(!S.fusionOwned[id]&&!fusionNftMine(id).length)
+        S.fusionUnlocked=(S.fusionUnlocked||[]).filter(x=>x!==id);
+      }else if(S.owned&&S.owned[id]>0)S.owned[id]--});
     if(!deckDirty&&d.state.deck)S.deck=d.state.deck;
     syncGems();updateHomeBadges();
     const ds=document.getElementById("scr-deck");
