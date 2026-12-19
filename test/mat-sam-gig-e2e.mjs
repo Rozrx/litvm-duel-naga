@@ -138,10 +138,19 @@ try {
     await ev(`S.owned={pegasus:3,harpy:3,amaterasu:3,pyrewing:3,emberwhelp:3,pyrejet:3,emberbot:3,oracledelphi:3,ambrosia:3,mirrormedusa:3};
       autoBuildDeck();JSON.stringify(S.deck)`)
       .then((t) => t && !/oracledelphi/.test(t)));
-  ok("UI: label TRAP ACTIVATED",
-    await ev(`spellCastFx("mirrormedusa",300).then(()=>document.querySelector("#spellstage").textContent)`)
-      .then((t) => /TRAP ACTIVATED/.test(t || "")));
-  ok("UI: overlay animasi pointer-events none",
+  ok("UI: label TRAP ACTIVATED + popup Close tanpa timer",
+    await ev(`window.__actP=spellCastFx("mirrormedusa");
+      new Promise(r=>setTimeout(r,1400)).then(()=>
+        document.querySelector("#spellfx").classList.contains("on")+"|"+
+        document.querySelector("#spellstage").textContent)`)
+      .then((t) => /^true\|/.test(t || "") &&
+        /TRAP ACTIVATED/.test(t || "") && /Close/.test(t || "")));
+  ok("UI: popup aktivasi bisa diketuk (pointer-events auto)",
+    await ev(`getComputedStyle(document.querySelector("#spellfx")).pointerEvents`) === "auto");
+  await ev(`document.querySelector(".lf-act-close").click();
+    window.__actP.then(()=>true)`);
+  await sleep(450);
+  ok("UI: sesudah Close overlay pointer-events none lagi",
     await ev(`getComputedStyle(document.querySelector("#spellfx")).pointerEvents`) === "none");
   ok("UI: predOpenCount hitung live+duel",
     await ev(`PRED.live.markets=[{myPosition:{status:"open"}}];PRED.duelBet={};predOpenCount()`) >= 2);

@@ -6387,6 +6387,9 @@ window.addEventListener("popstate",()=>{
  const _cur=document.querySelector(".screen.on");
  if(_cur&&_cur.id==="scr-duel"&&typeof D!=="undefined"&&D&&!D.over){
   try{history.pushState({lf:"duel"},"","#duel")}catch(e){}
+  /* Back saat popup aktivasi terbuka = tutup popup (sama seperti
+     Close), bukan surrender. */
+  if(typeof activationPopupCloseTop==="function"&&activationPopupCloseTop())return;
   if(typeof quitArmed!=="undefined"&&quitArmed){quitDuel();return}
   quitArmed=true;
   toast("Press Back again to surrender — you lose, opponent wins. Duel mission still counts, win mission does not.",5000);
@@ -10459,39 +10462,122 @@ async function summonFx(id,side){
 }
 /* ---- SPELL activation showcase + targeted spell effects ---- */
 const FIELD_GLOW={myth:"#ffd75e",gods:"#7ee7ff",dragon:"#ff9a3c",mecha:"#39f5c8"};
-async function fieldActivateFx(id,side){
- const c=CARDS[id];if(!c)return;
+/* Popup aktivasi persis preview Bos 19 Des 22:42: kartu besar +
+   label ACTIVATED + nama + deskripsi penuh + tombol Close emas.
+   TANPA timer/auto-close/countdown — efek baru lanjut sesudah Close
+   ditekan, tepat sekali (klik ganda Close tidak dobel efek). */
+const _activationPopupFinishers=new Set();
+function activationPopupCloseAll(){
+ [..._activationPopupFinishers].forEach(f=>f(false))}
+function activationPopupCloseTop(){
+ const f=[..._activationPopupFinishers].pop();
+ if(!f)return false;f(true);return true}
+function activationKind(c){
+ if(c.fx==="counter"||c.fx==="fieldcounter")return"counter";
+ if(c.kind==="trap")return"trap";
+ return"spell"}
+function activationLabel(c){
+ if(c.field)return"FIELD SPELL ACTIVATED";
+ if(c.fx==="counter"||c.fx==="fieldcounter")return"COUNTER TRAP ACTIVATED";
+ if(c.kind==="trap")return"TRAP ACTIVATED";
+ if(c.kind==="spell")return"SPELL ACTIVATED";
+ return"EFFECT ACTIVATED"}
+async function pvpReadingPauseCall(kind,eventSeq,cardId){
+ if(!eventSeq||!PVP.matchId||!D||!D.pvpServer||D.matchId!==PVP.matchId)
+  return null;
+ const d=await pvpApi("/api/pvp/reading-pause/"+kind,"POST",
+  {matchId:PVP.matchId,eventSeq,cardId});
+ if(d&&d.version&&d.version>PVP.version)PVP.version=d.version;
+ if(d&&d.serverNow)PVP.clockOffset=d.serverNow-Date.now();
+ if(D&&D.pvpServer&&D.matchId===PVP.matchId){
+  if(d&&d.deadline)D.deadline=d.deadline;
+  D.readingPause=kind==="start"&&d&&d.paused
+   ?{mine:!!d.mine,eventSeq}:null}
+ return d}
+function activationPopup(id,opts){
+ opts=opts||{};
+ const c=CARDS[id];if(!c)return Promise.resolve(false);
  const stage=$("#spellstage"),fx=$("#spellfx");
+ const kind=activationKind(c),label=activationLabel(c);
+ const tok=stage._lfTok=(stage._lfTok||0)+1;
+ stage.innerHTML=`
+  <div class="lf-act-label ${kind}">${label}</div>
+  <div class="${c.field?"fieldcardfx":"spellcard"} ${kind==="trap"?"trapcard":""} ${kind==="spell"?"spellcard-kind":""}"
+   style="--fc:${FIELD_GLOW[c.pack]||"#ffb340"}">${cardHTML(id)}</div>
+  <div class="spelllabel ${kind}">
+   <div class="sn">${esc(c.name)}</div>
+   <div class="sd">${esc(c.desc||"")}</div>
+  </div>
+  <button type="button" class="lf-act-close"
+   aria-label="Close ${esc(c.name)} activation description">Close</button>`;
+ fx.classList.add("on","lf-activation-popup");
+ fx.setAttribute("role","dialog");
+ fx.setAttribute("aria-modal","true");
+ fx.setAttribute("aria-label",label+": "+c.name);
+ sfx(c.kind==="trap"?"trap":"spell");
+ /* PvP: server menjeda deadline/ack selagi popup dibaca, terikat
+    batas per popup + total per match (anti menahan duel tanpa
+    batas). Popup sendiri tetap tanpa timer di layar. */
+ const pauseStart=opts.pvpEventSeq
+  ?pvpReadingPauseCall("start",opts.pvpEventSeq,id).catch(()=>null)
+  :Promise.resolve(null);
+ return new Promise(resolve=>{
+  let done=false;
+  const btn=stage.querySelector(".lf-act-close");
+  const onKey=e=>{if(e.key==="Escape")finish(true)};
+  const finish=async byUser=>{
+   if(done)return;done=true;
+   _activationPopupFinishers.delete(finish);
+   document.removeEventListener("keydown",onKey);
+   if(btn)btn.disabled=true;
+   if(opts.pvpEventSeq){
+    const started=await pauseStart;
+    if(started&&started.paused&&started.mine)
+     await pvpReadingPauseCall("end",opts.pvpEventSeq,id).catch(()=>null)}
+   if(stage._lfTok===tok){
+    lfFadeClear(fx,stage);
+    setTimeout(()=>{
+     if(stage._lfTok===tok+1){
+      fx.classList.remove("lf-activation-popup");
+      fx.removeAttribute("role");fx.removeAttribute("aria-modal");
+      fx.removeAttribute("aria-label")}},340)}
+   resolve(!!byUser)};
+  _activationPopupFinishers.add(finish);
+  if(btn)btn.addEventListener("click",()=>finish(true));
+  document.addEventListener("keydown",onKey);
+  if(btn)try{btn.focus({preventScroll:true})}catch(e){}
+ });
+}
+async function fieldActivateFx(id,side,opts){
+ const c=CARDS[id];if(!c)return false;
+ const closed=await activationPopup(id,opts);
+ if(!closed)return false;
+ const stage=$("#spellstage"),fx=$("#spellfx");
+ const tok=stage._lfTok=(stage._lfTok||0)+1;
  stage.innerHTML=`<div class="fieldwave" style="--fc:${FIELD_GLOW[c.pack]}"></div>
-  <div class="fieldcardfx" style="--fc:${FIELD_GLOW[c.pack]}">${cardHTML(id)}</div>
-  <div class="spelllabel"><div class="sk">✦ FIELD SPELL ✦</div><div class="sn">${c.name}</div></div>`;
- fx.classList.add("on");sfx("spell");
+  <div class="fieldcardfx" style="--fc:${FIELD_GLOW[c.pack]}">${cardHTML(id)}</div>`;
+ fx.classList.remove("lf-activation-popup");
+ fx.classList.add("on");
  const zone=document.querySelector(`[data-field="${side}"]`);
- if(zone){zone.style.setProperty("--fc",FIELD_GLOW[c.pack]);zone.classList.remove("fxpulse");void zone.offsetWidth;zone.classList.add("fxpulse")}
- await new Promise(res=>{let done=false;const fin=()=>{if(done)return;done=true;fx.onclick=null;res()};
-  fx.onclick=fin;setTimeout(fin,reducedMotion()?200:600)});
+ if(zone){zone.style.setProperty("--fc",FIELD_GLOW[c.pack]);
+  zone.classList.remove("fxpulse");void zone.offsetWidth;
+  zone.classList.add("fxpulse")}
  const cardEl=stage.querySelector(".fieldcardfx");
  if(cardEl&&zone&&!reducedMotion()){
   const a=cardEl.getBoundingClientRect(),b=zone.getBoundingClientRect();
-  const dx=(b.left+b.width/2)-(a.left+a.width/2),dy=(b.top+b.height/2)-(a.top+a.height/2);
-  try{await cardEl.animate([{transform:"translate(0,0) scale(1)",opacity:1},
+  const dx=(b.left+b.width/2)-(a.left+a.width/2),
+        dy=(b.top+b.height/2)-(a.top+a.height/2);
+  try{await cardEl.animate([
+   {transform:"translate(0,0) scale(1)",opacity:1},
    {transform:`translate(${dx}px,${dy}px) scale(${Math.max(.18,b.width/a.width)})`,opacity:.25}],
-   {duration:320,easing:"cubic-bezier(.5,0,.8,.4)",fill:"forwards"}).finished}catch(e){}}
- lfFadeClear(fx,stage);
+   {duration:320,easing:"cubic-bezier(.5,0,.8,.4)",fill:"forwards"}).finished
+  }catch(e){}}
+ if(stage._lfTok===tok)lfFadeClear(fx,stage);
+ return true;
 }
-async function spellCastFx(id,ms){
- const c=CARDS[id];
- /* HP trap: tanpa lingkaran sihir/kilatan, kartu+nama+efek saja. */
- const trapPhone=c.kind==="trap"&&LF_PHONE();
- $("#spellstage").innerHTML=`
-  ${trapPhone?"":`<div class="magiccircle${c.kind==="trap"?" trapcircle":""}"><i></i><i></i><i></i><b>${c.kind==="trap"?"⚠":"✦"}</b></div>`}
-  <div class="spellcard${c.kind==="trap"?" trapcard":""}">${cardHTML(id)}</div>
-  <div class="spelllabel${c.kind==='trap'?' traplabel':''}"><div class="sk">${c.kind==="trap"?(trapPhone?"TRAP ACTIVATED":"⚡ TRAP ACTIVATED ⚡"):"✦ SPELL ACTIVATED ✦"}</div><div class="sn">${c.name}</div><div class="sd">${c.desc||""}</div></div>`;
- const stage=$("#spellstage");const tok=stage._lfTok=(stage._lfTok||0)+1;
- $("#spellfx").classList.add("on");sfx("spell");
- try{await sleep(reducedMotion()?220:Math.max(420,(ms||1180)-160))}
- finally{if(stage._lfTok===tok){lfFadeClear($("#spellfx"),stage);
-  setTimeout(()=>{if(stage._lfTok===tok+1){stage.innerHTML="";$("#spellfx").classList.remove("on")}},450)}}
+/* ms lama diabaikan: popup aktivasi tidak lagi memakai timer. */
+async function spellCastFx(id,ms,opts){
+ return activationPopup(id,opts);
 }
 function fxRise(el,colors,n,petals){
  if(!el||reducedMotion())return;
@@ -10797,6 +10883,7 @@ async function activateField(i){
  const _ctr=D.ai.st.findIndex(x=>x&&CARDS[x.id].fx==="fieldcounter"&&(x.setTurn===undefined||x.setTurn<(D.turnSeq||1)));
  if(_ctr>=0){
   const ctr=D.ai.st[_ctr];
+  await spellCastFx(ctr.id);
   /* Field Counter AI bisa dibalas Counter Trap/Allfather pemain,
      sama seperti Field Counter manual (chain tidak 1 lapis). */
   const _countered=await trapNegateCheck("ai",ctr.id);
@@ -11012,6 +11099,7 @@ async function activateFieldCounter(z){
  if(D.pvpServer){pvpAction({type:"fieldCounter",setZone:z,cardId:s.id});return}
  if(D.busy||D.over)return;
  D.busy=true;D._snapHold=true;renderDuel();
+ await spellCastFx(s.id);
  /* Musuh boleh membalas Counter Trap/Allfather (Bos 19 Des);
     snapshot ditahan selama chain belum tuntas supaya refresh
     kembali ke keadaan sebelum aktivasi, kartu utuh. */
@@ -11447,6 +11535,7 @@ function trapPromptCloseAll(){[..._trapPromptFinishers].forEach(f=>f(null));
 function clearDuelPrompts(){
  _duelGen++;
  trapPromptCloseAll();
+ if(typeof activationPopupCloseAll==="function")activationPopupCloseAll();
  try{if(_matPickFinish)_matPickFinish(null)}catch(e){}
  try{closeDetail()}catch(e){}
  document.querySelectorAll(".banner").forEach(e=>e.remove());
@@ -11790,6 +11879,7 @@ async function aiTurnInner(){
  if(_st()<=1){if(!duelAlive(_genAiTurn))return;D.aiSafe=false;
  {const ci=D.ai.st.findIndex(x=>x&&CARDS[x.id].fx==="fieldcounter"&&(x.setTurn===undefined||x.setTurn<(D.turnSeq||1)));
   /* Pemain boleh membalas Counter Trap/Allfather (Bos 19 Des) */
+  if(ci>=0&&D.field&&D.field.side==="me")await spellCastFx(D.ai.st[ci].id);
   if(ci>=0&&D.field&&D.field.side==="me"&&await trapNegateCheck("ai",D.ai.st[ci].id)){
    D.ai.st[ci]=null;D.ai.grave++;renderDuel();await sleep(400);if(D.over)return}
   else if(ci>=0&&D.field&&D.field.side==="me"){const ctr=D.ai.st[ci];D.ai.st[ci]=null;D.ai.grave++;
@@ -11811,6 +11901,7 @@ async function aiTurnInner(){
     const pick=await trapPrompt(copts[0].id,foeName(),true,copts,CARDS[fh.id].name);
     if(!duelAlive(_genF))return;
     if(pick){const ctr=D.me.st[pick.zone];
+     await spellCastFx(ctr.id);
      /* AI boleh membalas Field Counter pemain dengan Counter
         Trap/Allfather-nya (chain tidak 1 lapis). */
      if(await trapNegateCheck("me",ctr.id)){
@@ -12380,6 +12471,7 @@ function pvpTick(){
  if(!el||!D||!D.pvpServer)return;
  if(D.over){el.textContent="Duel finished";el.classList.remove("low");return}
  const left=Math.max(0,Math.round((D.deadline-(Date.now()+PVP.clockOffset))/1000));
+ if(D.readingPause){el.textContent="📖 Reading card…";el.classList.remove("low");return}
  el.textContent=D.pendingTrap&&D.pendingTrap.mine&&!D.pendingTrap.acked
   ?"⚡ Trap response incoming…"
   :(D.pendingTrap?(D.pendingTrap.mine?"⚡ Trap response · ":"⚡ Waiting Trap response · ")
@@ -12417,7 +12509,7 @@ async function pvpApplyView(view,animate){
     attacker:view.myTurn?prevAttacker:null,pending:prevPending,
     busy:false,over:view.status==="finished",justSet:null,trapFx:null,
     log:view.log,story:null,pvp:true,pvpServer:true,matchId:view.matchId,
-    deadline:view.deadline,pendingTrap:view.pending||null,logHist:(view.events||[]).map(e=>e.msg).filter(Boolean),firstTurn:view.firstTurn,turnCount:view.turnCount,
+    deadline:view.deadline,readingPause:view.readingPause||null,pendingTrap:view.pending||null,logHist:(view.events||[]).map(e=>e.msg).filter(Boolean),firstTurn:view.firstTurn,turnCount:view.turnCount,
     foe:{mat:view.foe.mat||null,name:view.foe.name,
      title:view.foe.isBot?"BOT · Server Duelist (no RP)":view.mode==="private"?"Private Duel":"Ranked Duelist",
      img:"hades",avatar:null}};
@@ -12435,7 +12527,7 @@ async function pvpApplyView(view,animate){
     const ev=fresh[ei];
     if(ev.msg){D.log=ev.msg;renderDuel()}
     if(ev.type==="spell"&&ev.cardId&&CARDS[ev.cardId]&&CARDS[ev.cardId].field){
-     await fieldActivateFx(ev.cardId,ev.mine?"me":"ai");renderDuel()}
+     await fieldActivateFx(ev.cardId,ev.mine?"me":"ai",{pvpEventSeq:ev.seq});renderDuel()}
     else if(ev.type==="summon"&&ev.cardId&&CARDS[ev.cardId]){
      await summonFx(ev.cardId,ev.mine?"me":"ai");
      renderDuel();
@@ -12459,7 +12551,7 @@ async function pvpApplyView(view,animate){
         tidak meluncur menyerang (Bos 19 Des 20:26) */
      await pvpTrapFx(ev,fresh[ei+1],sim,view);renderDuel();
     }else if(ev.type==="spell"&&ev.cardId&&CARDS[ev.cardId]){
-     await spellCastFx(ev.cardId);renderDuel();
+     await spellCastFx(ev.cardId,null,{pvpEventSeq:ev.seq});renderDuel();
     }else if(ev.type==="trap"&&ev.cardId&&CARDS[ev.cardId]){
      await pvpTrapFx(ev,fresh[ei+1],sim,view);renderDuel();
     }else if(ev.type==="attack"){
@@ -12535,7 +12627,8 @@ async function pvpAttackFx(ev,sim){
    serangan lanjut di event berikutnya). */
 async function pvpTrapFx(ev,next,sim,view){
  const trap=CARDS[ev.cardId];
- if(!sim){await spellCastFx(ev.cardId,820);return}
+ if(!sim||trap.fx==="counter"||trap.fx==="fieldcounter"||ev.cardId==="allfather"){
+  await spellCastFx(ev.cardId,null,{pvpEventSeq:ev.seq});return}
  const defSide=ev.mine?"me":"ai",attSide=ev.mine?"ai":"me";
  const countered=/negates it|survives by its effect/.test(ev.msg||"");
  const mayCounter=/may Counter/.test(ev.msg||"");
@@ -12553,7 +12646,7 @@ async function pvpTrapFx(ev,next,sim,view){
  }
  const defIdx=sim[defSide].monsters.findIndex(Boolean);
  await chargeFx(attSide,attIdx);
- await spellCastFx(ev.cardId,820);
+ await spellCastFx(ev.cardId,null,{pvpEventSeq:ev.seq});
  if(mayCounter||trap.fx==="counter")return; /* chain belum resolve / Counter tampil saja — hasil di event berikutnya */
  if(countered||trap.fx==="weaken"||trap.fx==="boost"||trap.fx==="stkill"){
   if(trap.fx==="weaken"&&sim[attSide].monsters[attIdx])
@@ -12582,18 +12675,32 @@ async function pvpPendingPrompt(view){
  /* Ack: prompt baru tampil sesudah antrean animasi selesai — jam
     30 detik server dimulai sekarang, bukan saat pending dibuat. */
  if(pend.acked===false){
-  try{
-   const ack=await pvpApi("/api/pvp/pending/ack","POST",
-    {matchId:view.matchId,pendingId:pend.id,stage:pend.stage});
-   PVP.version=ack.version;
-   PVP.clockOffset=(ack.serverNow||Date.now())-Date.now();
-   pend.deadline=ack.deadline;pend.acked=true;
-   if(D&&D.pvpServer&&D.matchId===view.matchId){
-    D.deadline=ack.deadline;
-    if(D.pendingTrap){D.pendingTrap.deadline=ack.deadline;D.pendingTrap.acked=true}}
-  }catch(e){
-   if(e.data&&e.data.view){await pvpApplyView(e.data.view,false);return}
-   pend.deadline=pend.ackDeadline||pend.deadline; /* fallback: jawab sebelum batas ack */
+  /* Lawan masih membaca popup aktivasi: deadline server dijeda,
+     ack dicoba lagi sampai jeda baca selesai/berakhir batasnya.
+     Jam memilih 30 detik tetap utuh, tidak berubah. */
+  for(let _try=0;_try<260;_try++){
+   try{
+    const ack=await pvpApi("/api/pvp/pending/ack","POST",
+     {matchId:view.matchId,pendingId:pend.id,stage:pend.stage});
+    PVP.version=ack.version;
+    PVP.clockOffset=(ack.serverNow||Date.now())-Date.now();
+    pend.deadline=ack.deadline;pend.acked=true;
+    if(D&&D.pvpServer&&D.matchId===view.matchId){
+     D.deadline=ack.deadline;D.readingPause=null;
+     if(D.pendingTrap){D.pendingTrap.deadline=ack.deadline;D.pendingTrap.acked=true}}
+    break;
+   }catch(e){
+    if(e.data&&e.data.readingPause){
+     if(e.data.version&&e.data.version>PVP.version)PVP.version=e.data.version;
+     if(D&&D.pvpServer&&D.matchId===view.matchId)
+      D.readingPause={mine:false,eventSeq:e.data.eventSeq||null};
+     await sleep(500);
+     if(PVP.matchId!==view.matchId)return;
+     continue}
+    if(e.data&&e.data.view){await pvpApplyView(e.data.view,false);return}
+    pend.deadline=pend.ackDeadline||pend.deadline; /* fallback: jawab sebelum batas ack */
+    break;
+   }
   }
  }
  const attMon=pend.stage==="trap"
@@ -18837,6 +18944,71 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
  /* laptop: hero ikut berbagi ruang supaya panel Fusion tidak gepeng */
  #scr-home .homehero{flex:1.2 1 auto!important;height:auto!important}
  #scr-home .homepanels{flex:.6 1 auto!important}
+}
+</style>
+<style id="lf-activation-close-popup">
+/* lf-activation-close-popup (Bos 19 Des 22:42): popup aktivasi
+   Spell/Trap/Counter persis preview yang disetujui — label ACTIVATED,
+   kartu besar, nama, deskripsi penuh, tombol Close emas besar.
+   TANPA timer/auto-close/countdown: popup tetap terbuka sampai Close
+   ditekan, meja duel tetap terlihat di belakangnya. */
+#spellfx.lf-activation-popup{pointer-events:auto!important;z-index:460;
+ padding:12px;background:rgba(2,6,23,.62)!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+#spellfx.lf-activation-popup::before{display:none!important}
+#spellfx.lf-activation-popup .spellstage{width:min(94vw,430px);
+ max-height:calc(100dvh - 24px);gap:10px;justify-content:center;
+ animation:lf-act-pop .28s cubic-bezier(.2,1.25,.35,1) both}
+@keyframes lf-act-pop{from{opacity:0;transform:translateY(14px) scale(.97)}
+ to{opacity:1;transform:none}}
+#spellfx .lf-act-label{font-family:Cinzel,serif;font-weight:900;
+ font-size:clamp(17px,5vw,23px);letter-spacing:5px;text-align:center;
+ color:#ffb340;text-shadow:0 2px 14px rgba(255,120,0,.55)}
+#spellfx .lf-act-label.spell{color:#7ee7ff;
+ text-shadow:0 2px 14px rgba(56,189,248,.55)}
+#spellfx .lf-act-label.counter{color:#5eead4;
+ text-shadow:0 2px 14px rgba(45,212,191,.55)}
+#spellfx.lf-activation-popup .spellcard,
+#spellfx.lf-activation-popup .fieldcardfx{width:min(46vw,190px);
+ animation:none}
+#spellfx.lf-activation-popup .spellcard .card,
+#spellfx.lf-activation-popup .fieldcardfx .card{width:100%;
+ filter:none;box-shadow:0 0 0 2px #ffb340,0 14px 34px rgba(0,0,0,.7)}
+#spellfx.lf-activation-popup .spellcard.spellcard-kind .card{
+ box-shadow:0 0 0 2px #7ee7ff,0 14px 34px rgba(0,0,0,.7)}
+#spellfx.lf-activation-popup .spelllabel{width:100%;animation:none}
+#spellfx.lf-activation-popup .spelllabel .sn{font-size:clamp(26px,7vw,36px);
+ font-style:italic;color:#fff;text-shadow:0 3px 16px rgba(0,0,0,.85)}
+#spellfx.lf-activation-popup .spelllabel .sd{max-width:100%;
+ margin:8px auto 0;padding:10px 14px;border-radius:12px;
+ background:rgba(30,14,4,.94);border:1.5px solid rgba(255,170,80,.85);
+ color:#fff;font-size:15px;font-weight:700;line-height:1.45}
+#spellfx.lf-activation-popup .spelllabel.spell .sd{
+ background:rgba(4,18,42,.94);border-color:rgba(126,231,255,.85)}
+#spellfx.lf-activation-popup .spelllabel.counter .sd{
+ background:rgba(3,32,30,.94);border-color:rgba(94,234,212,.85)}
+#spellfx .lf-act-close{width:min(72vw,300px);min-height:54px;
+ border:1.5px solid #ffe3a3;border-radius:14px;cursor:pointer;
+ background:linear-gradient(180deg,#ffd36b,#ff9d1c);color:#241300;
+ font:inherit;font-size:18px;font-weight:900;
+ box-shadow:0 12px 28px rgba(255,140,0,.35),inset 0 1px 0 rgba(255,255,255,.65)}
+#spellfx .lf-act-close:active{transform:scale(.97);filter:brightness(1.08)}
+#spellfx .lf-act-close:disabled{opacity:.65;cursor:wait}
+#spellfx .lf-act-close:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media(min-width:768px){
+ #spellfx.lf-activation-popup .spellcard,
+ #spellfx.lf-activation-popup .fieldcardfx{width:min(34vw,220px)}
+}
+@media(max-height:700px){
+ #spellfx.lf-activation-popup .spellstage{gap:7px}
+ #spellfx.lf-activation-popup .spellcard,
+ #spellfx.lf-activation-popup .fieldcardfx{width:min(42vw,168px)}
+ #spellfx.lf-activation-popup .spelllabel .sn{font-size:25px}
+ #spellfx.lf-activation-popup .spelllabel .sd{font-size:14px;padding:8px 12px}
+ #spellfx .lf-act-close{min-height:50px}
+}
+@media(prefers-reduced-motion:reduce){
+ #spellfx.lf-activation-popup .spellstage{animation:none}
 }
 </style>
 </body>

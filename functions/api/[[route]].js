@@ -3486,6 +3486,76 @@ async function pvpComputeRewards(db, match, state) {
   }
   state.rewards = { [winner]: winReward, [loser]: loseReward, capped, instantSurrender, mode };
 }
+/* Jeda baca popup aktivasi PvP (Bos 19 Des 22:42): popup di klien
+   TANPA timer sampai Close, tetapi deadline server dijeda hanya
+   maks 60 detik per popup dan maks 180 detik total per pemain per
+   match. Sesudah batas itu server jalan lagi walau popup masih
+   terbuka di klien, jadi popup tidak bisa dipakai menahan duel
+   tanpa batas. Deadline turn + ack/respons digeser sebesar waktu
+   jeda yang benar-benar dipakai. */
+const PVP_READING_PAUSE_MS = 60000;
+const PVP_READING_PAUSE_TOTAL_MS = 180000;
+function pvpReadingPauses(state) {
+  if (!state.readingPauses || typeof state.readingPauses !== "object" ||
+      Array.isArray(state.readingPauses)) state.readingPauses = {};
+  return state.readingPauses;
+}
+function pvpReadingPauseElapsed(pause, now) {
+  return Math.max(0, Math.min(now - pause.startedAt, pause.capMs));
+}
+function pvpReadingPauseShift(state, now = Date.now()) {
+  return Object.values(pvpReadingPauses(state)).reduce(
+    (m, pause) => Math.max(m, pvpReadingPauseElapsed(pause, now)), 0);
+}
+function pvpReadingPauseActive(state, now = Date.now()) {
+  return Object.values(pvpReadingPauses(state)).some(
+    (pause) => now - pause.startedAt < pause.capMs);
+}
+function pvpFinalizeReadingPauses(state, now, endingUserId = null) {
+  const pauses = pvpReadingPauses(state);
+  const entries = Object.entries(pauses);
+  if (!entries.length) return 0;
+  const targets = new Set(entries
+    .filter(([uid, pause]) => String(uid) === String(endingUserId) ||
+      now - pause.startedAt >= pause.capMs)
+    .map(([uid]) => String(uid)));
+  if (!targets.size) return 0;
+  const shift = pvpReadingPauseShift(state, now);
+  state.deadline = (state.deadline || now) + shift;
+  if (state.pending) {
+    if (state.pending.ackDeadline) state.pending.ackDeadline += shift;
+    if (state.pending.deadline) state.pending.deadline += shift;
+  }
+  if (!state.readingPauseUsed || typeof state.readingPauseUsed !== "object")
+    state.readingPauseUsed = {};
+  if (!state.readingPauseTotalMs ||
+      typeof state.readingPauseTotalMs !== "object")
+    state.readingPauseTotalMs = {};
+  for (const [uid, pause] of entries) {
+    const elapsed = pvpReadingPauseElapsed(pause, now);
+    state.readingPauseTotalMs[uid] =
+      (state.readingPauseTotalMs[uid] || 0) + elapsed;
+    if (targets.has(String(uid))) {
+      const used = state.readingPauseUsed[uid] || [];
+      if (!used.includes(pause.eventSeq)) used.push(pause.eventSeq);
+      state.readingPauseUsed[uid] = used.slice(-80);
+      delete pauses[uid];
+    } else {
+      /* Jeda pemain lain masih jalan: sisa batasnya dihitung dari
+         sekarang, supaya total geseran deadline = lama timeline
+         benar-benar dijeda, bukan jumlah dua jeda yang tumpang tindih. */
+      pause.capMs -= elapsed;
+      pause.startedAt = now;
+      if (pause.capMs <= 0) {
+        const used = state.readingPauseUsed[uid] || [];
+        if (!used.includes(pause.eventSeq)) used.push(pause.eventSeq);
+        state.readingPauseUsed[uid] = used.slice(-80);
+        delete pauses[uid];
+      }
+    }
+  }
+  return shift;
+}
 /* Turn timer: expiry auto-passes; PVP_MAX_TIMEOUTS timeouts = forfeit.
    Runs on every poll/action so a disconnected player cannot stall a
    duel forever, and a reconnecting player finds the state intact. */
@@ -3493,6 +3563,14 @@ async function pvpApplyTimeout(db, match) {
   if (!match || match.status !== "active") return match;
   const state = JSON.parse(match.state);
   if (state.winner) return match;
+  if (Object.keys(pvpReadingPauses(state)).length) {
+    const shift = pvpFinalizeReadingPauses(state, Date.now());
+    if (pvpReadingPauseActive(state)) {
+      if (shift) await pvpPersist(db, match, state);
+      return match;
+    }
+    if (shift && !(await pvpPersist(db, match, state))) return match;
+  }
   if (state.pending) {
     /* Deadline respons baru jalan sesudah prompt benar-benar tampil
        dan di-ack klien; sebelum ack yang berlaku batas ack (antrean
@@ -3542,13 +3620,23 @@ function pvpView(match, userId) {
     myTurn: match.status === "active" && state.turnUser === userId,
     summonUsed: state.summonUsed, firstTurn: state.firstTurn,
     field: state.field ? { id: state.field.id, mine: state.field.owner === userId } : null,
-    deadline: state.deadline, serverNow: Date.now(),
+    deadline: state.deadline +
+      (match.status === "active" ? pvpReadingPauseShift(state) : 0),
+    readingPause: match.status === "active" &&
+      pvpReadingPauseActive(state) ? {
+        mine: !!pvpReadingPauses(state)[userId],
+        eventSeq: (pvpReadingPauses(state)[userId] ||
+          Object.values(pvpReadingPauses(state))[0] || {}).eventSeq || null,
+      } : null,
+    serverNow: Date.now(),
     log: state.log, events: state.events.map((e) => ({ ...e, mine: e.by === userId })),
     pending: match.status === "active" && state.pending ? {
       id: state.pending.id, stage: state.pending.stage,
       mine: state.pending.responderId === userId,
-      deadline: state.pending.deadline || null,
-      ackDeadline: state.pending.ackDeadline || null,
+      deadline: state.pending.deadline
+        ? state.pending.deadline + pvpReadingPauseShift(state) : null,
+      ackDeadline: state.pending.ackDeadline
+        ? state.pending.ackDeadline + pvpReadingPauseShift(state) : null,
       acked: !!state.pending.ackedAt,
       responseMs: PVP_RESPONSE_MS,
       trapId: state.pending.responderId === userId ? state.pending.trapId : null,
@@ -4065,6 +4153,7 @@ function pvpApplyAction(state, userId, action) {
   const type = String(action.type || "");
   if (type === "surrender") {
     state.winner = foeId; state.endReason = "surrender"; state.pending = null;
+    state.readingPauses = {};
     pvpEvent(state, "end", userId, null, `${myName} surrendered — ${state.names[foeId]} wins!`);
     return null;
   }
@@ -4977,6 +5066,80 @@ async function pvpRoute(db, request, route, method) {
       await pvpSleep(1000);
     }
   }
+  if ((route === "pvp/reading-pause/start" ||
+       route === "pvp/reading-pause/end") && method === "POST") {
+    /* Popup aktivasi dibuka/ditutup di klien. Start menjeda deadline
+       server terikat batas; end menggeser deadline sebesar waktu
+       baca yang benar-benar dipakai. Sekali per pemain per event. */
+    let match = await db.prepare("SELECT * FROM pvp_matches WHERE id = ?")
+      .bind(String(body.matchId || "")).first();
+    if (!match || (match.p1 !== user.id && match.p2 !== user.id))
+      return json({ error: "Match not found." }, 404);
+    match = await pvpApplyTimeout(db, match);
+    if (match.status !== "active")
+      return json({ ok: true, paused: false, mine: false,
+                    serverNow: Date.now(), version: match.version });
+    const state = JSON.parse(match.state);
+    const pauses = pvpReadingPauses(state);
+    const eventSeq = Number(body.eventSeq);
+    const cardId = String(body.cardId || "");
+    const reply = (paused, mine, capMs) => json({
+      ok: true, paused, mine, eventSeq,
+      capMs: capMs || 0,
+      deadline: state.deadline + pvpReadingPauseShift(state),
+      serverNow: Date.now(), version: match.version });
+    if (route === "pvp/reading-pause/end") {
+      const own = pauses[user.id];
+      if (!own) return reply(false, false, 0);
+      if (own.eventSeq !== eventSeq)
+        return reply(true, true, Math.max(0,
+          own.capMs - (Date.now() - own.startedAt)));
+      pvpFinalizeReadingPauses(state, Date.now(), user.id);
+      if (!(await pvpPersist(db, match, state))) {
+        const fresh = await db.prepare(
+          "SELECT * FROM pvp_matches WHERE id = ?").bind(match.id).first();
+        if (!fresh || fresh.status !== "active" ||
+            !pvpReadingPauses(JSON.parse(fresh.state))[user.id])
+          return json({ ok: true, paused: false, mine: false, eventSeq,
+                        serverNow: Date.now(),
+                        version: fresh ? fresh.version : match.version });
+        return json({ error: "The duel state changed — refreshed.",
+                      view: pvpView(fresh, user.id) }, 409);
+      }
+      return reply(pvpReadingPauseActive(state), false, 0);
+    }
+    const ev = (state.events || []).find((e) => e.seq === eventSeq);
+    if (!ev || !["spell", "trap"].includes(ev.type) ||
+        (cardId && ev.cardId !== cardId))
+      return json({ error: "That activation is no longer open.",
+                    view: pvpView(match, user.id) }, 409);
+    if (pauses[user.id] && pauses[user.id].eventSeq === eventSeq)
+      return reply(true, true, Math.max(0,
+        pauses[user.id].capMs - (Date.now() - pauses[user.id].startedAt)));
+    if (pauses[user.id])
+      pvpFinalizeReadingPauses(state, Date.now(), user.id);
+    const used = (state.readingPauseUsed || {})[user.id] || [];
+    if (used.includes(eventSeq)) return reply(false, false, 0);
+    const totalUsed = (state.readingPauseTotalMs || {})[user.id] || 0;
+    const capMs = Math.min(PVP_READING_PAUSE_MS,
+      PVP_READING_PAUSE_TOTAL_MS - totalUsed);
+    if (capMs <= 0) return reply(false, false, 0);
+    pauses[user.id] = { eventSeq, cardId: ev.cardId,
+                        startedAt: Date.now(), capMs };
+    if (!(await pvpPersist(db, match, state))) {
+      const fresh = await db.prepare(
+        "SELECT * FROM pvp_matches WHERE id = ?").bind(match.id).first();
+      const fp = fresh && fresh.status === "active"
+        ? pvpReadingPauses(JSON.parse(fresh.state))[user.id] : null;
+      if (fp && fp.eventSeq === eventSeq)
+        return json({ ok: true, paused: true, mine: true, eventSeq,
+                      capMs: fp.capMs, serverNow: Date.now(),
+                      version: fresh.version });
+      return json({ error: "The duel state changed — refreshed.",
+                    view: fresh ? pvpView(fresh, user.id) : null }, 409);
+    }
+    return reply(true, true, capMs);
+  }
   if (route === "pvp/pending/ack" && method === "POST") {
     /* Prompt respons baru tampil di klien (sesudah antrean animasi):
        jam 30 detik dimulai SEKARANG, terikat batas ack+respons.
@@ -4990,6 +5153,13 @@ async function pvpRoute(db, request, route, method) {
       return json({ error: "This duel is already finished.",
                     view: pvpView(match, user.id) }, 409);
     const state = JSON.parse(match.state);
+    if (pvpReadingPauseActive(state))
+      return json({ error: "A player is reading an activated card.",
+                    readingPause: true,
+                    eventSeq: (Object.values(pvpReadingPauses(state))[0] || {})
+                      .eventSeq || null,
+                    version: match.version,
+                    view: pvpView(match, user.id) }, 409);
     const pend = state.pending;
     if (!pend || pend.responderId !== user.id ||
         pend.id !== body.pendingId || pend.stage !== body.stage)
@@ -5025,9 +5195,17 @@ async function pvpRoute(db, request, route, method) {
     match = await pvpApplyTimeout(db, match);
     if (match.status !== "active")
       return json({ error: "This duel is already finished.", view: pvpView(match, user.id) }, 409);
+    const state = JSON.parse(match.state);
+    if (pvpReadingPauseActive(state) &&
+        String((body.action || {}).type || "") !== "surrender")
+      return json({ error: "A player is reading an activated card — wait for Close.",
+                    readingPause: true,
+                    eventSeq: (Object.values(pvpReadingPauses(state))[0] || {})
+                      .eventSeq || null,
+                    version: match.version,
+                    view: pvpView(match, user.id) }, 409);
     if (Number(body.version) !== match.version)
       return json({ error: "The duel state changed — refreshed.", view: pvpView(match, user.id) }, 409);
-    const state = JSON.parse(match.state);
     /* Flag internal server (_afChecked/_counterChecked) tidak boleh
        datang dari klien: tanpa strip ini pemain bisa bypass prompt
        negasi Allfather/Counter dengan mengirim flag-nya sendiri. */
