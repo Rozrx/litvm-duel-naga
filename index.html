@@ -6561,7 +6561,8 @@ async function loadLeaderboard(){
  try{const r=await fetch("/api/leaderboard",{signal:AbortSignal.timeout(8000)});
   const d=await r.json().catch(()=>({}));
   if(r.ok&&Array.isArray(d.players)){_lbReal=d.players;
-   if(document.querySelector("#scr-rank.on"))renderRank()}}catch(e){}
+   if(document.querySelector("#scr-rank.on"))renderRank();
+   try{updateHomeBadges()}catch(e){}}}catch(e){}
 }
 function myRankPos(){return ladderRows().findIndex(x=>x.me)+1}
 function renderRank(){
@@ -6679,6 +6680,7 @@ function startStoryDuel(){
 }
 function foeName(){return D&&D.foe?D.foe.name:"Veyra"}
 function updateHomeBadges(){try{syncHomeBorder()}catch(e){}try{heroStart()}catch(e){}
+ try{if(typeof loadLeaderboard==="function")loadLeaderboard()}catch(e){}
  const set=(id,txt)=>{const e=document.getElementById(id);if(e)e.textContent=txt};
  const owned=BASE_CARD_IDS.filter(id=>S.owned[id]>0).length;
  set("sub-collection",owned+" / "+BASE_CARD_IDS.length+" OWNED");const cb=document.getElementById("colbarfill");if(cb)cb.style.width=Math.round(owned/BASE_CARD_IDS.length*100)+"%";
@@ -10019,6 +10021,7 @@ function duelLogOpen(){
 function duelHint(){
  if(!D)return "";
  if(D.over)return "Duel finished.";
+ if(D.busy)return "Attack resolving…";
  if(D.pending)return D.pending.fx==="stkill"?"Tap a glowing enemy Set card or Field Spell to destroy it."
   :D.pending.fx==="boost"?"Tap YOUR glowing monster — it gains +700 ATK."
   :D.pending.fx==="destroy"?"Tap a glowing ENEMY monster to destroy it."
@@ -10113,10 +10116,10 @@ function renderDuel(){
  const logBtn=`<button class="phasebtn logbtn" onclick="duelLogOpen()" aria-label="Duel log" title="Duel log"><svg class="logicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.5h10.5A1.5 1.5 0 0 1 19 5v14a1.5 1.5 0 0 1-1.5 1.5H7z"/><path d="M7 3.5A1.5 1.5 0 0 0 5.5 5v14A1.5 1.5 0 0 0 7 20.5"/><path d="M9.5 8h6M9.5 12h6M9.5 16h4"/></svg></button>`;
  const _shortMon=n=>{const b=n.split(",")[0].split(" of ")[0].trim();return b.length>16?b.split(" ")[0]:b};
  const _directBtnHTML=(fn,full)=>`<button class="phasebtn battle directbtn" onclick="${fn}" aria-label="Direct attack with ${esc(full)}"><span class="db1">DIRECT ATTACK</span><span class="db2">⚔ ${esc(_shortMon(full))}</span></button>`;
- const directBtn=!D.over&&D.myTurn&&D.phase==="battle"&&D.attacker!==null&&!D.ai.monsters.some(Boolean)&&D.me.monsters[D.attacker]
+ const directBtn=!D.over&&!D.busy&&D.myTurn&&D.phase==="battle"&&D.attacker!==null&&!D.ai.monsters.some(Boolean)&&D.me.monsters[D.attacker]
   ?_directBtnHTML("directTap()",CARDS[D.me.monsters[D.attacker].id].name):"";
  const foeEmpty=!D.ai.monsters.some(Boolean);
- const canDirect=D.myTurn&&!D.over&&D.phase==="battle"&&foeEmpty&&
+ const canDirect=D.myTurn&&!D.over&&!D.busy&&D.phase==="battle"&&foeEmpty&&
   D.me.monsters.some(m=>m&&m.faceup&&m.pos==="atk"&&!m.attacked);
  const _directReady=D.me.monsters.find(m=>m&&m.faceup&&m.pos==="atk"&&!m.attacked);
  const directBtn2=canDirect&&D.attacker===null&&_directReady
@@ -10590,6 +10593,15 @@ async function activateSpell(i){
   if(["destroy","boost","stkill"].includes(c.fx)){
    D.pending={handIndex:i,handUid:h.uid,fx:c.fx,id:h.id,matchId:D.matchId,turnCount:D.turnCount};
    D.log=c.name+(c.fx==="boost"?": tap YOUR monster (+700 ATK).":c.fx==="destroy"?": tap an ENEMY monster to destroy it.":": tap an enemy Set card or the Field Spell to destroy it.");sfx("click");renderDuel();
+  }else if(c.fx==="ritualsearch"){
+   const _dm=(D.me.deck||[]).find(id=>CARDS[id]&&CARDS[id].ritual&&CARDS[id].kind==="monster");
+   const _dr=(D.me.deck||[]).find(id=>CARDS[id]&&CARDS[id].fx==="ritual");
+   if(_dm&&_dr&&typeof trapPrompt==="function"){
+    const _pick=await trapPrompt(h.id,c.name,false,[{id:_dm,zone:1},{id:_dr,zone:2}],null,
+     "Choose 1 card to add to your hand:","ADD TO HAND","CHOOSE A CARD");
+    if(!_pick)return;
+    pvpAction({type:"spell",handUid:h.uid,cardId:h.id,ritualChoice:_pick.zone===1?"monster":"spell"});
+   }else pvpAction({type:"spell",handUid:h.uid,cardId:h.id,ritualChoice:_dm?"monster":"spell"});
   }else pvpAction({type:"spell",handUid:h.uid,cardId:h.id});
   return}
  if(c.fx==="destroy"&&!D.ai.monsters.some(Boolean)){toast("No enemy monster to destroy");return}
@@ -10610,7 +10622,7 @@ async function activateSpell(i){
   if(_deckMon&&_deckRite&&typeof trapPrompt==="function"){
    const _pick=await trapPrompt(h.id,c.name,false,
     [{id:_deckMon,zone:1},{id:_deckRite,zone:2}],null,
-    "Choose 1 card to add to your hand:");
+    "Choose 1 card to add to your hand:","ADD TO HAND","CHOOSE A CARD");
    if(_pick)_choice=_pick.zone===1?"monster":"spell"}
   /* teks kartu: Ritual Monster ATAU Ritual Spell — ambil potongan
      yang belum ada di tangan; bila dua-duanya ada/belum, Ritual
@@ -11168,15 +11180,15 @@ function clearDuelPrompts(){
  if(D){D.pending=null;D.attacker=null;D.endQueued=false;D.directQueued=false;D.trapFx=null}
 }
 function duelAlive(gen){return gen===_duelGen&&!!D&&!D.over}
-function trapPrompt(cardId,attackerName,counter,options,fieldName,promptText,deadlineMs){
+function trapPrompt(cardId,attackerName,counter,options,fieldName,promptText,goLabel,headLabel){
  return new Promise(resolve=>{
   if(!document.querySelector("#scr-duel.on")){resolve(null);return}
   const opts=(options&&options.length)?options:[{id:cardId,zone:null}];
   const el=document.createElement("div");el.className="trapprompt";
-  el.innerHTML=`<h3>${counter?"⚡ Negate?":"⚡ Activate a response?"}</h3><p>${promptText||(fieldName?"Negate the Field Spell <b>"+esc(fieldName)+"</b>?":counter?"Negate <b>"+esc(attackerName)+"</b>?":"<b>"+esc(attackerName)+"</b> is attacking")}</p>`
+  el.innerHTML=`<h3>${headLabel||(counter?"⚡ Negate?":"⚡ Activate a response?")}</h3><p>${promptText||(fieldName?"Negate the Field Spell <b>"+esc(fieldName)+"</b>?":counter?"Negate <b>"+esc(attackerName)+"</b>?":"<b>"+esc(attackerName)+"</b> is attacking")}</p>`
    +`<div class="tpopts">`+opts.map((o,i)=>{const c=CARDS[o.id];
-     return `<button class="tpopt" data-i="${i}"><img src="${A}${c.img}.webp" alt="" onerror="this.onerror=null;this.src='assets/hero.webp'"><span class="tptx"><b class="tpname">${esc(c.name)}</b><small class="tpeff">${esc(shortFx(c.desc))}</small></span><span class="tpgo">ACTIVATE</span></button>`}).join("")+`</div>`
-   +`<div class="tpbar"><i></i></div><div class="tprow"><button class="tpskip">SKIP — HOLD ALL</button></div>`;
+     return `<button class="tpopt" data-i="${i}"><img src="${A}${c.img}.webp" alt="" onerror="this.onerror=null;this.src='assets/hero.webp'"><span class="tptx"><b class="tpname">${esc(c.name)}</b><small class="tpeff">${esc(shortFx(c.desc))}</small></span><span class="tpgo">${goLabel||"ACTIVATE"}</span></button>`}).join("")+`</div>`
+   +`<div class="tpbar"><i></i></div><div class="tprow"><button class="tpskip">${goLabel?"CANCEL":"SKIP — HOLD ALL"}</button></div>`;
   document.body.appendChild(el);sfx("trap");
   const bar=el.querySelector(".tpbar i");const t0=Date.now(),LIMIT=30000;let done=false;
   const finish=v=>{if(done)return;done=true;_trapPromptFinishers.delete(finish);
@@ -11218,6 +11230,10 @@ async function resolveAttack(attSide,attIdx,defIdx){
     Cukup bersihkan highlight penyerang/target. */
  document.querySelectorAll("#scr-duel .zone.attacker,#scr-duel .zone.targetable")
   .forEach(e=>e.classList.remove("attacker","targetable"));
+ /* label direct basi selama animasi (Mat): sembunyikan tombol +
+    hint diganti tanpa render penuh yang menggeser meja */
+ document.querySelectorAll("#scr-duel .directbtn").forEach(e=>e.style.display="none");
+ {const _h=document.querySelector("#scr-duel .hintline");if(_h)_h.textContent="Attack resolving…"}
  const lpFrom={me:D.me.lp,ai:D.ai.lp};
  /* trap check (Counter Traps never spring on attacks — they negate Traps).
     Urutan terbaca: serangan mulai (charge) -> trap aktif -> hasil. */
@@ -11243,11 +11259,11 @@ async function resolveAttack(attSide,attIdx,defIdx){
   D.trapFx=null;B.st[trapIdx]=null;B.grave++;renderDuel();
   await spellCastFx(trap.id,1050);
   /* Allfather / Counter Trap: attacker side may negate this Spell/Trap */
-  let ctrIdx=CARDS[trap.id].kind==="trap"?A.st.findIndex(s=>s&&CARDS[s.id].fx==="counter"):-1;
+  let ctrIdx=CARDS[trap.id].kind==="trap"?A.st.findIndex(s=>s&&CARDS[s.id].fx==="counter"&&(s.setTurn===undefined||s.setTurn<D.turn)):-1;
   const af=allfatherOf(attSide);let useAf=false;
   if(attSide==="me"&&(ctrIdx>=0||af)){
    const copts=[...(af?[{id:"allfather",zone:-2}]:[]),
-    ...(ctrIdx>=0?A.st.map((x,i)=>x&&CARDS[x.id].fx==="counter"?{id:x.id,zone:i}:null).filter(Boolean):[])];
+    ...(ctrIdx>=0?A.st.map((x,i)=>x&&CARDS[x.id].fx==="counter"&&(x.setTurn===undefined||x.setTurn<D.turn)?{id:x.id,zone:i}:null).filter(Boolean):[])];
    const _gen2=_duelGen;
    const cpick=await trapPrompt(copts[0].id,CARDS[trap.id].name,true,copts);
    if(!duelAlive(_gen2))return;
@@ -11290,7 +11306,7 @@ async function resolveAttack(attSide,attIdx,defIdx){
     destroyed:[{side:attSide,i:attIdx,id:att.id}],label:"DESTROYED",noFlash:true});
    busyDone();checkEnd();return}
   else if(CARDS[trap.id].fx==="weaken"){const _before=atkOf(att);att.atkMod=(att.atkMod||0)-800;D.log=`${CARDS[trap.id].name}: ${CARDS[att.id].name} loses 800 ATK (${_before} → ${atkOf(att)})!`;renderDuel();fxParticles(zoneEl(attSide,attIdx),"#d9a6ff",12,54);await sleep(460)}
-  else{att.pos="def";drawCard(B);D.log=`${CARDS[trap.id].name} negates the attack, switches ${CARDS[att.id].name} to Defense Position, and ${defSide==="me"?"you draw":"opponent draws"} 1 card!`;renderDuel();
+  else if(CARDS[trap.id].fx==="snare"){att.pos="def";drawCard(B);D.log=`${CARDS[trap.id].name} negates the attack, switches ${CARDS[att.id].name} to Defense Position, and ${defSide==="me"?"you draw":"opponent draws"} 1 card!`;renderDuel();
    await attackFx({attSide,attIdx,attId:att.id,defSide,defIdx,half:true,label:"NEGATED",noFlash:true});
    busyDone();checkEnd();return}
  }
@@ -17753,6 +17769,25 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
 #scr-missions .done,#scr-missions .claimed{opacity:.82!important}
 .overlay .resultbox{background:linear-gradient(165deg,#14245c,#0a1430)!important;opacity:1!important}
 .trapprompt .tpopt{min-height:56px}
+</style>
+<style id="lf-matfix2">
+/* Modal hasil PvP solid, tidak transparan (Mat pad) */
+#result .resultbox{background:linear-gradient(180deg,#16265c,#0a173d 55%,#060f2c)!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ border:1.5px solid rgba(255,210,122,.75)!important;
+ box-shadow:0 24px 60px rgba(0,0,0,.75),inset 0 1px 0 rgba(200,228,255,.35)!important}
+#result{background:rgba(2,5,18,.78)!important}
+/* Kartu misi bawah pad tidak pudar */
+@media(min-width:768px){
+ #scr-home .hmissions{opacity:1!important;color:#fff!important;
+  background:linear-gradient(180deg,rgba(18,38,92,.96),rgba(8,18,52,.96))!important;
+  border:1.5px solid rgba(125,211,252,.85)!important}
+ #scr-home .hmissions b,#scr-home .hmissions small{color:#fff!important;opacity:1!important}
+ #scr-home .hmissions .lfic{color:#7dd3fc!important;opacity:1!important}
+ #scr-home .hmissions .missionsegs i{background:rgba(255,255,255,.45)}
+ #scr-home .hmissions .missionsegs i.done{background:#39c6ff}
+ #scr-home .hmissions .missionsegs i.ready{background:#ffd28a}
+}
 </style>
 </body>
 </html>

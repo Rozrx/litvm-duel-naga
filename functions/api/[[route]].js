@@ -3423,7 +3423,7 @@ function pvpApplyTrapEffect(state, pend) {
     att.atkMod = (att.atkMod || 0) - 800;
     pvpEvent(state, "trap", pend.defenderId, pend.trapId, `${trapName}: ${attName} loses 800 ATK (${before} → ${pvpAtk(state, att)})!`);
     pvpResolveAttackDamage(state, pend.attackerId, pend.attackerZone, pend.target);
-  } else { // snare
+  } else if (fx === "snare") { // Web of Arachne dkk: negate + Defense + draw, BUKAN ATK-500
     att.pos = "def";
     pvpDraw(state, foe);
     pvpEvent(state, "trap", pend.defenderId, pend.trapId,
@@ -3523,7 +3523,8 @@ function pvpResolvePending(state, activate) {
     }
     foe.st[pend.trapZone] = null; foe.grave++;
     const ctrIdx = pvpCard(pend.trapId).kind === "trap"
-      ? me.st.findIndex((x) => x && pvpCard(x.id).fx === "counter") : -1;
+      ? me.st.findIndex((x) => x && pvpCard(x.id).fx === "counter" &&
+          (x.setTurn === undefined || x.setTurn < state.turnCount)) : -1;
     const af = pvpAllfather(state, pend.attackerId);
     if ((ctrIdx >= 0 || af) && pend.attackerId !== PVP_BOT_ID) {
       state.pending = { ...pend, stage: "counter", responderId: pend.attackerId,
@@ -3598,7 +3599,8 @@ function pvpApplyAction(state, userId, action) {
       const mine = state.players[userId].st[action.zone];
       const wantCounter = pend.stage === "counter";
       const wantFieldCounter = pend.stage === "fieldcounter";
-      if (!mine || (wantCounter ? pvpCard(mine.id).fx !== "counter"
+      if (!mine || (wantCounter ? pvpCard(mine.id).fx !== "counter" ||
+          (mine.setTurn !== undefined && mine.setTurn >= state.turnCount)
           : wantFieldCounter ? pvpCard(mine.id).fx !== "fieldcounter"
           : !pvpResponseOk(state,state.players[userId],mine,pend.target)))
         return "That response card is not available.";
