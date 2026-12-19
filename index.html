@@ -10110,13 +10110,17 @@ function duelHint(){
  return `Nothing to play — ${next}.`;
 }
 function lfDuelLive(on){try{on?sessionStorage.setItem("lf_duel_live","1"):sessionStorage.removeItem("lf_duel_live")}catch(e){}}
+let _lfSnapT=0,_lfSnapKey="";
+function lfFlushDuelSnapshot(){try{if(D&&!D.over&&D.me.lp>0&&D.ai.lp>0&&!D.pvpServer&&_lfSnapKey)localStorage.setItem(_lfSnapKey,JSON.stringify(D))}catch(e){}}
+addEventListener("pagehide",lfFlushDuelSnapshot);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)lfFlushDuelSnapshot()});
 function renderDuel(){
- try{const _k="lf_duel_snapshot_"+(typeof lfUsername!=="undefined"&&lfUsername?lfUsername.toLowerCase():"guest");
+ try{const _k="lf_duel_snapshot_"+(typeof lfUsername!=="undefined"&&lfUsername?lfUsername.toLowerCase():"guest");_lfSnapKey=_k;
   /* Snapshot selesai DILARANG tersimpan (Bos 19 Des: buka game
      langsung DEFEAT lama): LP<=0 berarti duel sudah berakhir walau
      D.over belum sempat ditandai checkEnd. */
   if(D&&!D.over&&D.me.lp>0&&D.ai.lp>0){lfDuelLive(true);
-   if(!D.pvpServer)localStorage.setItem(_k,JSON.stringify(D))}
+   if(!D.pvpServer&&!_lfSnapT)_lfSnapT=setTimeout(()=>{_lfSnapT=0;lfFlushDuelSnapshot()},150)}
   else if(D&&(D.over||D.me.lp<=0||D.ai.lp<=0)){lfDuelLive(false);localStorage.removeItem(_k);
    localStorage.removeItem("lf_casual_duel_"+(typeof lfUsername!=="undefined"&&lfUsername?lfUsername.toLowerCase():"guest"))}}catch(e){}
  if(!D)return;
@@ -10211,7 +10215,8 @@ function renderDuel(){
       style/layout penuh tiap renderDuel (869ms -> 9,8ms di VM tanpa
       itu) = lag tiap aksi di HP. Fase float dijaga animation-delay
       negatif dari jam monotonic, tanpa baca layout sama sekali. */
-   rec.h.style.animationDelay=(-((performance.now()/1000)%5.6)).toFixed(3)+"s";h.replaceWith(rec.h)}});
+   if(!rec.h._lfFloatStart)rec.h._lfFloatStart=performance.now();
+   rec.h.style.animationDelay=(-(((performance.now()-rec.h._lfFloatStart)/1000)%4.8)).toFixed(3)+"s";h.replaceWith(rec.h)}});
  document.querySelectorAll("#scr-duel .zone[data-zone] .mini").forEach(mn=>{
   const z=mn.closest(".zone"),img=mn.querySelector("img");
   const old=z&&img&&_oldMini[z.dataset.zone+"|"+img.getAttribute("src")];
@@ -10307,7 +10312,7 @@ async function summonFx(id,side){
  const big=c&&c.kind==="monster"&&(c.rar==="UR"||c.ritual||c.fusion||nft);
  const fx=$("#summonfx"),host=$("#summoncard");
  host._lfTok=(host._lfTok||0)+1;
- if(c&&c.kind==="monster")lfPreloadHolo(c.img,true);
+ if(c&&c.kind==="monster")lfPreloadHolo(c.img,true,LF_PHONE());
  document.body.classList.add("lf-fx-busy");
  if(!big){host.innerHTML=cardHTML(id);fx.classList.add("on");sfx("summon");
   await sleep(reducedMotion()?220:880);lfFadeClear(fx,host);
@@ -10317,7 +10322,7 @@ async function summonFx(id,side){
  host.innerHTML=`<div class="cine" style="--cine:${th[0]};--cine-glow:${th[1]}">
   <div class="cine-rays"></div><div class="cine-ring"></div>${parts}
   <div class="cine-card">${cardHTML(id,nft?{nft:true,token:nft.token}:undefined)}</div>
-  <img class="cine-holo" src="${A}holo/${c.img}.webp" alt="" decoding="async" onerror="this.onerror=null;this.src='assets/${c.img}.webp'">
+  <img class="cine-holo" src="${A}${LF_PHONE()?"holo-sm/":"holo/"}${c.img}.webp" alt="" decoding="async" onerror="this.onerror=null;this.src='assets/${c.img}.webp'">
   <div class="cine-plate"><div class="cine-stars">${"★".repeat(c.lv)}</div>
    <div class="cine-name">${c.name}</div>
    <div class="cine-stats"><span class="a">ATK/${c.atk}</span> · <span class="d">DEF/${c.def}</span></div>
@@ -10325,7 +10330,7 @@ async function summonFx(id,side){
   <div class="cine-flash"></div></div><div class="cine-skip">TAP TO SKIP</div>`;
  const cine=host.querySelector(".cine");
  const _ch=cine.querySelector(".cine-holo");
- if(_ch)_ch.replaceWith(lfHoloNode(c.img,"cine-holo"));
+ if(_ch)_ch.replaceWith(lfHoloNode(c.img,"cine-holo",LF_PHONE()));
  document.body.classList.add("lf-fx-busy");
  fx.classList.add("on","cine-on");sfx("summon");
  const rm=reducedMotion();
@@ -10961,7 +10966,7 @@ async function attackFx(o){
  const tx=thr?thr.left+thr.width/2:tr.left+tr.width/2;
  const ty=thr?thr.top+thr.height/2:(direct?tr.top+tr.height/2:tr.top+tr.height*0.32);
  const dx=tx-ax,dy=ty-ay,reach=o.half?0.45:0.94;
- const rot=Math.max(-8,Math.min(8,dx*0.035));
+ const rot=phone?0:Math.max(-8,Math.min(8,dx*0.035));
  /* ---- siapkan SEMUA elemen sebelum animasi ---- */
  const ov=document.createElement("div");ov.className="atkfx";
  ov.style.setProperty("--atk",col);ov.style.setProperty("--atk-glow",glow);
@@ -10972,7 +10977,7 @@ async function attackFx(o){
   aura.style.cssText=`left:${ax-S*0.64}px;top:${ay-S*0.64}px;width:${S*1.28}px;height:${S*1.28}px`;
   if(!fxLow&&!o.half){trail=document.createElement("div");trail.className="atkfx-trail";
    trail.style.cssText=`left:${ax}px;top:${ay}px;width:${Math.hypot(dx,dy)*reach}px`}}
- const FS=S*(direct?1.15:1.3);
+ const FS=S*(phone?1.02:direct?1.15:1.3);
  /* hasil trap di HP: nol kilatan/slash, monster+pecahan+label saja */
  const noFlash=phone&&o.noFlash;
  const flash=noFlash?null:document.createElement("div");
@@ -11052,7 +11057,7 @@ async function attackFx(o){
  for(let k=0;k<=STEPS;k++){const t=k/STEPS,r=reachAt(t);
   const fade=attDestroyed&&t>0.56?Math.max(0,1-(t-0.56)/0.44):1;
   const drop=attDestroyed&&t>0.45?(t-0.45)*54:0;
-  ghostKf.push({transform:`translate(${dx*reach*r}px,${dy*reach*r+drop}px) scale(${1+0.16*r}) rotate(${rot*r}deg)`,
+  ghostKf.push({transform:`translate(${dx*reach*r}px,${dy*reach*r+drop}px) scale(${1+(phone?0.07:0.16)*r}) rotate(${rot*r}deg)`,
    opacity:fade,offset:t})}
  const ghostAnim=ghost.animate(ghostKf,{duration:dur,easing:"linear",fill:"both"});
  if(aura)aura.animate(ghostKf.map(f=>({transform:f.transform,
@@ -12337,6 +12342,10 @@ function predEvent(){return PRED_EVENTS[PRED.eventIdx%PRED_EVENTS.length]}
 function predMult(cents){return Math.max(1.05,Math.round((100/Math.max(5,cents))*100)/100)} /* odds adil; fee 5% sekali saja dari profit saat settle */
 function predTick(){
  if(document.body.classList.contains("lf-fx-busy"))return; /* tunda 1 tick, jangan ganggu attack */
+ const _duel=document.getElementById("scr-duel");
+ if(_duel&&_duel.classList.contains("on")){
+  if(!document.hidden&&PRED.live.markets.some(m=>m.myPosition&&m.myPosition.status==="open"&&Date.now()>=m.closeAt))lmFetch(false);
+  return} /* duel HP: nol kerja Prediction per detik */
  PRED.poolUp=Math.max(8,Math.min(92,PRED.poolUp+(Math.random()-.5)*0.9));
  predEvent()._px=PRED.poolUp;
  PRED.hist.push(PRED.poolUp);if(PRED.hist.length>42)PRED.hist.shift();
@@ -16162,6 +16171,7 @@ function duelOn(){var d=document.getElementById("scr-duel");
 function frame(t){
  if(document.body.classList.contains("lf-fx-busy")){last=0;setTimeout(function(){requestAnimationFrame(frame)},400);return}
  if(!duelOn()){running=false;last=0;deltas=[];return}
+ if(checking){last=0;setTimeout(function(){requestAnimationFrame(frame)},1000);return}
  requestAnimationFrame(frame);
  if(last){var d=t-last;if(d>0&&d<120)deltas.push(d)}
  last=t;
@@ -16169,9 +16179,9 @@ function frame(t){
   checking=true;
   var avg=deltas.reduce(function(a,b){return a+b},0)/deltas.length;
   deltas=[];
-  if(avg>20){document.body.classList.add("fx-low");
+  if(avg>18){document.body.classList.add("fx-low");
    try{fxLow=true}catch(e){}}
-  setTimeout(function(){checking=false},6000);
+  setTimeout(function(){checking=false},15000);
  }
 }
 setInterval(function(){if(!running&&duelOn()){running=true;
@@ -18075,6 +18085,42 @@ body.fx-low .profborderwrap .profborder{animation-duration:7s}
  #scr-duel .fieldzone .fzglow{animation:none;opacity:.8}
  #scr-duel .zone.urzone .holo img,
  body.fx-low #scr-duel .zone.urzone .holo img{filter:none}
+}
+</style>
+<style id="lf-duel-smooth-hp-v2">
+/* Duel HP jauh lebih lancar (Bos 19 Des: sudah sedikit lancar,
+   belum sangat). Float hanya translate (layer cache, tanpa
+   rotate/scale yang me-raster ulang gambar alpha tiap frame),
+   partikel 1/monster + Field 2, pulse tombol mati, overdraw
+   aura/beam/shadow dipangkas. Ukuran/posisi hologram, meja, zona,
+   detail aura/beam/partikel tetap tampil. Pad/laptop utuh. */
+@media(max-width:767px){
+ #scr-duel .holo{animation-duration:4.8s;will-change:transform;
+  transform:translate3d(-50%,0,0);backface-visibility:hidden}
+ #scr-duel .zone.attacker .holo{animation-duration:2.8s}
+ @keyframes holofloat{
+  0%,100%{transform:translate3d(-50%,0,0)}
+  50%{transform:translate3d(-50%,-6px,0)}}
+ #scr-duel .holo .spark.s3{display:none!important}
+ #scr-duel .fieldzone .fzpart:nth-child(n+5){display:none!important}
+ #scr-duel .phasebtn.battle{animation:none}
+ #scr-duel .phasebtn{transition:transform .18s var(--lf-ease);
+  box-shadow:0 3px 10px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.35)}
+ #scr-duel .handcard{transition:transform .26s var(--lf-ease)}
+ #scr-duel .zone{transition:opacity .3s var(--lf-ease);contain:layout style}
+ #scr-duel .hud{transition:none}
+ #scr-duel .holo::before{inset:5% 1% 5%;opacity:.48}
+ #scr-duel .holo .beam{width:46%;opacity:.5}
+ #scr-duel .zone.urzone .holo::before{inset:2% -2% 3%;opacity:.78}
+ #scr-duel .zone.urzone .holo .beam{width:54%;opacity:.78}
+ #scr-duel .zone.occupied{box-shadow:none}
+ #scr-duel .zone.attacker{box-shadow:0 0 0 2px rgba(255,200,70,.85)}
+ #scr-duel .fieldzone .fzcard .card{box-shadow:0 3px 8px rgba(0,0,0,.5)}
+ body.lf-fx-busy #scr-duel *{animation-play-state:paused!important}
+ body.lf-fx-busy #scr-duel .zone.hit,
+ body.lf-fx-busy #scr-duel .hud.lphit,
+ body.lf-fx-busy #scr-duel .dmgpop,
+ body.lf-fx-busy #scr-duel .hudpop{animation-play-state:running!important}
 }
 </style>
 </body>
